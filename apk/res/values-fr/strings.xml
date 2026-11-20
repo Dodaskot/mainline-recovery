@@ -179,4 +179,16 @@
     <string name="boot_keep_now">Garder maintenant</string>
     <string name="home_update">MàJ</string>
     <string name="home_update_sub">App, BOOT d\'origine</string>
+    <string name="option_file">Fichier image…</string>
+    <string name="option_file_note">Une image recovery ou boot depuis le stockage du téléphone, par exemple une bêta</string>
+    <string name="file_reading">Lecture du fichier image…</string>
+    <string name="file_choose_other">Choisir un autre fichier image</string>
+    <string name="file_sha_note">SHA-256 %1$s : comparez-le au SHA256SUMS de la version.</string>
+    <string name="file_boot_warning">Cette image est écrite dans BOOT : le téléphone démarrera ce qu’elle contient, pas l’Android actuel.</string>
+    <string name="file_not_image">Ce fichier n’est pas une image recovery ou boot.</string>
+    <string name="file_not_a22x_recovery">Cette image recovery n’a pas la structure de l’A22x : elle n’est pas écrite.</string>
+    <string name="file_boot_unusual">Son en-tête diffère de la structure boot habituelle de l’A22x : ne l’écrivez que si vous savez qu’elle démarre sur ce téléphone.</string>
+    <string name="file_other_partition">Cette image est destinée à une autre partition que recovery ou boot.</string>
+    <string name="file_wrong_size">Cette image n’a pas la taille de la partition de ce téléphone.</string>
+    <string name="file_damaged">Les données de démarrage vérifié de cette image sont endommagées.</string>
 </resources>

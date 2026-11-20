@@ -179,4 +179,17 @@
     <string name="boot_keep_now">Keep it now</string>
     <string name="home_update">Updates</string>
     <string name="home_update_sub">App, stock BOOT</string>
+    <string name="option_file">Image file…</string>
+    <string name="option_file_note">A recovery or boot image from this phone\'s storage, such as a beta</string>
+    <string name="option_file_chosen">%1$s · %2$s · %3$s</string>
+    <string name="file_reading">Reading the image file…</string>
+    <string name="file_choose_other">Choose another image file</string>
+    <string name="file_sha_note">SHA-256 %1$s: compare it with the release\'s SHA256SUMS.</string>
+    <string name="file_boot_warning">This image is written to BOOT: the phone then starts what it holds, not the Android it has now.</string>
+    <string name="file_not_image">This file is not a recovery or boot image.</string>
+    <string name="file_not_a22x_recovery">This recovery image is not laid out for the A22x, so it is not written.</string>
+    <string name="file_boot_unusual">Its header differs from the usual A22x boot layout: write it only if you know it starts on this phone.</string>
+    <string name="file_other_partition">This image is for another partition than recovery or boot.</string>
+    <string name="file_wrong_size">This image does not have the size of this phone\'s partition.</string>
+    <string name="file_damaged">The verified boot data of this image is damaged.</string>
 </resources>

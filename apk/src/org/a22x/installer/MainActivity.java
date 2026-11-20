@@ -7,6 +7,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -16,10 +17,12 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.OpenableColumns;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
@@ -41,6 +44,10 @@ import android.widget.TextView;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.RandomAccessFile;
+import java.security.MessageDigest;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -133,6 +140,13 @@ public class MainActivity extends Activity {
     private Plan.Image image;
     private String password = "", again = "";
     private boolean withRecovery = true, withBoot = false;
+    // An image file the owner chose on the install page (2026-11-20, a tester: betas without dd):
+    // copied into the app's own files with its SHA-256, its partition read from the image itself.
+    private static final int PICK_IMAGE = 4105;
+    private File chosenFile;
+    private String chosenName, chosenTarget, chosenSha, chosenProblem;
+    private long chosenSize;
+    private boolean withFile, readingFile, chosenUnusual;
     private AppUpdate.Release latestApp;
     private boolean appChecked, appChecking;
     // The date of the home page, as the recovery's heading shows it. No clock: Android's own
@@ -856,6 +870,7 @@ public class MainActivity extends Activity {
         option(getString(R.string.option_recovery, recovery.version, mib(recovery.size)), getString(R.string.sha, recovery.sha256.substring(0, 12)),
                 "restore", withRecovery, () -> {
                     withRecovery = !withRecovery;
+                    if (withRecovery && "recovery".equals(chosenTarget)) withFile = false;
                     refresh();
                 });
         option(getString(R.string.option_boot, boot.version, mib(boot.size)), getString(R.string.sha, boot.sha256.substring(0, 12)), "install",
@@ -864,6 +879,28 @@ public class MainActivity extends Activity {
                     refresh();
                 });
         if (withBoot) content.addView(label(getString(R.string.boot_warning), 13.5f, p.muted, false));
+        final boolean fileReady = chosenFile != null && chosenProblem == null && !readingFile;
+        String fileTitle = chosenFile == null ? getString(R.string.option_file)
+                : getString(R.string.option_file_chosen, chosenName, chosenTarget != null ? chosenTarget : "?", mib(chosenSize));
+        String fileNote = readingFile ? getString(R.string.file_reading)
+                : chosenFile == null ? getString(R.string.option_file_note)
+                : chosenProblem != null ? chosenProblem : getString(R.string.sha, chosenSha.substring(0, 12));
+        option(fileTitle, fileNote, "files", withFile && fileReady, () -> {
+            if (readingFile) return;
+            if (!fileReady) {
+                pickImage();
+                return;
+            }
+            withFile = !withFile;
+            if (withFile && "recovery".equals(chosenTarget)) withRecovery = false;
+            refresh();
+        });
+        if (chosenFile != null && !readingFile) button(content, getString(R.string.file_choose_other), false, this::pickImage);
+        if (withFile && fileReady) {
+            content.addView(label(getString(R.string.file_sha_note, chosenSha), 13f, p.muted, false));
+            if ("boot".equals(chosenTarget)) content.addView(label(getString(R.string.file_boot_warning), 13.5f, p.red, true));
+            if (chosenUnusual) content.addView(label(getString(R.string.file_boot_unusual), 13.5f, p.red, false));
+        }
         if (!compat.compatible) content.addView(label(getString(R.string.not_this_phone), 13.5f, p.red, true));
         TextView note = label(getString(R.string.confirm_backup, BACKUPS), 13, p.muted, false);
         note.setPadding(0, dp(8), 0, 0);
@@ -872,6 +909,9 @@ public class MainActivity extends Activity {
             final List<Payload.Image> chosen = new ArrayList<>();
             if (withRecovery) chosen.add(recovery);
             if (withBoot) chosen.add(boot);
+            final File ownFile = withFile && fileReady ? chosenFile : null;
+            final String fileTarget = chosenTarget, fileSha = chosenSha;
+            final long fileSize = chosenSize;
             Runnable perform = () -> background(() -> {
                 for (Payload.Image item : chosen) {
                     say(getString(R.string.working) + " " + item.label);
@@ -893,11 +933,26 @@ public class MainActivity extends Activity {
                         return;
                     }
                 }
+                if (ownFile == null) return;
+                // The owner's image: the same root script as the app's own images, so the platform, the
+                // partition's size and the SHA-256 are checked again, the old content is saved first
+                // and the partition is read back.
+                say(getString(R.string.working) + " " + fileTarget);
+                Root.Result r = RecoveryStore.flash(fileTarget, ownFile, fileSize, fileSha, BACKUPS);
+                String saved = r.marker("OK");
+                if (!r.ok() || saved == null) {
+                    say(getString(R.string.failed, r.marker("ERROR") != null ? r.marker("ERROR") : r.output.trim()));
+                    return;
+                }
+                say(getString(R.string.done_flash, fileTarget, saved));
             });
-            if (withRecovery) {
+            // a recovery is asked about first, the app's own or one from a file (its name and SHA-256)
+            if (withRecovery || (ownFile != null && "recovery".equals(fileTarget))) {
+                String what = withRecovery ? getString(R.string.confirm_recovery, recovery.version)
+                        : getString(R.string.confirm_recovery, chosenName + "\nSHA-256 " + fileSha.substring(0, 16) + "…");
                 new AlertDialog.Builder(this)
                         .setTitle(R.string.confirm_title)
-                        .setMessage(getString(R.string.confirm_recovery, recovery.version) + "\n\n" + getString(R.string.confirm_backup, BACKUPS))
+                        .setMessage(what + "\n\n" + getString(R.string.confirm_backup, BACKUPS))
                         .setNegativeButton(R.string.cancel, null)
                         .setPositiveButton(R.string.install, (dialog, which) -> perform.run())
                         .show();
@@ -905,7 +960,106 @@ public class MainActivity extends Activity {
                 perform.run();
             }
         });
-        enable(install, compat.compatible && (withRecovery || withBoot));
+        enable(install, compat.compatible && (withRecovery || withBoot || (withFile && fileReady)));
+    }
+
+    private void pickImage() {
+        // Intent.ACTION_OPEN_DOCUMENT (API 19; the app runs from API 26, its compile stubs are older).
+        Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            startActivityForResult(intent, PICK_IMAGE);
+        } catch (RuntimeException e) {  // no document picker on this system
+            say(getString(R.string.failed, String.valueOf(e.getMessage())));
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICK_IMAGE || result != RESULT_OK || data == null || data.getData() == null || readingFile) return;
+        final Uri uri = data.getData();
+        readingFile = true;
+        withFile = false;
+        refresh();
+        new Thread(() -> {
+            final String name = displayName(uri);
+            File file = new File(getFilesDir(), "chosen.img");
+            String sha = null, target = null, problem = null;
+            boolean unusual = false;
+            long size = 0;
+            try {
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                long limit = Math.max(Scripts.RECOVERY_PARTITION, Scripts.BOOT_PARTITION);
+                try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(file)) {
+                    if (in == null) throw new java.io.IOException("no data");
+                    byte[] buffer = new byte[1 << 16];
+                    for (int n; (n = in.read(buffer)) > 0; ) {
+                        size += n;
+                        if (size > limit) throw new ImageFile.Problem(ImageFile.WRONG_SIZE);
+                        digest.update(buffer, 0, n);
+                        out.write(buffer, 0, n);
+                    }
+                    out.getFD().sync();
+                }
+                StringBuilder hex = new StringBuilder();
+                for (byte b : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+                sha = hex.toString();
+                try (RandomAccessFile image = new RandomAccessFile(file, "r")) {
+                    ImageFile.Result found = ImageFile.inspect(image);
+                    target = found.target;
+                    unusual = found.unusual;
+                }
+            } catch (ImageFile.Problem e) {
+                problem = fileProblem(e.code);
+            } catch (Exception e) {
+                problem = getString(R.string.failed, String.valueOf(e.getMessage()));
+            }
+            if (problem != null) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
+            final String shaFound = sha, targetFound = target, problemFound = problem;
+            final boolean unusualFound = unusual;
+            final long sizeFound = size;
+            runOnUiThread(() -> {
+                chosenFile = file;
+                chosenName = name;
+                chosenSha = shaFound;
+                chosenTarget = targetFound;
+                chosenProblem = problemFound;
+                chosenSize = sizeFound;
+                chosenUnusual = unusualFound;
+                readingFile = false;
+                withFile = problemFound == null;
+                if (withFile && "recovery".equals(targetFound)) withRecovery = false;
+                refresh();
+            });
+        }).start();
+    }
+
+    private String fileProblem(String code) {
+        switch (code) {
+            case ImageFile.NOT_BOOT_IMAGE: return getString(R.string.file_not_image);
+            case ImageFile.NOT_A22X_RECOVERY: return getString(R.string.file_not_a22x_recovery);
+            case ImageFile.OTHER_PARTITION: return getString(R.string.file_other_partition);
+            case ImageFile.WRONG_SIZE: return getString(R.string.file_wrong_size);
+            default: return getString(R.string.file_damaged);
+        }
+    }
+
+    private String displayName(Uri uri) {
+        try (android.database.Cursor cursor = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                String name = cursor.getString(0);
+                if (name != null && !name.isEmpty()) return name.length() > 48 ? name.substring(0, 45) + "…" : name;
+            }
+        } catch (RuntimeException ignored) {
+            // The name is only shown; the content is what counts.
+        }
+        String last = uri.getLastPathSegment();
+        return last != null ? last : "image";
     }
 
     /** A card chosen or not, with the recovery's round mark. */

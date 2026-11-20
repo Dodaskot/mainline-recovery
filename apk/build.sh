@@ -81,6 +81,9 @@ javac -nowarn --release 8 -cp "$work/test" -d "$work/test" "$here"/src/org/a22x/
 java -cp "$work/test" org.a22x.installer.AppUpdateTest
 javac -nowarn --release 8 -cp "$work/test" -d "$work/test" "$here"/src/org/a22x/installer/{Json,Root,Scripts,MiscRecords}.java "$here"/test/org/a22x/installer/MiscRecordsTest.java
 java -cp "$work/test" org.a22x.installer.MiscRecordsTest
+# The image file the owner chooses (2026-11-20): its partition read as the recovery's flash page reads it.
+javac -nowarn --release 8 -cp "$work/test" -d "$work/test" "$here"/src/org/a22x/installer/ImageFile.java "$here"/test/org/a22x/installer/ImageFileTest.java
+java -cp "$work/test" org.a22x.installer.ImageFileTest
 # The backdrops are the recovery's own: every pixel of BackdropMath against its canvas_backdrop().
 cc -O2 -I "$here/../ui" -o "$work/backdrop_ref" "$here/test/backdrop_ref.c" -lm
 size=$("$work/backdrop_ref" "$work/backdrop-daylight.raw" "$work/backdrop-aurora.raw")
