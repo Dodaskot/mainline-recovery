@@ -997,6 +997,56 @@ static void ellipsis(App*a,int x,int y,int width,int font,uint32_t color,const c
     #undef ELLIPSIS_PX
     bool raw=ui_raw;ui_raw=true;text(a,x,y,font,color,out);ui_raw=raw;
 }
+/* The height of one line of each font, as wrapped() spaces them. */
+static const int font_line[4]={28,36,46,64};
+/* One line of a text block from P, at most WIDTH wide: where it ends and where the next begins. A break
+   comes after the last space or hyphen that fits; a word longer than the whole line is cut between two
+   characters, with a hyphen (2026-11-27, the owner: long translations ran out of the home page's tiles). */
+static const char*block_line(const char*p,int width,int font,const char**end,bool*hyphen){
+    const char*start=p,*space=NULL,*dash=NULL;int used=0;*hyphen=false;*end=p;
+    while(*p){
+        const char*before=p;uint32_t cp=utf8_next(&p);int advance=codepoint_advance(cp,font);
+        if(cp=='\n'){*end=before;return p;}
+        if(used+advance>width*96&&before>start){
+            if(space){*end=space;return space+1;}
+            if(dash){*end=dash;return dash;}
+            /* no place to break: the word is cut where a hyphen still fits after it */
+            int dash_w=codepoint_advance('-',font),w=0;const char*q=start,*fit=NULL;
+            while(q<before){int adv=codepoint_advance(utf8_next(&q),font);if(w+adv+dash_w>width*96)break;w+=adv;fit=q;}
+            if(!fit){*end=before;return before;}
+            *end=fit;*hyphen=true;return fit;
+        }
+        if(cp==' ')space=before;
+        else if(cp=='-'&&before>start)dash=p;
+        used+=advance;*end=p;
+    }
+    return p;
+}
+/* SRC in at most MAX_LINES lines of WIDTH from (X,Y), LINE apart (0: the font's own spacing), each line
+   ALIGN-ed (0 left, 1 centred); a text that needs more lines ends its last one in "...". Returns the
+   lines used; DRAW false only counts them. */
+static int text_block_spaced(App*a,int x,int y,int width,int font,int line,uint32_t color,const char*src,int max_lines,int align,bool draw){
+    if(!src||!src[0]||max_lines<1)return 0;
+    if(line<=0)line=font_line[font];
+    src=tr(src);bool raw=ui_raw;ui_raw=true;int lines=0;const char*p=src;
+    while(*p&&lines<max_lines){
+        const char*end;bool hyphen;const char*next=block_line(p,width,font,&end,&hyphen);
+        char row[600];
+        if(lines==max_lines-1&&*next){
+            /* the last line: what is left, shortened */
+            size_t n=utf8_prefix(p,sizeof(row)-1);memcpy(row,p,n);row[n]=0;
+            if(draw){int w=text_width(row,font);if(w>width)w=width;ellipsis(a,align?x+(width-w)/2:x,y+line*lines,width,font,color,row);}
+            lines++;break;
+        }
+        size_t n=(size_t)(end-p);if(n>sizeof(row)-2)n=utf8_prefix(p,sizeof(row)-2);
+        memcpy(row,p,n);row[n]=0;if(hyphen)strcat(row,"-");
+        if(draw){int w=text_width(row,font);text(a,align?x+(width-w)/2:x,y+line*lines,font,color,row);}
+        lines++;p=next;while(*p==' ')p++;
+    }
+    ui_raw=raw;return lines;
+}
+static int text_block(App*a,int x,int y,int width,int font,uint32_t color,const char*src,int max_lines,int align){return text_block_spaced(a,x,y,width,font,0,color,src,max_lines,align,true);}
+static int text_block_lines(App*a,int width,int font,const char*src,int max_lines){return text_block_spaced(a,0,0,width,font,0,0,src,max_lines,0,false);}
 static void human_bytes(uint64_t bytes,char*out,size_t n){
     const char*units[]={"B","KiB","MiB","GiB","TiB"};double v=(double)bytes;int i=0;while(v>=1024.0&&i<4){v/=1024.0;i++;}
     if(i==0)snprintf(out,n,"%"PRIu64" B",bytes);else snprintf(out,n,"%.1f %s",v,units[i]);
@@ -1244,19 +1294,59 @@ static void row_card(App*a,int y,int h,int glyph,const char*title,const char*sub
     icon(a,ICON_CHEVRON,r.x+r.w-50,y+h/2-16,32,hero?ORANGE:MUTED);register_button(a,r,action,enabled,0);button_glyph(a,action,glyph);
 }
 static void os_card(App*a,int y,int h,int glyph,const char*title,const char*subtitle,int action,uint32_t background){row_card(a,y,h,glyph,title,subtitle,action,background,ui_free(a));}
-/* Bento: a tile's size says how much it matters. Install leads, then what is used most. */
-static void bento_tile(App*a,Rect r,unsigned int tone,int id,const char*title,const char*subtitle,bool tonal){
+/* The text of a group of tiles (2026-11-27, the owner: on the home page "Резервна копія" and "Відновлення"
+   kept the large font that "Встановити Android" above them had to give up, so one screen showed two sizes,
+   and a long translation could run out of its tile). The tiles of a group share one layout: one font for
+   every title, the largest that each of them takes on one line; a title or a note that needs two lines
+   wraps, and the icons of the whole group give up room for it; what still does not fit ends in "...".
+   The text sits at the bottom of the tile, the notes of a group starting at one height. */
+typedef struct{int font,box,title_lines,note_lines;}TileText;
+#define TILE_TEXT_X 22
+#define TILE_TEXT_BOTTOM 18
+#define TILE_NOTE_GAP 4
+static int tile_text_height(const TileText*l){return l->title_lines*font_line[l->font]+(l->note_lines?TILE_NOTE_GAP+l->note_lines*font_line[0]:0);}
+/* TOP and BOX: where the icon starts and its size at most; MAX_FONT: the title's font where all fit. */
+static TileText tile_text_layout(App*a,const char*const*titles,const char*const*notes,const bool*raw_notes,int n,int w,int h,int top,int box,int max_font){
+    TileText l={max_font,box,1,0};int width=w-2*TILE_TEXT_X;
+    for(int i=0;i<n;i++)while(l.font>1&&text_width(titles[i],l.font)>width)l.font--;
+    for(int i=0;i<n;i++){
+        int t=text_block_lines(a,width,l.font,titles[i],2);if(t>l.title_lines)l.title_lines=t;
+        if(!notes||!notes[i]||!notes[i][0])continue;
+        bool raw=ui_raw;ui_raw=raw_notes&&raw_notes[i];int m=text_block_lines(a,width,0,notes[i],2);ui_raw=raw;
+        if(m>l.note_lines)l.note_lines=m;
+    }
+    /* The text may reach 6 above the icon's bottom: a line's top is space above its letters. A smaller
+       icon first; then a note gives up its second line, then a title (both end in "..."). */
+    for(;;){
+        int need=tile_text_height(&l),b=box;
+        while(b>40&&h-TILE_TEXT_BOTTOM-(top+b-6)<need)b-=8;
+        l.box=b;
+        if(h-TILE_TEXT_BOTTOM-(top+b-6)>=need||(l.title_lines<=1&&l.note_lines<=1))break;
+        if(l.note_lines>1)l.note_lines--;else l.title_lines--;
+    }
+    return l;
+}
+static void tile_text(App*a,Rect r,const TileText*l,uint32_t title_ink,uint32_t note_ink,const char*title,const char*note,bool raw_note){
+    int width=r.w-2*TILE_TEXT_X,top=r.y+r.h-TILE_TEXT_BOTTOM-tile_text_height(l);
+    int t=text_block_lines(a,width,l->font,title,l->title_lines);
+    text_block(a,r.x+TILE_TEXT_X,top+(l->title_lines-t)*font_line[l->font],width,l->font,title_ink,title,t,0);
+    if(note&&note[0]&&l->note_lines){bool raw=ui_raw;ui_raw=raw_note;text_block(a,r.x+TILE_TEXT_X,top+l->title_lines*font_line[l->font]+TILE_NOTE_GAP,width,0,note_ink,note,l->note_lines,0);ui_raw=raw;}
+}
+/* Bento: a tile's size says how much it matters. Install leads, then what is used most. LAYOUT: the
+   group's (tile_text_layout), or NULL for a tile on its own. */
+static void bento_tile(App*a,Rect r,unsigned int tone,int id,const char*title,const char*subtitle,bool tonal,const TileText*layout,bool raw_subtitle){
     uint32_t fill=ui_theme->tile_fill[tone],ink=ui_theme->tile_ink[tone];
     int radius=theme_style_value(ui_theme->tile_style,16,127,36);
     if(tonal){canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),radius*1.5f,ui_theme->shadow,ui_theme->shadow_strength);gradient(a,r,radius,fill,fill);if(pressed(a,id))veil(a,r,radius,0,18);}
     else surface(a,r,radius,PANEL,id);
     tile_outline(a,r,radius,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);
-    int box=r.h>=200?84:(r.h>=170?72:60),size=box*5/8;
+    TileText own;
+    if(!layout){const char*titles[1]={title},*notes[1]={subtitle};bool raws[1]={raw_subtitle};own=tile_text_layout(a,titles,notes,raws,1,r.w,r.h,20,r.h>=200?84:(r.h>=170?72:60),subtitle?2:1);layout=&own;}
+    int box=layout->box,size=box*5/8;
     int icon_radius=theme_style_value(ui_theme->tile_style,23,63,box/2);
     if(tonal)veil(a,(Rect){r.x+20,r.y+20,box,box},icon_radius,PANEL,ui_theme->surface_alpha);else gradient(a,(Rect){r.x+20,r.y+20,box,box},icon_radius,fill,fill);
     icon(a,id,r.x+20+(box-size)/2,r.y+20+(box-size)/2,size,ink);
-    int font=subtitle?2:1,top=r.y+r.h-(subtitle?96:58);if(text_width(title,font)>r.w-40)font--;
-    text(a,r.x+22,top,font,TEXT,title);if(subtitle)ellipsis(a,r.x+22,top+50,r.w-40,0,tonal?TEXT:MUTED,subtitle);
+    tile_text(a,r,layout,TEXT,tonal?TEXT:MUTED,title,subtitle,raw_subtitle);
     register_button(a,r,id,ui_free(a),0);button_glyph(a,id,id);
 }
 /* The flashlight (2026-11-11, the owner's request; TWRP and OrangeFox have one): the camera's LED in
@@ -1424,8 +1514,8 @@ static void render_home_bento(App*a){
     if(a->aplan_valid){char ready[160];snprintf(ready,sizeof(ready),T("Ready from the Android app: %s"),a->aplan_name);raw_text(true);ellipsis(a,54,404,560,0,ui_theme->hero_text,ready);raw_text(false);}
     else ellipsis(a,54,404,560,0,ui_theme->hero_sub,"Operating system, Android or a partition");
     icon(a,ICON_CHEVRON,634,316,40,ui_theme->hero_text);register_button(a,hero,A_OS,ui_free(a),0);button_glyph(a,A_OS,A_OS);
-    bento_tile(a,(Rect){28,472,324,248},0,A_BACKUP,"Backup","Save a system snapshot",true);bento_tile(a,(Rect){368,472,324,248},1,A_FILES,"Files","Browse and edit files",true);
-    bento_tile(a,(Rect){28,736,324,214},2,A_RESTORE,"Restore","Return to a saved state",false);bento_tile(a,(Rect){368,736,324,214},3,A_VERIFY,"Verify","Check backup integrity",false);
+    bento_tile(a,(Rect){28,472,324,248},0,A_BACKUP,"Backup","Save a system snapshot",true,NULL,false);bento_tile(a,(Rect){368,472,324,248},1,A_FILES,"Files","Browse and edit files",true,NULL,false);
+    bento_tile(a,(Rect){28,736,324,214},2,A_RESTORE,"Restore","Return to a saved state",false,NULL,false);bento_tile(a,(Rect){368,736,324,214},3,A_VERIFY,"Verify","Check backup integrity",false,NULL,false);
     home_grid(a,966,170,16);
     render_automount_banner(a);
 }

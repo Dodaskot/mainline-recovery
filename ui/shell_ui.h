@@ -359,18 +359,41 @@ static int render_installed(App*a,int y,int max_rows){
 }
 
 /* --- home -------------------------------------------------------------------------------------------------------- */
-static void home_card(App*a,Rect r,unsigned int tone,int action,const char*title,const char*sub,bool raw_sub){
-    if(ui_theme->bento){bento_tile(a,r,tone,action,title,sub,tone%2==0);return;}
-    surface(a,r,26,PANEL,action);icon_tile(a,action,r.x+20,r.y+18,64,ICON_FILL);
-    text(a,r.x+22,r.y+100,1,TEXT,title);
-    raw_text(raw_sub);ellipsis(a,r.x+22,r.y+140,r.w-40,0,MUTED,sub);raw_text(false);
+/* The four cards of the home page share one layout (tile_text_layout): their titles in one size in every
+   theme and language (2026-11-27, the owner: "Backup" and "Restore" were too large beside the cards above
+   them; the larger font had stayed where a title fitted it), and room for a second line where a
+   translation needs it. */
+#define HOME_CARD_W 324
+#define HOME_CARD_H 184
+static TileText home_cards_layout(App*a,const char*const titles[4],const char*const notes[4],const bool raws[4]){
+    return ui_theme->bento?tile_text_layout(a,titles,notes,raws,4,HOME_CARD_W,HOME_CARD_H,20,72,1)
+                          :tile_text_layout(a,titles,notes,raws,4,HOME_CARD_W,HOME_CARD_H,18,64,1);
+}
+static void home_card(App*a,Rect r,unsigned int tone,int action,const char*title,const char*sub,bool raw_sub,const TileText*l){
+    if(ui_theme->bento){bento_tile(a,r,tone,action,title,sub,tone%2==0,l,raw_sub);return;}
+    surface(a,r,26,PANEL,action);icon_tile(a,action,r.x+20,r.y+18,l->box,ICON_FILL);
+    tile_text(a,r,l,TEXT,MUTED,title,sub,raw_sub);
     register_button(a,r,action,ui_free(a),0);button_glyph(a,action,action);
 }
-static void home_tool(App*a,Rect r,int tone,int action,int glyph,const char*label,bool enabled){
+/* The small tiles of tools: a label too wide for one line (2026-11-27: "Almacenamiento" ran out of its
+   tile) takes two, and every tile of the grid then has the smaller icon, so the grid stays even. */
+#define TOOL_LABEL_INSET 8
+static bool home_tools_compact(const char*const*labels,int n,int w){
+    for(int i=0;i<n;i++)if(text_width(labels[i],0)>w-2*TOOL_LABEL_INSET)return true;
+    return false;
+}
+static void home_tool(App*a,Rect r,int tone,int action,int glyph,const char*label,bool enabled,bool compact){
     surface(a,r,24,PANEL,action);
     uint32_t fill=tone<0?ICON_FILL:ui_theme->tile_fill[tone],ink=tone<0?ORANGE:ui_theme->tile_ink[tone];
-    gradient(a,(Rect){r.x+r.w/2-26,r.y+12,52,52},18,fill,fill);icon(a,glyph,r.x+r.w/2-16,r.y+22,32,enabled?ink:MUTED);
-    centered(a,(Rect){r.x+4,r.y+70,r.w-8,30},0,enabled?TEXT:MUTED,label);
+    if(!compact){
+        gradient(a,(Rect){r.x+r.w/2-26,r.y+12,52,52},18,fill,fill);icon(a,glyph,r.x+r.w/2-16,r.y+22,32,enabled?ink:MUTED);
+        centered(a,(Rect){r.x+4,r.y+70,r.w-8,30},0,enabled?TEXT:MUTED,label);
+    }else{
+        /* the icon 40 from the top 8; under it two lines 25 apart, a single one in their middle */
+        gradient(a,(Rect){r.x+r.w/2-20,r.y+8,40,40},14,fill,fill);icon(a,glyph,r.x+r.w/2-13,r.y+15,26,enabled?ink:MUTED);
+        int width=r.w-2*TOOL_LABEL_INSET+4,lines=text_block_lines(a,width,0,label,2);
+        text_block_spaced(a,r.x+TOOL_LABEL_INSET-2,r.y+52+(lines==1?12:0),width,0,25,enabled?TEXT:MUTED,label,2,1,true);
+    }
     register_button(a,r,action,enabled,0);button_glyph(a,action,glyph);
 }
 static void render_home_shell(App*a){
@@ -381,12 +404,16 @@ static void render_home_shell(App*a){
     /* 2026-11-22, the owner: installing comes first, in two cards, Linux and Android; Backup and Restore
        below them. (Earlier the same day: Files was here twice, a card and a tab, so the card went.) A plan
        from the Android app shows on the Android card. */
+    static const char*const titles[4]={"Install Linux","Install Android","Backup","Restore"};
+    const char*const notes[4]={"Debian, Ubuntu and more",plan?ready:"Samsung, GSI or a ROM","Save a system snapshot","Return to a saved state"};
+    const bool raws[4]={false,plan,false,false};
+    TileText cards=home_cards_layout(a,titles,notes,raws);
     text(a,40,210,0,ORANGE,"INSTALL OR CHANGE");
-    home_card(a,(Rect){28,240,324,184},0,A_SYSTEMS,"Install Linux","Debian, Ubuntu and more",false);
-    home_card(a,(Rect){368,240,324,184},3,A_ANDROID,"Install Android",plan?ready:"Samsung, GSI or a ROM",plan);
+    home_card(a,(Rect){28,240,HOME_CARD_W,HOME_CARD_H},0,A_SYSTEMS,titles[0],notes[0],raws[0],&cards);
+    home_card(a,(Rect){368,240,HOME_CARD_W,HOME_CARD_H},3,A_ANDROID,titles[1],notes[1],raws[1],&cards);
     text(a,40,434,0,ORANGE,"BACKUP AND RESTORE");
-    home_card(a,(Rect){28,464,324,184},1,A_BACKUP,"Backup","Save a system snapshot",false);
-    home_card(a,(Rect){368,464,324,184},2,A_RESTORE,"Restore","Return to a saved state",false);
+    home_card(a,(Rect){28,464,HOME_CARD_W,HOME_CARD_H},1,A_BACKUP,titles[2],notes[2],raws[2],&cards);
+    home_card(a,(Rect){368,464,HOME_CARD_W,HOME_CARD_H},2,A_RESTORE,titles[3],notes[3],raws[3],&cards);
     int y=670;text(a,40,y,0,ORANGE,"INSTALLED SYSTEMS");y+=40;
     y+=render_installed(a,y,3)+30;
     text(a,40,y,0,ORANGE,"TOOLS");
@@ -398,11 +425,12 @@ static void render_home_shell(App*a){
     static const int glyphs[8]={ICON_WIFI,ICON_LINUX,ICON_BROWSER,ICON_MUSIC,ICON_BLUETOOTH,A_VERIFY,ICON_USB,A_POWER};
     static const int actions[8]={A_WIFI,A_TERMINAL,A_HOME_CATALOG,A_PLAYER,A_BLUETOOTH,A_VERIFY,A_USB_FILES,A_POWER};
     static const char*const labels[8]={"Wi-Fi","Terminal","Browser","Player","Bluetooth","Verify","USB files","Power"};
+    bool compact=home_tools_compact(labels,8,154);
     for(int i=0;i<8;i++){
         Rect r={28+(i%4)*170,y+(i/4)*120,154,108};
         /* the player, Bluetooth and the browser work beside an operation; the others wait for it */
         bool enabled=actions[i]==A_PLAYER||actions[i]==A_BLUETOOTH||actions[i]==A_HOME_CATALOG?true:free_ui;
-        home_tool(a,r,i%6,actions[i],glyphs[i],labels[i],enabled);
+        home_tool(a,r,i%6,actions[i],glyphs[i],labels[i],enabled,compact);
         if(i==0&&joined){vector_circle(a,r.x+r.w-22,r.y+20,6,6,GREEN);}
     }
     render_automount_banner(a);
@@ -414,7 +442,8 @@ static int render_tools_utilities(App*a,int y,bool free_ui){
     static const int glyphs[8]={ICON_LINUX,ICON_WIFI,ICON_BROWSER,ICON_USB,A_STORAGE,A_POWER,A_BACKUP,ICON_BLUETOOTH};
     static const int actions[8]={A_TERMINAL,A_WIFI,A_HOME_CATALOG,A_USB_FILES,A_STORAGE,A_POWER,A_TOOLS_EXPORT,A_BLUETOOTH};
     static const char*const labels[8]={"Terminal","Wi-Fi","Browser","USB files","Storage","Power","Diagnostics","Bluetooth"};
-    for(int i=0;i<8;i++)home_tool(a,(Rect){28+(i%4)*170,y+(i/4)*120,154,108},(i+2)%6,actions[i],glyphs[i],labels[i],actions[i]==A_BLUETOOTH||actions[i]==A_HOME_CATALOG?true:free_ui);
+    bool compact=home_tools_compact(labels,8,154);
+    for(int i=0;i<8;i++)home_tool(a,(Rect){28+(i%4)*170,y+(i/4)*120,154,108},(i+2)%6,actions[i],glyphs[i],labels[i],actions[i]==A_BLUETOOTH||actions[i]==A_HOME_CATALOG?true:free_ui,compact);
     return y+2*120+20;
 }
 

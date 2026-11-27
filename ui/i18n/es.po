@@ -5926,7 +5926,7 @@ msgid "Stopping sharing..."
 msgstr "Deteniendo el uso compartido..."
 
 msgid "Storage"
-msgstr "Almacenamiento"
+msgstr "Unidades"
 
 msgid "Storage chip"
 msgstr "Chip de almacenamiento"
