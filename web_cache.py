@@ -328,7 +328,7 @@ def resolve(packages, over=()):
     Returns [{'package': pinned or None, 'current': as indexed() or None}]."""
     try:
         indexes = {repository: branch_index(repository) for repository in REPOSITORIES}
-    except (OSError, RuntimeError, ValueError, EOFError, tarfile.TarError, zlib.error) as error:
+    except Exception as error:  # noqa: BLE001 - whatever kept the index away, the pinned files remain
         print('web cache: the branch index was not read, the pinned versions are used:', error,
               file=sys.stderr, flush=True)
         return [{'package': p, 'current': None} for p in packages]

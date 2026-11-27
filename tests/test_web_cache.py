@@ -38,6 +38,7 @@ class WebCacheTest(unittest.TestCase):
             manifest.write_text(json.dumps(dict(packages=[package], links={'usr/bin/example':'../lib/example'}, unpacked_bytes=7)))
             with patch.object(web_cache,'CACHE',cache), patch.object(web_cache,'MANIFEST',manifest), \
                  patch.object(web_cache,'cache_mount'), patch.object(web_cache,'notify'), \
+                 patch.object(web_cache,'branch_index',side_effect=OSError('index unreachable')), \
                  patch.object(web_cache.urllib.request,'urlopen') as request:
                 request.return_value = io.BytesIO(bytes(len(archive)))
                 with self.assertRaisesRegex(RuntimeError, 'SHA-256'):
