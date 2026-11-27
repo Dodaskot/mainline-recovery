@@ -146,7 +146,7 @@ enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_
     A_TERMINAL=500,A_TERM_REFRESH,A_TERM_START,A_TERM_CLOSE,A_TERM_LIVE,A_TERM_TAB,A_TERM_ESCAPE,A_TERM_INTERRUPT,A_TERM_EOF,A_TERM_LEFT,A_TERM_UP,A_TERM_DOWN,A_TERM_RIGHT,
     A_SYSTEMS=600,A_SYS_REFRESH,A_SYS_FILES,A_SYS_IMPORT,A_SYS_USE_MANIFEST,A_SYS_CANCEL_PICK,A_SYS_PLAN_CONFIRM,A_SYS_PLAN_PREV,A_SYS_PLAN_NEXT,A_SYS_RESUME,A_SYS_ROLLBACK,A_SYS_RECOVER_CONFIRM,A_SYS_REMOVE,A_SYS_REMOVE_CONFIRM,A_SYS_SLOT=700,
     A_INSTALL=800,A_INSTALL_REFRESH,A_INSTALL_BOOT,A_INSTALL_STOCK,A_INSTALL_SOURCE,A_INSTALL_BACKUP,A_INSTALL_REVIEW,A_INSTALL_USE_SOURCE,A_INSTALL_CANCEL_PICK,A_INSTALL_PATH_PREV,A_INSTALL_PATH_NEXT,A_INSTALL_CONFIRM,A_INSTALL_FILES,A_INSTALL_RESULT_DONE,A_INSTALL_POWER,A_INSTALL_PENDING=900,
-    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_SETTINGS,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,
+    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_SETTINGS,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,
     A_WIFI=5700,A_WIFI_SCAN,A_WIFI_DISCONNECT,A_WIFI_HIDDEN,A_WIFI_FIELD_SSID,A_WIFI_FIELD_PASS,A_WIFI_PAGE_PREV,A_WIFI_PAGE_NEXT,A_WIFI_FORGET,A_WIFI_NET=5720,
     A_WEB_CATALOG=8400,A_WEB_ADDRESS,A_WEB_TYPE,A_WEB_HISTORY,A_WEB_RELOAD,A_WEB_CLEAR,A_WEB_FORWARD,
     A_HOME_THEME=5760,A_BROWSER,
@@ -1122,6 +1122,19 @@ static void icon(App*a,int id,int x,int y,int size,uint32_t c){
     case ICON_CLOSE:ICON_PATH(11,11,37,37);ICON_PATH(37,11,11,37);break;
     case ICON_QUEUE:ICON_PATH(6,12,30,12);ICON_PATH(6,22,30,22);ICON_PATH(6,32,20,32);ICON_PATH(36,10,36,34);icon_ring(a,x,y,size,c,31,35,5);break;
     case ICON_CHECK:ICON_PATH(9,25,19,35,39,13);break;
+    /* The home page's card of the phone's state and its sections (2026-11-27, the owner's mock-ups). */
+    case ICON_CPU:ICON_PATH(13,13,35,13,35,35,13,35,13,13);ICON_PATH(19,19,29,19,29,29,19,29,19,19);
+        ICON_PATH(19,6,19,13);ICON_PATH(29,6,29,13);ICON_PATH(19,35,19,42);ICON_PATH(29,35,29,42);
+        ICON_PATH(6,19,13,19);ICON_PATH(6,29,13,29);ICON_PATH(35,19,42,19);ICON_PATH(35,29,42,29);break;
+    case ICON_RAM:ICON_PATH(5,14,43,14,43,31,5,31,5,14);ICON_PATH(11,20,17,20,17,25,11,25,11,20);ICON_PATH(21,20,27,20,27,25,21,25,21,20);
+        ICON_PATH(31,20,37,20,37,25,31,25,31,20);ICON_PATH(10,31,10,37);ICON_PATH(18,31,18,37);ICON_PATH(30,31,30,37);ICON_PATH(38,31,38,37);break;
+    case ICON_THERMO:ICON_PATH(19,29,19,10);icon_arc(a,x,y,size,c,24,10,5,180,360);ICON_PATH(29,10,29,29);icon_arc(a,x,y,size,c,24,35,9,-55,235);
+        ICON_PATH(24,18,24,35);break;
+    case ICON_LEAF:icon_arc(a,x,y,size,c,34,34,24,180,270);icon_arc(a,x,y,size,c,14,14,24,0,90);ICON_PATH(8,40,30,18);break;
+    case ICON_SHIELD:ICON_PATH(24,5,40,11,40,23,36,33,24,43,12,33,8,23,8,11,24,5);ICON_PATH(16,24,22,30,32,19);break;
+    case ICON_INFO:icon_ring(a,x,y,size,c,24,24,18);ICON_PATH(24,21,24,33);ICON_PATH(24,14,24,15);break;
+    case ICON_ANDROID:icon_arc(a,x,y,size,c,24,24,14,180,360);ICON_PATH(10,24,38,24);ICON_PATH(17,13,13,7);ICON_PATH(31,13,35,7);
+        ICON_PATH(19,18,19,19);ICON_PATH(29,18,29,19);ICON_PATH(12,29,36,29,36,38,32,42,16,42,12,38,12,29);break;
     case ICON_OVERVIEW:ICON_PATH(8,8,21,8,21,21,8,21,8,8);ICON_PATH(27,8,40,8,40,21,27,21,27,8);ICON_PATH(8,27,21,27,21,40,8,40,8,27);ICON_PATH(27,27,40,27,40,40,27,40,27,27);break;
     case ICON_PHONE_BT:ICON_PATH(14,5,34,5,34,43,14,43,14,5);ICON_PATH(21,37,27,37);break;
     case ICON_WIFI:for(int r=8;r<=26;r+=9)icon_arc(a,x,y,size,c,24,40,r,225,315);ICON_PATH(24,40,24,40);break;
@@ -1300,19 +1313,19 @@ static void os_card(App*a,int y,int h,int glyph,const char*title,const char*subt
    every title, the largest that each of them takes on one line; a title or a note that needs two lines
    wraps, and the icons of the whole group give up room for it; what still does not fit ends in "...".
    The text sits at the bottom of the tile, the notes of a group starting at one height. */
-typedef struct{int font,box,title_lines,note_lines;}TileText;
+typedef struct{int font,box,title_lines,note_lines,note_inset;}TileText;  /* NOTE_INSET: room kept right of a note */
 #define TILE_TEXT_X 22
 #define TILE_TEXT_BOTTOM 18
 #define TILE_NOTE_GAP 4
 static int tile_text_height(const TileText*l){return l->title_lines*font_line[l->font]+(l->note_lines?TILE_NOTE_GAP+l->note_lines*font_line[0]:0);}
 /* TOP and BOX: where the icon starts and its size at most; MAX_FONT: the title's font where all fit. */
-static TileText tile_text_layout(App*a,const char*const*titles,const char*const*notes,const bool*raw_notes,int n,int w,int h,int top,int box,int max_font){
-    TileText l={max_font,box,1,0};int width=w-2*TILE_TEXT_X;
+static TileText tile_text_layout_inset(App*a,const char*const*titles,const char*const*notes,const bool*raw_notes,int n,int w,int h,int top,int box,int max_font,int note_inset){
+    TileText l={max_font,box,1,0,note_inset};int width=w-2*TILE_TEXT_X;
     for(int i=0;i<n;i++)while(l.font>1&&text_width(titles[i],l.font)>width)l.font--;
     for(int i=0;i<n;i++){
         int t=text_block_lines(a,width,l.font,titles[i],2);if(t>l.title_lines)l.title_lines=t;
         if(!notes||!notes[i]||!notes[i][0])continue;
-        bool raw=ui_raw;ui_raw=raw_notes&&raw_notes[i];int m=text_block_lines(a,width,0,notes[i],2);ui_raw=raw;
+        bool raw=ui_raw;ui_raw=raw_notes&&raw_notes[i];int m=text_block_lines(a,width-note_inset,0,notes[i],2);ui_raw=raw;
         if(m>l.note_lines)l.note_lines=m;
     }
     /* The text may reach 6 above the icon's bottom: a line's top is space above its letters. A smaller
@@ -1326,11 +1339,14 @@ static TileText tile_text_layout(App*a,const char*const*titles,const char*const*
     }
     return l;
 }
+static TileText tile_text_layout(App*a,const char*const*titles,const char*const*notes,const bool*raw_notes,int n,int w,int h,int top,int box,int max_font){
+    return tile_text_layout_inset(a,titles,notes,raw_notes,n,w,h,top,box,max_font,0);
+}
 static void tile_text(App*a,Rect r,const TileText*l,uint32_t title_ink,uint32_t note_ink,const char*title,const char*note,bool raw_note){
     int width=r.w-2*TILE_TEXT_X,top=r.y+r.h-TILE_TEXT_BOTTOM-tile_text_height(l);
     int t=text_block_lines(a,width,l->font,title,l->title_lines);
     text_block(a,r.x+TILE_TEXT_X,top+(l->title_lines-t)*font_line[l->font],width,l->font,title_ink,title,t,0);
-    if(note&&note[0]&&l->note_lines){bool raw=ui_raw;ui_raw=raw_note;text_block(a,r.x+TILE_TEXT_X,top+l->title_lines*font_line[l->font]+TILE_NOTE_GAP,width,0,note_ink,note,l->note_lines,0);ui_raw=raw;}
+    if(note&&note[0]&&l->note_lines){bool raw=ui_raw;ui_raw=raw_note;text_block(a,r.x+TILE_TEXT_X,top+l->title_lines*font_line[l->font]+TILE_NOTE_GAP,width-l->note_inset,0,note_ink,note,l->note_lines,0);ui_raw=raw;}
 }
 /* Bento: a tile's size says how much it matters. Install leads, then what is used most. LAYOUT: the
    group's (tile_text_layout), or NULL for a tile on its own. */
@@ -8774,7 +8790,7 @@ static int test_mouse(void){
     assert(!a->mouse_shown);
     m.rel_dx=-4000;m.rel_dy=-4000;mouse_sync(a,&m);assert(a->mouse_shown&&a->mouse_x==0&&a->mouse_y==0&&m.rel_dx==0);   /* held at the edges */
     m.rel_dx=190;m.rel_dy=500;mouse_sync(a,&m);assert(a->mouse_x==570&&a->mouse_y==1500);m.rel_dx=3;m.rel_dy=-2;mouse_sync(a,&m);assert(a->mouse_x==573&&a->mouse_y==1498);  /* fast moves go further */
-    a->mouse_x=190;a->mouse_y=500;render(a);                                                                          /* over the Backup card */
+    {Button*b=test_button(a,A_BACKUP);assert(b);a->mouse_x=b->r.x+b->r.w/2;a->mouse_y=b->r.y+b->r.h/2;}render(a);         /* over the Backup card */
     mouse_button(a,&m,BTN_LEFT,1);assert(a->mouse_down&&a->pointer_down);a->now+=60;mouse_button(a,&m,BTN_LEFT,0);
     assert(!a->mouse_down&&a->screen==BACKUP);
     render(a);mouse_button(a,&m,BTN_RIGHT,1);mouse_button(a,&m,BTN_RIGHT,0);assert(a->screen==HOME);
@@ -8796,7 +8812,8 @@ static void test_mouse_input(App*a,Input*i,int sender,const struct input_event*e
 
 static int test_mouse_reports(void){
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);a->preview=true;a->inventory_ok=true;
-    screen(a,HOME);render(a);a->mouse_x=190;a->mouse_y=770;
+    /* the Backup card's middle, and 270 below it (a move of 90 goes three times as far) */
+    screen(a,HOME);render(a);int bx,by;{Button*b=test_button(a,A_BACKUP);assert(b);bx=b->r.x+b->r.w/2;by=b->r.y+b->r.h/2;}a->mouse_x=bx;a->mouse_y=by+270;
     int fd[2];assert(pipe2(fd,O_NONBLOCK|O_CLOEXEC)==0);
     Input mouse={.rel=true,.fd=fd[0]};
     const struct input_event press[]={{.type=EV_KEY,.code=BTN_LEFT,.value=1},{.type=EV_SYN,.code=SYN_REPORT}};
@@ -8805,9 +8822,9 @@ static int test_mouse_reports(void){
 
     /* A button event is part of its report, even when read before its axes and SYN_REPORT. */
     test_mouse_input(a,&mouse,fd[1],press,1);
-    assert(!a->mouse_down&&!a->pointer_down&&a->mouse_y==770);
+    assert(!a->mouse_down&&!a->pointer_down&&a->mouse_y==by+270);
     test_mouse_input(a,&mouse,fd[1],move,2);
-    assert(a->mouse_y==500&&a->mouse_down&&a->pressed_action==A_BACKUP);
+    assert(a->mouse_y==by&&a->mouse_down&&a->pressed_action==A_BACKUP);
     test_mouse_input(a,&mouse,fd[1],release,2);
     assert(a->screen==BACKUP&&!a->mouse_down);
 
@@ -8819,14 +8836,14 @@ static int test_mouse_reports(void){
         {.type=EV_REL,.code=REL_Y,.value=500},{.type=EV_SYN,.code=SYN_REPORT},
     };
     test_mouse_input(a,&mouse,fd[1],lost,6);
-    assert(a->screen==HOME&&!a->mouse_down&&!a->pointer_down&&a->mouse_x==190&&a->mouse_y==500);
+    assert(a->screen==HOME&&!a->mouse_down&&!a->pointer_down&&a->mouse_x==bx&&a->mouse_y==by);
     assert(!mouse.rel_dx&&!mouse.rel_dy&&!mouse.wheel);
     const struct input_event tap[]={
         {.type=EV_REL,.code=REL_X,.value=1},{.type=EV_KEY,.code=BTN_LEFT,.value=1},
         {.type=EV_KEY,.code=BTN_LEFT},{.type=EV_SYN,.code=SYN_REPORT},
     };
     test_mouse_input(a,&mouse,fd[1],tap,4);
-    assert(a->mouse_x==191&&a->screen==BACKUP&&!a->mouse_down);
+    assert(a->mouse_x==bx+1&&a->screen==BACKUP&&!a->mouse_down);
 
     screen(a,HOME);render(a);
     /* A pipe has no EVIOCGKEY. Model its held-left bit after a successful resync. */
@@ -8847,11 +8864,11 @@ static int test_mouse_reports(void){
     assert(a->screen==BACKUP&&!a->mouse_down);
 
     screen(a,HOME);render(a);
-    pointer(a,true,190,500,1000); /* A touchscreen owns this contact. */
+    pointer(a,true,bx,by,1000); /* A touchscreen owns this contact. */
     test_mouse_input(a,&other,other_fd[1],lost,6);
     test_mouse_input(a,&other,other_fd[1],tap,4);
     assert(!a->mouse_down&&a->pointer_down&&a->pressed_action==A_BACKUP);
-    pointer(a,false,190,500,1060);assert(a->screen==BACKUP);
+    pointer(a,false,bx,by,1060);assert(a->screen==BACKUP);
     close(other_fd[0]);close(other_fd[1]);
     close(fd[0]);close(fd[1]);free(a->pixels);free(a);return 1;
 }
@@ -10479,7 +10496,9 @@ static int self_test(void){
     assert(json_parse(&j,"{\"ok\":tru}",tokens,64)<0);assert(json_parse(&j,"{\"ok\":true}garbage",tokens,64)<0);assert(json_parse(&j,"[1,]",tokens,64)<0);tests++;
     assert(axis_to_pixel(0,0,1079,1080)==0);assert(axis_to_pixel(1079,0,1079,1080)==1079);assert(axis_to_pixel(2407,0,2407,2408)==2407);assert(axis_to_pixel(2,1,1,100)==-1);tests++;
     assert(component(255,(struct fb_bitfield){16,8,0})==0xff0000);assert(component(255,(struct fb_bitfield){11,5,0})==0xf800);tests++;
-    a->screen=HOME;render(a);pointer(a,true,190,500,100);pointer(a,false,190,500,200);assert(a->screen==BACKUP);tests++;  /* the Backup card (shell_ui.h): below the two Install cards since 2026-11-22 */
+    /* the Backup card (shell_ui.h): below the two Install cards since 2026-11-22, wherever the layout puts it */
+    a->screen=HOME;render(a);{Button*b=test_button(a,A_BACKUP);assert(b&&b->r.y>=212&&b->r.y+b->r.h<=shell_bottom(a));int bx=b->r.x+b->r.w/2,by=b->r.y+b->r.h/2;
+     pointer(a,true,bx,by,100);pointer(a,false,bx,by,200);}assert(a->screen==BACKUP);tests++;
     a->allow_power=true;a->screen=POWER_CONFIRM;a->power_intent=200;render(a);pointer(a,true,300,1260,1000);pointer(a,false,300,1260,1999);assert(a->running);tests++;  /* a 2 s hold is 1 s now */
     pointer(a,true,300,1260,3000);pointer(a,true,4,4,5001);pointer(a,false,300,1260,5200);assert(a->running);tests++;
     pointer(a,true,300,1260,6000);pointer(a,false,300,1260,8000);assert(!a->running&&a->exit_code==200);tests++;
@@ -10489,10 +10508,12 @@ static int self_test(void){
     assert(json_parse(&j,"{\"path\":\"/backup/\\u0410\\ud83d\\ude00\",\"ok\":\"true\"}",tokens,64)>0);assert(json_string(&j,json_get(&j,0,"path"),s,sizeof(s))>0&&!strcmp(s,"/backup/\320\220\360\237\230\200"));assert(!json_bool(&j,json_get(&j,0,"ok"),0));tests++;
     assert(json_parse(&j,"{\"path\":\"x\\u0000y\"}",tokens,64)>0);assert(json_string(&j,json_get(&j,0,"path"),s,sizeof(s))<0);assert(json_parse(&j,"{\"path\":\"\\ud800\"}",tokens,64)>0);assert(json_string(&j,json_get(&j,0,"path"),s,sizeof(s))<0);tests++;
     Display d={.v={.xres=1080,.yres=2408},.vx=0,.vy=4,.vw=1080,.vh=2400};Input input={.mt=true,.xmin=0,.xmax=1079,.ymin=0,.ymax=2407,.primary_id=-1};for(int k=0;k<MAX_SLOTS;k++)input.slots[k].id=-1;
-    a->screen=HOME;render(a);input.slots[0]=(Slot){.id=42,.x=285,.y=750,.have_x=true,.have_y=true};a->now=15000;input_sync(a,&input,&d);assert(input.down&&a->pressed_action==A_BACKUP);a->now=15050;input_sync(a,&input,&d);assert(input.slots[0].x==285&&input.slots[0].y==750&&a->pressed_action==A_BACKUP);input.slots[0].id=-1;a->now=15100;input_sync(a,&input,&d);assert(a->screen==BACKUP);tests++;
+    /* the Backup card's middle in the touch's own units (1.5 per point, the panel's 4 rows above) */
+    a->screen=HOME;render(a);int bkx,bky;{Button*b=test_button(a,A_BACKUP);assert(b);bkx=(b->r.x+b->r.w/2)*3/2;bky=(b->r.y+b->r.h/2)*3/2+4;}
+    input.slots[0]=(Slot){.id=42,.x=bkx,.y=bky,.have_x=true,.have_y=true};a->now=15000;input_sync(a,&input,&d);assert(input.down&&a->pressed_action==A_BACKUP);a->now=15050;input_sync(a,&input,&d);assert(input.slots[0].x==bkx&&input.slots[0].y==bky&&a->pressed_action==A_BACKUP);input.slots[0].id=-1;a->now=15100;input_sync(a,&input,&d);assert(a->screen==BACKUP);tests++;
     a->allow_power=true;a->screen=POWER_CONFIRM;a->power_intent=200;a->running=true;a->exit_code=0;render(a);input.slots[0]=(Slot){.id=45,.x=450,.y=1894,.have_x=true,.have_y=true};a->now=16000;input_sync(a,&input,&d);assert(a->pressed_action==A_POWER_CONFIRM);input.slots[1]=(Slot){.id=46,.x=451,.y=1894,.have_x=true,.have_y=true};a->now=18100;input_sync(a,&input,&d);input.slots[1].id=-1;input_sync(a,&input,&d);input.slots[0].id=-1;input_sync(a,&input,&d);assert(a->running&&!a->pointer_down&&a->exit_code==0);tests++;
     int pipefd[2];assert(pipe2(pipefd,O_NONBLOCK|O_CLOEXEC)==0);input.fd=pipefd[0];input.slots[0]=(Slot){.id=47,.x=450,.y=1894,.have_x=true,.have_y=true};a->now=19000;input_sync(a,&input,&d);struct input_event events[]={{.type=EV_SYN,.code=SYN_DROPPED},{.type=EV_SYN,.code=SYN_REPORT},{.type=EV_ABS,.code=ABS_MT_TRACKING_ID,.value=-1},{.type=EV_SYN,.code=SYN_REPORT}};assert(write(pipefd[1],events,sizeof(events))==(ssize_t)sizeof(events));a->now=22000;handle_input(a,&input,&d);assert(a->running&&!a->pointer_down);close(pipefd[0]);close(pipefd[1]);tests++;
-    assert(pipe2(pipefd,O_NONBLOCK|O_CLOEXEC)==0);input.fd=pipefd[0];input.need_release=false;input.slot=0;input.slots[0]=(Slot){.id=-1,.x=285,.y=750,.have_x=true,.have_y=true};a->screen=HOME;render(a);struct input_event repeated[]={{.type=EV_ABS,.code=ABS_MT_TRACKING_ID,.value=48},{.type=EV_SYN,.code=SYN_REPORT}};assert(write(pipefd[1],repeated,sizeof(repeated))==(ssize_t)sizeof(repeated));a->now=23000;handle_input(a,&input,&d);assert(a->pressed_action==A_BACKUP);repeated[0].value=-1;assert(write(pipefd[1],repeated,sizeof(repeated))==(ssize_t)sizeof(repeated));a->now=23100;handle_input(a,&input,&d);assert(a->screen==BACKUP);close(pipefd[0]);close(pipefd[1]);tests++;
+    assert(pipe2(pipefd,O_NONBLOCK|O_CLOEXEC)==0);input.fd=pipefd[0];input.need_release=false;input.slot=0;input.slots[0]=(Slot){.id=-1,.x=bkx,.y=bky,.have_x=true,.have_y=true};a->screen=HOME;render(a);struct input_event repeated[]={{.type=EV_ABS,.code=ABS_MT_TRACKING_ID,.value=48},{.type=EV_SYN,.code=SYN_REPORT}};assert(write(pipefd[1],repeated,sizeof(repeated))==(ssize_t)sizeof(repeated));a->now=23000;handle_input(a,&input,&d);assert(a->pressed_action==A_BACKUP);repeated[0].value=-1;assert(write(pipefd[1],repeated,sizeof(repeated))==(ssize_t)sizeof(repeated));a->now=23100;handle_input(a,&input,&d);assert(a->screen==BACKUP);close(pipefd[0]);close(pipefd[1]);tests++;
     copy(a->plan_path,sizeof(a->plan_path),"/private/expected.json");assert(json_parse(&j,"{\"plan_path\":\"/private/wrong.json\",\"plan_id\":\"x\",\"confirmation_token\":\"BACKUP-abc\",\"can_execute\":true,\"summary\":{\"profile\":\"linux\",\"partitions\":[\"boot\"]},\"blockers\":[]}",tokens,64)>0);parse_plan(a,&j,J_BACKUP_PLAN);assert(!a->plan_can_execute&&strstr(a->blockers,"PLAN_PATH_MISMATCH"));tests++;
     a->device=true;a->plan_can_execute=true;assert(!start_job(a,J_RESTORE)&&!a->job.pid&&!strcmp(a->status,"DEVICE_RESTORE_NOT_QUALIFIED"));tests++;
     a->device=false;
@@ -11079,7 +11100,7 @@ int main(int argc,char**argv){
         if(a->screen==SPLASH&&a->now>=splash_end&&(a->now>=splash_end+4000||!(a->restore_hz||a->display_restoring))){bool fade=a->animate&&a->animation!=ANIM_OFF;if(fade)memcpy(a->tr.from,a->pixels,(size_t)NW*NH*sizeof(uint32_t));if(a->locked)lock_show(a);else screen(a,HOME);
             if(fade){a->tr.kind=TR_FADE;a->tr.duration=TRANSITION_DISSOLVE_MS;a->tr.blur=false;a->tr.armed=true;a->tr.active=false;a->dirty=true;}}
         settings_flush(a);hotplug_tick(a);if(!a->sys_tried&&a->device&&!a->job.pid&&a->screen!=SPLASH)start_sysinfo_job(a);
-        system_live(a,false);
+        system_live(a,false);home_stats_tick(a);
         if((a->screen==FILE_VOLUME&&a->now<a->android_retry_until)||a->now<a->lock_shake_until||a->now<a->lock_wait_until||
            (a->screen==FILE_PROMPT&&(secret_animating(a)||(a->fs_prompt_kind==J_BACKUP_PASSWORD&&a->now<a->pw_shake_until))))a->dirty=true;
         if(a->screen==SPLASH){unsigned int wanted=a->now>=splash_end?100u:a->splash_from+(unsigned int)((100u-a->splash_from)*(a->now-splash_start)/(splash_end-splash_start));if(wanted!=a->splash_percent){a->splash_percent=wanted;a->dirty=true;}}

@@ -998,6 +998,7 @@ Hold: mount the card for writing
 Hold: read-write
 Home folders
 Home, accounts, settings, packages: for another system or device
+Hot
 How one page gives way to the next.
 http://
 https://
@@ -1205,6 +1206,7 @@ Make a backup first if you have not already.
 Making the partition for files
 Making the partition for Linux
 Making the swap partition
+Manage systems
 Manjaro
 Maps
 March
@@ -1369,6 +1371,7 @@ None
 none
 None found
 None.
+Normal
 Normal Linux boot is blocked
 Not a device tree
 not a partition this recovery writes
@@ -1585,6 +1588,7 @@ Quick settings
 Quit browser
 qwertyuiop[]
 QWERTYUIOP{}
+RAM
 RAM only (lost at restart)
 raw
 Raw image
@@ -2784,6 +2788,7 @@ Wait for the current operation to finish.
 Waiting for backend
 Waiting for the terminal supervisor to exit...
 Waiting...
+Warm
 Warm wood and a quiet river
 Weather
 Web and catalog

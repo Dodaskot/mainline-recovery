@@ -103,6 +103,17 @@ typedef struct {
     int press;             /* the button of its bar under the finger, for the pressed look */
 } WebFloat;
 
+/* The home page's card of the phone's state (2026-11-27, the owner's mock-ups): the processor's load and
+   clock, the memory in use and the chip's temperature, read every two seconds while it shows. */
+typedef struct {
+    bool scanned, cpu_known, mem_known, temp_known;
+    int cpu_percent, temp_mc, zone_count, policy_count;
+    unsigned int cur_khz, max_khz;
+    uint64_t mem_total_kb, mem_avail_kb, at;
+    unsigned long long idle, total;
+    char zones[4][64], policies[4][64];
+} HomeStats;
+
 /* The shell after the owner's mock-ups (shell_ui.h): the tab in use and the page each tab keeps, the
  * operation folded into its indicator, and what is installed on the phone (systems_overview.py). */
 enum { TAB_OVERVIEW, TAB_SYSTEMS, TAB_FILES, TAB_TOOLS, TAB_COUNT };
@@ -123,5 +134,6 @@ typedef struct {
     bool linux_active[OVERVIEW_LINUX_MAX];
     uint32_t *glass;                /* the theme's backdrop, frosted once, behind the floating bars */
     const void *glass_theme;
+    HomeStats stats;
 } ShellState;
 #endif

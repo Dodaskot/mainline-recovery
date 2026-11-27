@@ -3003,6 +3003,9 @@ msgstr "Carpetas personales"
 msgid "Home, accounts, settings, packages: for another system or device"
 msgstr "Carpetas, cuentas, ajustes, paquetes: para otro sistema o dispositivo"
 
+msgid "Hot"
+msgstr "Caliente"
+
 msgid "How one page gives way to the next."
 msgstr "Cómo una página da paso a la siguiente."
 
@@ -3624,6 +3627,9 @@ msgstr "Creando la partición para Linux"
 msgid "Making the swap partition"
 msgstr "Creando la partición de intercambio"
 
+msgid "Manage systems"
+msgstr "Gestionar sistemas"
+
 msgid "Manjaro"
 msgstr "Manjaro"
 
@@ -4115,6 +4121,9 @@ msgstr "No se encontró ninguna"
 
 msgid "None."
 msgstr "Ninguno."
+
+msgid "Normal"
+msgstr "Normal"
 
 msgid "Normal Linux boot is blocked"
 msgstr "El arranque normal de Linux está bloqueado"
@@ -4763,6 +4772,9 @@ msgstr ""
 
 msgid "QWERTYUIOP{}"
 msgstr ""
+
+msgid "RAM"
+msgstr "RAM"
 
 msgid "RAM only (lost at restart)"
 msgstr ""
@@ -8360,6 +8372,9 @@ msgstr "Esperando a que termine el supervisor del terminal..."
 
 msgid "Waiting..."
 msgstr "Esperando..."
+
+msgid "Warm"
+msgstr "Templado"
 
 msgid "Warm wood and a quiet river"
 msgstr "Madera cálida y un río tranquilo"

@@ -3003,6 +3003,9 @@ msgstr "Домашні теки"
 msgid "Home, accounts, settings, packages: for another system or device"
 msgstr "Домашні теки, облікові записи, налаштування, пакети: для іншої системи чи пристрою"
 
+msgid "Hot"
+msgstr "Гаряче"
+
 msgid "How one page gives way to the next."
 msgstr "Як одна сторінка змінює іншу."
 
@@ -3624,6 +3627,9 @@ msgstr "Створення розділу для Linux"
 msgid "Making the swap partition"
 msgstr "Створення розділу підкачки"
 
+msgid "Manage systems"
+msgstr "Керування системами"
+
 msgid "Manjaro"
 msgstr "Manjaro"
 
@@ -4115,6 +4121,9 @@ msgstr "Не знайдено"
 
 msgid "None."
 msgstr "Немає."
+
+msgid "Normal"
+msgstr "Нормально"
 
 msgid "Normal Linux boot is blocked"
 msgstr "Звичайний запуск Linux заблоковано"
@@ -4763,6 +4772,9 @@ msgstr ""
 
 msgid "QWERTYUIOP{}"
 msgstr ""
+
+msgid "RAM"
+msgstr "ОЗП"
 
 msgid "RAM only (lost at restart)"
 msgstr "Лише RAM (зникає після перезапуску)"
@@ -8360,6 +8372,9 @@ msgstr "Очікування завершення супервізора тер�
 
 msgid "Waiting..."
 msgstr "Очікування..."
+
+msgid "Warm"
+msgstr "Тепло"
 
 msgid "Warm wood and a quiet river"
 msgstr "Тепле дерево і тиха річка"
