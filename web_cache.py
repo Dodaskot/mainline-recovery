@@ -242,17 +242,181 @@ def branch_index(repository):
         return _indexes[repository]
 
 
-def current_package(package):
-    """Where the branch has a pinned package now: its path, size and index checksum."""
-    repository, arch, filename = package['path'].split('/')
+def package_name(filename, entries):
+    """The package an APK file belongs to. Its name and version meet at a hyphen before a digit, and a
+    name may hold such a hyphen itself: of the possible names, the longest one the index has (2026-11-27:
+    libatk-1.0-2.60.5-r0.apk is libatk-1.0, version 2.60.5-r0; the first split named "libatk", which
+    the branch does not have, so the package seemed gone)."""
     match = APK_NAME.fullmatch(filename)
-    if arch != ARCH or repository not in ('main', 'community') or not match:
-        raise RuntimeError('Unexpected browser component name')
-    entry = branch_index(repository).get(match['name'])
+    if not match:
+        return None
+    stem = filename[:-len('.apk')]
+    for at in sorted((m.start() for m in re.finditer(r'-(?=[0-9])', stem)), reverse=True):
+        if re.fullmatch(r'[0-9][^/]*-r[0-9]+', stem[at + 1:]) and stem[:at] in entries:
+            return stem[:at]
+    return match['name']
+
+
+# A shared library whose full version is part of its file name: its soname, and the rest.
+VERSIONED_LIBRARY = re.compile(r'(?P<soname>.+\.so\.[0-9]+)(?:\.[0-9A-Za-z.]+)?')
+REPOSITORIES = ('main', 'community')
+
+
+def so_names(files):
+    """The sonames of the versioned shared libraries among FILES (libzstd.so.1 for usr/lib/libzstd.so.1.5.7)."""
+    return {match['soname'].rsplit('/', 1)[-1] for match in map(VERSIONED_LIBRARY.fullmatch, files) if match}
+
+
+def provides(entry):
+    """What an index entry provides (so:libzstd.so.1, cmd:..., its own name), without versions."""
+    return {item.split('=', 1)[0] for item in entry.get('p', '').split()} | {entry.get('P', '')}
+
+
+def so_depends(entry):
+    """The shared libraries an index entry links to (so:libc.musl-aarch64.so.1, ...)."""
+    return {re.split(r'[<>=~]', item, maxsplit=1)[0] for item in entry.get('D', '').split() if item.startswith('so:')}
+
+
+def provider(sonames, exclude=()):
+    """The package of the branch that provides every one of SONAMES now, as (repository, name): for a
+    package that was renamed or merged into another, and for a library a replacement newly links to."""
+    want = {'so:' + name for name in sonames}
+    if not want:
+        return None
+    for repository in REPOSITORIES:
+        for name, entry in sorted(branch_index(repository).items()):
+            if name not in exclude and want <= provides(entry):
+                return repository, name
+    return None
+
+
+def indexed(repository, name):
+    """A package as the branch's index has it now, in the form unpack() takes."""
+    entry = branch_index(repository).get(name)
     if not entry or not entry.get('C', '').startswith('Q1') or not entry.get('S', '').isdigit():
-        raise RuntimeError('Browser component is no longer in the Alpine branch: ' + match['name'])
-    return {'path': f"{repository}/{ARCH}/{match['name']}-{entry['V']}.apk", 'bytes': int(entry['S']),
-            'checksum': base64.b64decode(entry['C'][2:]), 'files': package['files']}
+        raise RuntimeError('Browser component is no longer in the Alpine branch: ' + name)
+    return {'path': f"{repository}/{ARCH}/{name}-{entry['V']}.apk", 'bytes': int(entry['S']),
+            'checksum': base64.b64decode(entry['C'][2:]), 'depends': sorted(so_depends(entry)),
+            'provides': sorted(provides(entry))}
+
+
+def current_package(package):
+    """Where the branch has a pinned package now: its path, size and index checksum. A package the branch
+    no longer has under its name is looked for by the libraries it brought (at-spi2-core took libatk in,
+    for one)."""
+    repository, arch, filename = package['path'].split('/')
+    if arch != ARCH or repository not in REPOSITORIES or not APK_NAME.fullmatch(filename):
+        raise RuntimeError('Unexpected browser component name')
+    name = package_name(filename, branch_index(repository))
+    if name not in branch_index(repository):
+        found = provider(so_names(package['files']))
+        if found:
+            repository, name = found
+    return {**indexed(repository, name), 'files': package['files']}
+
+
+def resolve(packages, over=()):
+    """What to download for PACKAGES (2026-11-27, the owner: Alpine's updates must not break the browser
+    and the player). Alpine's stable branch replaces a package with each fix and drops the old file, so
+    the pinned versions go missing one by one, and taking a replacement only for the one that had gone
+    mixed versions of one source (chromium 156 with chromium-angle 158 on 2026-11-27). Now every package
+    is taken as the branch's signed index has it: the pinned file, checked with its SHA-256, while that
+    is still the branch's version, otherwise the branch's current one, checked as apk does; Alpine builds
+    those together. A library that a current version newly links to and that nothing here provides is
+    added with its package. Without the index (no answer, or a key that is not Alpine's), the pinned
+    files as before. OVER: manifests of the layers under this one, whose libraries are there already.
+    Returns [{'package': pinned or None, 'current': as indexed() or None}]."""
+    try:
+        indexes = {repository: branch_index(repository) for repository in REPOSITORIES}
+    except (OSError, RuntimeError, ValueError, EOFError, tarfile.TarError, zlib.error) as error:
+        print('web cache: the branch index was not read, the pinned versions are used:', error,
+              file=sys.stderr, flush=True)
+        return [{'package': p, 'current': None} for p in packages]
+
+    def entry_of(path):
+        repository, _, filename = path.split('/')
+        name = package_name(filename, indexes.get(repository, {}))
+        return name, indexes.get(repository, {}).get(name)
+    present = set()
+    for manifest in over:
+        for pinned in json.loads(Path(manifest).read_bytes())['packages']:
+            _, entry = entry_of(pinned['path'])
+            present |= provides(entry) if entry else set()
+    plan = []
+    for pinned in packages:
+        name, entry = entry_of(pinned['path'])
+        if entry and Path(pinned['path']).name == f"{name}-{entry['V']}.apk":
+            plan.append({'package': pinned, 'current': None})
+            present |= provides(entry)
+            continue
+        current = current_package(pinned)
+        print('web cache:', Path(pinned['path']).name, '->', Path(current['path']).name, file=sys.stderr, flush=True)
+        plan.append({'package': pinned, 'current': current})
+        present |= set(current['provides'])
+    for _ in range(8):
+        missing = sorted({dep for item in plan if item['current'] for dep in item['current']['depends']} - present)
+        if not missing:
+            return plan
+        for dep in missing:
+            if dep in present:
+                continue
+            found = provider({dep[len('so:'):]})
+            if not found:
+                raise RuntimeError('Browser component needs a library the Alpine branch does not have: ' + dep)
+            extra = indexed(*found)
+            print('web cache: added', Path(extra['path']).name, 'for', dep, file=sys.stderr, flush=True)
+            plan.append({'package': None, 'current': extra})
+            present |= set(extra['provides'])
+    raise RuntimeError('Browser components depend on more and more libraries')
+
+
+def replacement_files(archive, files, label):
+    """Where each pinned file is in the version of its package that replaced the pinned one: the file of
+    the same name, or for a shared library with its full version in its name, the one regular file of the
+    same soname (2026-11-27, issue 18: Alpine replaced zstd-libs 1.5.7 with 1.6.0, which brings
+    libzstd.so.1.6.0 in place of libzstd.so.1.5.7, and likewise glib, libexpat and libffi; the pinned
+    list asked for the old names, and neither the player nor the browser could be prepared any more).
+    Returns {member in the archive: the pinned name it is written under}: the layer keeps its pinned
+    names, so its links (libzstd.so.1 -> libzstd.so.1.5.7) still lead to the library."""
+    with gzip.open(archive, 'rb') as stream, tarfile.open(fileobj=stream, mode='r|', ignore_zeros=True) as tar:
+        present = {member.name for member in tar if member.isreg()}
+    found = {}
+    for name in files:
+        if name in present:
+            found[name] = name
+            continue
+        match = VERSIONED_LIBRARY.fullmatch(name)
+        same = sorted(n for n in present if match and (n == match['soname'] or n.startswith(match['soname'] + '.')))
+        if len(same) == 1 and same[0] not in found:
+            found[same[0]] = name
+        elif OPTIONAL_PYTHON_MODULE.fullmatch(name):
+            # A module of Python's standard library that moved to a package of its own (python3 3.14.10-r2
+            # left _dbm out): only an import of it would miss it, and the session imports none such.
+            print('web cache:', label, 'no longer has', name, '(an optional Python module), left out',
+                  file=sys.stderr, flush=True)
+        else:
+            raise RuntimeError(f'Browser component did not contain a required file: {label} {name}')
+    return found
+
+
+OPTIONAL_PYTHON_MODULE = re.compile(r'usr/lib/python3[.0-9]*/lib-dynload/_(dbm|gdbm|tkinter|curses|curses_panel|sqlite3)'
+                                    r'\.cpython-[^/]+\.so')
+SHARED_LIBRARY = re.compile(r'(usr/)?lib/[^/]+\.so(\.[0-9A-Za-z.]+)?')
+
+
+def library_members(archive):
+    """The shared libraries of a package added for a library it provides: {member: member} of its files
+    in lib and usr/lib, and their links {name: target}."""
+    files, links = {}, {}
+    with gzip.open(archive, 'rb') as stream, tarfile.open(fileobj=stream, mode='r|', ignore_zeros=True) as tar:
+        for member in tar:
+            if not SHARED_LIBRARY.fullmatch(member.name):
+                continue
+            if member.isreg():
+                files[member.name] = member.name
+            elif member.issym() and '/' not in member.linkname:
+                links[member.name] = member.linkname
+    return files, links
 
 
 def segment_offsets(path):
@@ -306,40 +470,59 @@ def fetch(package, path, check=True):
             raise RuntimeError('Browser component failed SHA-256 verification')
 
 
-def unpack(package, root, work):
-    archive = work / Path(package['path']).name
-    try:
-        fetch(package, archive)
-    except urllib.error.HTTPError as error:
-        if error.code != 404:
-            raise
-        # The branch replaced this version (a security update): take the current one, verified.
-        archive.unlink(missing_ok=True)
-        current = current_package(package)
+def unpack(item, root, work):
+    """One package of resolve()'s plan into ROOT: its pinned files under their pinned names. Returns
+    (its bytes, the links of a package added for a library, to be made once all is unpacked)."""
+    package, current = item['package'], item['current']
+    links = {}
+
+    def take_current(current):
+        nonlocal archive
         archive = work / Path(current['path']).name
         archive.unlink(missing_ok=True)
         fetch(current, archive, check=False)
         verify_indexed(archive, current)
-    selected = set(package['files'])
+        if package is None:
+            files, found = library_members(archive)
+            links.update(found)
+            return files
+        return replacement_files(archive, package['files'], Path(current['path']).name)
+
+    archive = work / Path((package or current)['path']).name
     try:
+        if current is not None:
+            names = take_current(current)
+        else:
+            names = {name: name for name in package['files']}   # member of the archive -> name in the layer
+            try:
+                fetch(package, archive)
+            except urllib.error.HTTPError as error:
+                if error.code != 404:
+                    raise
+                # The branch replaced this version since the index was read: the current one, verified.
+                archive.unlink(missing_ok=True)
+                current = current_package(package)
+                names = take_current(current)
         # Alpine v2 APKs concatenate signature, control and data gzip members.
         with gzip.open(archive,'rb') as stream, tarfile.open(fileobj=stream,mode='r|',ignore_zeros=True) as tar:
             for member in tar:
-                if member.name not in selected:
+                if member.name not in names:
                     continue
                 if not member.isreg() or member.size < 0:
                     raise RuntimeError('Unexpected file in browser component')
-                target = root / member.name
+                target = root / names.pop(member.name)
+                if package is None and target.exists():
+                    continue  # a library added twice, for two of its names
                 target.parent.mkdir(parents=True,exist_ok=True)
                 with tar.extractfile(member) as src, target.open('xb') as out:
                     shutil.copyfileobj(src,out,CHUNK)
                 target.chmod(0o555 if member.mode & 0o111 else 0o444)
-                selected.remove(member.name)
-        if selected:
-            raise RuntimeError('Browser component did not contain a required file')
+        if names:
+            raise RuntimeError('Browser component did not contain a required file: '
+                               f'{Path((current or package)["path"]).name} {sorted(names.values())[0]}')
     finally:
         archive.unlink(missing_ok=True)
-    return package['bytes']
+    return (current or package)['bytes'], links
 
 
 def take_lock(lock, wait, ready=None):
@@ -370,11 +553,12 @@ def take_lock(lock, wait, ready=None):
             time.sleep(0.5)
 
 
-def ensure(wait=True, manifest=None, label=None):
+def ensure(wait=True, manifest=None, label=None, over=None):
     """The published tree of MANIFEST (the engine by default), prepared now if it is not yet.
     A publication is an atomic rename that stays until the recovery restarts, so a published tree
     needs no lock. The unprivileged browser can access only a separate read-only bind of it.
-    LABEL names it in the progress told (media_service.py: the player and Bluetooth)."""
+    LABEL names it in the progress told (media_service.py: the player and Bluetooth). OVER: the
+    manifests of the layers it is stacked over (the engine, for the GPU layer and the player's)."""
     manifest = MANIFEST if manifest is None else manifest
     engine = manifest == MANIFEST
     label = label or ('Web engine' if engine else 'Web graphics')
@@ -391,9 +575,10 @@ def ensure(wait=True, manifest=None, label=None):
         content = manifest.read_bytes()
         target = CACHE / hashlib.sha256(content).hexdigest()
         data = json.loads(content)
-        packages = data['packages']
-        total = sum(p['bytes'] for p in packages)
-        largest = sorted((p['bytes'] for p in packages),reverse=True)[:3]
+        plan = resolve(data['packages'], over if over is not None else (() if engine else (MANIFEST,)))
+        sizes = [(item['current'] or item['package'])['bytes'] for item in plan]
+        total = sum(sizes)
+        largest = sorted(sizes,reverse=True)[:3]
         required = data['unpacked_bytes'] + sum(largest) + 16 * CHUNK
         available = int(next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')).split()[1])*1024
         for stale in CACHE.glob('.install-*'):
@@ -408,11 +593,15 @@ def ensure(wait=True, manifest=None, label=None):
             tree.mkdir()
             done=0
             last_mib = 0
+            added = {}
             with ThreadPoolExecutor(max_workers=3) as pool:
-                tasks = [pool.submit(unpack,p,tree,work) for p in sorted(packages,key=lambda p:-p['bytes'])]
+                order = sorted(plan,key=lambda item:-(item['current'] or item['package'])['bytes'])
+                tasks = [pool.submit(unpack,item,tree,work) for item in order]
                 try:
                     for future in as_completed(tasks):
-                        done += future.result()
+                        size, links = future.result()
+                        done += size
+                        added.update(links)
                         if done//CHUNK != last_mib:
                             last_mib=done//CHUNK
                             notify(f'{label} · {last_mib} / {total//CHUNK} MiB')
@@ -424,6 +613,10 @@ def ensure(wait=True, manifest=None, label=None):
                 path=tree/link
                 path.parent.mkdir(parents=True,exist_ok=True)
                 path.symlink_to(dest)
+            # The names of a library added for a replacement (libfoo.so.2 -> libfoo.so.2.0.1).
+            for link,dest in added.items():
+                if not os.path.lexists(tree/link):
+                    (tree/link).symlink_to(dest)
             if engine:
                 # Mount points of the session; a layer over the engine needs none of its own.
                 # sys: the GPU's sysfs is put there when the Panfrost layer serves (2026-11-20, a

@@ -68,6 +68,20 @@ class ManagementTest(unittest.TestCase):
         self.assertEqual(exc.exception.code, 'VOLUME_READ_ONLY')
         self.assertEqual(list(self.volume.iterdir()), [])
 
+    def test_media_logs_are_exported_with_bluetooth_addresses_cut_short(self):
+        (self.logs / 'media-service.log').write_text('[media-service] start failed: RuntimeError: x\n')
+        (self.logs / 'media').mkdir()
+        (self.logs / 'media/a22x-media.log').write_text('a22x-media: open failed\n')
+        (self.logs / 'media/bluetoothd.log').write_text('Device AA:BB:CC:DD:EE:0F /org/bluez/hci0/dev_11_22_33_44_55_66 x\n')
+        with tarfile.open(fileobj=io.BytesIO(mg.archive_bytes(self.ctx)), mode='r:gz') as archive:
+            names = set(archive.getnames())
+            self.assertLessEqual({'logs/media-service.log', 'logs/media/a22x-media.log', 'logs/media/bluetoothd.log'}, names)
+            bluetooth = archive.extractfile('logs/media/bluetoothd.log').read()
+            self.assertEqual(bluetooth, b'Device XX:XX:XX:XX:XX:0F /org/bluez/hci0/dev_XX_XX_XX_XX_XX_66 x\n')
+            manifest = json.load(archive.extractfile('manifest.json'))
+            self.assertEqual(manifest['files']['logs/media/bluetoothd.log']['sha256'], hashlib.sha256(bluetooth).hexdigest())
+            self.assertNotIn('logs/media-state.json', names)  # only the phone's own state, not a fixture's
+
     def test_symlink_log_is_not_followed_and_large_log_is_tail_only(self):
         secret = self.root / 'private-key'
         secret.write_text('SENSITIVE')

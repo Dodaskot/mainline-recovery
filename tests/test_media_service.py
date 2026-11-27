@@ -1,5 +1,6 @@
 """media_service.py: which layers the player and Bluetooth run in, and the processes it leaves (2026-11-22)."""
 import fcntl
+import json
 import os
 import sys
 import tempfile
@@ -36,8 +37,10 @@ class LayerTests(unittest.TestCase):
     def tearDown(self):
         self.folder.cleanup()
 
-    def ensure(self, wait=True, manifest=None, label=None):
+    def ensure(self, wait=True, manifest=None, label=None, over=None):
         self.ensured.append(Path(manifest).name if manifest else 'engine')
+        # the layer of its own stands alone; the small one goes over the engine (web_cache's default)
+        self.assertEqual(over, () if manifest == media_service.FULL_MANIFEST else None)
         if manifest is None:
             # as web_cache.ensure: waits for the lock of a preparation under way, then finds it published
             with (self.cache.parent / 'web-cache.lock').open('a+b') as lock:
@@ -142,6 +145,54 @@ class BluetoothStateTests(unittest.TestCase):
                 bt.finished(message)
             self.assertIn({'event': 'pairing', 'kind': 'none'}, told)
             self.assertIsNone(bt.question)
+
+
+class StartTests(unittest.TestCase):
+    """2026-11-27, issue 18: a start that failed showed a raw error and was never tried again."""
+
+    def test_reasons_are_sentences_the_interface_translates(self):
+        import socket
+        import urllib.error
+        offline = urllib.error.URLError(socket.gaierror(-3, 'Try again'))
+        self.assertEqual(media_service.reason_of(offline), media_service.REASON_OFFLINE)
+        self.assertEqual(media_service.reason_of(urllib.error.HTTPError('u', 503, 'x', {}, None)), media_service.REASON_PREPARE)
+        self.assertEqual(media_service.reason_of(RuntimeError('Browser component did not contain a required file: a b')),
+                         media_service.REASON_PREPARE)
+        self.assertEqual(media_service.reason_of(RuntimeError('Insufficient free RAM for the player and bluetooth')),
+                         media_service.REASON_MEMORY)
+        self.assertEqual(media_service.reason_of(RuntimeError('BlueZ did not start')), 'BlueZ did not start')
+
+    def test_a_failed_start_is_tried_again_when_asked_and_a_running_player_is_left_alone(self):
+        service = media_service.Service()
+        starts = []
+
+        def start():
+            starts.append(1)
+            if len(starts) == 1:
+                raise media_service.urllib.error.URLError('no network')
+            service.processes['player'] = mock.Mock(poll=lambda: None)
+        with mock.patch.object(service, 'start', start), mock.patch.object(service, 'stop'), \
+                mock.patch.object(media_service, 'log'), mock.patch('traceback.print_exc'):
+            self.assertFalse(service.attempt())
+            self.assertEqual(service.reason, media_service.REASON_OFFLINE)
+            service.retry()                       # too soon after the first try
+            self.assertEqual(len(starts), 1)
+            service.attempted -= media_service.RETRY_GAP + 1
+            service.retry()
+            self.assertEqual(len(starts), 2)
+            self.assertIsNone(service.reason)
+            service.attempted -= media_service.RETRY_GAP + 1
+            service.retry()                       # the player runs: nothing is started again
+            self.assertEqual(len(starts), 2)
+
+    def test_the_diagnostics_name_no_device(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(media_service, 'PID_FILE', Path(tmp, 'pid')), \
+                mock.patch.object(media_service, 'leftovers', lambda: []), \
+                mock.patch.object(media_service.web_cache, 'CACHE', Path(tmp)):
+            state = media_service.diagnostics()
+        self.assertFalse(state['service_running'])
+        self.assertIn('layers_in_ram', state)
+        self.assertNotIn('devices', json.dumps(state))
 
 
 class LeftoverTests(unittest.TestCase):

@@ -2781,6 +2781,9 @@ msgstr ""
 msgid "Gemeinsame Dateien werden wiederhergestellt"
 msgstr ""
 
+msgid "Generate a bootstrap script for booted Android"
+msgstr "Створити скрипт початкового налаштування для запущеного Android"
+
 msgid "Geringer Kontrast. Text kann schwer lesbar sein."
 msgstr ""
 
@@ -4142,6 +4145,9 @@ msgstr "Не завершено"
 
 msgid "Not connected"
 msgstr "Не підключено"
+
+msgid "Not enough free memory for the player and Bluetooth"
+msgstr "Замало вільної пам’яті для плеєра й Bluetooth"
 
 msgid "Not for arm64"
 msgstr "Не для arm64"
@@ -6183,6 +6189,12 @@ msgstr "У файлі AP немає образу super або BOOT."
 msgid "The APatch app in Android asks for this SuperKey."
 msgstr "Застосунок APatch в Android запитає цей SuperKey."
 
+msgid "The APatch patch command could not run"
+msgstr "Команду латання APatch не вдалося запустити"
+
+msgid "The APatch patch command timed out"
+msgstr "Час очікування команди латання APatch вичерпано"
+
 msgid "The archive could not be written"
 msgstr "Архів не вдалося записати"
 
@@ -6624,6 +6636,15 @@ msgstr "Образ не вказує свою версію Android"
 msgid "The image ended early"
 msgstr "Образ закінчився зарано"
 
+msgid "The image file changed since the review"
+msgstr "Файл образу змінився після перевірки"
+
+msgid "The image file changed while it was checked"
+msgstr "Файл образу змінився під час перевірки"
+
+msgid "The image file changed while it was reviewed"
+msgstr "Файл образу змінився під час огляду"
+
 msgid "The image file is damaged or incomplete. Copy it again, then eject the stick safely before unplugging it."
 msgstr "Файл образу пошкоджений або неповний. Скопіюйте його ще раз і безпечно вийміть флешку, перш ніж від’єднати її."
 
@@ -6662,9 +6683,6 @@ msgstr "Образ більший за розділ"
 
 msgid "The image is not saved on the phone"
 msgstr "Цього образу немає серед збережених на телефоні"
-
-msgid "The image kept on cache changed. Review again"
-msgstr "Образ, збережений у кеші, змінився. Перегляньте знову"
 
 msgid "The image or installation state changed since planning"
 msgstr "Образ або стан встановлення змінився після перевірки"
@@ -6981,6 +6999,9 @@ msgstr "Розділ зменшиться з %s до %s; решта super лиш
 msgid "The partitions that differ are saved to a new copy first, then written and read back."
 msgstr "Розділи, що відрізняються, спершу зберігаються в нову копію, потім записуються й зчитуються для перевірки."
 
+msgid "The parts of the player and Bluetooth could not be prepared. Export diagnostics and report it"
+msgstr "Не вдалося підготувати компоненти плеєра й Bluetooth. Експортуйте діагностику й повідомте про це"
+
 msgid "The password could not be changed"
 msgstr "Не вдалося змінити пароль"
 
@@ -7079,6 +7100,9 @@ msgstr "План заблоковано. Прочитайте повідомле
 
 msgid "The plan was discarded"
 msgstr "План відхилено"
+
+msgid "The player and Bluetooth download their parts once after each restart: connect to Wi-Fi"
+msgstr "Плеєр і Bluetooth завантажують свої компоненти один раз після кожного перезапуску: підключіться до Wi-Fi"
 
 msgid "The prepared unlock expired. Restart recovery before entering the Android password again."
 msgstr "Час підготовленого розблокування минув. Перезапустіть recovery перед новим введенням пароля Android."
@@ -8070,6 +8094,9 @@ msgstr "Використовуйте рівно чотири вісімкові 
 msgid "Use the installed framework's Android app. The recovery module manager "
 msgstr ""
 
+msgid "Use the verified APatch Manager APK"
+msgstr "Використати перевірений APK APatch Manager"
+
 msgid "Use this script"
 msgstr "Використати цей скрипт"
 
@@ -8216,6 +8243,9 @@ msgstr "У vbmeta телефона ввімкнено перевірку: пер
 
 msgid "VERIFICATION IS ON IN VBMETA"
 msgstr "У VBMETA УВІМКНЕНО ПЕРЕВІРКУ"
+
+msgid "Verified APatch Manager 11282 APK"
+msgstr "Перевірений APK APatch Manager 11282"
 
 msgid "VERIFIED BACKUP SOURCE"
 msgstr "ПЕРЕВІРЕНЕ ДЖЕРЕЛО КОПІЇ"

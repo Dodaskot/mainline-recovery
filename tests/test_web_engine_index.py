@@ -122,6 +122,98 @@ class Package(unittest.TestCase):
                 web_cache.current_package(pinned)
 
 
+class Drift(unittest.TestCase):
+    """2026-11-27 (issue 18, and the owner: Alpine's updates must not break the browser and the player)."""
+    key = Signature.key
+
+    def entry(self, name, version, raw, checksum, provides='', depends=''):
+        return {'P': name, 'V': version, 'C': checksum, 'S': str(len(raw)), 'p': provides, 'D': depends}
+
+    def test_names_are_found_in_the_index(self):
+        entries = {'libatk-1.0': {}, 'chromium': {}}
+        self.assertEqual(web_cache.package_name('libatk-1.0-2.60.5-r0.apk', entries), 'libatk-1.0')
+        self.assertEqual(web_cache.package_name('chromium-156.0.8078.79-r0.apk', entries), 'chromium')
+        self.assertEqual(web_cache.package_name('libgone-1-r0.apk', {}), 'libgone')
+
+    def test_a_versioned_library_keeps_its_pinned_name(self):
+        raw, _ = apk([('usr/lib/libzstd.so.1.6.0', b'zstd 1.6'), ('usr/share/doc/x', b'')], self.key)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, 'z.apk'); path.write_bytes(raw)
+            self.assertEqual(web_cache.replacement_files(path, ['usr/lib/libzstd.so.1.5.7'], 'zstd-libs'),
+                             {'usr/lib/libzstd.so.1.6.0': 'usr/lib/libzstd.so.1.5.7'})
+            with self.assertRaisesRegex(RuntimeError, 'zstd-libs usr/share/zstd/dictionary'):
+                web_cache.replacement_files(path, ['usr/share/zstd/dictionary'], 'zstd-libs')
+            two, _ = apk([('usr/lib/libfoo.so.1.1', b''), ('usr/lib/libfoo.so.1.2', b'')], self.key)
+            path.write_bytes(two)
+            with self.assertRaisesRegex(RuntimeError, 'required file'):
+                web_cache.replacement_files(path, ['usr/lib/libfoo.so.1.0'], 'foo')
+
+    def test_an_optional_python_module_may_go(self):
+        module = 'usr/lib/python3.14/lib-dynload/_dbm.cpython-314-aarch64-linux-musl.so'
+        raw, _ = apk([('usr/lib/python3.14/os.py', b'')], self.key)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, 'p.apk'); path.write_bytes(raw)
+            self.assertEqual(web_cache.replacement_files(path, ['usr/lib/python3.14/os.py', module], 'python3'),
+                             {'usr/lib/python3.14/os.py': 'usr/lib/python3.14/os.py'})
+            ssl = 'usr/lib/python3.14/lib-dynload/_ssl.cpython-314-aarch64-linux-musl.so'
+            with self.assertRaisesRegex(RuntimeError, '_ssl'):
+                web_cache.replacement_files(path, [ssl], 'python3')
+
+    def test_the_branch_decides_and_new_libraries_come_along(self):
+        same, same_c = apk([('usr/lib/libsame.so.1', b'same')], self.key)
+        new, new_c = apk([('usr/lib/libz.so.1.6.0', b'z 1.6')], self.key)
+        dep, dep_c = apk([('usr/lib/libnew.so.2.0.1', b'new'), ('usr/lib/libnew.so.2', b'')], self.key)
+        main = {'libsame': self.entry('libsame', '1-r0', same, same_c, 'so:libsame.so.1=1'),
+                'zlib-ng': self.entry('zlib-ng', '1.6.0-r0', new, new_c, 'so:libz.so.1=1.6.0',
+                                      'so:libc.musl-aarch64.so.1 so:libnew.so.2'),
+                'libnew': self.entry('libnew', '2.0.1-r0', dep, dep_c, 'so:libnew.so.2=2.0.1'),
+                'musl': {'P': 'musl', 'V': '1-r0', 'p': 'so:libc.musl-aarch64.so.1=1'}}
+        pinned = [{'path': 'main/aarch64/libsame-1-r0.apk', 'bytes': len(same), 'sha256': hashlib.sha256(same).hexdigest(),
+                   'files': ['usr/lib/libsame.so.1']},
+                  {'path': 'main/aarch64/zlib-1.5.0-r0.apk', 'bytes': 1, 'sha256': '0' * 64,
+                   'files': ['usr/lib/libz.so.1.5.0']},
+                  {'path': 'main/aarch64/musl-1-r0.apk', 'bytes': 1, 'sha256': '0' * 64, 'files': []}]
+        index = {'main': main, 'community': {}}
+        with patch.object(web_cache, 'branch_index', lambda repository: index[repository]):
+            plan = web_cache.resolve(pinned)
+        # unchanged: pinned; zlib renamed to zlib-ng (found by its library); libnew added for it
+        self.assertIsNone(plan[0]['current'])
+        self.assertEqual(plan[1]['current']['path'], 'main/aarch64/zlib-ng-1.6.0-r0.apk')
+        self.assertEqual([Path(item['current']['path']).name for item in plan if item['package'] is None],
+                         ['libnew-2.0.1-r0.apk'])
+        served = {'main/aarch64/libsame-1-r0.apk': same, 'main/aarch64/zlib-ng-1.6.0-r0.apk': new,
+                  'main/aarch64/libnew-2.0.1-r0.apk': dep}
+
+        def urlopen(url, timeout=None):
+            return io.BytesIO(served[url[len(web_cache.BASE):]])
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(web_cache, 'branch_index', lambda repository: index[repository]), \
+                patch.object(web_cache.urllib.request, 'urlopen', urlopen):
+            root, work = Path(tmp, 'root'), Path(tmp, 'work'); root.mkdir(); work.mkdir()
+            links = {}
+            for item in plan[:2] + plan[3:]:
+                links.update(web_cache.unpack(item, root, work)[1])
+            self.assertEqual((root / 'usr/lib/libsame.so.1').read_bytes(), b'same')
+            self.assertEqual((root / 'usr/lib/libz.so.1.5.0').read_bytes(), b'z 1.6')
+            self.assertEqual((root / 'usr/lib/libnew.so.2.0.1').read_bytes(), b'new')
+
+    def test_without_the_index_the_pinned_files(self):
+        pinned = [{'path': 'main/aarch64/a-1-r0.apk', 'bytes': 1, 'sha256': '0' * 64, 'files': []}]
+
+        def unreachable(repository):
+            raise OSError('no network')
+        with patch.object(web_cache, 'branch_index', unreachable):
+            self.assertEqual(web_cache.resolve(pinned), [{'package': pinned[0], 'current': None}])
+
+    def test_a_library_nobody_has_stops_with_its_name(self):
+        new, new_c = apk([('usr/lib/liba.so.2', b'')], self.key)
+        index = {'main': {'a': self.entry('a', '2-r0', new, new_c, 'so:liba.so.2=2', 'so:libmissing.so.9')}, 'community': {}}
+        pinned = [{'path': 'main/aarch64/a-1-r0.apk', 'bytes': 1, 'sha256': '0' * 64, 'files': ['usr/lib/liba.so.2']}]
+        with patch.object(web_cache, 'branch_index', lambda repository: index[repository]):
+            with self.assertRaisesRegex(RuntimeError, 'libmissing.so.9'):
+                web_cache.resolve(pinned)
+
+
 class Preparation(unittest.TestCase):
     def test_a_running_preparation_is_shown_to_a_waiting_browser(self):
         with tempfile.TemporaryDirectory() as tmp:

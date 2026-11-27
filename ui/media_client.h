@@ -15,7 +15,8 @@
 /* Both may live in App (a file's page and the queue): copied without snprintf, which may not be handed
    two parts of one object. */
 static void media_copy(char*out,size_t size,const char*in){size_t n=strnlen(in,size-1);memmove(out,in,n);out[n]=0;}
-static void media_tell(App*a,const char*message){copy(a->mu.error,sizeof(a->mu.error),message);a->mu.error_until=a->now+5000;a->dirty=true;}
+/* What the player tells goes to the log too (2026-11-27, issue 18: a tester's log had nothing of it). */
+static void media_tell(App*a,const char*message){copy(a->mu.error,sizeof(a->mu.error),message);a->mu.error_until=a->now+5000;a->dirty=true;fprintf(stderr,"[recovery-ui:media] %s\n",message);}
 static bool media_wanted(const App*a){return a->device&&!a->preview;}
 
 /* The service: started once when Bluetooth or the player is first wanted, then kept. */
@@ -66,7 +67,7 @@ static void media_link(App*a,bool needed){
     }
     if(a->mu.player_fd<0&&a->mu.svc_fd>=0&&access(MEDIA_PLAYER_SOCKET,F_OK)==0){
         a->mu.player_fd=media_connect_socket(MEDIA_PLAYER_SOCKET);a->mu.pl_len=0;
-        if(a->mu.player_fd>=0){char v[32];snprintf(v,sizeof(v),"volume %d\n",a->mu.volume?a->mu.volume:80);media_player_send(a,v);}
+        if(a->mu.player_fd>=0){char v[32];snprintf(v,sizeof(v),"volume %d\n",a->mu.volume?a->mu.volume:80);media_player_send(a,v);fprintf(stderr,"[recovery-ui:media] player connected\n");}
     }
     if(a->mu.spawned&&!a->mu.known&&a->now-a->mu.spawned_at>MEDIA_SPAWN_WAIT_MS){a->mu.known=a->bt.known=true;a->mu.available=a->bt.available=false;copy(a->mu.reason,sizeof(a->mu.reason),tr("The media service did not start"));copy(a->bt.reason,sizeof(a->bt.reason),a->mu.reason);a->mu.progress[0]=0;a->dirty=true;}
 }
@@ -90,6 +91,10 @@ static void media_service_event(App*a,char*line){
     a->mu.known=a->bt.known=true;a->mu.progress[0]=0;
     a->mu.available=a->bt.available=json_bool(&j,json_get(&j,0,"available"),0)==1;
     jstring(&j,0,"reason",a->mu.reason,sizeof(a->mu.reason));copy(a->bt.reason,sizeof(a->bt.reason),a->mu.reason);
+    if(strcmp(a->mu.reason,a->mu.logged_reason)){
+        copy(a->mu.logged_reason,sizeof(a->mu.logged_reason),a->mu.reason);
+        fprintf(stderr,"[recovery-ui:media] service available=%d player=%d reason=%s\n",a->mu.available,json_bool(&j,json_get(&j,0,"player"),0)==1,a->mu.reason[0]?a->mu.reason:"-");
+    }
     int bt=json_get(&j,0,"bt");
     if(bt>=0){
         /* Who was connected before this report: an audio device that is new takes the sound below. */
@@ -186,7 +191,7 @@ static void media_player_read(App*a){
         char cmsg[CMSG_SPACE(sizeof(int))];struct iovec io={a->mu.pl_in+a->mu.pl_len,sizeof(a->mu.pl_in)-1-a->mu.pl_len};
         struct msghdr msg={.msg_iov=&io,.msg_iovlen=1,.msg_control=cmsg,.msg_controllen=sizeof(cmsg)};
         ssize_t n=recvmsg(a->mu.player_fd,&msg,MSG_DONTWAIT|MSG_CMSG_CLOEXEC);
-        if(n==0||(n<0&&errno!=EAGAIN&&errno!=EINTR)){close(a->mu.player_fd);a->mu.player_fd=-1;a->mu.local.playing=false;a->mu.video=a->mu.pip=a->mu.full=false;media_choose(a);break;}
+        if(n==0||(n<0&&errno!=EAGAIN&&errno!=EINTR)){fprintf(stderr,"[recovery-ui:media] player gone: %s\n",n==0?"closed":strerror(errno));close(a->mu.player_fd);a->mu.player_fd=-1;a->mu.local.playing=false;a->mu.video=a->mu.pip=a->mu.full=false;media_choose(a);break;}
         if(n<0)break;
         struct cmsghdr*c=CMSG_FIRSTHDR(&msg);
         if(c&&c->cmsg_level==SOL_SOCKET&&c->cmsg_type==SCM_RIGHTS){
@@ -227,12 +232,15 @@ static void media_play_at(App*a,int index,bool paused){
        (2026-11-22, the owner), and the player says why instead of waiting. */
     if(a->job.pid&&!ui_free(a)&&!storage_readable(a)){media_tell(a,tr("The operation holds storage alone: play this file when it ends."));return;}
     int fd=open(full,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
-    if(fd<0){media_tell(a,tr("This file cannot be opened"));return;}
+    /* Where and what, never the file's name: the volume, its file system and the kind of file. */
+    const char*dot=strrchr(m->name,'.');char kind[12]="";if(dot&&strlen(dot)<sizeof(kind))copy(kind,sizeof(kind),dot);
+    if(fd<0){int e=errno;fprintf(stderr,"[recovery-ui:media] open failed volume=%s fs=%s kind=%s errno=%d\n",v->id,v->fs_type,kind,e);media_tell(a,tr("This file cannot be opened"));return;}
+    {struct stat st;fprintf(stderr,"[recovery-ui:media] play volume=%s fs=%s kind=%s bytes=%lld paused=%d\n",v->id,v->fs_type,kind,fstat(fd,&st)==0?(long long)st.st_size:-1LL,paused);}
     const char*line=paused?"openfd-paused\n":"openfd\n";
     char cmsg[CMSG_SPACE(sizeof(int))];memset(cmsg,0,sizeof(cmsg));struct iovec io={(void*)line,strlen(line)};
     struct msghdr msg={.msg_iov=&io,.msg_iovlen=1,.msg_control=cmsg,.msg_controllen=sizeof(cmsg)};
     struct cmsghdr*c=CMSG_FIRSTHDR(&msg);c->cmsg_level=SOL_SOCKET;c->cmsg_type=SCM_RIGHTS;c->cmsg_len=CMSG_LEN(sizeof(int));memcpy(CMSG_DATA(c),&fd,sizeof(int));
-    if(sendmsg(a->mu.player_fd,&msg,MSG_NOSIGNAL)<0){close(a->mu.player_fd);a->mu.player_fd=-1;}
+    if(sendmsg(a->mu.player_fd,&msg,MSG_NOSIGNAL)<0){fprintf(stderr,"[recovery-ui:media] the player did not take the file: errno=%d\n",errno);close(a->mu.player_fd);a->mu.player_fd=-1;}
     close(fd);l->playing=!paused;a->mu.asked_w=a->mu.asked_h=-1;
     if(!paused){a->mu.local_started_at=a->now?a->now:1;if(a->mu.web.playing){web_send(a,"Jpause");a->mu.web.playing=false;}}
     media_choose(a);a->dirty=true;
@@ -308,6 +316,13 @@ static void media_pump(App*a){
     }
     bool needed=a->screen==PLAYER||a->screen==BT_PAGE||a->mu.count>0;
     media_link(a,needed);
+    /* A service whose player could not start (no internet yet, 2026-11-27) is asked to try again while
+       the player or Bluetooth is on screen or a file waits to play, at most every 20 s. */
+    if((a->screen==PLAYER||a->screen==BT_PAGE||a->mu.pending_play)&&a->mu.svc_fd>=0&&a->mu.known&&a->mu.player_fd<0&&
+       a->mu.reason[0]&&a->now>=a->mu.retry_service_at){
+        a->mu.retry_service_at=a->now+20000;media_service_send(a,"{\"op\":\"retry\"}");
+        fprintf(stderr,"[recovery-ui:media] asked the service to start again\n");
+    }
     media_service_read(a);media_player_read(a);
     if(((a->display_blank_known&&a->display_blanked)||a->soft_blanked)&&a->mu.video&&a->mu.asked_w)media_frame_size(a,0,0);
 }

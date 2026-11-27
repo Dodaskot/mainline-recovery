@@ -73,6 +73,8 @@ typedef struct {
     char svc_in[32768]; size_t svc_len;
     char pl_in[16384]; size_t pl_len;
     bool known, available; char reason[256], progress[160];
+    uint64_t retry_service_at;      /* when a service that could not start is asked to try again */
+    char logged_reason[256];        /* the reason last written to the log */
     bool video; int src_w, src_h; uint32_t frame_seq; int frame_w, frame_h; int asked_w, asked_h;
     char output[96], output_name[64];
     MediaItem queue[MEDIA_QUEUE_MAX]; int count, at; bool shuffle, repeat; int volume;

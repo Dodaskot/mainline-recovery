@@ -17,9 +17,13 @@ WORDS = {'archive', 'folder', 'read-only', 'finished', 'failed', 'not run', 'una
          'Europe', 'America', 'Asia', 'Africa', 'Australia', 'Pacific', 'Atlantic', 'Antarctica', 'Arctic'}
 NOT_TEXT = {'—', '%4d-%2d-%2dT%2d:%2d:%2dZ', 'recovery-%s.png', r'\x89PNG\r\n\x1a\n', 'IHDR', 'IDAT', 'IEND', 'en_US', 'uk_UA', 'de_DE', 'fr_FR', 'pl_PL', 'es_ES', 'it_IT', 'pt_BR', 'nl_NL', 'cs_CZ', 'ro_RO', 'tr_TR', 'ru_RU', 'English', 'Deutsch', 'Français', 'Polski', 'Español', 'Italiano', 'Português', 'Nederlands', 'Čeština', 'Română', 'Türkçe', 'UTC%s', 'UTC%s / %s', 'GDM', 'SDDM', 'LightDM', 'Phrog', '%s  /  Recovery %s', 'Galaxy A22 5G', 'Catppuccin Mocha', 'Catppuccin Latte', 'Dracula', 'Nord', 'Tokyo Night', 'Gruvbox Dark', 'Gruvbox Light', 'Solarized Dark', 'Solarized Light', '%.1000s/A22xBackups', 'SUBSYSTEM=power_supply', 'Charging', 'Full', 'DEVPATH=', 'SUBSYSTEM=block', 'not attached', '(no result buffer)', 'Example external repository', 'ext4 microSD - illustrative preview', 'ABC', 'EN', 'UK',
             'Esc', 'Tab', 'PYTHONUNBUFFERED', 'INSTALL-STOCK-', 'partclone-ext4-v2+zstd', 'LUKS', 'Plasma', 'Xfce', 'UTC%c%d', 'UTC%c%d:%02d', 'TZ', 'UTC0',
-            'SM-A226B  /  Recovery 0.6', 'Mainline Recovery', 'Mainline Recovery', 'USB SSH', 'microSD', 'Android', 'Console', '%u Hz', '60 Hz', '90 Hz', 'Ctrl+C', 'Ctrl+D', 'GiB', 'KiB', 'MiB', 'TiB', 'GNOME', 'Phosh', 'Sxmo', 'Lomiri', 'Del', 'saved\\n', 'FILE TEST', 'PREVIEW', 'SHA-256'}
+            'UWHKVML', 'SM-A226B  /  Recovery 0.6', 'Mainline Recovery', 'Mainline Recovery', 'USB SSH', 'microSD', 'Android', 'Console', '%u Hz', '60 Hz', '90 Hz', 'Ctrl+C', 'Ctrl+D', 'GiB', 'KiB', 'MiB', 'TiB', 'GNOME', 'Phosh', 'Sxmo', 'Lomiri', 'Del', 'saved\\n', 'FILE TEST', 'PREVIEW', 'SHA-256'}
 # Messages from the backup backend that a person is likely to meet.
-BACKEND_TEXT = {'BOOT holds no Linux kernel for this phone. Flash a Linux BOOT image first: Install, Flash a partition, boot',  # distro.py boot_identity (2026-11-11)
+BACKEND_TEXT = {# media_service.py: why the player and Bluetooth did not start (2026-11-27, issue 18).
+                'The player and Bluetooth download their parts once after each restart: connect to Wi-Fi',
+                'The parts of the player and Bluetooth could not be prepared. Export diagnostics and report it',
+                'Not enough free memory for the player and Bluetooth',
+                'BOOT holds no Linux kernel for this phone. Flash a Linux BOOT image first: Install, Flash a partition, boot',  # distro.py boot_identity (2026-11-11)
                 # android_gsi.py OLD_KERNEL_WARNING (2026-11-12).
                 "This is Android 15 or newer. Google's own builds need kernel 4.19 and restart for ever on this phone's Android kernel 4.14; ROMs made for older phones (Treble GSIs) start.",
                 # catalog.json fit_note of the Treble GSIs, shown on an Android image's page (2026-11-12).

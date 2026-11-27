@@ -2781,6 +2781,9 @@ msgstr ""
 msgid "Gemeinsame Dateien werden wiederhergestellt"
 msgstr ""
 
+msgid "Generate a bootstrap script for booted Android"
+msgstr "Generar un script de arranque para el Android iniciado"
+
 msgid "Geringer Kontrast. Text kann schwer lesbar sein."
 msgstr ""
 
@@ -4142,6 +4145,9 @@ msgstr "No completado"
 
 msgid "Not connected"
 msgstr "Sin conexión"
+
+msgid "Not enough free memory for the player and Bluetooth"
+msgstr "No hay suficiente memoria libre para el reproductor y Bluetooth"
 
 msgid "Not for arm64"
 msgstr "No para arm64"
@@ -6183,6 +6189,12 @@ msgstr "El archivo AP no tiene imagen super o BOOT."
 msgid "The APatch app in Android asks for this SuperKey."
 msgstr "La app APatch en Android pide esta SuperKey."
 
+msgid "The APatch patch command could not run"
+msgstr "No se pudo ejecutar el comando de parcheo de APatch"
+
+msgid "The APatch patch command timed out"
+msgstr "El comando de parcheo de APatch agotó el tiempo"
+
 msgid "The archive could not be written"
 msgstr "No se pudo escribir el archivo"
 
@@ -6624,6 +6636,15 @@ msgstr "La imagen no indica su versión de Android"
 msgid "The image ended early"
 msgstr "La imagen terminó antes de tiempo"
 
+msgid "The image file changed since the review"
+msgstr "El archivo de imagen cambió desde la revisión"
+
+msgid "The image file changed while it was checked"
+msgstr "El archivo de imagen cambió mientras se comprobaba"
+
+msgid "The image file changed while it was reviewed"
+msgstr "El archivo de imagen cambió mientras se revisaba"
+
 msgid "The image file is damaged or incomplete. Copy it again, then eject the stick safely before unplugging it."
 msgstr "El archivo de imagen está dañado o incompleto. Cópialo de nuevo y expulsa la memoria de forma segura antes de desconectarla."
 
@@ -6662,9 +6683,6 @@ msgstr "La imagen es mayor que la partición"
 
 msgid "The image is not saved on the phone"
 msgstr "La imagen no está guardada en el teléfono"
-
-msgid "The image kept on cache changed. Review again"
-msgstr "La imagen guardada en cache cambió. Revísala de nuevo"
 
 msgid "The image or installation state changed since planning"
 msgstr "La imagen o el estado de la instalación cambió desde la planificación"
@@ -6981,6 +6999,9 @@ msgstr "La partición se reduce de %s a %s; el resto de super queda libre."
 msgid "The partitions that differ are saved to a new copy first, then written and read back."
 msgstr "Las particiones que difieren se guardan primero en una copia nueva y luego se escriben y se vuelven a leer."
 
+msgid "The parts of the player and Bluetooth could not be prepared. Export diagnostics and report it"
+msgstr "No se pudieron preparar los componentes del reproductor y de Bluetooth. Exporta el diagnóstico e infórmalo"
+
 msgid "The password could not be changed"
 msgstr "No se pudo cambiar la contraseña"
 
@@ -7079,6 +7100,9 @@ msgstr "El plan está bloqueado. Lee los bloqueos indicados."
 
 msgid "The plan was discarded"
 msgstr "Se descartó el plan"
+
+msgid "The player and Bluetooth download their parts once after each restart: connect to Wi-Fi"
+msgstr "El reproductor y Bluetooth descargan sus componentes una vez tras cada reinicio: conéctate a una red Wi-Fi"
 
 msgid "The prepared unlock expired. Restart recovery before entering the Android password again."
 msgstr ""
@@ -8070,6 +8094,9 @@ msgstr "Usa exactamente cuatro dígitos octales, por ejemplo 0644 o 0755."
 msgid "Use the installed framework's Android app. The recovery module manager "
 msgstr ""
 
+msgid "Use the verified APatch Manager APK"
+msgstr "Usar el APK verificado de APatch Manager"
+
 msgid "Use this script"
 msgstr "Usar este script"
 
@@ -8216,6 +8243,9 @@ msgstr "La verificación está activa en el vbmeta del teléfono: flashea el vbm
 
 msgid "VERIFICATION IS ON IN VBMETA"
 msgstr "LA VERIFICACIÓN ESTÁ ACTIVA EN VBMETA"
+
+msgid "Verified APatch Manager 11282 APK"
+msgstr "APK verificado de APatch Manager 11282"
 
 msgid "VERIFIED BACKUP SOURCE"
 msgstr "ORIGEN DE COPIA VERIFICADO"

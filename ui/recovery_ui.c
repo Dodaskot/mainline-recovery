@@ -1294,8 +1294,8 @@ static void row_card(App*a,int y,int h,int glyph,const char*title,const char*sub
     icon(a,ICON_CHEVRON,r.x+r.w-50,y+h/2-16,32,hero?ORANGE:MUTED);register_button(a,r,action,enabled,0);button_glyph(a,action,glyph);
 }
 static void os_card(App*a,int y,int h,int glyph,const char*title,const char*subtitle,int action,uint32_t background){row_card(a,y,h,glyph,title,subtitle,action,background,ui_free(a));}
-/* The text of a group of tiles (2026-11-27, the owner: on the home page "Резервна копія" and "Відновлення"
-   kept the large font that "Встановити Android" above them had to give up, so one screen showed two sizes,
+/* The text of a group of tiles (2026-11-27, the owner: on the home page «Резервна копія» and «Відновлення»
+   kept the large font that «Встановити Android» above them had to give up, so one screen showed two sizes,
    and a long translation could run out of its tile). The tiles of a group share one layout: one font for
    every title, the largest that each of them takes on one line; a title or a note that needs two lines
    wraps, and the icons of the whole group give up room for it; what still does not fit ends in "...".
@@ -8078,6 +8078,12 @@ static bool preview(App*a,const char*name){
             if(!strcmp(name,"bluetooth-on")){for(unsigned int n=0;n<a->bt.count;n++)a->bt.devices[n].connected=false;}}
         else a->screen=PLAYER;
         if(!strcmp(name,"player-outputs"))a->mu.output_sheet=true;
+        /* A service whose player could not start (2026-11-27, issue 18), and the same starting again. */
+        if(!strcmp(name,"player-offline")||!strcmp(name,"player-retrying")){
+            a->mu.available=a->bt.available=false;a->mu.local.playing=false;a->mu.local.position_ms=0;a->media=a->mu.local;
+            copy(a->mu.reason,sizeof(a->mu.reason),"The player and Bluetooth download their parts once after each restart: connect to Wi-Fi");
+            if(!strcmp(name,"player-retrying"))copy(a->mu.progress,sizeof(a->mu.progress),"Player and Bluetooth · 12 / 44 MiB");
+        }
         return true;
     }
     if(!strcmp(name,"automount-settings"))a->screen=AUTOMOUNT_SETTINGS;else if(!strcmp(name,"home-unlock")){a->screen=HOME;a->automount_unlock_offer=true;}else if(!strcmp(name,"android-password-settings")){a->screen=ANDROID_PASSWORD_SETTINGS;a->android_password_policy=ANDROID_PASSWORD_FIRST_ACCESS;}else if(!strcmp(name,"home"))a->screen=HOME;else if(!strcmp(name,"backup")||!strcmp(name,"backup-android")){a->screen=BACKUP;a->linux_backup_available=true;a->systems_foreign=!strcmp(name,"backup-android");}else if(!strcmp(name,"plan")){a->screen=PLAN;a->plan_can_execute=true;a->plan_bytes=53427044352ULL;copy(a->plan_parts,sizeof(a->plan_parts),"boot  +  userdata");copy(a->plan_backup,sizeof(a->plan_backup),"/mnt/backup/A22xBackups/linux-example");copy(a->plan_id,sizeof(a->plan_id),"example-plan-preview");}

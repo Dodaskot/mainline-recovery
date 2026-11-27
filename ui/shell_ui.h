@@ -375,7 +375,7 @@ static void home_card(App*a,Rect r,unsigned int tone,int action,const char*title
     tile_text(a,r,l,TEXT,MUTED,title,sub,raw_sub);
     register_button(a,r,action,ui_free(a),0);button_glyph(a,action,action);
 }
-/* The small tiles of tools: a label too wide for one line (2026-11-27: "Almacenamiento" ran out of its
+/* The small tiles of tools: a label too wide for one line (2026-11-27: the Spanish «Almacenamiento» ran out of its
    tile) takes two, and every tile of the grid then has the smaller icon, so the grid stays even. */
 #define TOOL_LABEL_INSET 8
 static bool home_tools_compact(const char*const*labels,int n,int w){

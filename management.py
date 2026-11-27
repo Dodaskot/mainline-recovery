@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import subprocess
 import tarfile
@@ -108,6 +109,38 @@ def _add_input(items, records, name, path, limit=MAX_LOG):
                      'tail_only': truncated}
 
 
+# Bluetooth addresses in the logs of the media service's daemons keep only their last byte.
+MAC = re.compile(rb'(?i)(?<![0-9a-f])[0-9a-f]{2}([:_])(?:[0-9a-f]{2}\1){4}([0-9a-f]{2})(?![0-9a-f])')
+MEDIA_LOG = 64 * 1024
+
+
+def _add_media_logs(items, records, run):
+    """The media service and the player (2026-11-27, issue 18: a tester's report of a file that would not
+    play held nothing of them): the service's log, the player's own, the daemons' with Bluetooth
+    addresses cut short, and a snapshot of their state."""
+    _add_input(items, records, 'logs/media-service.log', run / 'media-service.log', MEDIA_LOG)
+    _add_input(items, records, 'logs/web-cache.progress', run / 'web-cache.progress', 4096)
+    _add_input(items, records, 'logs/media/a22x-media.log', run / 'media/a22x-media.log', MEDIA_LOG)
+    for name in ('bluetoothd.log', 'bluealsa.log', 'dbus-daemon.log'):
+        label = 'logs/media/' + name
+        _add_input(items, records, label, run / 'media' / name, MEDIA_LOG)
+        if label in items:
+            data = MAC.sub(lambda m: (b'XX' + m.group(1)) * 5 + m.group(2), items[label])
+            items[label] = data
+            records[label].update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest(), redacted='bluetooth-addresses')
+    if run == RUN:
+        try:
+            import media_service
+            state = media_service.diagnostics()
+        except Exception as error:  # noqa: BLE001 - a report must not fail for this part
+            state = {'error': type(error).__name__}
+        data = json.dumps(state, indent=1).encode()
+        if sum(map(len, items.values())) + len(data) <= MAX_TOTAL - MANIFEST_RESERVE:
+            items['logs/media-state.json'] = data
+            records['logs/media-state.json'] = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+                                                'tail_only': False}
+
+
 SUMMARY_LABELS = ('boot', 'dtbo', 'vbmeta', 'vbmeta_system', 'vbmeta_vendor', 'recovery')
 
 
@@ -183,6 +216,7 @@ def archive_bytes(context):
     for name in names:
         _add_input(items, records, 'logs/' + name, run / name)
     _add_input(items, records, 'logs/ssh-server.log', run / 'ssh/server.log')
+    _add_media_logs(items, records, run)
     report = {'schema': 'a22x.diagnostics.archive.v1',
               'created_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
               'mode': context.mode, 'status': status(context), 'files': records,

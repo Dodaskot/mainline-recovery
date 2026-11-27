@@ -924,6 +924,7 @@ Full
 GB
 Gemeinsame Dateien
 Gemeinsame Dateien werden wiederhergestellt
+Generate a bootstrap script for booted Android
 Geringer Kontrast. Text kann schwer lesbar sein.
 Gestures
 GHz
@@ -1378,6 +1379,7 @@ Not charging
 Not checked yet.
 Not completed
 Not connected
+Not enough free memory for the player and Bluetooth
 Not for arm64
 Not for this phone
 Not identified
@@ -2058,6 +2060,8 @@ The Android password was not accepted. Data was not formatted. Check the refresh
 The Android session changed. Formatting was not started. Refresh the volume state before continuing.
 The AP file has no super or no BOOT image.
 The APatch app in Android asks for this SuperKey.
+The APatch patch command could not run
+The APatch patch command timed out
 The archive could not be written
 The archive has no manifest at its end: it is incomplete, or no copy made here
 The archive holds a file its manifest does not list
@@ -2205,6 +2209,9 @@ The image does not fit this partition
 The image does not match the checksum saved with it
 The image does not say its Android version
 The image ended early
+The image file changed since the review
+The image file changed while it was checked
+The image file changed while it was reviewed
 The image file is damaged or incomplete. Copy it again, then eject the stick safely before unplugging it.
 The image fills part of the %s partition; the rest is zeroed.
 The image fills the whole %s partition.
@@ -2218,7 +2225,6 @@ The image is empty
 The image is larger than any partition
 The image is larger than the partition
 The image is not saved on the phone
-The image kept on cache changed. Review again
 The image or installation state changed since planning
 The image store did not return a valid result.
 The image store on userdata is not a folder
@@ -2324,6 +2330,7 @@ The partition of super is still in use
 The partition of super is still mounted elsewhere
 The partition shrinks from %s to %s; super keeps the rest free.
 The partitions that differ are saved to a new copy first, then written and read back.
+The parts of the player and Bluetooth could not be prepared. Export diagnostics and report it
 The password could not be changed
 The password could not be kept
 The password does not open this backup
@@ -2357,6 +2364,7 @@ The plan could not be deleted from cache.
 The plan from the Android app cannot be used.
 The plan is blocked. Read the reported blockers.
 The plan was discarded
+The player and Bluetooth download their parts once after each restart: connect to Wi-Fi
 The prepared unlock expired. Restart recovery before entering the Android password again.
 The previous BOOT is kept on cache:
 The previous session has ended. Restart recovery to unlock Android again.
@@ -2687,6 +2695,7 @@ Use 2 to 40 letters, digits, + . _ or -.
 Use at least 4 characters
 Use exactly four octal digits, for example 0644 or 0755.
 Use the installed framework's Android app. The recovery module manager 
+Use the verified APatch Manager APK
 Use this script
 Use this source
 Use this theme
@@ -2736,6 +2745,7 @@ Verification is off in vbmeta and Android's data was erased: Android sets itself
 Verification is off in vbmeta: installing, changing or removing root keeps Android's data.
 Verification is on in the phone's vbmeta: flash the copy's vbmeta in Download mode before a restore.
 VERIFICATION IS ON IN VBMETA
+Verified APatch Manager 11282 APK
 VERIFIED BACKUP SOURCE
 Verified boot
 Verified boot data

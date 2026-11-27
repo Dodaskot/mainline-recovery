@@ -62,7 +62,8 @@ static void render_player(App*a){
     for(int t=0;t<2;t++){Rect r={34+t*330,190,322,60};if(a->mu.tab==t)rounded(a,r,30,ORANGE);centered(a,r,1,a->mu.tab==t?ui_theme->on_accent:TEXT,t?"Video":"Music");register_button(a,r,A_PL_TAB+t,true,0);}
     int y=PLAYER_TOP-(int)a->page_scroll;
     a->clip_active=true;a->clip=page_viewport(a);
-    if(!a->mu.known&&a->mu.progress[0]){wrapped(a,52,y+20,616,0,MUTED,a->mu.progress,3);y+=110;}
+    /* the service's progress: at its first start, and when it starts again after a failure */
+    if(a->mu.progress[0]&&(!a->mu.known||a->mu.player_fd<0)){wrapped(a,52,y+20,616,0,MUTED,a->mu.progress,3);y+=110;}
     else if(a->mu.known&&!a->mu.available&&a->mu.reason[0]&&a->mu.player_fd<0){y+=text_tile(a,y,0,ORANGE,a->mu.reason,4)+16;}
     bool current=a->mu.count>0&&a->mu.at<a->mu.count&&a->mu.queue[a->mu.at].video==(a->mu.tab==1);
     Rect card={28,y,664,a->mu.tab?970:1022};rounded(a,card,32,PANEL);

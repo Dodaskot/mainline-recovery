@@ -2781,6 +2781,9 @@ msgstr ""
 msgid "Gemeinsame Dateien werden wiederhergestellt"
 msgstr ""
 
+msgid "Generate a bootstrap script for booted Android"
+msgstr "Bootstrap-Skript für das gestartete Android erzeugen"
+
 msgid "Geringer Kontrast. Text kann schwer lesbar sein."
 msgstr ""
 
@@ -4142,6 +4145,9 @@ msgstr "Nicht abgeschlossen"
 
 msgid "Not connected"
 msgstr "Nicht verbunden"
+
+msgid "Not enough free memory for the player and Bluetooth"
+msgstr "Nicht genug freier Speicher für Player und Bluetooth"
 
 msgid "Not for arm64"
 msgstr "Nicht für arm64"
@@ -6183,6 +6189,12 @@ msgstr "Die AP-Datei enthält kein super- oder kein BOOT-Image."
 msgid "The APatch app in Android asks for this SuperKey."
 msgstr "Die APatch-App in Android fragt nach diesem SuperKey."
 
+msgid "The APatch patch command could not run"
+msgstr "Der Patch-Befehl von APatch konnte nicht ausgeführt werden"
+
+msgid "The APatch patch command timed out"
+msgstr "Der Patch-Befehl von APatch hat das Zeitlimit überschritten"
+
 msgid "The archive could not be written"
 msgstr "Das Archiv konnte nicht geschrieben werden"
 
@@ -6624,6 +6636,15 @@ msgstr "Das Image nennt seine Android-Version nicht"
 msgid "The image ended early"
 msgstr "Das Image endet zu früh"
 
+msgid "The image file changed since the review"
+msgstr "Die Abbilddatei hat sich seit der Prüfung geändert"
+
+msgid "The image file changed while it was checked"
+msgstr "Die Abbilddatei hat sich während der Prüfung geändert"
+
+msgid "The image file changed while it was reviewed"
+msgstr "Die Abbilddatei hat sich während der Durchsicht geändert"
+
 msgid "The image file is damaged or incomplete. Copy it again, then eject the stick safely before unplugging it."
 msgstr "Die Image-Datei ist beschädigt oder unvollständig. Kopieren Sie sie erneut und werfen Sie den Stick sicher aus, bevor Sie ihn abziehen."
 
@@ -6662,9 +6683,6 @@ msgstr "Das Image ist größer als die Partition"
 
 msgid "The image is not saved on the phone"
 msgstr "Das Abbild ist nicht auf dem Telefon gespeichert"
-
-msgid "The image kept on cache changed. Review again"
-msgstr "Das im Cache aufbewahrte Image hat sich geändert. Prüfe erneut"
 
 msgid "The image or installation state changed since planning"
 msgstr "Das Image oder der Installationszustand hat sich seit der Planung geändert"
@@ -6981,6 +6999,9 @@ msgstr "Die Partition schrumpft von %s auf %s; der Rest von super bleibt frei."
 msgid "The partitions that differ are saved to a new copy first, then written and read back."
 msgstr "Abweichende Partitionen werden zuerst in eine neue Kopie gesichert, dann geschrieben und zurückgelesen."
 
+msgid "The parts of the player and Bluetooth could not be prepared. Export diagnostics and report it"
+msgstr "Die Bestandteile von Player und Bluetooth konnten nicht vorbereitet werden. Diagnose exportieren und melden"
+
 msgid "The password could not be changed"
 msgstr "Passwort nicht geändert"
 
@@ -7079,6 +7100,9 @@ msgstr "Der Plan ist blockiert. Lesen Sie die gemeldeten Hindernisse."
 
 msgid "The plan was discarded"
 msgstr "Der Plan wurde verworfen"
+
+msgid "The player and Bluetooth download their parts once after each restart: connect to Wi-Fi"
+msgstr "Player und Bluetooth laden ihre Bestandteile nach jedem Neustart einmal herunter: Mit WLAN verbinden"
 
 msgid "The prepared unlock expired. Restart recovery before entering the Android password again."
 msgstr ""
@@ -8070,6 +8094,9 @@ msgstr "Verwenden Sie genau vier Oktalziffern, zum Beispiel 0644 oder 0755."
 msgid "Use the installed framework's Android app. The recovery module manager "
 msgstr ""
 
+msgid "Use the verified APatch Manager APK"
+msgstr "Die geprüfte APK von APatch Manager verwenden"
+
 msgid "Use this script"
 msgstr "Dieses Skript verwenden"
 
@@ -8216,6 +8243,9 @@ msgstr "Im vbmeta des Telefons ist die Verifizierung aktiv: Flashen Sie vor eine
 
 msgid "VERIFICATION IS ON IN VBMETA"
 msgstr "PRÜFUNG IN VBMETA IST AN"
+
+msgid "Verified APatch Manager 11282 APK"
+msgstr "Geprüfte APK von APatch Manager 11282"
 
 msgid "VERIFIED BACKUP SOURCE"
 msgstr "GEPRÜFTE SICHERUNGSQUELLE"

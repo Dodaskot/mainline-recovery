@@ -21,6 +21,7 @@ The interface speaks to it on SOCKET, one JSON object a line:
   {"op":"status"} {"op":"bt-power","on":true} {"op":"bt-scan","on":true}
   {"op":"bt-pair"|"bt-connect"|"bt-disconnect"|"bt-remove","address":"AA:..."}
   {"op":"bt-answer","accept":true}            the answer to a pairing question
+  {"op":"retry"}                              start again what could not start (no internet yet)
 and is told {"event":"state",...} whenever something changes, {"event":"pairing",...} when a device asks.
 
     media_service.py serve
@@ -39,6 +40,7 @@ import struct
 import subprocess
 import sys
 import time
+import urllib.error
 
 import dbus_min
 import sound
@@ -149,6 +151,28 @@ def log(*args):
     print('[media-service]', *args, file=sys.stderr, flush=True)
 
 
+# What the interface shows when the start failed (2026-11-27, issue 18: it showed "Browser component did
+# not contain a required file", or "<urlopen error [Errno -3] Try again>" without Wi-Fi). Fixed sentences,
+# which the interface translates; the error itself goes to the log.
+REASON_OFFLINE = 'The player and Bluetooth download their parts once after each restart: connect to Wi-Fi'
+REASON_PREPARE = 'The parts of the player and Bluetooth could not be prepared. Export diagnostics and report it'
+REASON_MEMORY = 'Not enough free memory for the player and Bluetooth'
+RETRY_GAP = 10.0
+
+
+def reason_of(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return REASON_PREPARE
+    if isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError, socket.gaierror)):
+        return REASON_OFFLINE
+    text = str(error)
+    if text.startswith('Insufficient free RAM'):
+        return REASON_MEMORY
+    if text.startswith(('Browser component', 'Browser index', 'Unexpected browser', 'Browser cache')):
+        return REASON_PREPARE
+    return text or type(error).__name__
+
+
 def mount(*args):
     subprocess.run(['/bin/mount', *map(str, args)], check=True)
 
@@ -184,7 +208,7 @@ def layers():
     if engine or not FULL_MANIFEST.is_file():
         engine = engine or web_cache.ensure()
         return [web_cache.ensure(manifest=MANIFEST, label='Player and Bluetooth'), engine]
-    return [web_cache.ensure(manifest=FULL_MANIFEST, label='Player and Bluetooth')]
+    return [web_cache.ensure(manifest=FULL_MANIFEST, label='Player and Bluetooth', over=())]
 
 
 def prepare_root():
@@ -557,6 +581,7 @@ class Service:
         self.processes = {}
         self.pairings = None        # the record of pairings in misc, as last read or written
         self.pairings_due = 0.0     # when to save them: a while after a pairing changed
+        self.attempted = 0.0        # when start() last ran
 
     def stop(self):
         """What start() began, ended: a daemon left behind would keep its socket for the next start."""
@@ -608,11 +633,45 @@ class Service:
                    'ALSA_CONFIG_PATH': '/etc/a22x-alsa.conf:/etc/alsa/conf.d/20-bluealsa.conf'}
             self.processes['player'] = start(['/opt/a22x-media', '/run/a22x-media.sock'], nice=10, idle_io=True, env=env)
 
+    def attempt(self):
+        """start(); a failure leaves its reason for the interface and stops what had started."""
+        self.attempted = time.monotonic()
+        self.reason = None
+        try:
+            self.start()
+            return True
+        except Exception as error:  # noqa: BLE001 - every failure reaches the interface as a reason
+            import traceback
+            traceback.print_exc()
+            self.reason = reason_of(error)
+            log('start failed:', f'{type(error).__name__}: {error}')
+            self.stop()
+            return False
+
+    def player_running(self):
+        process = self.processes.get('player')
+        return process is not None and process.poll() is None
+
+    def retry(self):
+        """What could not start is started again when the interface asks, at most every RETRY_GAP
+        seconds (2026-11-27: without Wi-Fi at the first try, the player stayed unavailable until the
+        recovery restarted, though Wi-Fi had been connected since)."""
+        if self.player_running():
+            return  # a player that runs is never stopped for this (Bluetooth alone is not started again)
+        if time.monotonic() - self.attempted < RETRY_GAP:
+            return
+        log('starting again')
+        self.stop()
+        self.attempt()
+
     def request(self, client, line):
         try:
             request = json.loads(line)
             op = request.get('op')
             if op == 'status':
+                self.changed = True
+            elif op == 'retry':
+                self.retry()
                 self.changed = True
             elif op and op.startswith('bt-'):
                 if not self.bt:
@@ -635,14 +694,7 @@ class Service:
         server.bind(str(SOCKET))
         os.umask(old)
         server.listen(4)
-        try:
-            self.start()
-        except Exception as error:  # noqa: BLE001 - every failure reaches the interface as a reason
-            import traceback
-            traceback.print_exc()
-            self.reason = str(error) or type(error).__name__
-            log('start failed:', self.reason)
-            self.stop()
+        self.attempt()
         buffers = {}
         last_state = 0.0
         while True:
@@ -716,6 +768,58 @@ def end_leftovers():
     for pid in leftovers():
         with contextlib.suppress(OSError):
             os.kill(pid, signal.SIGKILL)
+
+
+def diagnostics():
+    """The state of the media service and the player for a diagnostic export (2026-11-27, issue 18: a
+    tester's report of a file that would not play held nothing of them). No names of devices or files."""
+    out = {'schema': 'a22x.media.diagnostics.v1'}
+    try:
+        pid = int(PID_FILE.read_text().strip())
+        out['service_running'] = Path(f'/proc/{pid}').is_dir()
+    except (OSError, ValueError):
+        out['service_running'] = False
+    out['service_socket'] = SOCKET.exists()
+    out['player_socket'] = PLAYER_SOCKET.exists()
+    out['player_binary'] = PLAYER.is_file()
+    try:
+        out['root_mounted'] = mounted(ROOT)
+    except OSError:
+        out['root_mounted'] = None
+    running = []
+    for pid in leftovers():
+        try:
+            running.append(Path(f'/proc/{pid}/comm').read_text().strip())
+        except OSError:
+            pass
+    out['processes'] = sorted(running)
+    layers = {}
+    for name, manifest in (('engine', web_cache.MANIFEST), ('media', MANIFEST), ('media_full', FULL_MANIFEST)):
+        try:
+            layers[name] = web_cache.cached(manifest) is not None
+        except OSError:
+            layers[name] = None
+    out['layers_in_ram'] = layers
+    try:
+        out['layer_progress'] = web_cache.PROGRESS.read_text()[:200].strip()
+    except OSError:
+        out['layer_progress'] = None
+    try:
+        meminfo = dict(line.split(':', 1) for line in Path('/proc/meminfo').read_text().splitlines())
+        out['ram_available_mib'] = int(meminfo['MemAvailable'].split()[0]) // 1024
+    except (OSError, ValueError, KeyError):
+        pass
+    try:
+        out['alsa_cards'] = Path('/proc/asound/cards').read_text()[:1024]
+    except OSError:
+        out['alsa_cards'] = None
+    try:
+        out['sound_output'] = 'bluetooth' if sound.state().get('bluetooth') else 'phone'
+    except (OSError, ValueError, AttributeError):
+        pass
+    out['bluetooth_modules'] = module_folder() is not None
+    out['bluetooth_adapter'] = Path('/sys/class/bluetooth/hci0').exists()
+    return out
 
 
 def main(argv):
