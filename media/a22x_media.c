@@ -117,13 +117,17 @@ static void pcm_close(void)
 static bool pcm_open(const char *name)
 {
 	pcm_close();
-	if (snd_pcm_open(&pcm, name, SND_PCM_STREAM_PLAYBACK, 0) < 0) {
+	int err = snd_pcm_open(&pcm, name, SND_PCM_STREAM_PLAYBACK, 0);
+	if (err < 0) {
 		pcm = NULL;
+		/* the reason goes to the player's log, which a diagnostic export carries (2026-11-27) */
+		fprintf(stderr, "a22x-media: sound output %s: %s\n", name, snd_strerror(err));
 		say("error Cannot open the sound output %s", name);
 		return false;
 	}
 	/* A long buffer: the decoder may wait behind a backup for a while without a gap in the sound. */
-	if (snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2, RATE, 1, 400000) < 0) {
+	if ((err = snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2, RATE, 1, 400000)) < 0) {
+		fprintf(stderr, "a22x-media: sound output %s refuses 48 kHz stereo: %s\n", name, snd_strerror(err));
 		snd_pcm_close(pcm);
 		pcm = NULL;
 		say("error The sound output %s refuses 48 kHz stereo", name);
@@ -178,6 +182,10 @@ struct play {
 	uint64_t wall_base;        /* without sound: when position 0 would have been */
 	uint32_t seq;
 	bool playing;
+	/* After a seek the file is read again from the key frame before the place asked for: its sound and
+	   pictures before that place are left out (2026-11-27: a video seeked to 10 s played its sound from
+	   the key frame at 8.3 s, and the position went back). -1: nothing to leave out. */
+	int64_t skip_audio_until, skip_video_until;
 };
 
 static void play_close(struct play *p)
@@ -191,6 +199,7 @@ static void play_close(struct play *p)
 	avformat_close_input(&p->fmt);
 	memset(p, 0, sizeof(*p));
 	p->audio_index = p->video_index = -1;
+	p->skip_audio_until = p->skip_video_until = -1;
 }
 
 static AVCodecContext *open_stream(AVFormatContext *fmt, int index)
@@ -219,7 +228,13 @@ static void tag(AVFormatContext *fmt, const char *key, const char *report)
 static bool play_open(struct play *p, const char *path)
 {
 	play_close(p);
-	if (avformat_open_input(&p->fmt, path, NULL, NULL) < 0 || avformat_find_stream_info(p->fmt, NULL) < 0) {
+	int err = avformat_open_input(&p->fmt, path, NULL, NULL);
+	if (err >= 0)
+		err = avformat_find_stream_info(p->fmt, NULL);
+	if (err < 0) {
+		char why[128];
+		av_strerror(err, why, sizeof(why));
+		fprintf(stderr, "a22x-media: open: %s\n", why);
 		say("error This file cannot be read as music or video");
 		play_close(p);
 		return false;
@@ -324,8 +339,22 @@ static void decode_audio(struct play *p)
 			return;
 		uint8_t *planes[1] = { (uint8_t *)buf };
 		int n = swr_convert(p->swr, planes, out, (const uint8_t **)p->frame->extended_data, p->frame->nb_samples);
+		int16_t *from = buf;
+		if (n > 0 && p->skip_audio_until >= 0) {
+			int64_t drop = at >= 0 ? (p->skip_audio_until - at) * RATE / 1000000 : 0;
+			if (drop >= n) {
+				free(buf);
+				continue;       /* all of it before the place asked for */
+			}
+			if (drop > 0) {
+				from += drop * 2;
+				n -= (int)drop;
+				at = p->skip_audio_until;
+			}
+			p->skip_audio_until = -1;
+		}
 		if (n > 0) {
-			pcm_write(buf, n);
+			pcm_write(from, n);
 			if (at >= 0)
 				p->clock_us = at + (int64_t)n * 1000000 / RATE;
 			else
@@ -341,6 +370,11 @@ static void decode_video(struct play *p)
 		return;
 	while (avcodec_receive_frame(p->video, p->frame) == 0) {
 		int64_t at = stream_us(p, p->video_index, p->frame->best_effort_timestamp);
+		if (p->skip_video_until >= 0) {
+			if (at >= 0 && at < p->skip_video_until)
+				continue;       /* decoded for the next ones, not shown */
+			p->skip_video_until = -1;
+		}
 		if (!p->audio && at >= 0 && p->playing) {
 			/* No sound: the wall clock paces the pictures. */
 			int64_t ahead = at - (int64_t)(now_us() - p->wall_base);
@@ -364,6 +398,7 @@ static void *player(void *unused)
 	struct play p;
 	memset(&p, 0, sizeof(p));
 	p.audio_index = p.video_index = -1;
+	p.skip_audio_until = p.skip_video_until = -1;
 	uint64_t last_report = 0;
 	for (;;) {
 		pthread_mutex_lock(&lock);
@@ -418,6 +453,8 @@ static void *player(void *unused)
 					snd_pcm_drop(pcm), snd_pcm_prepare(pcm);
 				p.clock_us = seek * 1000;
 				p.wall_base = now_us() - (uint64_t)seek * 1000u;
+				p.skip_audio_until = p.audio ? seek * 1000 : -1;
+				p.skip_video_until = p.video ? seek * 1000 : -1;
 			}
 		}
 		if (playing != p.playing) {
