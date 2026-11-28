@@ -142,6 +142,7 @@ A vbmeta descriptor lies outside
 A whole volume
 A Wi-Fi password has 8 to 63 characters
 A Wi-Fi password has 8 to 63 characters.
+A window's light mirrored in each pane
 A write to %s was cut short and could not be undone: flash it again
 A write to %s was cut short: its old content was put back
 About %u min
@@ -950,6 +951,7 @@ GHz
 Gib einen Namen bis 47 UTF-8-Bytes ein.
 Git
 GitHub
+Glass sample
 Global
 GNOME locks its screen only when GDM signs in.
 GNOME's login screen with its on-screen keyboard.
@@ -1020,6 +1022,7 @@ Hold: read-write
 Home folders
 Home, accounts, settings, packages: for another system or device
 Hot
+How light falls on the glass panels.
 How one page gives way to the next.
 http://
 https://
@@ -1170,7 +1173,12 @@ Left as they are, locked by the bootloader: %s. Flash them in Download mode if A
 Letters, digits, + . _ or -; at least two.
 Level
 Light
+Light and glass
+Light direction
+Light follows the phone
 Light glass on a soft gradient
+Light height
+Light strength
 LINK TEXT
 Links only
 Linux
@@ -1361,6 +1369,7 @@ No longer on its server
 No matching entries
 No microSD card was found.
 No modules were reported.
+No motion sensor found
 No mounted volume available
 No mounted writable volume
 No network
@@ -1621,6 +1630,7 @@ Quick settings
 Quit browser
 qwertyuiop[]
 QWERTYUIOP{}
+Rainbow
 RAM
 RAM only (lost at restart)
 raw
@@ -1675,6 +1685,7 @@ Reading...
 Ready
 Ready from the Android app: %s
 Ready: %s
+Realistic glass
 Reason: %s
 Reboot recovery
 Reboot system
@@ -1701,6 +1712,7 @@ Recovery stays on the phone, so you can come back here and flash again.
 Recovery time zone
 Recovery was not connected to Wi-Fi.
 Red
+Reflection on the glass
 Refresh
 Refresh display status
 Refresh display status and choose a reported available mode.
@@ -1751,6 +1763,7 @@ Repeat the password
 Replace this file only if its contents still match the version you opened.
 Required kernel, firmware or device adapter file differs
 Required platform symlink differs
+Reset light and glass
 Resolution
 Resolve before opening the target.
 Resolve link
@@ -1948,6 +1961,7 @@ Shift
 Short press Power to turn the screen off or on.
 Show
 Show in Files
+Shown with the Maximum graphic effects.
 Sichern, ein anderes installieren, Daten zurückholen
 Sign-in
 SIGN-IN SCREEN
@@ -2084,6 +2098,7 @@ Terminal
 Terminal colors
 Terminal colors added
 Terminal text is hard to read
+Text and icons lie under the glass
 Text editor
 Text file
 Text limit reached
@@ -2658,6 +2673,7 @@ This ZIP holds no image to flash on its own. It installs itself: open Install, A
 This ZIP is also a whole ROM with its own installer. To install all of it, open Install, Android, ZIP with an installer.
 This ZIP is in the list already
 Thursday
+Tilt the phone: the light turns
 Time zone
 title 
 TO

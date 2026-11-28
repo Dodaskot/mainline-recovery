@@ -106,3 +106,4 @@ field sets how much of it shows through the cards:
 ```
 
 `themes/beaver.json` is a complete example with a picture, and `themes/draw_beaver.py` draws it.
+`themes/aero.json` with `themes/draw_aero.py` is a light one: sky-blue glass over a picture of light.

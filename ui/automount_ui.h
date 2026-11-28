@@ -103,7 +103,7 @@ static void render_automount_banner(App*a){
         if(r.y>=CH)return;
     }
     Rect close={r.x+r.w-92,r.y+16,80,80};
-    canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),40.f,0,90);
+    float_shadow(a,r,26,90);
     /* The tiles under the sheet take no tap (button_at gives the first button registered). */
     /* 2026-11-20, on the owner's phone: the whole bottom row took no tap, also where it shows above the
        sheet. A tile keeps the part above the sheet; only what lies under it is cut off. */

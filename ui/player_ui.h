@@ -55,6 +55,24 @@ static void player_seekbar(App*a,int x0,int x1,int y,uint32_t color_text){
     register_button(a,(Rect){x0-16,y-30,x1-x0+32,70},A_PL_SEEK,duration>0,0);
 }
 static void render_player_outputs(App*a);
+/* The player stands still (2026-11-28, the owner: «the music player must not scroll»: a finger on the page took the
+   cover and the buttons away with the queue). Only the list under the player scrolls, in its own part of the page:
+   from TOP down to the bars. */
+static void player_list_begin(App*a,int top){
+    int bottom=shell_bottom(a);a->mu.list_top=top;a->mu.list_h=bottom-top>60?bottom-top:60;
+    a->clip_active=true;a->clip=(Rect){28,top,664,a->mu.list_h};
+}
+/* ROWS: the height of all the list holds. */
+static void player_list_end(App*a,int rows){
+    a->page_content=rows;a->clip_active=false;
+    if(a->page_scroll>page_max_scroll(a)){a->page_scroll=page_max_scroll(a);a->dirty=true;}
+    scroll_indicator(a,(Rect){698,a->mu.list_top,5,a->mu.list_h},a->page_scroll,a->page_content,ORANGE);
+}
+/* How tall the player's picture may be: MOST when the page has room, less when the list under it (HEAD its heading,
+   ROWS the rows that must stay in sight) and what stands around the picture (FIXED) need it, never under LEAST. */
+static int player_art(const App*a,int y,int fixed,int head,int rows,int most,int least){
+    int room=shell_bottom(a)-y-fixed-20-head-rows;return room>most?most:(room<least?least:room);
+}
 static void render_player(App*a){
     heading(a,"Player",NULL,true);
     /* Music and video, as two tabs of one queue; photos, a third (2026-11-28, the owner). */
@@ -62,25 +80,28 @@ static void render_player(App*a){
     static const char*const tabs[3]={"Music","Video","Photos"};
     for(int t=0;t<3;t++){Rect r={34+t*218,190,216,60};if(a->mu.tab==t)rounded(a,r,30,ORANGE);else if(pressed(a,t<2?A_PL_TAB+t:A_PH_TAB))veil(a,r,30,TEXT,24);
         centered(a,r,1,a->mu.tab==t?ON_ORANGE:TEXT,tabs[t]);register_button(a,r,t<2?A_PL_TAB+t:A_PH_TAB,true,0);}
-    int y=PLAYER_TOP-(int)a->page_scroll;
-    a->clip_active=true;a->clip=page_viewport(a);
+    int y=PLAYER_TOP;
     if(a->mu.tab==2){render_player_photos(a,y);return;}
     /* the service's progress: at its first start, and when it starts again after a failure */
     if(a->mu.progress[0]&&(!a->mu.known||a->mu.player_fd<0)){wrapped(a,52,y+20,616,0,MUTED,a->mu.progress,3);y+=110;}
     else if(a->mu.known&&!a->mu.available&&a->mu.reason[0]&&a->mu.player_fd<0){y+=text_tile(a,y,0,ORANGE,a->mu.reason,4)+16;}
     bool current=a->mu.count>0&&a->mu.at<a->mu.count&&a->mu.queue[a->mu.at].video==(a->mu.tab==1);
-    Rect card={28,y,664,a->mu.tab?970:1022};rounded(a,card,32,PANEL);
+    /* the cover, or the video, as tall as leaves the queue in sight: two songs, or one video */
+    int shown_now=player_shown_count(a),keep=a->mu.tab?1:2;if(shown_now<keep)keep=shown_now;
+    int fixed=a->mu.tab?624:630,art=player_art(a,y,fixed,100,shown_now?keep*112-12:120,a->mu.tab?346:392,a->mu.tab?180:112);
+    Rect card={28,y,664,fixed+art};rounded(a,card,32,PANEL);
     int cy=y+28;
     if(a->mu.tab==0){
-        gradient(a,(Rect){164,cy,392,392},40,ui_theme->tile_fill[3],ui_theme->tile_fill[0]);icon(a,ICON_MUSIC,164+136,cy+136,120,ui_theme->tile_ink[3]);cy+=420;
+        int glyph=art*120/392;if(glyph<56)glyph=56;
+        gradient(a,(Rect){360-art/2,cy,art,art},art>=200?40:28,ui_theme->tile_fill[3],ui_theme->tile_fill[0]);icon(a,ICON_MUSIC,360-glyph/2,cy+(art-glyph)/2,glyph,ui_theme->tile_ink[3]);cy+=art+28;
     }else{
-        Rect area={52,cy,616,346};rounded(a,area,24,0x000000u);
+        Rect area={52,cy,616,art};rounded(a,area,24,0x000000u);
         if(current&&a->mu.video&&!a->mu.full){int fw,fh;player_fit(a,area.w,area.h,&fw,&fh);media_frame_size(a,fw,fh);
-            Rect clip=a->clip;if(clip.y<area.y)clip.h-=area.y-clip.y,clip.y=area.y;if(clip.y+clip.h>area.y+area.h)clip.h=area.y+area.h-clip.y;
+            Rect clip=area;  /* the page stands still: the picture's own place */
             if(!player_blit(a,area.x,area.y,area.w,area.h,clip))icon(a,ICON_VIDEO,area.x+area.w/2-40,area.y+area.h/2-40,80,MUTED);}
         else icon(a,ICON_VIDEO,area.x+area.w/2-40,area.y+area.h/2-40,80,MUTED);
         surface(a,(Rect){area.x+area.w-84,area.y+area.h-84,68,68},34,PANEL,A_PL_FULL);icon(a,ICON_EXPAND,area.x+area.w-70,area.y+area.h-70,40,TEXT);register_button(a,(Rect){area.x+area.w-90,area.y+area.h-90,80,80},A_PL_FULL,current&&a->mu.video,0);
-        cy+=370;
+        cy+=art+24;
     }
     /* a file only queued, never played yet, has no title of its own: its name (2026-11-27, on the phone: an empty line) */
     const char*title=current?(a->mu.local.title[0]?a->mu.local.title:a->mu.queue[a->mu.at].name):tr("Nothing plays");  /* tr() keeps raw text as it is */
@@ -104,6 +125,7 @@ static void render_player(App*a){
     {char head[64];snprintf(head,sizeof(head),T("Queue (%d)"),player_shown_count(a));raw_text(true);text(a,44,y+24,1,TEXT,head);raw_text(false);
      surface(a,(Rect){430,y+8,262,72},24,PANEL,A_PL_ADD);icon(a,A_FILES,448,y+24,38,ORANGE);ellipsis(a,496,y+26,186,0,TEXT,"Add files");register_button(a,(Rect){430,y+8,262,72},A_PL_ADD,true,0);}
     y+=100;
+    player_list_begin(a,y);int list_top=y;y-=(int)a->page_scroll;
     int shown=0;
     for(int n=0;n<a->mu.count;n++){
         if(!player_item_shown(a,n))continue;
@@ -116,8 +138,7 @@ static void render_player(App*a){
         y+=112;shown++;
     }
     if(!shown){wrapped(a,52,y+10,616,0,MUTED,a->mu.tab?"Videos you add from Files show here.":"Music you add from Files shows here. Open a file and choose Play.",3);y+=120;}
-    a->page_content=y+(int)a->page_scroll-PLAYER_TOP+40;a->clip_active=false;
-    if(a->page_scroll>page_max_scroll(a)){a->page_scroll=page_max_scroll(a);a->dirty=true;}
+    player_list_end(a,y+(int)a->page_scroll-list_top+(shown?-12+8:0));
     if(a->mu.output_sheet)render_player_outputs(a);
     if(a->mu.error[0]&&a->now<a->mu.error_until){text_tile(a,1370,0,ORANGE,a->mu.error,2);}
 }
@@ -174,7 +195,7 @@ static void render_pip(App*a){
     }
     if(!pip_shown(a))return;
     Rect r=pip_rect(a);int vh=r.h-PIP_HEAD-PIP_FOOT;
-    canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),30.f,0,120);
+    float_shadow(a,r,28,120);
     rounded(a,r,28,BG);rounded(a,r,28,PANEL);  /* opaque: a panel of a glass theme lets the page show through */
     const char*title=a->mu.local.title[0]?a->mu.local.title:tr("Video");
     icon(a,ICON_VIDEO,r.x+20,r.y+14,36,TEXT);raw_text(true);ellipsis(a,r.x+66,r.y+18,r.w-200,0,TEXT,title);raw_text(false);

@@ -130,7 +130,7 @@ static void recents_go(App*a,int index){
 }
 
 static void render_recents(App*a){
-    if(a->menu_backdrop)memcpy(a->pixels,a->menu_backdrop,(size_t)NW*NH*sizeof(uint32_t));
+    if(a->menu_backdrop){fx_discard();memcpy(a->pixels,a->menu_backdrop,(size_t)NW*NH*sizeof(uint32_t));}
     heading(a,"",NULL,false);
     if(!a->recent_count){centered(a,(Rect){0,700,CW,60},1,TEXT,"No recent screens");return;}
     for(int n=0;n<a->recent_count;n++){
@@ -140,7 +140,7 @@ static void render_recents(App*a){
         vector_circle(a,cx,cy,22,44,ORANGE);
         char letter[5]={0};size_t len=1;const char*t=a->recents[n].title;while(t[len]&&((unsigned char)t[len]&0xc0)==0x80)len++;memcpy(letter,t,len<4?len:4);
         raw_text(true);centered(a,(Rect){cx-22,cy-22,44,44},0,0xffffffffu,letter);ellipsis(a,r.x+66,cy-16,r.w-70,0,TEXT,t);raw_text(false);
-        canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),40.f,0,100);
+        float_shadow(a,r,30,100);
         /* The picture is the card, its corners rounded as the card's (2026-11-20, the owner: they stuck out). */
         if(a->recents[n].shot){bool clipped=a->clip_active;a->clip_active=false;web_blit_smooth(a,a->recents[n].shot,RECENT_W,RECENT_H,r,30);a->clip_active=clipped;}
         else rounded(a,r,30,PANEL);

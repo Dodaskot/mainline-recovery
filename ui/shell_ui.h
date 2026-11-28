@@ -66,7 +66,7 @@ static void shell_glass(App*a,Rect r,int radius){
 static void render_tab_bar(App*a){
     if(!tab_bar_shown(a))return;
     Rect bar={20,tab_top(a),680,TAB_HEIGHT};
-    canvas_shadow(a->pixels,canvas_bounds(a),nx(bar.x),nx(bar.y),nx(bar.x+bar.w),nx(bar.y+bar.h),36.f,0,90);
+    float_shadow(a,bar,44,90);
     shell_glass(a,bar,44);
     int w=bar.w/TAB_COUNT;
     for(int t=0;t<TAB_COUNT;t++){
@@ -145,7 +145,7 @@ static void render_task(App*a){
     if(!task_shown(a))return;
     int bottom=tab_bar_shown(a)?tab_top(a)-12:(a->nav_mode==NAV_BUTTONS?1508:1556);Rect r={20,bottom-TASK_HEIGHT,680,TASK_HEIGHT};
     /* the page under it is painted again first: a disabled button must not show through */
-    canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),30.f,0,90);
+    float_shadow(a,r,40,90);
     shell_glass(a,r,40);
     if(pressed(a,A_JOB_OPEN))veil(a,r,40,TEXT,24);
     int cx=r.x+46,cy=r.y+r.h/2;
@@ -374,7 +374,7 @@ static bool home_tools_compact(const char*const*labels,int n,int w){
     return false;
 }
 static void home_tool(App*a,Rect r,int tone,int action,int glyph,const char*label,bool enabled,bool compact){
-    surface(a,r,24,PANEL,action);
+    fx_tone=tone;surface(a,r,24,PANEL,action);fx_tone=-1;  /* a pane of glass in the tile's tone */
     uint32_t fill=tone<0?ICON_FILL:ui_theme->tile_fill[tone],ink=tone<0?ORANGE:ui_theme->tile_ink[tone];
     /* the icon and the label as one block in the middle of the tile, whatever its height */
     int top=r.y+(r.h>108?(r.h-108)/2:0);
@@ -430,12 +430,15 @@ static void card_back(App*a,Rect r,int radius,int action,const CardTone*t){
     if(!t->tinted){surface(a,r,radius,PANEL,action);return;}
     if(ui_effects==FX_OFF){gradient(a,r,radius,t->top,t->bottom);if(pressed(a,action))veil(a,r,radius,0,22);
         tile_outline(a,r,radius,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);return;}
-    /* coloured glass: the tint lets the container's glass through, lit along its top */
+    /* coloured glass: the card's tone over what lies behind; in the maximum liquid glass, which enlarges what it holds */
     bool max=ui_effects==FX_MAX,light=fx_light();
-    canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,t->top,t->bottom,max?205u:228u);
-    if(max)glass_sheen(a,r,radius,0xffffffu,light?90u:26u);
-    glass_edge(a,r,radius,2,0,0xffffffu,light?255u:(max?110u:70u),light?60u:0u);
-    if(light)glass_edge(a,r,radius,2,0,EDGE,0,90u);
+    if(max)liquid_glass(a,r,radius,true,t->top,t->bottom,light?176u:168u);
+    else{
+        fx_over(a,r);
+        canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,t->top,t->bottom,228u);
+        glass_edge(a,r,radius,2,0,0xffffffu,light?255u:70u,light?60u:0u);
+        if(light)glass_edge(a,r,radius,2,0,EDGE,0,90u);
+    }
     if(pressed(a,action)){veil(a,r,radius,0,press_level(a,26u));if(max)tile_outline(a,r,radius,2,ORANGE,press_level(a,170u));}
 }
 /* A section's head: its icon and name, and on the right where it leads (ACTION). */
@@ -519,7 +522,7 @@ static void home_meter(App*a,int x,int y,int w,int percent,uint32_t color){
 static void home_reading(App*a,int x,int y,const char*number,const char*unit){
     raw_text(true);text(a,x,y,2,TEXT,number);if(unit&&unit[0])text(a,x+text_width(number,2)+6,y+7,1,MUTED,unit);  /* on the number's baseline */raw_text(false);
 }
-#define HOME_STATS_H 150
+#define HOME_STATS_H 156  /* 6 more than the readings need: the meters lie on the flat of the glass, off its bevel (2026-11-28) */
 #define HOME_GROUP_X 16
 #define HOME_GROUP_W 688
 #define HOME_GROUP_R 40
@@ -533,14 +536,14 @@ static void home_stats_card(App*a,int y){
     {int x=HOME_GROUP_X;uint32_t ink=ui_theme->bento?ui_theme->tile_ink[1]:ORANGE;icon(a,ICON_CPU,x+18,y+16,34,ink);text(a,x+62,y+20,0,MUTED,"CPU");
      if(s->cpu_known)snprintf(number,sizeof(number),"%d",s->cpu_percent);else copy(number,sizeof(number),"--");home_reading(a,x+20,y+54,number,"%");
      if(s->max_khz){home_decimal(a1,sizeof(a1),s->cur_khz/1e6);home_decimal(a2,sizeof(a2),s->max_khz/1e6);snprintf(detail,sizeof(detail),"%s / %s %s",a1,a2,tr("GHz"));raw_text(true);ellipsis(a,x+20,y+102,col-30,0,MUTED,detail);raw_text(false);}
-     home_meter(a,x+20,y+HOME_STATS_H-18,col-40,s->cpu_known?s->shown_cpu:0,s->cpu_percent>=85?RED:ink);}
+     home_meter(a,x+20,y+HOME_STATS_H-24,col-40,s->cpu_known?s->shown_cpu:0,s->cpu_percent>=85?RED:ink);}
     /* the memory in use */
     {int x=HOME_GROUP_X+col;uint32_t ink=ui_theme->bento?ui_theme->tile_ink[4]:ORANGE;icon(a,ICON_RAM,x+18,y+16,34,ink);text(a,x+62,y+20,0,MUTED,"RAM");
      int used=s->mem_known&&s->mem_total_kb?(int)(((s->mem_total_kb-s->mem_avail_kb)*100+s->mem_total_kb/2)/s->mem_total_kb):0;
      if(s->mem_known)snprintf(number,sizeof(number),"%d",used);else copy(number,sizeof(number),"--");home_reading(a,x+20,y+54,number,"%");
      if(s->mem_known){home_decimal(a1,sizeof(a1),(double)(s->mem_total_kb-s->mem_avail_kb)/1048576.0);home_decimal(a2,sizeof(a2),(double)s->mem_total_kb/1048576.0);
          snprintf(detail,sizeof(detail),"%s / %s %s",a1,a2,home_gib());raw_text(true);ellipsis(a,x+20,y+102,col-30,0,MUTED,detail);raw_text(false);}
-     home_meter(a,x+20,y+HOME_STATS_H-18,col-40,s->mem_known?s->shown_mem:0,used>=90?RED:ink);}
+     home_meter(a,x+20,y+HOME_STATS_H-24,col-40,s->mem_known?s->shown_mem:0,used>=90?RED:ink);}
     /* the chip's temperature, the warmest of its zones, and what that means */
     {int x=HOME_GROUP_X+2*col;int c=s->temp_known?(s->temp_mc+500)/1000:0;uint32_t state=c>=70?RED:(c>=50?ORANGE:GREEN);
      icon(a,ICON_THERMO,x+18,y+16,34,s->temp_known?state:MUTED);text(a,x+62,y+20,0,MUTED,"SoC");
@@ -676,7 +679,7 @@ static void render_home_shell(App*a){
         /* the player, Bluetooth and the browser work beside an operation; the others wait for it */
         bool enabled=actions[i]==A_PLAYER||actions[i]==A_BLUETOOTH||actions[i]==A_HOME_CATALOG?true:free_ui;
         home_tool(a,r,i%6,actions[i],glyphs[i],labels[i],enabled,compact);
-        if(i==0&&joined){vector_circle(a,r.x+r.w-22,r.y+20,6,6,GREEN);}
+        if(i==0&&joined){vector_circle(a,r.x+r.w-30,r.y+28,6,6,GREEN);}  /* inside the flat of the glass, off its bevel */
     }
     fx_nested=false;y+=h;
     /* the height the page took, for its scrolling; a bar shows where it is when it scrolls */

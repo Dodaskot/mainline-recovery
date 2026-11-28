@@ -547,12 +547,13 @@ static bool photo_action(App*a,int id){
 static void render_player_photos(App*a,int y){
     if(a->ph.queue_count){photo_use_queue(a);photo_load(a);}
     const PhotoItem*it=a->ph.queue_count?photo_item(a):NULL;
-    Rect card={28,y,664,780};rounded(a,card,32,PANEL);
-    Rect area={52,y+24,616,520};rounded(a,area,24,0x000000u);
+    /* the picture as tall as leaves two of the list in sight; the player stands still, the list scrolls (player_ui.h) */
+    int keep=a->ph.queue_count<2?a->ph.queue_count:2,art=player_art(a,y,260,100,a->ph.queue_count?keep*112-12:150,520,240);
+    Rect card={28,y,664,260+art};rounded(a,card,32,PANEL);
+    Rect area={52,y+24,616,art};rounded(a,area,24,0x000000u);
     if(it&&a->ph.pixels&&a->ph.shown[0]&&!a->ph.loading[0]){
-        Rect clip=a->clip;Rect inner={area.x,area.y,area.w,area.h};
-        int x0=inner.x>clip.x?inner.x:clip.x,y0=inner.y>clip.y?inner.y:clip.y,x1=inner.x+inner.w<clip.x+clip.w?inner.x+inner.w:clip.x+clip.w,y1=inner.y+inner.h<clip.y+clip.h?inner.y+inner.h:clip.y+clip.h;
-        if(x1>x0&&y1>y0){a->clip=(Rect){x0,y0,x1-x0,y1-y0};float zoom=a->ph.zoom;a->ph.zoom=1.f;photo_draw(a,nx(area.x),nx(area.y),nx(area.w),nx(area.h),0x000000u,0,false);a->ph.zoom=zoom;a->clip=clip;}
+        /* the page stands still: the picture inside its own place */
+        {a->clip_active=true;a->clip=area;float zoom=a->ph.zoom;a->ph.zoom=1.f;photo_draw(a,nx(area.x),nx(area.y),nx(area.w),nx(area.h),0x000000u,0,false);a->ph.zoom=zoom;a->clip_active=false;}
         surface(a,(Rect){area.x+area.w-84,area.y+area.h-84,68,68},34,PANEL,A_PH_FULL);icon(a,ICON_EXPAND,area.x+area.w-70,area.y+area.h-70,40,TEXT);
     }else if(it&&!a->ph.error[0])photo_ring(a,area.x+area.w/2,area.y+area.h/2,0xffffffu);
     else{icon(a,ICON_IMAGE,area.x+area.w/2-48,area.y+area.h/2-70,96,0x8c8c96u);
@@ -574,6 +575,7 @@ static void render_player_photos(App*a,int y){
     {char head[64];snprintf(head,sizeof(head),T("Photos (%d)"),a->ph.queue_count);raw_text(true);text(a,44,y+24,1,TEXT,head);raw_text(false);
      surface(a,(Rect){430,y+8,262,72},24,PANEL,A_PL_ADD);icon(a,A_FILES,448,y+24,38,ORANGE);ellipsis(a,496,y+26,186,0,TEXT,"Add files");register_button(a,(Rect){430,y+8,262,72},A_PL_ADD,true,0);}
     y+=100;
+    player_list_begin(a,y);int list_top=y;y-=(int)a->page_scroll;
     for(int n=0;n<a->ph.queue_count;n++){
         Rect r={28,y,664,100};bool now=n==a->ph.queue_at;surface(a,r,24,chosen_fill(now,PANEL),A_PH_ITEM+n);
         icon(a,ICON_IMAGE,52,y+28,44,on_chosen(now,now?ORANGE:MUTED));
@@ -584,8 +586,7 @@ static void render_player_photos(App*a,int y){
         y+=112;
     }
     if(!a->ph.queue_count){wrapped(a,52,y+10,616,0,MUTED,"Pictures you add from Files show here: open a picture and choose Add to the player. JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF and TIFF.",4);y+=150;}
-    a->page_content=y+(int)a->page_scroll-PLAYER_TOP+40;a->clip_active=false;
-    if(a->page_scroll>page_max_scroll(a)){a->page_scroll=page_max_scroll(a);a->dirty=true;}
+    player_list_end(a,y+(int)a->page_scroll-list_top+(a->ph.queue_count?-12+8:0));
     if(a->mu.output_sheet)render_player_outputs(a);
 }
 #endif

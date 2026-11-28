@@ -18,7 +18,10 @@ int main(int argc,char**argv){
     ICHECK(snprintf(a->workdir,sizeof(a->workdir),"%s/privateplans",argv[1])<(int)sizeof(a->workdir)&&private_workdir(a->workdir));
     ICHECK(snprintf(a->repositories[0],PATH_LEN,"%s/repo",argv[1])<PATH_LEN);a->repository_count=1;
     screen(a,TOOLS);render(a);
-    a->tools_scroll=200;render(a);ICHECK(!test_button(a,A_INSTALL)&&test_button(a,A_DISPLAY));a->tools_scroll=0;render(a);
+    /* scrolled until the Display row shows: the groups above it change with the releases (2026-11-28: the effects' group grew) */
+    a->tools_scroll=200;render(a);
+    for(int k=0;k<40&&!test_button(a,A_DISPLAY);k++){a->tools_scroll+=40;render(a);}
+    ICHECK(!test_button(a,A_INSTALL)&&test_button(a,A_DISPLAY));a->tools_scroll=0;render(a);
     /* A drag originating on a real button must not activate it. */
     /* the Language row: the first of the settings, under the Tools tab's utilities (2026-11-22) */
     uint64_t now=milliseconds();int drag_y=test_button(a,A_LANGUAGE)->r.y+50;pointer(a,true,188,drag_y,now);pointer(a,true,188,drag_y-70,now+30);pointer(a,false,188,drag_y-70,now+45);

@@ -16,14 +16,25 @@ Every item was checked on the developer's phone (A22 5G, JDI panel, Himax touch)
 
 ### Home and graphic effects
 
-- **Graphic effects** (Tools → Settings): *Off* — the theme's own look; *Balanced* — translucent glass with light rims and shadows; *Maximum* — the theme's picture frosted under every panel, gloss, rims of light, a faint glow, presses that ease in and meters that move smoothly. Taken at once, kept across restarts, independent of the theme; every screen follows it (one engine draws every panel). AMOLED keeps its black.
+- **Graphic effects** (Tools → Settings): *Off* — the theme's own look; *Balanced* — translucent glass with light rims and shadows; *Maximum* — liquid glass (see below), presses that ease in and meters that move smoothly. Taken at once, kept across restarts, independent of the theme; every screen follows it (one engine draws every panel). AMOLED keeps its black.
 - **Smoother everywhere:** frames are now copied to the panel by a thread of their own while the next one is drawn. Measured on the phone: scrolling the Tools tab went from 43.5 to 88–89 frames a second (90 Hz panel) in all three modes, tab transitions 88–91; idle on the home page about 1 % of one core; the interface takes 72 MB of RAM (67 MB in beta35). The interface is drawn by the CPU; Panfrost (Mali-G57) is used by the browser only.
 - **Home:** the install, backup, systems and tools groups each on one glass container with icons by their heads; the phone's state on top with large readings (CPU load and clock, RAM in use, SoC temperature with Normal, Warm or Hot); Install Linux with Linux's penguin in his own colours (a thin light contour on dark themes) and Install Android with its robot; Backup and Restore smaller; tool tiles 10 % lower. The page no longer scrolls: two systems at most, the others counted beside the head (*+1*, which opens Systems), and with an operation running the tiles give way so all stays on one screen.
 - Card titles have one size in every theme and language (Ukrainian showed "Резервна копія" larger than the cards above it); long translations wrap instead of running out of their tiles; the Spanish *Storage* tile reads *Unidades*.
 
+### Liquid glass, light and the Aero theme
+
+Checked on the phone as a test build of the interface over the flashed beta36; the numbers are from that phone (Aurora, 90 Hz).
+
+- **Panes of glass (Maximum):** every panel is a slab of clear, coloured glass over the theme's picture. What it holds, text and icons, lies under the glass and is a little larger, as under a flat magnifier (tiles by up to 7 %, wide rows not at all). The bevelled rim bends the picture behind it, each colour by its own index of refraction, and carries the light; letters that reach a rim stay straight.
+- **Light and glass** (Tools → Graphic effects): two styles: *Realistic glass* (white highlights where the rim faces the light and opposite it, a thin fringe of colour) and *Rainbow* (the light that crosses the bevel drawn apart into a wide spectrum). The light's direction, height and strength and the rainbow's width can be set. *Reflection on the glass* lays a window's light as a soft band across each pane, made from the pane's own size and its place under the light. *Light follows the phone*: the accelerometer turns the light as the phone is tilted (lying flat, the light is as set), read a hundred times a second; the light sensor makes it stronger in a bright room. Everything is kept across restarts.
+- **Speed:** a page that stands still costs what it did (its glass is kept from the frame before). A page in motion makes every pane's glass anew: scrolling Tools runs at 72 frames a second in Maximum (88–89 in Balanced and Off, and in Maximum before this glass). With the phone tilted, a frame of the home page takes 15 ms to draw and one of Tools 10.5 ms, so the light moves at about 60 to 80 frames a second, not 90. The interface is still drawn by the processor; the graphics processor serves only the browser.
+- **Light themes:** the bottom bar's shadow follows its rounded ends (they looked crooked); floating windows, sheets and notes likewise.
+- **Player:** the player stands still; only the queue under it scrolls. The cover or the video is as tall as leaves two songs in sight.
+- **Aero, a theme file** (`themes/aero.a22xtheme`, import it in Tools → Theme as Beaver): sky-blue glass and light, with a picture drawn for it (`themes/draw_aero.py`; no wallpaper or mark of Microsoft's is used).
+
 ### Pictures, sign-ins and the look
 
-Built and tested on a computer; not yet on the phone (see below).
+Pictures were checked on the phone; the browser's sign-ins on a computer only (see below).
 
 - **Pictures:** a picture in Files opens in a viewer with the other pictures of its folder: it fits the screen, a double tap zooms in where it was tapped, a drag moves it or goes to the next one; buttons turn it, zoom, start a slideshow and show its details. JPEG, PNG, GIF, BMP, TGA, PSD and PNM open by themselves; WebP, HEIC (also the tiled ones phones save), AVIF and TIFF open with the player's parts, which need Wi-Fi once after a restart. A photo is shown upright as the camera recorded it (JPEG's EXIF, HEIC's rotation). The decoder runs in a separate process without network or root access.
 - **The player's photos:** a third tab, *Photos*, next to Music and Video: the chosen photo large, a slideshow, the list; *Add to the player* on a picture's page adds it.
@@ -35,7 +46,8 @@ Built and tested on a computer; not yet on the phone (see below).
 
 ### Not yet checked on a phone
 
-- Everything under *Pictures, sign-ins and the look*: the viewer, the player's picture decoder (WebP, HEIC, AVIF, TIFF were decoded by the same code on a computer with FFmpeg 8), sign-ins after a restart (checked with Chromium on a computer), and the new look on the panel.
+- The browser's sign-ins after a restart (checked with Chromium on a computer; the phone had no internet). Pictures: JPEG and PNG were opened on the phone in the viewer and in the player's Photos tab; WebP, HEIC (also tiled, 4032 × 3024 in 0.7 s), AVIF and TIFF were decoded on the phone by the player with its runtime copied over USB, not downloaded by the phone.
+- The Rainbow style, the Aero theme and the page of the light's settings were looked at on the phone by the owner during development; no pass through every page with them was made there (every page was rendered on a computer in both styles).
 - Sound to Bluetooth headphones with this build; downloading the runtime over the phone's own Wi-Fi with this build (the phone had no internet; the same code downloaded and prepared it on a computer).
 - Chinese characters and emoji in file names show as "�": the interface's font has no such glyphs.
 

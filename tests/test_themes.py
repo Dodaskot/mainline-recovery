@@ -149,6 +149,14 @@ class Compile(unittest.TestCase):
 
 
 class Files(unittest.TestCase):
+    def test_aero_is_a_theme_like_any_other(self):
+        # 2026-11-28: a light theme with a picture drawn for it (themes/draw_aero.py); readable without a warning
+        warnings = []
+        code, name, flags, data = themes.compile_theme((ROOT / 'themes/aero.a22xtheme').read_bytes(), warnings=warnings)
+        self.assertEqual((code, name, warnings), ('aero', 'Aero', []))
+        self.assertEqual(json.loads((ROOT / 'themes/aero.a22xtheme').read_text())['colors'],
+                         json.loads((ROOT / 'themes/aero.json').read_text())['colors'])
+
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix='a22x-themes-', dir=os.environ.get('TMPDIR')))
         self.addCleanup(shutil.rmtree, self.root, True)

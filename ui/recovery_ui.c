@@ -134,7 +134,7 @@ enum Screen { HOME, SPLASH, FLASH, FLASH_REVIEW, LANGUAGE, THEME, TERMINAL_THEME
     INSTALL, INSTALL_PLAN, INSTALL_RESULT,
     FILE_VOLUMES, FILE_VOLUME, FILE_BROWSER, FILE_INFO, FILE_TEXT, FILE_EDIT, FILE_PROMPT, FILE_CONFIRM, FILE_DISCARD, SYSTEMS_EXTRAS, SYSTEMS_DONE, WIFI, SYSTEMS_NEW, SYSTEMS_CATALOG,
     SYSTEMS_APP_LIST, SYSTEMS_SEARCH, IDENTITY, IDENTITY_RESTORE, SYSTEMS_SHELLS, SYSTEMS_LOCALE, SYSTEMS_TIMEZONE, SYSTEMS_REMOVE, SYSTEMS_IMAGES, ADB_REQUEST, APLAN, FLASH_SUPER, ICON_SHEET, WIPE, WIPE_REVIEW, ANDROID_MENU, SAMSUNG_REVIEW, ANDROID_IMAGE, LINUX_DATA, LINUX_DATA_RESTORE, ROOT_PAGE, ZIP_REVIEW, CARD_PAGE, COPY_DETAIL, ANDROID_LOG, UPDATES, FLASH_MEMBERS, ANDROID_BACKUP_CHOICE, ANDROID_DATA_BACKUP, ANDROID_PASSWORD_SETTINGS, ANDROID_COMPAT, ANDROID_MODULES, ANDROID_MODULE_DETAIL, ANDROID_MODULE_CONFIRM, ANDROID_MEDIA_BACKUP, ANDROID_MEDIA_RESTORE, ANDROID_TWRP_REVIEW,
-    WIPE_VOLUMES, WIPE_VOLUME, WIPE_DALVIK, WEB_BROWSER, THEME_EDITOR, ANDROID_APP_BACKUP_PICK, ANDROID_MIGRATE_OPTIONS, ANDROID_SWITCH, AUTOMOUNT_SETTINGS, RECENTS, PLAYER, BT_PAGE, PHOTO_VIEW };
+    WIPE_VOLUMES, WIPE_VOLUME, WIPE_DALVIK, WEB_BROWSER, THEME_EDITOR, ANDROID_APP_BACKUP_PICK, ANDROID_MIGRATE_OPTIONS, ANDROID_SWITCH, AUTOMOUNT_SETTINGS, RECENTS, PLAYER, BT_PAGE, PHOTO_VIEW, GLASS_SETTINGS };
 enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_REVIEW_BACKUP,A_REVIEW_RESTORE,A_VERIFY_ONE,A_CONFIRM,A_DONE,A_LIST_PREV,A_LIST_NEXT,A_REBOOT,A_SHUTDOWN,A_POWER_CONFIRM,A_MOUNT,A_UMOUNT,A_REFRESH,
     A_FILES,A_FS_PREV,A_FS_NEXT,A_FS_OPEN,A_FS_MOUNT_RO,A_FS_MOUNT_RW,A_FS_UNMOUNT,A_FS_UP,A_FS_VOLUME,A_FS_REFRESH,
     A_FS_READ,A_FS_EDIT,A_FS_NEW_FILE,A_FS_MKDIR,A_FS_RENAME,A_FS_COPY,A_FS_DELETE,A_FS_PROMPT_NEXT,A_FS_CONFIRM,
@@ -146,7 +146,7 @@ enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_
     A_TERMINAL=500,A_TERM_REFRESH,A_TERM_START,A_TERM_CLOSE,A_TERM_LIVE,A_TERM_TAB,A_TERM_ESCAPE,A_TERM_INTERRUPT,A_TERM_EOF,A_TERM_LEFT,A_TERM_UP,A_TERM_DOWN,A_TERM_RIGHT,
     A_SYSTEMS=600,A_SYS_REFRESH,A_SYS_FILES,A_SYS_IMPORT,A_SYS_USE_MANIFEST,A_SYS_CANCEL_PICK,A_SYS_PLAN_CONFIRM,A_SYS_PLAN_PREV,A_SYS_PLAN_NEXT,A_SYS_RESUME,A_SYS_ROLLBACK,A_SYS_RECOVER_CONFIRM,A_SYS_REMOVE,A_SYS_REMOVE_CONFIRM,A_SYS_SLOT=700,
     A_INSTALL=800,A_INSTALL_REFRESH,A_INSTALL_BOOT,A_INSTALL_STOCK,A_INSTALL_SOURCE,A_INSTALL_BACKUP,A_INSTALL_REVIEW,A_INSTALL_USE_SOURCE,A_INSTALL_CANCEL_PICK,A_INSTALL_PATH_PREV,A_INSTALL_PATH_NEXT,A_INSTALL_CONFIRM,A_INSTALL_FILES,A_INSTALL_RESULT_DONE,A_INSTALL_POWER,A_INSTALL_PENDING=900,
-    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_SETTINGS,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
+    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_GLASS=5546,A_GLASS_RESET,A_GLASS_MOTION,A_GLASS_MIRROR,A_GLASS_DOWN=5550/*..5553*/,A_GLASS_UP=5554/*..5557*/,A_GLASS_STYLE=5558/*..5559*/,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_SETTINGS,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
     A_PH_BACK=10400,A_PH_PREV,A_PH_NEXT,A_PH_ROTATE,A_PH_ZOOM,A_PH_INFO,A_PH_SLIDE,A_PH_QUEUE,A_PH_FULL,A_PH_TAB,A_PH_VIEW,A_PH_TAP,
     ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,ICON_IMAGE,ICON_ROTATE,ICON_ZOOM,
     A_WIFI=5700,A_WIFI_SCAN,A_WIFI_DISCONNECT,A_WIFI_HIDDEN,A_WIFI_FIELD_SSID,A_WIFI_FIELD_PASS,A_WIFI_PAGE_PREV,A_WIFI_PAGE_NEXT,A_WIFI_FORGET,A_WIFI_NET=5720,
@@ -328,6 +328,7 @@ typedef struct {
     struct {enum Screen screen;char title[96];uint32_t*shot;} recents[8];int recent_count,recents_card,recents_x0,recents_y0,recents_dy;
     enum Screen recents_return;int64_t recents_scroll,recents_scroll0,recents_snap_from,recents_snap_to;uint64_t recents_at,recents_snap_at;bool recents_dragging,recents_sideways,recents_capturing,catalog_busy;char heading_title[96];
     uint64_t anim_demo_at;  /* the chosen animation's picture plays it once (render_animations) */
+    bool glass_motion;  /* the glass's light follows how the phone is held (motion_ui.h) */
     bool web_desktop,web_dark,web_keep,web_settings_dirty,web_kb_shown;pid_t signins_pid;uint64_t signins_at;bool signins_wanted,signins_told;int web_page,web_downloads,kb_offset;uint64_t web_menu_at,web_grid_at,web_kb_at,web_menu_out_at;int web_file_sheet;char web_done_name[256];bool web_snack_download,web_done_follow;uint32_t*web_menu_plain;
     struct WebFile {char name[256],where[48];uint64_t size;int64_t mtime;} web_files[64];int web_file_count;
     bool clip_active;Rect clip;
@@ -696,8 +697,18 @@ static int64_t home_max_scroll(const App*a){int64_t most=a->home_content-home_vi
 /* USB files keeps its main button in place under the list, so its list ends higher. */
 /* The Android review keeps its hold button under the list (2026-11-10), and the image page two buttons. */
 /* Restore and Verify keep their two categories above what scrolls (2026-11-11). */
-static int page_top(const App*a){if(a->screen==WEB_BROWSER)return 196;if(a->screen==SYSTEMS_CATALOG&&a->catalog_list_top>230)return a->catalog_list_top;return a->screen==LIST?316:230;}
-static int page_height_base(const App*a){if(a->screen==WEB_BROWSER)return 1318;if(a->screen==SYSTEMS_CATALOG)return 1484-page_top(a);if(a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_CONFIRM)return 1060;return a->screen==LIST?860:(a->screen==USB_FILES?1070:(a->screen==SYSTEMS_SEARCH?1086:(a->screen==SAMSUNG_REVIEW?1074:(a->screen==ANDROID_IMAGE?960:1254))));}
+static int page_top(const App*a){
+    if(a->screen==WEB_BROWSER)return 196;
+    if(a->screen==PLAYER&&a->mu.list_h>0)return a->mu.list_top;  /* the player's list alone scrolls */
+    if(a->screen==SYSTEMS_CATALOG&&a->catalog_list_top>230)return a->catalog_list_top;
+    return a->screen==LIST?316:230;
+}
+static int page_height_base(const App*a){
+    if(a->screen==WEB_BROWSER)return 1318;
+    if(a->screen==PLAYER&&a->mu.list_h>0)return a->mu.list_h;
+    if(a->screen==SYSTEMS_CATALOG)return 1484-page_top(a);
+    if(a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_CONFIRM)return 1060;
+    return a->screen==LIST?860:(a->screen==USB_FILES?1070:(a->screen==SYSTEMS_SEARCH?1086:(a->screen==SAMSUNG_REVIEW?1074:(a->screen==ANDROID_IMAGE?960:1254))));}
 /* Above the tabs and an operation's indicator, where they show (shell_ui.h). */
 static int page_height(const App*a){int h=page_height_base(a),room=shell_bottom(a)-page_top(a);return a->screen!=WEB_BROWSER&&room<h?room:h;}
 static Rect page_viewport(const App*a){return(Rect){28,page_top(a),664,page_height(a)};}
@@ -708,7 +719,7 @@ static int64_t page_max_scroll(const App*a){return a->page_content>page_height(a
 /* The page measures itself when it is drawn (2026-11-11: a fixed sum left an empty stretch below
    the last card wherever the charging card was absent); the sum serves only before the first frame. */
 static int64_t tools_max_scroll(const App*a){
-    if(!a->tools_content)return 1308+212+268+116+192+(a->lock_enabled?188:0);
+    if(!a->tools_content)return 1308+212+268+116+276+(a->lock_enabled?188:0);
     int64_t most=a->tools_content-tools_viewport(a).h;return most>0?most:0;
 }
 static void page_scroll_to(App*a,int64_t value){a->page_scroll=(int64_t)scroll_clamp((double)value,(double)page_max_scroll(a));a->focus=-1;a->button_count=0;a->dirty=true;}
@@ -842,14 +853,21 @@ static Bounds canvas_bounds(const App*a){
     }
     return b;
 }
+static void fx_flush(App*a);
+/* A shape that reaches outside the pane whose glass is pending is not what that pane holds: it lies over the pane (a
+   key of the keyboard, a note, a window), so the pane's glass is laid first (see fx_pane). */
+static void fx_over(App*a,Rect r);
 static void rectangle(App *a,Rect r,uint32_t color){
+    if(r.w*r.h>=CW*CH/2)fx_flush(a);  /* over most of the page: after the glass of what it covers */
+    else fx_over(a,r);
     int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);
     if(r.w>0&&x1==x0)x1++;
     if(r.h>0&&y1==y0)y1++;
     canvas_rect(a->pixels,canvas_bounds(a),x0,y0,x1,y1,color,255);
 }
+static void fx_discard(void);
 /* The theme's backdrop, or its plain ground, once more over a part of the page. */
-static void backdrop_again(App*a,Rect r){
+static void backdrop_again(App*a,Rect r){fx_flush(a);
     int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);
     if(x0<0)x0=0;
     if(y0<0)y0=0;
@@ -860,14 +878,16 @@ static void backdrop_again(App*a,Rect r){
     else canvas_rect(a->pixels,canvas_bounds(a),x0,y0,x1,y1,BG,255);
 }
 /* A colour exactly as it is, never the accent's gradient: the theme editor's samples (2026-11-28). */
-static void flat_fill(App*a,Rect r,int radius,uint32_t color){canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,color,color,255);}
+static void flat_fill(App*a,Rect r,int radius,uint32_t color){fx_over(a,r);canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,color,color,255);}
 static void accent_fill(App*a,Rect r,int radius,bool soft);
 static void gradient(App*a,Rect r,int radius,uint32_t top,uint32_t bottom){
     /* A flat fill of the accent or its container is the accent's gradient with the effects on (2026-11-28). */
     if(top==bottom&&ui_effects!=FX_OFF&&r.w>=24&&r.h>=24&&(top==ORANGE||top==ORANGE_DARK)){accent_fill(a,r,radius,top!=ORANGE);return;}
+    fx_over(a,r);
     canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,top,bottom,255);
 }
-static void veil(App*a,Rect r,int radius,uint32_t color,unsigned int alpha){canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,color,color,alpha);}
+/* An overlay over most of the page comes after the glass of what it covers. */
+static void veil(App*a,Rect r,int radius,uint32_t color,unsigned int alpha){if(r.w*r.h>=CW*CH/2)fx_flush(a);else fx_over(a,r);canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,color,color,alpha);}
 /* Surfaces carry a one-pixel lighter edge, so cards read as raised on the dark page. */
 /* Surfaces carry a one-pixel lighter edge, so cards read as raised on the page. On a
  * backdrop they turn to glass: the soft gradient behind already looks blurred. */
@@ -902,6 +922,15 @@ static unsigned int luma(uint32_t c){return ((c>>16&255u)*299u+(c>>8&255u)*587u+
    A light theme gets white light on its glass; a dark one a faint white light and deep shadows. AMOLED's
    black stays black: without a backdrop the glass has no picture to frost. */
 static bool fx_light(void){return luma(BG)>140;}
+/* The shadow under a floating shape R whose corners have RADIUS (points): around that very shape, in the theme's shadow
+   colour and softer on a light theme (2026-11-28, the owner: on the light theme the bottom bar's ends looked crooked;
+   its shadow was made for corners of 24 points under corners of 44, so the ends stood unshaded with a hard line
+   around them. Other floating shapes had the same mismatch). */
+static void float_shadow(App*a,Rect r,int radius,unsigned int strength){
+    fx_over(a,(Rect){r.x-radius,r.y-radius,r.w+2*radius,r.h+2*radius});  /* it falls over what lies under the shape */
+    bool light=fx_light();int m=r.w<r.h?r.w:r.h;if(radius>m/2)radius=m/2;
+    canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,light?ui_theme->shadow:0u,light?strength*2u/3u:strength);
+}
 /* A rim of WIDTH (panel pixels) whose light falls from TOP at the top edge to BOTTOM at the bottom. */
 static void glass_edge(App*a,Rect r,int radius,int width,int inset,uint32_t ink,unsigned top,unsigned bottom){
     Bounds b=canvas_bounds(a);int l=nx(r.x)+inset,tp=nx(r.y)+inset,w=nx(r.x+r.w)-inset-l,h=nx(r.y+r.h)-inset-tp;
@@ -937,20 +966,56 @@ static unsigned int fx_tint_alpha(void){
     unsigned int theme=ui_theme->surface_alpha<255?ui_theme->surface_alpha:230u,most=ui_effects==FX_MAX?(fx_light()?178u:148u):(fx_light()?200u:188u);
     return theme<most?theme:most;
 }
+/* Where the frosted picture has something for a bevel to bend (2026-11-28: bending cost a third of a frame, and on a
+   smooth backdrop, Aurora's or Daylight's, it moves a pixel by a level or two that no eye sees). The picture in cells
+   of GLASS_CELL pixels: 1 where, in the cell or within two cells of it (as far as a bevel takes a pixel from), the
+   picture's colours differ by more than GLASS_DETAIL levels. Made with the frost. */
+#define GLASS_CELL 16
+#define GLASS_DETAIL 12
+#define GLASS_DW ((NW+GLASS_CELL-1)/GLASS_CELL)
+#define GLASS_DH ((NH+GLASS_CELL-1)/GLASS_CELL)
+static uint8_t glass_detail[GLASS_DW*GLASS_DH];
+static void glass_detail_make(const uint32_t*frost){
+    static uint8_t raw[GLASS_DW*GLASS_DH];
+    for(int cy=0;cy<GLASS_DH;cy++)for(int cx=0;cx<GLASS_DW;cx++){
+        unsigned int lo[3]={255u,255u,255u},hi[3]={0u,0u,0u};
+        int y1=(cy+1)*GLASS_CELL<NH?(cy+1)*GLASS_CELL:NH,x1=(cx+1)*GLASS_CELL<NW?(cx+1)*GLASS_CELL:NW;
+        for(int y=cy*GLASS_CELL;y<y1;y++){const uint32_t*row=frost+(size_t)y*NW;
+            for(int x=cx*GLASS_CELL;x<x1;x++){uint32_t c=row[x];
+                for(int k=0;k<3;k++){unsigned int v=c>>(16-8*k)&255u;if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v;}}}
+        raw[cy*GLASS_DW+cx]=hi[0]-lo[0]>GLASS_DETAIL||hi[1]-lo[1]>GLASS_DETAIL||hi[2]-lo[2]>GLASS_DETAIL;
+    }
+    for(int cy=0;cy<GLASS_DH;cy++)for(int cx=0;cx<GLASS_DW;cx++){
+        uint8_t any=0;
+        for(int dy=-2;dy<=2&&!any;dy++)for(int dx=-2;dx<=2;dx++){int y=cy+dy,x=cx+dx;
+            if(y>=0&&y<GLASS_DH&&x>=0&&x<GLASS_DW&&raw[y*GLASS_DW+x]){any=1;break;}}
+        glass_detail[cy*GLASS_DW+cx]=any;
+    }
+}
 static const uint32_t*fx_frost(App*a){
     if(!ui_theme->backdrop||!a->backdrop)return NULL;
     if(!a->shell.glass)a->shell.glass=malloc((size_t)NW*NH*sizeof(uint32_t));
     if(!a->shell.glass)return NULL;
     if(a->shell.glass_theme!=(const void*)ui_theme||a->shell.glass_mode!=ui_effects){
-        canvas_blur(a->shell.glass,a->backdrop);
-        /* both modes see the blur through their glass (2026-11-28: «blur in the tiles themselves»); the tint is the mode's */
-        if(ui_effects!=FX_OFF){uint32_t panel=PANEL;unsigned alpha=fx_tint_alpha();for(size_t n=0;n<(size_t)NW*NH;n++)a->shell.glass[n]=canvas_blend(a->shell.glass[n],panel,alpha);}
+        if(ui_effects==FX_MAX){
+            /* the maximum's clear glass: what lies behind is seen sharp, through the glass's colour, a little of the
+               accent (2026-11-28, the owner: «not blurred», «coloured glass») */
+            memcpy(a->shell.glass,a->backdrop,(size_t)NW*NH*sizeof(uint32_t));
+            uint32_t panel=mix_rgb(PANEL,ORANGE,fx_light()?34u:46u);unsigned alpha=fx_tint_alpha();
+            for(size_t n=0;n<(size_t)NW*NH;n++)a->shell.glass[n]=canvas_blend(a->shell.glass[n],panel,alpha);
+            glass_detail_make(a->shell.glass);
+        }else{
+            /* the balanced mode's frosted glass: the backdrop blurred under the panel's colour, as it was measured */
+            canvas_blur(a->shell.glass,a->backdrop);
+            if(ui_effects!=FX_OFF){uint32_t panel=PANEL;unsigned alpha=fx_tint_alpha();for(size_t n=0;n<(size_t)NW*NH;n++)a->shell.glass[n]=canvas_blend(a->shell.glass[n],panel,alpha);}
+        }
         a->shell.glass_theme=ui_theme;a->shell.glass_mode=ui_effects;
     }
     return a->shell.glass;
 }
 /* The frosted picture inside a rounded shape, row by row, within the clip. */
 static void frost_fill(App*a,Rect r,int radius,const uint32_t*frost){
+    fx_over(a,r);
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float rad=fminf((float)nx(radius),fminf((float)(x1-x0),(float)(y1-y0))*.5f);
     for(int y=y0>b.y0?y0:b.y0;y<y1&&y<b.y1;y++){
         float dy=y<y0+rad?(float)(y0+rad-y):(y>=y1-rad?(float)(y-(y1-rad)+1):0.f),inset=dy>0?rad-sqrtf(fmaxf(0.f,rad*rad-dy*dy)):0.f;
@@ -958,31 +1023,1169 @@ static void frost_fill(App*a,Rect r,int radius,const uint32_t*frost){
         if(right>left)memcpy(&a->pixels[(size_t)y*NW+(size_t)left],&frost[(size_t)y*NW+(size_t)left],(size_t)(right-left)*4u);
     }
 }
-/* A panel of glass. NESTED: a layer on a container's glass (a tile in a group). */
-static void glass_surface(App*a,Rect r,int radius,bool nested){
-    Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
-    bool light=fx_light(),max=ui_effects==FX_MAX;uint32_t white=0xffffffu;
-    if(nested){
-        /* a pane of its own on the container's glass: lit from above, a bright top edge and a darker bottom one
-           (2026-11-28, the owner: tiles «more like glass») */
-        if(light)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,white,mix_rgb(white,PANEL,90),max?160u:140u);
-        else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,mix_rgb(PANEL,white,96),mix_rgb(PANEL,0x000000u,30),max?84u:66u);
-        if(max)glass_sheen(a,r,radius,white,light?80u:30u);
-        if(max&&r.w>=60&&r.h>=60)glass_edge(a,r,radius,1,3,white,light?120u:40u,0u);  /* the inner light of thick glass */
-        glass_edge(a,r,radius,2,0,white,light?255u:(max?150u:100u),light?60u:(max?14u:0u));
-        glass_edge(a,r,radius,2,0,light?EDGE:0x000000u,0,light?(max?100u:80u):(max?90u:60u));
+/* --- liquid glass (2026-11-28, the owner: «like real glass, the background not blurred but bent as through a
+   magnifier», coloured glass as Apple's Liquid Glass, well optimised; then: «the glass should zoom a little, as a flat
+   magnifier laid on text enlarges it, and its rainbow should look real») -----------------------------------------
+   A pane shows what lies behind it sharp, through a tint of its colour (the theme's picture tinted once per theme and
+   mode: fx_frost). In the maximum it is a flat magnifier: what lies behind it is LIQUID_ZOOM times larger around its
+   centre, red and blue magnified a little apart as a lens splits light, so colour fringes show along the outlines of
+   what it enlarges, wider toward its rim, as a real lens shows them. Its rim is a thin line of light, brightest where
+   light meets the glass (the top left, and its back at the bottom right), the light there split at its sides into
+   warm and cool. Enlarging is done only for a pane over a picture with detail (fx_detail): over a smooth gradient it
+   would not show, and the copy already drawn stands; the rim is a few pixels wide, its straight parts a row or a
+   column at a time. */
+#define LIQUID_ZOOM 1.07f
+#define LIQUID_SPREAD .004f   /* red and blue magnified this much less and more than green */
+typedef struct{int x0,y0,x1,y1,R;float rad,cx,cy,hx,hy,iw,ih;}Liquid;
+static void liquid_setup(Liquid*L,int x0,int y0,int x1,int y1,float rad){
+    int w=x1-x0,h=y1-y0,m=w<h?w:h;if(m<1)m=1;
+    if(rad>(float)m*.5f)rad=(float)m*.5f;
+    L->x0=x0;L->y0=y0;L->x1=x1;L->y1=y1;L->rad=rad;L->R=(int)ceilf(rad);
+    L->cx=(float)(x0+x1)*.5f;L->cy=(float)(y0+y1)*.5f;L->hx=(float)w*.5f;L->hy=(float)h*.5f;
+    L->iw=1.f/(float)(w>0?w:1);L->ih=1.f/(float)(h>0?h:1);
+}
+/* How deep the centre of pixel (X, Y) lies inside the pane, and the outward normal of its nearest edge. */
+static inline float liquid_depth(const Liquid*L,int x,int y,float*n_x,float*n_y){
+    float px=(float)x+.5f-L->cx,py=(float)y+.5f-L->cy,qx=fabsf(px)-(L->hx-L->rad),qy=fabsf(py)-(L->hy-L->rad);
+    float sx=px<0.f?-1.f:1.f,sy=py<0.f?-1.f:1.f;
+    if(qx>0.f&&qy>0.f){float l=sqrtf(qx*qx+qy*qy);if(l<1e-3f)l=1e-3f;*n_x=sx*qx/l;*n_y=sy*qy/l;return L->rad-l;}
+    if(qx>qy){*n_x=sx;*n_y=0.f;return L->rad-qx;}
+    *n_x=0.f;*n_y=sy;return L->rad-qy;
+}
+/* The row of the pane inside its rounded corners. */
+static void liquid_row(const Liquid*L,int y,int*l,int*r){
+    int fy=y-L->y0,fb=L->y1-1-y;float rad=L->rad,dy=(float)fy<rad?rad-(float)fy-.5f:((float)fb<rad?rad-(float)fb-.5f:0.f);
+    int inset=dy>0.f?(int)ceilf(rad-sqrtf(fmaxf(0.f,rad*rad-dy*dy))-.5f):0;
+    if(inset<0)inset=0;
+    *l=L->x0+inset;*r=L->x1-inset;
+}
+/* --- the pane as a slab of glass, lit by the physics of glass (2026-11-28, the owner: «more convex but flat in the
+   middle, a smooth transition», «no square seen inside the tile», then «dispersion computed from what lies behind,
+   icons included, with lighting that can be set: glass as real as it gets») ------------------------------------------
+   Geometry. The pane is flat in its middle; its bevel, GLASS_BEVEL of its smaller side wide, curves down to the edge:
+   from where the flat ends (q 0) to the edge (q 1) the surface leans as GLASS_TILT * q * q, so neither its height, nor
+   its slope, nor the slope's change jumps where the flat ends (no line shows there). Its thickness is GLASS_THICK of
+   its smaller side on the flat, thinning over the bevel as the slope integrates.
+   What it shows. A ray from the eye enters the leaning surface and bends by Snell's law, n(lambda) = A + B / lambda^2
+   (Cauchy) for red, green and blue (610, 550, 465 nm), A and B made from n_d 1.52 and the Abbe number the
+   "dispersion" setting gives; it crosses the glass's thickness and meets what lies under the glass (the picture behind
+   and the pane's own icons and text) nearer the middle, each colour a little apart: the bevel compresses what lies
+   under it, with colour fringes along its outlines. The flat of a pane that holds what is drawn in it enlarges it as a
+   flat magnifier does.
+   Light. The surface reflects a sky lit from the light's side (Fresnel's reflectance by Schlick, R0 from n_d) and
+   lets less through where it leans (it grows darker toward the edge turned away); the light (its direction, height and
+   strength are settings) is a point near the pane: its reflection is a soft glint on the bevel near the part of the
+   edge turned to it, split into its colours by the glass's dispersion, and a weaker one comes through the glass at the
+   opposite side. All of it is in tables: per depth for the four straight edges, per depth and direction for the
+   corners (their pixels' depth and direction are themselves a table, per corner radius and bevel), per pixel only the
+   glint's fall-off near the point it gathers at. */
+#define GLASS_BEVEL .14f
+#define GLASS_BEVEL_MAX 24
+#define GLASS_TILT 1.6f
+#define GLASS_THICK .22f
+#define GLASS_SQUEEZE .6f
+#define GLASS_DIRS 32
+#define GLASS_SPEC_STEPS 1024
+#define GLASS_RING (4*GLASS_DIRS)   /* the directions round a pane's rim the light is worked out for */
+#define GLASS_LIGHT_FAR ((float)NH*.85f)  /* how far from the middle of the screen the light stands, toward its direction */
+#define GLASS_REACH 230.f           /* how far along the rim the white glint shows from where it gathers, at most */
+#define GLASS_REACH_FIRE 460.f      /* and the spectrum */
+#define GLASS_FIRE_HIGH .11f        /* the light's strip for what comes through the glass: its half height, radians */
+#define GLASS_FIRE_ROUND 1.5f       /* and how long it is round the horizon: the power of the half cosine of the angle off it */
+#define GLASS_CAUSTIC_RISE 2.2f      /* realistic glass: how steeply the bevel's rise counts for the light it gathers */
+#define GLASS_FIRE_MOST 236.f        /* the most of the spectrum's colour over a pane, of 255 */
+#define GLASS_FIRE_WIDE .7f         /* the spectrum across the bevel at the full «rainbow»: this part of the bevel's width (a quarter of that with none) */
+#define GLASS_RAINBOW_SPAN .60f     /* the full «rainbow»: how far apart the spectrum's ends' indices of refraction are drawn */
+/* A point of the bevel: lighter or darker (DIF); the light mirrored in it, white (F); and the light come through the
+   glass: its colour (HUE) and how much of it (BA). */
+typedef struct{int dif;uint8_t f,ba;uint32_t hue;}LensShade;
+/* The light and the glass, from the settings (glass_light_apply); VERSION changes when they do. */
+/* STYLE (2026-11-28, the owner: «the rainbow as a mode of its own, and realistic glass as a mode of its own»):
+   GLASS_REAL: glass as the open liquid-glass shaders light it (glass_shade_real); GLASS_RAINBOW: the light that comes
+   through the bevel drawn apart into a wide spectrum. */
+enum{GLASS_REAL,GLASS_RAINBOW,GLASS_STYLE_COUNT};
+typedef struct{float azimuth,height,power,dispersion;unsigned int version;int style;}GlassLight;
+static GlassLight glass_light={315.f,45.f,1.f,.7f,1u,GLASS_REAL};
+/* The light as the glass is lit now: the settings', turned as the phone is held and stronger or weaker with the light
+   in the room (motion_ui.h; 2026-11-28, the owner: «the light's angle changing with how the phone is held, and the
+   light sensor, to simulate the light and where it is»). STAMP changes whenever what the panes show must be made
+   again. The tables that depend on the light's height and strength are made for whole steps of them, so a hand's
+   tremble makes none anew; its direction costs no table at all (they are laid round the rim relative to it). */
+#define GLASS_HEIGHT_STEP 1.25f
+#define GLASS_POWER_STEPS 20.f
+static struct{float azimuth,height,power;unsigned int stamp;int height_step,power_step;}glass_live={315.f,45.f,1.f,1u,36,20};
+static void glass_live_set(float azimuth,float height,float power){
+    if(height<7.5f)height=7.5f;
+    if(height>85.f)height=85.f;
+    if(power<0.f)power=0.f;
+    if(power>2.5f)power=2.5f;
+    int hs=(int)lroundf(height/GLASS_HEIGHT_STEP),ps=(int)lroundf(power*GLASS_POWER_STEPS);
+    float turn=fabsf(azimuth-glass_live.azimuth);if(turn>180.f)turn=360.f-turn;
+    if(hs==glass_live.height_step&&ps==glass_live.power_step&&turn<.5f)return;
+    glass_live.azimuth=azimuth;glass_live.height=(float)hs*GLASS_HEIGHT_STEP;glass_live.power=(float)ps/GLASS_POWER_STEPS;
+    glass_live.height_step=hs;glass_live.power_step=ps;glass_live.stamp++;
+}
+static uint8_t glass_lobe[GLASS_SPEC_STEPS];
+static float glass_n[3];          /* the index of refraction for red, green and blue: what lies under the glass, bent */
+static float glass_up[2];         /* the light's height: its cosine (along the screen) and sine (out of it) */
+static unsigned int glass_ready_version;static int glass_ready_height=-1,glass_ready_power=-1;
+/* The spectrum (2026-11-28, the owner: «where is the rainbow? along the edges and across the middle, and the light
+   reflected as a rainbow when the page scrolls»; «it must bend as the glass does, with physical accuracy: the real
+   physics of refraction, as ray tracing»): light as GLASS_WAVES wavelengths from violet to red, each with its colour;
+   together they are white. Each has its own index of refraction, by Cauchy's law; the «rainbow» setting
+   (glass_light.dispersion) draws them apart, far more than real glass does: in a pane a few millimetres thick real
+   glass parts the colours by less than a pixel. */
+#define GLASS_WAVES 9
+static const float glass_wave_um[GLASS_WAVES]={.430f,.460f,.490f,.520f,.550f,.580f,.610f,.640f,.670f};
+static const float glass_wave_hue[GLASS_WAVES][3]={{.35f,0.f,.90f},{.05f,.15f,1.f},{0.f,.75f,1.f},{0.f,1.f,.35f},{.55f,1.f,0.f},{1.f,.90f,0.f},{1.f,.45f,0.f},{1.f,.10f,.05f},{.75f,0.f,.05f}};
+static float glass_wave_rgb[GLASS_WAVES][3];   /* the same, their sum white */
+static float glass_wave_t[GLASS_WAVES];        /* each wave's place in the spectrum by its index: about -0.4 red .. 0.6 violet */
+static float glass_wave_n[GLASS_WAVES];        /* each wave's index of refraction on the light's way through the bevel */
+static void glass_physics(void){
+    if(glass_ready_version==glass_light.version&&glass_ready_height==glass_live.height_step&&glass_ready_power==glass_live.power_step)return;
+    glass_ready_version=glass_light.version;glass_ready_height=glass_live.height_step;glass_ready_power=glass_live.power_step;
+    /* Cauchy from n_d and the Abbe number: n_F - n_C = (n_d - 1) / V */
+    float abbe=90.f-82.f*glass_light.dispersion,nd=1.52f,dnfc=(nd-1.f)/abbe;
+    float B=dnfc/(1.f/(.4861f*.4861f)-1.f/(.6563f*.6563f)),A=nd-B/(.5876f*.5876f);
+    static const float lambda[3]={.610f,.550f,.465f};
+    for(int c=0;c<3;c++)glass_n[c]=A+B/(lambda[c]*lambda[c]);
+    /* the light's height above the panel; where it stands (its direction) each pane sees for itself */
+    float el=glass_live.height*3.14159265f/180.f;
+    glass_up[0]=cosf(el);glass_up[1]=sinf(el);
+    /* the front glint's lobe: e = 1 - N.H, a glossy but not mirror-like surface */
+    for(int i=0;i<GLASS_SPEC_STEPS;i++)glass_lobe[i]=(uint8_t)(255.f*expf(-30.f*(float)i*.4f/(float)GLASS_SPEC_STEPS)+.5f);
+    /* the spectrum: white as a sum; each wave's index by Cauchy's 1 / lambda^2, the ends drawn apart by the setting */
+    {float sum[3]={0.f,0.f,0.f},lo=1.f/(glass_wave_um[GLASS_WAVES-1]*glass_wave_um[GLASS_WAVES-1]),hi=1.f/(glass_wave_um[0]*glass_wave_um[0]),mid=1.f/(.5876f*.5876f);
+     for(int k=0;k<GLASS_WAVES;k++)for(int c=0;c<3;c++)sum[c]+=glass_wave_hue[k][c];
+     for(int k=0;k<GLASS_WAVES;k++){for(int c=0;c<3;c++)glass_wave_rgb[k][c]=glass_wave_hue[k][c]/sum[c];
+         glass_wave_t[k]=(1.f/(glass_wave_um[k]*glass_wave_um[k])-mid)/(hi-lo);
+         glass_wave_n[k]=nd+glass_wave_t[k]*GLASS_RAINBOW_SPAN*glass_light.dispersion;
+         if(glass_wave_n[k]<1.12f)glass_wave_n[k]=1.12f;}}
+}
+static inline float glass_lobe_at(float e){int i=(int)(e*(float)GLASS_SPEC_STEPS*2.5f);return i<0?1.f:(i<GLASS_SPEC_STEPS?(float)glass_lobe[i]*(1.f/255.f):0.f);}
+/* X to the whole power N, by squaring: the tables are made again as the phone turns the light, and powf was most of
+   the time they took. */
+static inline float glass_ipow(float x,int n){float r=1.f;if(x<=0.f)return 0.f;while(n){if(n&1)r*=x;x*=x;n>>=1;}return r;}
+/* How much of the light a surface of index N throws back at the cosine C of the angle it falls at (Fresnel, by Schlick). */
+static inline float glass_fresnel(float c,float n){float r0=(n-1.f)/(n+1.f),m=1.f-c;r0*=r0;return r0+(1.f-r0)*m*m*m*m*m;}
+/* The light at a point of the bevel whose surface leans by ALPHA outward, the outward direction turned by PSI from
+   the direction the light stands in. Three things, each traced from the eye, which looks straight down:
+   - the sky mirrored in the surface, brighter toward the light, by Fresnel's reflectance; and less of what lies under
+     the glass coming through where the surface leans;
+   - the light mirrored in the surface itself: a white glint (a mirror does not part the colours), on the side of the
+     pane turned to the light;
+   - the light that went through the glass: the eye's ray is bent into the bevel (Snell), thrown back by the pane's
+     back face and bent again on its way out through the bevel, which is a prism for it; where it leaves toward the
+     light, the light is seen, each wavelength at its own depth of the bevel: the spectrum, on the side turned away
+     from the light, as on the bevel of a mirror. Past the angle of total reflection nothing leaves. */
+static LensShade glass_shade(float nu,float nv,float sa,float ca,bool light){
+    LensShade s;float lu=glass_up[0],lz=glass_up[1];
+    float N[3]={nu*sa,nv*sa,ca};
+    float r0=(glass_n[1]-1.f)/(glass_n[1]+1.f);r0*=r0;
+    float lean=1.f-ca,f=r0+(1.f-r0)*lean*lean*lean*lean*lean;
+    float R[3]={2.f*ca*N[0],2.f*ca*N[1],2.f*ca*N[2]-1.f};  /* the eye's ray mirrored */
+    float sky=.5f+.5f*(R[0]*lu+R[2]*lz),flat_sky=.5f+.5f*lz;
+    float reflect=(f*sky-r0*flat_sky)*(light?5.f:7.f);
+    float away=-nu*lu;if(away<0.f)away=0.f;
+    float dim=(1.f-ca)*(.18f+.5f*away);
+    float v=(reflect-dim)*255.f*glass_live.power;
+    s.dif=(int)(v>0.f?v*(light?.9f:.75f):v*(light?.45f:.6f));
+    /* the light mirrored in the surface: by the half-way vector, less what the flat shows of it */
+    {float H[3]={lu,0.f,lz+1.f},m=sqrtf(H[0]*H[0]+H[2]*H[2]);
+     float g=glass_lobe_at(1.f-(N[0]*H[0]+N[2]*H[2])/m)-glass_lobe_at(1.f-H[2]/m);
+     float fv=g>0.f?g*(light?190.f:240.f)*glass_live.power:0.f;
+     s.f=(uint8_t)(fv>255.f?255.f:fv);}
+    s.ba=0;s.hue=0xffffffu;  /* what comes through the glass: glass_bevel lays it, from glass_fire */
+    return s;
+}
+/* Realistic glass (GLASS_REAL): a point of the bevel, lit as the open liquid-glass shaders light theirs. Read for it,
+   2026-11-28: the fragment shader of @ybouane/liquidglass 1.0.3 (a rounded box's height field, its normal, Fresnel
+   as (1 - N.z)^4 laid as white, four lights by Blinn and Phong: a key light with the exponent 90, a weaker one from
+   the opposite side with 50, a broad sheen with 6 and a grazing one with 120; a stroke of light 1.5 pixels wide just
+   inside the edge, brighter toward the top, and a glow 5 pixels deep) and the technical notes of Prismal (a key and
+   a fill light, a highlight on the lit border and on the one opposite it, a warm caustic where the surface's rise
+   points at the light, with the power 7, and a shade inside the edge). Their formulas are restated here for the
+   bevel this engine has (its lean ALPHA at DEPTH pixels from the rim, Q of the way from the flat to the rim) and
+   for a light the owner sets and the phone turns: PSI is how far the rim's outward direction is turned from it.
+   What shows all along the rim is in DIF; the mirrored lights, which gather near the part of the rim turned to the
+   light, in F; what belongs to the side turned away, the fill light and the caustic, in BA, a warm white. Glass
+   mirrors white: the colours come from what the bevel bends (the frosted picture, each colour by its own index) and
+   from the thin spectrum of the light that went through the glass, which glass_bevel adds. */
+typedef struct{float lu,lz,m1,flat_key,flat_fill,u4,z4,m4,flat_graze,u3,z3,flat_sheen,flat_caustic,power;}GlassRealLight;
+/* What of the light is the same at every point of a table. */
+static GlassRealLight glass_real_light(void){
+    GlassRealLight r;r.lu=glass_up[0];r.lz=glass_up[1];r.power=glass_live.power;
+    float el=asinf(r.lz);
+    r.m1=sqrtf(r.lu*r.lu+(r.lz+1.f)*(r.lz+1.f));
+    float f1=(r.lz+1.f)/r.m1;r.flat_key=glass_ipow(f1,90);r.flat_fill=glass_ipow(f1,50);
+    float e4=el*.45f;r.u4=cosf(e4);r.z4=sinf(e4);r.m4=sqrtf(r.u4*r.u4+(r.z4+1.f)*(r.z4+1.f));r.flat_graze=glass_ipow((r.z4+1.f)/r.m4,120);
+    float e3=el+(1.5707963f-el)*.55f;r.u3=cosf(e3);r.z3=sinf(e3);r.flat_sheen=glass_ipow(r.z3,6);
+    r.flat_caustic=glass_ipow(r.lz,7)*.55f;
+    return r;
+}
+/* CP, SP: the cosine and sine of PSI; SA, CA: of ALPHA. */
+static LensShade glass_shade_real(const GlassRealLight*r,float cp,float sp,float sa,float ca,float depth,float q,bool light){
+    LensShade s;float lu=r->lu,lz=r->lz,power=r->power;
+    float N[3]={cp*sa,sp*sa,ca};
+    float lean=1.f-ca,fres=lean*lean*lean*lean;
+    /* Fresnel laid as white, and the sky mirrored: brighter on the side turned to the light */
+    float white=fres*.20f+(.5f+.5f*cp)*fres*.08f;
+    /* the stroke of light just inside the edge: strongest on the side turned to the light, a second on the side turned
+       away from it, weakest between them */
+    float stroke=depth<1.5f?1.f:(depth<2.5f?2.5f-depth:0.f),lit=cp>0.f?cp*sqrtf(sqrtf(cp)):0.f;
+    stroke*=(.28f+.47f*lit+.25f*fabsf(cp))*.55f;
+    float glow=depth<5.f?(1.f-depth*.2f)*.15f:0.f;
+    /* the shade inside the edge, deepest on the side turned away from the light */
+    float away=cp<0.f?-cp:0.f,shade=lean*(.10f+.40f*away);
+    float v=(white+stroke+glow)*power*(light?.85f:1.f)-shade*(light?.50f:.70f);
+    s.dif=(int)(v*255.f);
+    /* the lights mirrored in the surface, each less what the flat itself would show of it: the key light; one grazing
+       from the same side, crisper; a broad sheen from higher up */
+    float key=glass_ipow((N[0]*lu+N[2]*(lz+1.f))/r->m1,90)-r->flat_key;
+    float graze=(glass_ipow((N[0]*r->u4+N[2]*(r->z4+1.f))/r->m4,120)-r->flat_graze)*.6f;
+    float sheen=(glass_ipow(N[0]*r->u3+N[2]*r->z3,6)-r->flat_sheen)*.1f;
+    float fv=((key>0.f?key:0.f)+(graze>0.f?graze:0.f)+(sheen>0.f?sheen:0.f))*(light?150.f:235.f)*power;
+    s.f=(uint8_t)(fv>255.f?255.f:fv);
+    /* from the side turned away: the fill light, and the light the glass gathers on its far inner rim */
+    float fill=(glass_ipow((-N[0]*lu+N[2]*(lz+1.f))/r->m1,50)-r->flat_fill)*.3f;
+    float slope=(ca>1e-3f?sa/ca:1e3f)*GLASS_CAUSTIC_RISE,rise=sqrtf(slope*slope+.45f*.45f),toward=(-cp*slope*lu+.45f*lz)/rise;
+    float caustic=glass_ipow(toward,7)*(1.f-q*q*q)*.55f-r->flat_caustic;  /* less what the flat shows of it */
+    float bv=((fill>0.f?fill:0.f)*(light?.55f:.80f)+(caustic>0.f?caustic:0.f)*(light?.40f:.55f))*255.f*power;
+    s.ba=(uint8_t)(bv>GLASS_FIRE_MOST?GLASS_FIRE_MOST:bv);s.hue=0xfff5e6u;
+    return s;
+}
+/* The light that went through the glass, at a point of the bevel leaning by ALPHA (see glass_shade), wave by wave into
+   OUT: the eye's ray traced into the bevel, to the back face and out again, and how nearly it leaves at the light's
+   height. The light is a strip at that height, long round the horizon and narrow up and down: narrow, so the colours
+   stay apart across the bevel; long, so the edges turned somewhat aside from it show the light as well (how much, by
+   the direction alone: glass_fire_round). The trace is the same all round the rim: it lies in the plane of the
+   surface's normal and the eye's ray. */
+static void glass_fire(float alpha,float*out){
+    float sa=sinf(alpha),ca=cosf(alpha),el=asinf(glass_up[1]);
+    for(int k=0;k<GLASS_WAVES;k++){
+        out[k]=0.f;
+        float n=glass_wave_n[k],eta=1.f/n;
+        /* into the glass: the eye's ray (0, -1) meets the surface, whose normal is (sa, ca), at the cosine ca */
+        float k1=1.f-eta*eta*(1.f-ca*ca),w=eta*ca-sqrtf(k1);
+        float tx=w*sa,tz=eta-w*ca;  /* thrown back by the back face, which lies level: it goes up now */
+        /* out through the bevel again */
+        float co=tx*sa+tz*ca;
+        if(co<=0.f)continue;
+        float k2=1.f-n*n*(1.f-co*co);
+        if(k2<=0.f)continue;  /* thrown back inside: total reflection */
+        float cout=sqrtf(k2),w2=cout-n*co,dx=n*tx+w2*sa,dz=n*tz+w2*ca;
+        if(dx>-1e-4f)continue;  /* straight up, the flat; it leans toward the pane's inside */
+        float up=(asinf(dz>1.f?1.f:dz)-el)/GLASS_FIRE_HIGH;
+        out[k]=expf(-up*up)*(1.f-glass_fresnel(ca,n))*(1.f-glass_fresnel(cout,n));
+    }
+}
+/* How much of it an edge shows whose outward direction is turned by PSI from the light's: all where it is turned
+   straight away from the light (the ray leaves toward the pane's inside, so toward the light there), none where it
+   faces the light. */
+static float glass_fire_round(float psi){return powf(.5f-.5f*cosf(psi),GLASS_FIRE_ROUND);}
+static inline uint32_t glass_apply(uint32_t c,LensShade s,unsigned int kf,unsigned int kb){
+    if(s.dif>0)c=canvas_blend(c,0xffffffu,(unsigned int)(s.dif>255?255:s.dif));
+    else if(s.dif<0)c=canvas_blend(c,0x000000u,(unsigned int)(-s.dif>255?255:-s.dif));
+    /* the spectrum is laid over the pane as a colour: it shows on a light pane as on a dark one */
+    if(kb&&s.ba){unsigned int a=(s.ba*kb)>>8;if(a)c=canvas_blend(c,s.hue,a>255u?255u:a);}
+    if(kf&&s.f){
+        unsigned int v=(s.f*kf)>>8,r=(c>>16&255u)+v,g=(c>>8&255u)+v,b=(c&255u)+v;
+        c=(r>255u?255u:r)<<16|(g>255u?255u:g)<<8|(b>255u?255u:b);
+    }
+    return c;
+}
+/* The bevel of a given width, its physics in tables: made again when the width, the light or the theme's lightness
+   change; a few kept, as panes of a page share a handful of widths. */
+typedef struct{
+    int B;unsigned int version;int height_step,power_step;bool light;
+    float shift[3][GLASS_BEVEL_MAX];                       /* how far each colour is bent inward at each depth */
+    int ishift[3][GLASS_BEVEL_MAX];                        /* the same, in whole pixels */
+    LensShade ring[GLASS_RING][GLASS_BEVEL_MAX];            /* the light at each depth, by how far the rim's outward direction is turned from the light's */
+    int8_t cdx[3][GLASS_BEVEL_MAX][GLASS_DIRS],cdy[3][GLASS_BEVEL_MAX][GLASS_DIRS];  /* a corner's bend, toward its inside */
+}GlassBevel;
+#define GLASS_BEVELS 16
+static GlassBevel glass_bevels[GLASS_BEVELS];static int glass_bevel_next;
+static const GlassBevel*glass_bevel(int B,bool light){
+    glass_physics();
+    for(int k=0;k<GLASS_BEVELS;k++){GlassBevel*g=&glass_bevels[k];if(g->B==B&&g->version==glass_light.version&&g->height_step==glass_live.height_step&&g->power_step==glass_live.power_step&&g->light==light)return g;}
+    GlassBevel*g=&glass_bevels[glass_bevel_next];glass_bevel_next=(glass_bevel_next+1)%GLASS_BEVELS;
+    g->B=B;g->version=glass_light.version;g->height_step=glass_live.height_step;g->power_step=glass_live.power_step;g->light=light;
+    float thick=(float)B/GLASS_BEVEL*GLASS_THICK;  /* the pane's thickness on its flat */
+    for(int d=0;d<B;d++){
+        float q=((float)B-(float)d-.5f)/(float)B,tilt=GLASS_TILT*q*q,alpha=atanf(tilt);
+        /* the thickness here: the flat's, less what the slope has taken from the flat's end to here */
+        float t=thick-GLASS_TILT*(float)B*q*q*q/3.f;if(t<thick*.25f)t=thick*.25f;
+        float sa=sinf(alpha);
+        float green=t*tanf(alpha-asinf(sa/glass_n[1]));
+        for(int c=0;c<3;c++){
+            /* Snell for this colour; its difference from green made as large as the dispersion setting asks */
+            float own=t*tanf(alpha-asinf(sa/glass_n[c]));
+            g->shift[c][d]=green+(own-green)*(2.f+16.f*glass_light.dispersion);
+        }
+    }
+    /* What lies under the bevel is squeezed toward the edge, never drawn out into streaks: from one pixel to the next
+       no colour's bend changes by more than GLASS_SQUEEZE of a pixel (2026-11-28: a tab's label ran down into the
+       bevel as stripes). The bends are scaled together, so their proportions (the dispersion) stay. */
+    {float steep=0.f;
+     for(int c=0;c<3;c++)for(int d=0;d<B;d++){float next=d+1<B?g->shift[c][d+1]:0.f,step=fabsf(g->shift[c][d]-next);if(step>steep)steep=step;}
+     if(steep>GLASS_SQUEEZE){float k=GLASS_SQUEEZE/steep;for(int c=0;c<3;c++)for(int d=0;d<B;d++)g->shift[c][d]*=k;}}
+    /* the ring's directions' cosines and sines, once; and what of the light is the same at every point */
+    static float ring_cos[GLASS_RING],ring_sin[GLASS_RING];static bool ring_made;
+    if(!ring_made){for(int k=0;k<GLASS_RING;k++){float psi=(float)k*6.2831853f/(float)GLASS_RING;ring_cos[k]=cosf(psi);ring_sin[k]=sinf(psi);}ring_made=true;}
+    GlassRealLight real=glass_real_light();
+    for(int d=0;d<B;d++){
+        float q=((float)B-(float)d-.5f)/(float)B,tilt=GLASS_TILT*q*q,alpha=atanf(tilt);
+        for(int c=0;c<3;c++)g->ishift[c][d]=(int)(g->shift[c][d]+.5f);
+        float sa=sinf(alpha),ca=cosf(alpha);
+        for(int k=0;k<GLASS_RING;k++)g->ring[k][d]=glass_light.style==GLASS_REAL?glass_shade_real(&real,ring_cos[k],ring_sin[k],sa,ca,(float)d+.5f,q,light):glass_shade(ring_cos[k],ring_sin[k],sa,ca,light);
+        for(int k=0;k<GLASS_DIRS;k++){
+            float th=((float)k+.5f)*1.5707963f/(float)GLASS_DIRS,cx_=cosf(th),cy_=sinf(th);
+            for(int c=0;c<3;c++){float s=g->shift[c][d];g->cdx[c][d][k]=(int8_t)(s*cx_+.5f);g->cdy[c][d][k]=(int8_t)(s*cy_+.5f);}
+        }
+    }
+    /* What comes through the glass (glass_fire): each wave's light over the bevel's depth: how much in all, and at
+       which depth (its middle). Real glass parts the waves by a few pixels of a bevel this narrow; they are drawn apart
+       about the middle wave's place to the width the «rainbow» setting asks, each a soft line, so the spectrum lies
+       across the bevel where the traced rays put it. Round the rim it is the same, by how far each direction is
+       turned from the light: so it follows the rim's curve as the glass does. */
+    {float amount[GLASS_WAVES],middle[GLASS_WAVES],at[GLASS_WAVES];
+     for(int w=0;w<GLASS_WAVES;w++)amount[w]=at[w]=0.f;
+     for(int d=0;d<B;d++){
+         float q=((float)B-(float)d-.5f)/(float)B,out[GLASS_WAVES];
+         glass_fire(atanf(GLASS_TILT*q*q),out);
+         for(int w=0;w<GLASS_WAVES;w++){amount[w]+=out[w];at[w]+=out[w]*((float)d+.5f);}
+     }
+     for(int w=0;w<GLASS_WAVES;w++)middle[w]=amount[w]>1e-6f?at[w]/amount[w]:-1.f;
+     /* how far apart real glass put the ends; and how far they are to lie */
+     int mid=GLASS_WAVES/2;
+     float real=middle[GLASS_WAVES-1]>=0.f&&middle[0]>=0.f?fabsf(middle[GLASS_WAVES-1]-middle[0]):0.f;
+     bool real_glass=glass_light.style==GLASS_REAL;
+     /* realistic glass: a quarter of the rainbow's width, a fringe of colour on the light that came through */
+     float wide=(float)B*GLASS_FIRE_WIDE*(.25f+.75f*glass_light.dispersion)*(real_glass?.26f:1.f),apart=real>.2f?wide/real:1.f;
+     if(glass_light.dispersion<.01f||apart<1.f)apart=1.f;
+     float line=wide/(float)GLASS_WAVES*1.15f;if(line<1.4f)line=1.4f;
+     /* kept on the bevel: its ends a line's width inside */
+     float ref=middle[mid]>=0.f?middle[mid]:(float)B*.45f,least=wide*.5f+line+1.f,most_=(float)B-wide*.5f-line-.5f;
+     float nudge=ref<least?least-ref:(ref>most_?most_-ref:0.f);
+     float lift=(light?3.4f:4.0f)*(.7f+.6f*glass_light.dispersion)*glass_live.power*255.f/line*(real_glass?.45f*glass_light.dispersion:1.f);
+     float strength[GLASS_BEVEL_MAX];uint32_t hue[GLASS_BEVEL_MAX];
+     for(int d=0;d<B;d++){
+         float rgb[3]={0.f,0.f,0.f};
+         for(int w=0;w<GLASS_WAVES;w++){
+             if(middle[w]<0.f)continue;
+             float x=((float)d+.5f-(ref+nudge+(middle[w]-ref)*apart))/line,v=amount[w]*expf(-x*x);
+             for(int c=0;c<3;c++)rgb[c]+=v*glass_wave_rgb[w][c];
+         }
+         /* a colour and how much of it: the hue at full brightness, laid over the pane by its strength */
+         float most=fmaxf(rgb[0],fmaxf(rgb[1],rgb[2]));
+         strength[d]=most*lift;
+         hue[d]=most<1e-5f?0xffffffu:(uint32_t)(rgb[0]/most*255.f+.5f)<<16|(uint32_t)(rgb[1]/most*255.f+.5f)<<8|(uint32_t)(rgb[2]/most*255.f+.5f);
+     }
+     for(int k=0;k<GLASS_RING;k++){
+         static float rounds[GLASS_RING];static bool rounds_made;
+         if(!rounds_made){for(int n=0;n<GLASS_RING;n++)rounds[n]=glass_fire_round((float)n*6.2831853f/(float)GLASS_RING);rounds_made=true;}
+         float round_=rounds[k];
+         for(int d=0;d<B;d++){float v=strength[d]*round_;LensShade*s=&g->ring[k][d];
+             if(!real_glass){s->ba=(uint8_t)(v>GLASS_FIRE_MOST?GLASS_FIRE_MOST:v);s->hue=hue[d];continue;}
+             /* over the fill light and the caustic, which are warm white: the colours by their shares */
+             float base_=(float)s->ba,all=base_+v;
+             if(all<1.f)continue;
+             s->hue=mix_rgb(s->hue,hue[d],(unsigned int)(v/all*255.f));
+             s->ba=(uint8_t)(all>GLASS_FIRE_MOST?GLASS_FIRE_MOST:all);}
+     }}
+    return g;
+}
+/* A corner's pixels, as the top left corner of radius R with a bevel B sees them: the depth (255: inside the flat,
+   254: outside the pane) and the direction of each, in a table kept per radius and bevel. */
+typedef struct{int R,B;float rad;uint8_t*depth,*dir;uint8_t flat_from[96];}GlassCorner;  /* flat_from: the row's first pixel of the flat */
+#define GLASS_CORNERS 16
+static GlassCorner glass_corners[GLASS_CORNERS];static int glass_corner_next;
+static const GlassCorner*glass_corner(int R,float rad,int B){
+    for(int k=0;k<GLASS_CORNERS;k++){GlassCorner*c=&glass_corners[k];if(c->R==R&&c->B==B&&c->depth&&c->rad==rad)return c;}
+    GlassCorner*c=&glass_corners[glass_corner_next];glass_corner_next=(glass_corner_next+1)%GLASS_CORNERS;
+    free(c->depth);free(c->dir);c->R=R;c->B=B;c->rad=rad;c->depth=malloc((size_t)R*(size_t)R);c->dir=malloc((size_t)R*(size_t)R);
+    if(!c->depth||!c->dir){free(c->depth);free(c->dir);c->depth=c->dir=NULL;c->R=0;return NULL;}
+    for(int j=0;j<R;j++)for(int i=0;i<R;i++){
+        /* the centre of pixel (i, j) from the corner's centre, toward the outside */
+        float vx=rad-((float)i+.5f),vy=rad-((float)j+.5f),l=sqrtf(vx*vx+vy*vy),dep=rad-l;
+        size_t k=(size_t)j*(size_t)R+(size_t)i;
+        if(vx<=0.f||vy<=0.f){
+            /* beside the corner's arc: a straight edge's depth */
+            bool to_top=vx<=0.f&&(vy>0.f||j<=i);
+            dep=to_top?(float)j+.5f:(float)i+.5f;
+            c->dir[k]=to_top?(uint8_t)(GLASS_DIRS-1):0;
+        }else{float th=atan2f(vy,vx);int a=(int)(th/1.5707963f*(float)GLASS_DIRS);c->dir[k]=(uint8_t)(a<0?0:(a>=GLASS_DIRS?GLASS_DIRS-1:a));}
+        c->depth[k]=dep<0.f?254:(dep>=(float)B?255:(uint8_t)dep);
+    }
+    for(int j=0;j<R&&j<96;j++){int f=R;while(f>0&&c->depth[(size_t)j*(size_t)R+(size_t)(f-1)]==255)f--;c->flat_from[j]=(uint8_t)f;}
+    return c;
+}
+/* The direction from a pane toward the light, on the screen: the light stands near the screen, GLASS_LIGHT_FAR from
+   its middle toward the light's direction, so each pane sees it from its own place and its glints go round the
+   pane's rim as a page scrolls. */
+static void glass_toward(const Liquid*L,float*lx,float*ly){
+    float az=glass_live.azimuth*3.14159265f/180.f;
+    float x=(float)NW*.5f+sinf(az)*GLASS_LIGHT_FAR-L->cx,y=(float)NH*.5f-cosf(az)*GLASS_LIGHT_FAR-L->cy,l=sqrtf(x*x+y*y);
+    if(l<1.f){x=0.f;y=-1.f;l=1.f;}
+    *lx=x/l;*ly=y/l;
+}
+/* The part of the rim turned toward the light (DX, DY from the pane's middle). For a light from a diagonal that is a
+   rounded corner (the rim's normal points at the light there), for a light along an axis the middle of that edge;
+   between them the point slides along the edge. */
+static void glass_facing(const Liquid*L,float lx,float ly,float*dx,float*dy){
+    float r=fminf(L->rad,fminf(L->hx,L->hy));
+    float sx=fminf(fabsf(lx)/.35f,1.f)*(lx<0.f?-1.f:1.f),sy=fminf(fabsf(ly)/.35f,1.f)*(ly<0.f?-1.f:1.f);
+    *dx=sx*(L->hx-r)+lx*r;*dy=sy*(L->hy-r)+ly*r;
+}
+/* Runs of pixels changed by a value for each pixel (2026-11-28: the light on the glass, worked out and laid pixel by
+   pixel, was a third of a frame of a page that scrolls). The arithmetic is canvas_blend's. On the phone eight pixels
+   at a time with NEON, each byte of a pixel as 16 bits (measured there: the compiler's own vector code for the plain
+   loops took 1.5 ns a pixel); the plain loops are the same arithmetic, for other machines and for a run's last
+   pixels. A22X_PLAIN_SPANS builds without NEON, to compare the two. */
+#if defined(__aarch64__)&&!defined(A22X_PLAIN_SPANS)
+#include <arm_neon.h>
+#define GLASS_NEON 1
+/* The eight values of V, each four times: one for every byte of its pixel. */
+static inline void glass_neon_spread(uint8x8_t v,uint8x16_t*first,uint8x16_t*second){
+    static const uint8_t index[32]={0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7};
+    uint8x16_t both=vcombine_u8(v,v);
+    *first=vqtbl1q_u8(both,vld1q_u8(index));*second=vqtbl1q_u8(both,vld1q_u8(index+16));
+}
+/* Four pixels UNDER with COLOR over them by the alpha of each byte: (color * over + under * rest) >> 8. */
+static inline uint32x4_t glass_neon_blend(uint32x4_t under,uint8x16_t color,uint8x16_t alpha){
+    uint8x16_t u=vreinterpretq_u8_u32(under);
+    uint16x8_t alo=vmovl_u8(vget_low_u8(alpha)),ahi=vmovl_u8(vget_high_u8(alpha));
+    uint16x8_t olo=vaddq_u16(alo,vshrq_n_u16(alo,7)),ohi=vaddq_u16(ahi,vshrq_n_u16(ahi,7));
+    uint16x8_t rlo=vsubq_u16(vdupq_n_u16(256),olo),rhi=vsubq_u16(vdupq_n_u16(256),ohi);
+    uint16x8_t slo=vaddq_u16(vmulq_u16(vmovl_u8(vget_low_u8(color)),olo),vmulq_u16(vmovl_u8(vget_low_u8(u)),rlo));
+    uint16x8_t shi=vaddq_u16(vmulq_u16(vmovl_u8(vget_high_u8(color)),ohi),vmulq_u16(vmovl_u8(vget_high_u8(u)),rhi));
+    uint8x16_t out=vcombine_u8(vshrn_n_u16(slo,8),vshrn_n_u16(shi,8));
+    return vandq_u32(vreinterpretq_u32_u8(out),vdupq_n_u32(0x00ffffffu));
+}
+#endif
+/* One colour over a run, by an alpha (0..255) for each pixel. */
+static inline void canvas_span_alpha(uint32_t*restrict row,const uint8_t*restrict alpha,int n,uint32_t color){
+    const uint32_t rb=color&0xff00ffu,g=color&0x00ff00u;int i=0;
+#ifdef GLASS_NEON
+    const uint8x16_t ink=vreinterpretq_u8_u32(vdupq_n_u32(color&0xffffffu));
+    for(;i+8<=n;i+=8){
+        uint8x16_t a0,a1;glass_neon_spread(vld1_u8(alpha+i),&a0,&a1);
+        vst1q_u32(row+i,glass_neon_blend(vld1q_u32(row+i),ink,a0));
+        vst1q_u32(row+i+4,glass_neon_blend(vld1q_u32(row+i+4),ink,a1));
+    }
+#endif
+    for(;i<n;i++){
+        uint32_t a=alpha[i],over=a+(a>>7),rest=256u-over,under=row[i];
+        row[i]=(((rb*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|(((g*over+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
+    }
+}
+/* A colour and an alpha for each pixel. */
+static inline void canvas_span_map(uint32_t*restrict row,const uint32_t*restrict color,const uint8_t*restrict alpha,int n){
+    int i=0;
+#ifdef GLASS_NEON
+    for(;i+8<=n;i+=8){
+        uint8x16_t a0,a1;glass_neon_spread(vld1_u8(alpha+i),&a0,&a1);
+        vst1q_u32(row+i,glass_neon_blend(vld1q_u32(row+i),vreinterpretq_u8_u32(vld1q_u32(color+i)),a0));
+        vst1q_u32(row+i+4,glass_neon_blend(vld1q_u32(row+i+4),vreinterpretq_u8_u32(vld1q_u32(color+i+4)),a1));
+    }
+#endif
+    for(;i<n;i++){
+        uint32_t a=alpha[i],over=a+(a>>7),rest=256u-over,under=row[i],c=color[i];
+        row[i]=((((c&0xff00ffu)*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|((((c&0x00ff00u)*over+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
+    }
+}
+/* White light added to each pixel, as much as ADD says for it, never past white. */
+static inline void canvas_span_add(uint32_t*restrict row,const uint8_t*restrict add,int n){
+    int i=0;
+#ifdef GLASS_NEON
+    const uint8x16_t colours=vreinterpretq_u8_u32(vdupq_n_u32(0x00ffffffu));
+    for(;i+8<=n;i+=8){
+        uint8x16_t a0,a1;glass_neon_spread(vld1_u8(add+i),&a0,&a1);
+        vst1q_u32(row+i,vreinterpretq_u32_u8(vandq_u8(vqaddq_u8(vreinterpretq_u8_u32(vld1q_u32(row+i)),a0),colours)));
+        vst1q_u32(row+i+4,vreinterpretq_u32_u8(vandq_u8(vqaddq_u8(vreinterpretq_u8_u32(vld1q_u32(row+i+4)),a1),colours)));
+    }
+#endif
+    for(;i<n;i++){
+        uint32_t c=row[i],v=add[i],rb=(c&0xff00ffu)+v*0x010001u,g=(c&0x00ff00u)+(v<<8);
+        rb|=((rb>>8)&0x010001u)*0xffu;g|=((g>>8)&0x000100u)*0xffu;
+        row[i]=(rb&0xff00ffu)|(g&0x00ff00u);
+    }
+}
+/* --- the room mirrored in the panes' flat faces (2026-11-28, the owner: «something like the reflection on the flat
+   surface that Windows Aero had, but more realistic»; and, of a band that stood still across the whole screen: «the
+   bands must be made from the tiles' sizes, the light's place and the phone's movement, and show how light is really
+   mirrored in a flat pane») --------------------------------------------------------------------------------------
+   A pane's face is a little convex, a pillow: its normal leans evenly from its middle to its edges, as much at the
+   edge of its long side as of its short one. Such a mirror shows a window standing toward the light as a band: where
+   the normal leans toward the window by the same amount, that is where
+
+       T = dx * lx / hx + dy * ly / hy
+
+   has one value (dx, dy from the pane's middle, hx, hy its half sizes, lx, ly toward the light as this pane sees
+   it). So the band lies across the direction of the light on a square tile, and along a long row; it is as wide as
+   the pane is large; and beside it, fainter and narrower, lies the window's second image, from the glass's back
+   face. The lower the light, the further the band lies toward it; so it slides over the pane as the phone is tilted
+   (the light turns), and each pane shows it by its own place under the light. White, a few hundredths of the pane's
+   brightness, its edges soft; in the rainbow style its edges carry a little colour. A table of the band across T;
+   entries alike, side by side, are RUNS, each laid as one span of a row. (A round image of the light itself, with a
+   coloured ring round it, lay on each pane the same day; the owner had it taken away.) */
+#define GLASS_MIRROR_N 128
+#define GLASS_MIRROR_LEAST 112.f    /* the smaller side of the smallest pane that mirrors the room: a button shows none */
+#define GLASS_MIRROR_FROM -1.f      /* the table's T, about the band's middle: from, and its width */
+#define GLASS_MIRROR_SPAN 1.5f
+#define GLASS_MIRROR_AT .34f        /* where the band's middle lies, in T, with the light at 45 degrees */
+#define GLASS_MIRROR_SLIDE .028f    /* how far it moves, in T, for a degree of the light's height */
+typedef struct{float from,to;uint32_t color;unsigned int alpha;}GlassMirrorRun;  /* FROM, TO: in T, from the band's middle */
+static GlassMirrorRun glass_mirror_runs[GLASS_MIRROR_N];static int glass_mirror_count;
+static uint8_t glass_mirror_alpha[GLASS_MIRROR_N];static uint32_t glass_mirror_color[GLASS_MIRROR_N];static bool glass_mirror_colored;  /* the table itself, entry by entry */
+static unsigned int glass_mirror_version;static int glass_mirror_light=-1,glass_mirror_power=-1;
+static bool glass_mirror_wanted=true;  /* the setting: the room mirrored in the glass */
+static inline float glass_mirror_edge(float x,float half,float ramp){
+    float t=(half+ramp-fabsf(x))/ramp;t=t<0.f?0.f:(t>1.f?1.f:t);return t*t*(3.f-2.f*t);
+}
+static void glass_mirror_make(bool light){
+    if(glass_mirror_version==glass_light.version&&glass_mirror_light==(int)light&&glass_mirror_power==glass_live.power_step)return;
+    glass_physics();
+    glass_mirror_version=glass_light.version;glass_mirror_light=(int)light;glass_mirror_power=glass_live.power_step;
+    float most=(light?.19f:.11f)*glass_live.power,rainbow=glass_light.style==GLASS_RAINBOW?glass_light.dispersion:0.f;
+    glass_mirror_count=0;glass_mirror_colored=false;
+    uint32_t last_color=0;unsigned int last_alpha=0;
+    for(int i=0;i<GLASS_MIRROR_N;i++){
+        float step=GLASS_MIRROR_SPAN/(float)GLASS_MIRROR_N,s=GLASS_MIRROR_FROM+((float)i+.5f)*step;
+        /* the window's image, a little brighter toward the light; and its second image, from the back face, further
+           from the light */
+        float main_=glass_mirror_edge(s,.19f,.13f)*(.86f+.14f*(s/.32f>1.f?1.f:(s/.32f<-1.f?-1.f:s/.32f))),second=glass_mirror_edge(s+.56f,.04f,.06f)*.42f,v=main_>second?main_:second;
+        unsigned int alpha=(unsigned int)(v*most*255.f+.5f)&~3u;  /* in steps of four: fewer runs */
+        uint32_t color=0xffffffu;
+        /* the rainbow style: where the band's edge fades, a little of the spectrum, violet on the light's side */
+        if(rainbow>0.f&&v>0.f&&main_>=second&&fabsf(s)>.19f){float e=(fabsf(s)-.19f)/.13f;int w=(int)((s>0.f?1.f-e*.5f:e*.5f)*(float)(GLASS_WAVES-1)+.5f);
+            const float*h=glass_wave_hue[w<0?0:(w>=GLASS_WAVES?GLASS_WAVES-1:w)];
+            color=mix_rgb(0xffffffu,(uint32_t)(h[0]*255.f)<<16|(uint32_t)(h[1]*255.f)<<8|(uint32_t)(h[2]*255.f),(unsigned int)(170.f*rainbow));}
+        float from=s-step*.5f,to=s+step*.5f;
+        glass_mirror_alpha[i]=(uint8_t)alpha;glass_mirror_color[i]=color;
+        if(alpha&&color!=0xffffffu)glass_mirror_colored=true;
+        if(!alpha){last_alpha=0;continue;}
+        if(glass_mirror_count&&alpha==last_alpha&&color==last_color)glass_mirror_runs[glass_mirror_count-1].to=to;
+        else glass_mirror_runs[glass_mirror_count++]=(GlassMirrorRun){from,to,color,alpha};
+        last_alpha=alpha;last_color=color;
+    }
+}
+/* A pane's band: T about the band's middle at a pixel is x * AX + y * AY + AT; GAIN, of 256: how much of it the pane
+   shows (a pane as small as a button none: on a row of buttons the bands were a row of dashes; a tile a third, a card
+   all). False when it shows none. */
+typedef struct{float ax,ay,at;int gain;}GlassMirror;
+static bool glass_mirror(const Liquid*L,GlassMirror*m){
+    float least=2.f*fminf(L->hx,L->hy);
+    if(!glass_mirror_wanted||least<GLASS_MIRROR_LEAST||!glass_mirror_count)return false;
+    float lx,ly;glass_toward(L,&lx,&ly);
+    float share=.35f+.65f*(least-GLASS_MIRROR_LEAST)/160.f;if(share>1.f)share=1.f;
+    m->ax=lx/L->hx;m->ay=ly/L->hy;
+    m->at=-L->cx*m->ax-L->cy*m->ay-(GLASS_MIRROR_AT+(45.f-glass_live.height)*GLASS_MIRROR_SLIDE);
+    m->gain=(int)(share*256.f);
+    return true;
+}
+/* A pane's band as a line of pixels: in every row of the pane it is the same line, begun a little further along. An
+   alpha (and a colour) for each of its pixels, laid as one run of a row (2026-11-28: laid entry by entry, a few
+   pixels each, the band was a seventh of a frame of a page that scrolls). False where the band lies along the rows or
+   nearly so: there its entries are long runs, and it is laid row by row from the table (glass_mirror_row). */
+#define GLASS_MIRROR_LINE 2048
+typedef struct{uint8_t alpha[GLASS_MIRROR_LINE];uint32_t color[GLASS_MIRROR_LINE];int count;float begin;}GlassMirrorLine;
+static bool glass_mirror_line(const GlassMirror*m,GlassMirrorLine*line){
+    float t0=glass_mirror_runs[0].from,t1=glass_mirror_runs[glass_mirror_count-1].to,ax=fabsf(m->ax);
+    if(ax*(float)(GLASS_MIRROR_LINE-2)<t1-t0)return false;
+    int count=(int)ceilf((t1-t0)/ax)+1;
+    float begin=m->ax>0.f?t0:t1,scale=(float)GLASS_MIRROR_N/GLASS_MIRROR_SPAN;
+    for(int j=0;j<count;j++){
+        int i=(int)floorf((begin+((float)j+.5f)*m->ax-GLASS_MIRROR_FROM)*scale);
+        bool in=i>=0&&i<GLASS_MIRROR_N;
+        line->alpha[j]=in?(uint8_t)((glass_mirror_alpha[i]*(unsigned int)m->gain)>>8):0;
+        line->color[j]=in?glass_mirror_color[i]:0xffffffu;
+    }
+    line->count=count;line->begin=begin;
+    return true;
+}
+/* The line over the part [L, R) of row Y. */
+static inline void glass_mirror_run(uint32_t*row,const GlassMirror*m,const GlassMirrorLine*line,int y,int l,int r){
+    float base=((float)y+.5f)*m->ay+m->at+.5f*m->ax;  /* across the band at x: x * ax + base */
+    int first=(int)floorf((line->begin-base)/m->ax+1.f),x0=l>first?l:first,x1=r<first+line->count?r:first+line->count;
+    if(x1<=x0)return;
+    if(glass_mirror_colored)canvas_span_map(row+x0,line->color+(x0-first),line->alpha+(x0-first),x1-x0);
+    else canvas_span_alpha(row+x0,line->alpha+(x0-first),x1-x0,0xffffffu);
+}
+/* The band over the part [L, R) of row Y, from the table. */
+static void glass_mirror_row(uint32_t*row,const GlassMirror*m,int y,int l,int r){
+    float base=((float)y+.5f)*m->ay+m->at+.5f*m->ax;  /* T at x: x * ax + base */
+    if(fabsf(m->ax)*(float)(r-l)<GLASS_MIRROR_SPAN/(float)GLASS_MIRROR_N){
+        /* the band lies along the row: the whole of it is one of the band's entries */
+        float s=(float)(l+r)*.5f*m->ax+base;
+        for(int k=0;k<glass_mirror_count;k++)if(s>=glass_mirror_runs[k].from&&s<glass_mirror_runs[k].to){canvas_span(row,l,r,glass_mirror_runs[k].color,(glass_mirror_runs[k].alpha*(unsigned int)m->gain)>>8);break;}
         return;
     }
-    if(!a->clip_active&&r.h>=70&&(max||ui_theme->shadow_strength)){
-        canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,light?ui_theme->shadow:0u,light?(max?44u:30u):(max?110u:70u));
-        if(max)canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,ORANGE,light?18u:30u);  /* a faint glow of the accent */
+    float inv=1.f/m->ax;
+    for(int k=0;k<glass_mirror_count;k++){
+        const GlassMirrorRun*run=&glass_mirror_runs[k];
+        float xa=(run->from-base)*inv,xb=(run->to-base)*inv;
+        if(xa>xb){float swap=xa;xa=xb;xb=swap;}
+        int x0=(int)ceilf(xa),x1=(int)ceilf(xb);
+        if(x0<l)x0=l;
+        if(x1>r)x1=r;
+        if(x1>x0)canvas_span(row,x0,x1,run->color,(run->alpha*(unsigned int)m->gain)>>8);
     }
+}
+/* What a pane showed before anything was drawn in it: the frosted picture (FROST, the whole screen's) under the pane's
+   own colour, TOP to BOTTOM at ALPHA. The bevel bends that; what the pane holds is not bent (see glass_bend). */
+typedef struct{const uint32_t*frost;uint32_t top,bottom;unsigned int alpha;}GlassBase;
+typedef struct{
+    const Liquid*L;const GlassBevel*G;const GlassCorner*C;int B,xa,xb,ya,yb,mid,split;float k;bool zoom;
+    int16_t*col;int16_t*row;            /* the flat's enlargement: the column and the row each pixel comes from */
+    float gx[2],gy[2],reach[2];         /* where the glint from the front and from behind gather, and how far each reaches */
+    int gxi[2],gyi[2],rowd2[2];int64_t isig[2];  /* the same in whole pixels; this row's distance from each, squared; 2^32 / reach^2 */
+    int sideL[3][GLASS_BEVEL_MAX],sideR[3][GLASS_BEVEL_MAX];  /* the straight sides' source columns, per colour and depth */
+    int wx0[2],wx1[2];                  /* this row's part each glint reaches */
+    int ering[4],cring[4],csign[4];     /* the ring's entry of the top, bottom, left and right edges, and of a corner's first direction with its sense */
+    const uint32_t*frost;const uint32_t*tint;unsigned int tint_alpha;  /* what the pane showed (GlassBase), its colour row by row */
+    int rest;                           /* how much of the frosted picture shows through the pane's colour, of 256 */
+    int R;                              /* the corners' size */
+}GlassPass;
+static inline int glass_zx(const GlassPass*S,float x){int s=(int)floorf(S->L->cx+(x+.5f-S->L->cx)*S->k);return s<S->xa?S->xa:(s>=S->xb?S->xb-1:s);}
+static inline int glass_zy(const GlassPass*S,float y){int s=(int)floorf(S->L->cy+(y+.5f-S->L->cy)*S->k);return s<S->ya?S->ya:(s>=S->yb?S->yb-1:s);}
+/* How much of each glint reaches (X, Y), 0..256: as a light near the pane, they gather where the edge faces it and
+   fade with the distance from there; in whole numbers, as it is asked for every pixel a glint may reach. */
+static inline void glass_near(const GlassPass*S,int x,int y,unsigned int*kf,unsigned int*kb){
+    unsigned int k[2]={0u,0u};(void)y;
+    for(int i=0;i<2;i++){
+        if(x<S->wx0[i]||x>=S->wx1[i])continue;  /* beyond this glint's reach on this row */
+        int dx=x-S->gxi[i];int64_t t=65536-(((int64_t)(dx*dx+S->rowd2[i])*S->isig[i])>>16);
+        if(t>0)k[i]=(unsigned int)((t*t)>>24);
+    }
+    *kf=k[0];*kb=k[1];
+}
+/* The part of row Y each glint reaches. */
+static inline void glass_reach(GlassPass*S,int y){
+    for(int i=0;i<2;i++){float dy=(float)(y-S->gyi[i]),rem=S->reach[i]*S->reach[i]-dy*dy;
+        S->rowd2[i]=(y-S->gyi[i])*(y-S->gyi[i]);
+        if(rem<=0.f){S->wx0[i]=S->wx1[i]=0;continue;}
+        float w=sqrtf(rem);S->wx0[i]=(int)floorf((float)S->gxi[i]-w);S->wx1[i]=(int)ceilf((float)S->gxi[i]+w)+1;}
+}
+/* The frosted picture under the pane at (X, Y), before the pane's own colour. */
+static inline uint32_t glass_frost(const GlassPass*S,int x,int y){return S->frost[(size_t)y*NW+(size_t)x]&0xffffffu;}
+/* A pixel of the bevel (2026-11-28, the owner: «the main thing is that the interface does not look crooked»: a label
+   that reached the bevel, «Діагностика» on its tile, the tabs' names at the bar's ends, had its letters bent and
+   split into colours with the picture behind them). NOW is the pane's pixel where the flat's enlargement takes it
+   from (row ZY): what the pane holds over what the pane showed there, the frosted picture STRAIGHT under the pane's
+   colour. The bevel bends the frosted picture, each colour from its own place (BENT); what the pane holds keeps to
+   the enlargement alone, as a print on the glass's flat underside seen through a flat magnifier. How much of the
+   pixel is the pane's content is told from how far it is from what the pane showed: a letter's solid ink keeps its
+   colour, its soft edge and a faint veil take the change of the picture under them. */
+static inline uint32_t glass_bend(const GlassPass*S,uint32_t now,uint32_t bent,uint32_t straight,int zy){
+    now&=0xffffffu;
+    if(bent==straight)return now;
+    uint32_t showed=S->tint_alpha?canvas_blend(straight,S->tint[zy],S->tint_alpha):straight;
+    int nr=(int)(now>>16),ng=(int)(now>>8&255u),nb=(int)(now&255u);
+    int far=abs(nr-(int)(showed>>16)),fg=abs(ng-(int)(showed>>8&255u)),fb=abs(nb-(int)(showed&255u));
+    if(fg>far)far=fg;
+    if(fb>far)far=fb;
+    if(far>=64)return now;
+    int w=(256-far*4)*S->rest;  /* of 65536: the picture's share of the pixel */
+    int r=nr+((((int)(bent>>16)-(int)(straight>>16))*w)>>16),g=ng+((((int)(bent>>8&255u)-(int)(straight>>8&255u))*w)>>16),b=nb+((((int)(bent&255u)-(int)(straight&255u))*w)>>16);
+    r=r<0?0:(r>255?255:r);g=g<0?0:(g>255?255:g);b=b<0?0:(b>255?255:b);
+    return (uint32_t)r<<16|(uint32_t)g<<8|(uint32_t)b;
+}
+/* What the pane showed at (X, Y) bent by (DX, DY) toward the inside, for each colour, with the flat's enlargement. */
+static inline uint32_t glass_take(const GlassPass*S,int x,int y,const int*dx,const int*dy){
+    uint32_t c=0;static const uint32_t mask[3]={0xff0000u,0x00ff00u,0x0000ffu};
+    for(int ch=0;ch<3;ch++){
+        int sx=x+dx[ch],sy=y+dy[ch];
+        sx=sx<S->xa?S->xa:(sx>=S->xb?S->xb-1:sx);
+        sy=sy<S->ya?S->ya:(sy>=S->yb?S->yb-1:sy);
+        c|=glass_frost(S,S->col[sx],S->row[sy])&mask[ch];
+    }
+    return c;
+}
+/* The corner pixels [FROM, TO) of row Y (RIGHT: from TO - 1 down), the corner being one of the four (CORNER). */
+static void glass_run_corner(const GlassPass*S,uint32_t*row,const uint32_t*src,int y,int from,int to,bool right,int corner){
+    const Liquid*L=S->L;const GlassCorner*C=S->C;int R=C->R;
+    int j=corner<2?y-L->y0:L->y1-1-y;
+    if(j<0||j>=R)return;
+    const uint8_t*dep=C->depth+(size_t)j*(size_t)R,*dir=C->dir+(size_t)j*(size_t)R;
+    int sx=corner&1?-1:1,sy=corner<2?1:-1,flat=j<96?C->flat_from[j]:R;
+    const uint8_t*cells=glass_detail+(size_t)(y/GLASS_CELL)*GLASS_DW;
+    for(int k=0;k<to-from;k++){
+        int x=right?to-1-k:from+k,i=corner&1?L->x1-1-x:x-L->x0;
+        if(i<0||i>=R)continue;
+        if(i>=flat){
+            /* the rest of the corner's row is the flat: enlarged in one run, or left as it is */
+            int rest=to-from-k;
+            if(S->zoom){if(right)for(int n=0;n<rest;n++){int q=x-n;row[q]=src[S->col[q]];}else for(int n=0;n<rest;n++){int q=x+n;row[q]=src[S->col[q]];}}
+            break;
+        }
+        int d=dep[i];
+        if(d==254)continue;
+        if(d==255){if(S->zoom)row[x]=src[S->col[x]];continue;}
+        int a_=dir[i];const GlassBevel*G=S->G;
+        const LensShade*sh=&G->ring[(S->cring[corner]+S->csign[corner]*a_)&(GLASS_RING-1)][d];unsigned int kf=0,kb=0;
+        if(sh->f|sh->ba)glass_near(S,x,y,&kf,&kb);
+        uint32_t c=src[S->col[x]];
+        /* the bend is worked out only where the frosted picture has something to bend */
+        int dx[3]={0,0,0},dy[3]={0,0,0};bool bends=S->frost&&cells[x/GLASS_CELL];
+        if(bends)for(int k=0;k<3;k++){dx[k]=sx*G->cdx[k][d][a_];dy[k]=sy*G->cdy[k][d][a_];}
+        bool one=dx[0]==dx[2]&&dy[0]==dy[2];  /* the three colours from one place (the inner bevel) */
+        if(!bends||(one&&!dx[1]&&!dy[1])){
+            /* nothing is bent here, and nothing to do where nothing changes */
+            if(!sh->dif&&!(kf|kb)){if(S->zoom)row[x]=c;continue;}
+        }else{
+            uint32_t bent;
+            if(one){int px=x+dx[1],py=y+dy[1];
+                px=px<S->xa?S->xa:(px>=S->xb?S->xb-1:px);
+                py=py<S->ya?S->ya:(py>=S->yb?S->yb-1:py);
+                bent=glass_frost(S,S->col[px],S->row[py]);}
+            else bent=glass_take(S,x,y,dx,dy);
+            c=glass_bend(S,c,bent,glass_frost(S,S->col[x],S->row[y]),S->row[y]);
+        }
+        row[x]=glass_apply(c,*sh,kf,kb);
+    }
+}
+/* The flat [FROM, TO) of a row, enlarged. */
+static inline void glass_run_flat(uint32_t*row,const uint32_t*src,const int16_t*col,int from,int to,bool right){
+    if(right)for(int x=to-1;x>=from;x--)row[x]=src[col[x]];
+    else for(int x=from;x<to;x++)row[x]=src[col[x]];
+}
+/* A pixel of a straight top or bottom bevel row: what the pane showed, each colour from its own bent row BY, in place
+   of what it showed in the row ZY the enlargement takes the pixel from. */
+static inline uint32_t glass_band_pixel(const GlassPass*S,uint32_t now,int c,const int*by,int zy){
+    uint32_t bent=by[0]==by[2]?glass_frost(S,c,by[1]):
+        (glass_frost(S,c,by[0])&0xff0000u)|(glass_frost(S,c,by[1])&0x00ff00u)|(glass_frost(S,c,by[2])&0x0000ffu);
+    return glass_bend(S,now,bent,glass_frost(S,c,zy),zy);
+}
+/* A part [FROM, TO) of a straight top or bottom bevel row no glint reaches, lighter or darker by DIF. BY: the rows the
+   three colours of the picture under the pane are bent from; NULL where nothing is bent (nothing is done where
+   nothing changes). SRC is the row the enlargement takes this one from, ZY its number. */
+static inline void glass_band_plain(const GlassPass*S,uint32_t*row,const uint32_t*src,const int*by,int zy,int dif,int from,int to,bool right){
+    if(to<=from)return;
+    const int16_t*col=S->col;
+    uint32_t ink=dif>0?0xffffffu:0x000000u;unsigned int alpha=(unsigned int)(dif>0?dif:-dif);if(alpha>255u)alpha=255u;
+    int n=to-from,x=right?to-1:from,st=right?-1:1;
+    if(!by){
+        if(!S->zoom&&src==row){if(alpha)canvas_span(row,from,to,ink,alpha);return;}
+        if(!alpha){for(;n>0;n--,x+=st)row[x]=src[col[x]];return;}
+        for(;n>0;n--,x+=st)row[x]=canvas_blend(src[col[x]],ink,alpha);
+        return;
+    }
+    if(!alpha){for(;n>0;n--,x+=st){int c=col[x];row[x]=glass_band_pixel(S,src[c],c,by,zy);}return;}
+    for(;n>0;n--,x+=st){int c=col[x];row[x]=canvas_blend(glass_band_pixel(S,src[c],c,by,zy),ink,alpha);}
+}
+/* The same where a glint reaches. The pixels first (enlarged, bent), then the light over them as runs: lighter or
+   darker; what came through the glass, a colour by how much of it reaches each pixel; the light mirrored, white added.
+   The order and the arithmetic are glass_apply's. */
+static inline void glass_band_glint(const GlassPass*S,uint32_t*row,const uint32_t*src,const int*by,int zy,LensShade sh,int y,int from,int to,bool right){
+    if(to<=from)return;
+    const int16_t*col=S->col;(void)y;
+    if(by)for(int n=to-from,x=right?to-1:from,st=right?-1:1;n>0;n--,x+=st){int c=col[x];row[x]=glass_band_pixel(S,src[c],c,by,zy);}
+    else if(S->zoom||src!=row)for(int n=to-from,x=right?to-1:from,st=right?-1:1;n>0;n--,x+=st)row[x]=src[col[x]];
+    if(sh.dif>0)canvas_span(row,from,to,0xffffffu,(unsigned int)(sh.dif>255?255:sh.dif));
+    else if(sh.dif<0)canvas_span(row,from,to,0x000000u,(unsigned int)(-sh.dif>255?255:-sh.dif));
+    /* each glint within its reach on this row; as glass_near has it */
+    for(int turn=0;turn<2;turn++){
+        int i=1-turn;  /* what came through the glass first, then the mirrored light: glass_apply's order */
+        unsigned int strength=i?sh.ba:sh.f;
+        int x0=from>S->wx0[i]?from:S->wx0[i],x1=to<S->wx1[i]?to:S->wx1[i];
+        if(!strength||x1<=x0)continue;
+        uint8_t much[NW];int gx=S->gxi[i],d2=S->rowd2[i];int64_t sig=S->isig[i];
+        for(int x=x0;x<x1;x++){int dx=x-gx;int64_t t=65536-(((int64_t)(dx*dx+d2)*sig)>>16);
+            unsigned int k=t>0?(unsigned int)((t*t)>>24):0u,v=(strength*k)>>8;much[x-x0]=(uint8_t)(v>255u?255u:v);}
+        if(i)canvas_span_alpha(row+x0,much,x1-x0,sh.hue);
+        else canvas_span_add(row+x0,much,x1-x0);
+    }
+}
+/* A part [FROM, TO) of a straight top or bottom bevel row (GLINT: where a glint reaches), in runs of the frosted
+   picture's cells: bent where the picture has something to bend, plain elsewhere. RIGHT: from its right end. */
+static inline void glass_band(const GlassPass*S,uint32_t*row,const uint32_t*src,const int*by,int zy,const LensShade*sh,int y,int from,int to,bool right,bool glint){
+    if(to<=from)return;
+    const uint8_t*cells=glass_detail+(size_t)(y/GLASS_CELL)*GLASS_DW;
+    int a0=right?to:from;
+    while(right?a0>from:a0<to){
+        /* a run of cells alike */
+        int cell=(right?a0-1:a0)/GLASS_CELL,a1;bool bent=by&&cells[cell];
+        if(right){a1=cell*GLASS_CELL;while(a1>from&&(by&&cells[(a1-1)/GLASS_CELL])==bent)a1=((a1-1)/GLASS_CELL)*GLASS_CELL;if(a1<from)a1=from;}
+        else{a1=(cell+1)*GLASS_CELL;while(a1<to&&(by&&cells[a1/GLASS_CELL])==bent)a1=(a1/GLASS_CELL+1)*GLASS_CELL;if(a1>to)a1=to;}
+        int x0=right?a1:a0,x1=right?a0:a1;
+        if(glint)glass_band_glint(S,row,src,bent?by:NULL,zy,*sh,y,x0,x1,right);
+        else glass_band_plain(S,row,src,bent?by:NULL,zy,sh->dif,x0,x1,right);
+        a0=a1;
+    }
+}
+/* A row Y of the pane as glass (see glass_lens): made from row S->row[Y] of the frame. */
+static void glass_lens_row(App*a,GlassPass*S,int y){
+    const Liquid*L=S->L;const GlassBevel*G=S->G;int B=S->B,R=S->R,l,r;const int16_t*cols=S->col,*rows=S->row;
+    liquid_row(L,y,&l,&r);
+    if(l<S->xa)l=S->xa;
+    if(r>S->xb)r=S->xb;
+    if(r<=l)return;
+    int fy=y-L->y0,fb=L->y1-1-y,dv=fy<fb?fy:fb,zy=rows[y];
+    uint32_t*row=a->pixels+(size_t)y*NW;const uint32_t*src=a->pixels+(size_t)zy*NW;
+    glass_reach(S,y);
+    int split=S->split<l?l:(S->split>r?r:S->split);
+    int lc=L->x0+R<split?L->x0+R:split,rc=L->x1-R>split?L->x1-R:split;  /* the corners' columns end and begin */
+    bool corner_row=fy<R||fb<R;
+    if(corner_row){
+        int top=fy<=fb;
+        glass_run_corner(S,row,src,y,l,lc,false,top?0:2);
+        if(dv<B){
+            /* the straight top or bottom bevel between the corners: depth dv, what the pane showed bent up or down,
+               per colour */
+            const LensShade sh=G->ring[S->ering[top?0:1]][dv];int rows_bent[3];bool bent=false;
+            for(int c=0;c<3;c++){
+                int by=y+(top?1:-1)*G->ishift[c][dv];
+                by=by<S->ya?S->ya:(by>=S->yb?S->yb-1:by);
+                rows_bent[c]=rows[by];
+                if(rows_bent[c]!=zy)bent=true;
+            }
+            const int*by=bent&&S->frost?rows_bent:NULL;
+            glass_run_corner(S,row,src,y,rc,r,true,top?1:3);
+            /* where a glint reaches: pixel by pixel; elsewhere the row's own shade, or nothing at all */
+            int g0=rc,g1=lc;
+            for(int k=0;k<2;k++)if(S->wx1[k]>S->wx0[k]){if(S->wx0[k]<g0)g0=S->wx0[k];if(S->wx1[k]>g1)g1=S->wx1[k];}
+            if(g0<lc)g0=lc;
+            if(g1>rc)g1=rc;
+            if(g1<g0||!(sh.f|sh.ba))g0=g1=lc;  /* no glint at this depth, or none reaches */
+            glass_band(S,row,src,by,zy,&sh,y,lc,g0<split?g0:split,false,false);
+            glass_band(S,row,src,by,zy,&sh,y,g0<split?g0:split,g1<split?g1:split,false,true);
+            glass_band(S,row,src,by,zy,&sh,y,g1<split?g1:split,split,false,false);
+            glass_band(S,row,src,by,zy,&sh,y,g1>split?g1:split,rc,true,false);
+            glass_band(S,row,src,by,zy,&sh,y,g0>split?g0:split,g1>split?g1:split,true,true);
+            glass_band(S,row,src,by,zy,&sh,y,split,g0>split?g0:split,true,false);
+        }else{
+            if(S->zoom)glass_run_flat(row,src,cols,lc,split,false);
+            glass_run_corner(S,row,src,y,rc,r,true,top?1:3);
+            if(S->zoom)glass_run_flat(row,src,cols,split,rc,true);
+        }
+        return;
+    }
+    /* the straight sides: their bevel at the row's ends, what the pane showed bent sideways per colour; the flat
+       between */
+    int lb=L->x0+B<split?L->x0+B:split,ra=L->x1-B>split?L->x1-B:split;
+    bool lit=S->wx1[0]>S->wx0[0]||S->wx1[1]>S->wx0[1];  /* a glint reaches this row somewhere */
+    const uint8_t*cells=glass_detail+(size_t)(y/GLASS_CELL)*GLASS_DW;
+    for(int x=l;x<lb;x++){int d=x-L->x0;if(d<0||d>=B)continue;
+        const LensShade*sh=&G->ring[S->ering[2]][d];unsigned int kf=0,kb=0;
+        if(lit&&(sh->f|sh->ba))glass_near(S,x,y,&kf,&kb);
+        bool still=!S->frost||!cells[x/GLASS_CELL]||(!G->ishift[1][d]&&G->ishift[0][d]==G->ishift[2][d]);
+        if(!(kf|kb)&&!sh->dif&&still){if(S->zoom)row[x]=src[cols[x]];continue;}
+        uint32_t c=src[cols[x]];
+        if(!still)c=glass_bend(S,c,(glass_frost(S,S->sideL[0][d],zy)&0xff0000u)|(glass_frost(S,S->sideL[1][d],zy)&0x00ff00u)|(glass_frost(S,S->sideL[2][d],zy)&0x0000ffu),glass_frost(S,cols[x],zy),zy);
+        row[x]=glass_apply(c,*sh,kf,kb);}
+    if(S->zoom)glass_run_flat(row,src,cols,lb,split,false);
+    for(int x=r-1;x>=ra;x--){int d=L->x1-1-x;if(d<0||d>=B)continue;
+        const LensShade*sh=&G->ring[S->ering[3]][d];unsigned int kf=0,kb=0;
+        if(lit&&(sh->f|sh->ba))glass_near(S,x,y,&kf,&kb);
+        bool still=!S->frost||!cells[x/GLASS_CELL]||(!G->ishift[1][d]&&G->ishift[0][d]==G->ishift[2][d]);
+        if(!(kf|kb)&&!sh->dif&&still){if(S->zoom)row[x]=src[cols[x]];continue;}
+        uint32_t c=src[cols[x]];
+        if(!still)c=glass_bend(S,c,(glass_frost(S,S->sideR[0][d],zy)&0xff0000u)|(glass_frost(S,S->sideR[1][d],zy)&0x00ff00u)|(glass_frost(S,S->sideR[2][d],zy)&0x0000ffu),glass_frost(S,cols[x],zy),zy);
+        row[x]=glass_apply(c,*sh,kf,kb);}
+    if(S->zoom)glass_run_flat(row,src,cols,split,ra,true);
+}
+/* A row of a pane: its glass, then what its flat face mirrors over it, while the row is at hand. (2026-11-28: handing
+   the rows out to three more threads on the phone's small cores, which stand idle, made a scrolling page 7 % faster,
+   78 frames a second for 73, for nearly four times the processor's work, and warmer in the hand: not kept.) */
+typedef struct{App*a;const GlassPass*S;const GlassMirror*mirror;const GlassMirrorLine*line;}GlassJob;
+static inline void glass_job_row(const GlassJob*j,GlassPass*S,int y){
+    glass_lens_row(j->a,S,y);
+    if(!j->mirror)return;
+    int l,r;liquid_row(S->L,y,&l,&r);
+    if(l<S->xa)l=S->xa;
+    if(r>S->xb)r=S->xb;
+    if(r<=l)return;
+    if(j->line)glass_mirror_run(j->a->pixels+(size_t)y*NW,j->mirror,j->line,y,l,r);
+    else glass_mirror_row(j->a->pixels+(size_t)y*NW,j->mirror,y,l,r);
+}
+/* The pane as a slab of glass, in place: all it holds enlarged ZOOM times when it holds what is drawn in it (not a
+   container), and in its bevel what it showed before (BASE; NULL: a plain ground, nothing to bend) bent and split
+   into colours, the bevel lit over all of it. Rows from the edges toward the middle, each row's halves from its ends:
+   every pixel is taken from nearer the middle than itself, and nothing is read after it is written. */
+static void glass_lens(App*a,const Liquid*L,float zoom,bool light,const GlassBase*base,bool mirrors){
+    Bounds bd=canvas_bounds(a);GlassPass S;S.L=L;S.zoom=zoom>1.03f;S.k=S.zoom?1.f/zoom:1.f;
+    S.ya=L->y0>bd.y0?L->y0:bd.y0;S.yb=L->y1<bd.y1?L->y1:bd.y1;S.xa=L->x0>bd.x0?L->x0:bd.x0;S.xb=L->x1<bd.x1?L->x1:bd.x1;
+    if(S.xb<=S.xa||S.yb<=S.ya)return;
+    int w=L->x1-L->x0,h=L->y1-L->y0,m=w<h?w:h;
+    S.B=(int)((float)m*GLASS_BEVEL+.5f);
+    if(S.B>GLASS_BEVEL_MAX)S.B=GLASS_BEVEL_MAX;
+    if(S.B<4)return;
+    S.G=glass_bevel(S.B,light);
+    int R=L->R>S.B?L->R:S.B;
+    S.C=glass_corner(R,L->rad,S.B);
+    if(!S.C)return;
+    S.mid=(int)floorf(L->cy);if(S.mid<S.ya)S.mid=S.ya;if(S.mid>S.yb)S.mid=S.yb;
+    S.split=(int)floorf(L->cx);if(S.split<S.xa)S.split=S.xa;if(S.split>S.xb)S.split=S.xb;
+    static int16_t cols[NW],rows[NH];
+    for(int x=S.xa;x<S.xb;x++){int s=glass_zx(&S,(float)x);cols[x]=(int16_t)(x>=S.split&&s<S.split?S.split:s);}
+    for(int y=S.ya;y<S.yb;y++){int s=glass_zy(&S,(float)y);rows[y]=(int16_t)(y>=S.mid&&s<S.mid?S.mid:s);}
+    S.col=cols;S.row=rows;
+    /* what the pane showed: the frosted picture under its own colour, a colour to each row (as canvas_rounded laid it) */
+    static uint32_t tints[NH];
+    S.frost=base&&base->alpha<255u?base->frost:NULL;S.tint=tints;S.tint_alpha=S.frost?base->alpha:0u;
+    S.rest=256-(int)(S.tint_alpha+(S.tint_alpha>>7));
+    if(S.tint_alpha)for(int y=S.ya;y<S.yb;y++)tints[y]=base->top==base->bottom?base->top:canvas_mix(base->top,base->bottom,((float)(y-L->y0)+.5f)/(float)h);
+    /* where this pane sees the light; the ring's tables are relative to that direction: the edges' and the corners'
+       entries are turned by it */
+    float lx,ly;glass_toward(L,&lx,&ly);
+    {float turn=atan2f(lx,-ly)*(float)GLASS_RING/6.2831853f,ring=(float)GLASS_RING;
+     S.ering[0]=(int)lroundf(-turn)&(GLASS_RING-1);S.ering[1]=(int)lroundf(ring*.5f-turn)&(GLASS_RING-1);
+     S.ering[2]=(int)lroundf(ring*.75f-turn)&(GLASS_RING-1);S.ering[3]=(int)lroundf(ring*.25f-turn)&(GLASS_RING-1);
+     /* a corner's directions run a quarter of the ring, from its side's toward its top's or bottom's */
+     S.cring[0]=(int)lroundf(ring*.75f+.5f-turn);S.csign[0]=1;S.cring[1]=(int)lroundf(ring*.25f-.5f-turn);S.csign[1]=-1;
+     S.cring[2]=(int)lroundf(ring*.75f-.5f-turn);S.csign[2]=-1;S.cring[3]=(int)lroundf(ring*.25f+.5f-turn);S.csign[3]=1;}
+    /* where the glints gather: the part of the rim turned toward the light, and the one turned away */
+    {float ox,oy;glass_facing(L,lx,ly,&ox,&oy);
+     S.gx[0]=L->cx+ox;S.gy[0]=L->cy+oy;S.gx[1]=L->cx-ox;S.gy[1]=L->cy-oy;
+     /* the white glint keeps near its corner; the spectrum runs further along the two edges turned from the light */
+     S.reach[0]=fminf((float)m*.8f,GLASS_REACH);S.reach[1]=fminf((float)m*1.5f,GLASS_REACH_FIRE);
+     for(int i=0;i<2;i++){S.gxi[i]=(int)lroundf(S.gx[i]);S.gyi[i]=(int)lroundf(S.gy[i]);S.isig[i]=(int64_t)(4294967296.0/((double)S.reach[i]*(double)S.reach[i]));}}
+    for(int c=0;c<3;c++)for(int d=0;d<S.B;d++){
+        int sl=L->x0+d+S.G->ishift[c][d],sr=L->x1-1-d-S.G->ishift[c][d];
+        sl=sl<S.xa?S.xa:(sl>=S.xb?S.xb-1:sl);sr=sr<S.xa?S.xa:(sr>=S.xb?S.xb-1:sr);
+        S.sideL[c][d]=cols[sl];S.sideR[c][d]=cols[sr];}
+    S.R=R;
+    /* what the pane's flat face mirrors, laid over each row's glass: the room. A container's is left to the panes it holds. */
+    GlassMirror mirror;GlassMirrorLine line;GlassJob job={a,&S,NULL,NULL};
+    if(mirrors){
+        glass_mirror_make(light);
+        if(glass_mirror(L,&mirror)){job.mirror=&mirror;if(glass_mirror_line(&mirror,&line))job.line=&line;}
+    }
+    GlassPass own=S;  /* each row notes in it what of the glints reaches the row */
+    if(!S.zoom){
+        /* each row is made from itself */
+        for(int y=S.ya;y<S.yb;y++)glass_job_row(&job,&own,y);
+        return;
+    }
+    /* enlarged in place: rows from the edges toward the middle, each row's halves from its ends: every pixel is taken
+       from nearer the middle than itself, and nothing is read after it is written */
+    for(int y=S.ya;y<S.mid;y++)glass_job_row(&job,&own,y);
+    for(int y=S.yb-1;y>=S.mid;y--)glass_job_row(&job,&own,y);
+}
+/* --- glass that stands still is not made twice (2026-11-28: the slab cost 6 ms of a 14 ms frame of the home page) ----
+   Laying the glass is a function of the pane's pixels, its place and the light: for a pane that is where it was a
+   frame ago and holds what it held, the glass made then is copied. Before the glass is laid the pane's pixels are
+   hashed (the whole pane for one that enlarges what it holds; for a container the frame its bevel reads); a pane seen
+   at the same place for the second frame is kept, and from the third on it is a hash and a copy. A pane that moves (a
+   list being scrolled) is never kept: its key changes with every frame. Kept panes not seen for two frames are freed. */
+#define GLASS_KEPT 96
+typedef struct{int x0,y0,x1,y1;}GlassBox;
+typedef struct{
+    int px0,py0,px1,py1,xa,ya,xb,yb,B;float zoom;bool light,used,valid;unsigned int version,frame;
+    uint64_t hash;uint32_t*pixels;size_t count;
+}GlassKept;
+static GlassKept glass_kept[GLASS_KEPT];static unsigned int glass_frame;static int glass_cache_off=-1;
+static void glass_frame_begin(void){
+    glass_frame++;
+    for(int k=0;k<GLASS_KEPT;k++){GlassKept*g=&glass_kept[k];
+        if(g->used&&glass_frame-g->frame>2u){free(g->pixels);memset(g,0,sizeof(*g));}}
+}
+/* The parts of the pane the glass changes, which are also all it reads there (every pixel of the bevel is made from the
+   pane's own pixel and the frosted picture): the whole pane when it enlarges what it holds (WHOLE), else the bevel's
+   four bands, B wide, and what the rounded corners, R wide, reach beyond them. Up to 8 boxes. */
+#define GLASS_BOXES 8
+static int glass_boxes(const Liquid*L,int xa,int ya,int xb,int yb,int B,int R,bool whole,GlassBox*out){
+    GlassBox all[GLASS_BOXES];int count=0;
+    int x0=L->x0,y0=L->y0,x1=L->x1,y1=L->y1;
+    if(R<B)R=B;
+    if(whole||2*R>=y1-y0||2*R>=x1-x0)all[count++]=(GlassBox){x0,y0,x1,y1};
+    else{
+        all[count++]=(GlassBox){x0,y0,x1,y0+B};all[count++]=(GlassBox){x0,y1-B,x1,y1};
+        all[count++]=(GlassBox){x0,y0+B,x0+B,y1-B};all[count++]=(GlassBox){x1-B,y0+B,x1,y1-B};
+        if(R>B){
+            all[count++]=(GlassBox){x0+B,y0+B,x0+R,y0+R};all[count++]=(GlassBox){x1-R,y0+B,x1-B,y0+R};
+            all[count++]=(GlassBox){x0+B,y1-R,x0+R,y1-B};all[count++]=(GlassBox){x1-R,y1-R,x1-B,y1-B};
+        }
+    }
+    int n=0;
+    for(int k=0;k<count;k++){GlassBox b=all[k];
+        if(b.x0<xa)b.x0=xa;
+        if(b.y0<ya)b.y0=ya;
+        if(b.x1>xb)b.x1=xb;
+        if(b.y1>yb)b.y1=yb;
+        if(b.x1>b.x0&&b.y1>b.y0)out[n++]=b;}
+    return n;
+}
+/* Four hashes side by side, each a multiply for two pixels: every step is one-to-one in what it takes, so a change
+   to any one pair of pixels always changes the hash; hashing a still page's panes cost 3 ms of a frame on the phone as
+   one chain, a multiply waiting for the one before. */
+static uint64_t glass_hash(const uint32_t*pixels,const GlassBox*boxes,int n){
+    const uint64_t K=0x9E3779B97F4A7C15ull;
+    uint64_t h0=0x243F6A8885A308D3ull,h1=0x13198A2E03707344ull,h2=0xA4093822299F31D0ull,h3=0x082EFA98EC4E6C89ull;
+    for(int k=0;k<n;k++)for(int y=boxes[k].y0;y<boxes[k].y1;y++){
+        const uint32_t*p=pixels+(size_t)y*NW+(size_t)boxes[k].x0;int left=boxes[k].x1-boxes[k].x0;
+        for(;left>=8;left-=8,p+=8){uint64_t v[4];memcpy(v,p,32);
+            h0=(h0^v[0])*K;h1=(h1^v[1])*K;h2=(h2^v[2])*K;h3=(h3^v[3])*K;}
+        for(;left>=2;left-=2,p+=2){uint64_t v;memcpy(&v,p,8);h0=(h0^v)*K;}
+        if(left)h1=(h1^*p)*K;
+        /* the rows in their order, and the high bits brought down */
+        h0^=h0>>29;h1^=h1>>31;h2^=h2>>27;h3^=h3>>33;h0=(h0+h3)*K;
+    }
+    h0^=h1*K;h0^=h0>>32;h0=(h0^h2)*K;h0^=h0>>29;h0=(h0^h3)*K;h0^=h0>>32;
+    return h0;
+}
+static void glass_lens(App*a,const Liquid*L,float zoom,bool light,const GlassBase*base,bool mirrors);
+/* The slab's glass on the pane, made or, for a pane that stands still with what it held, copied. */
+static void glass_lay(App*a,const Liquid*L,float zoom,bool light,const GlassBase*base,bool mirrors){
+    if(glass_cache_off<0)glass_cache_off=getenv("A22X_GLASS_NOCACHE")!=NULL;
+    Bounds bd=canvas_bounds(a);
+    int ya=L->y0>bd.y0?L->y0:bd.y0,yb=L->y1<bd.y1?L->y1:bd.y1,xa=L->x0>bd.x0?L->x0:bd.x0,xb=L->x1<bd.x1?L->x1:bd.x1;
+    if(xb<=xa||yb<=ya)return;
+    int w=L->x1-L->x0,h=L->y1-L->y0,m=w<h?w:h,B=(int)((float)m*GLASS_BEVEL+.5f);
+    if(B>GLASS_BEVEL_MAX)B=GLASS_BEVEL_MAX;
+    if(B<4)return;
+    if(glass_cache_off){glass_lens(a,L,zoom,light,base,mirrors);return;}
+    /* all of the pane is made anew where it enlarges what it holds, or mirrors the room in its flat */
+    GlassMirror mirror;
+    if(mirrors)glass_mirror_make(light);
+    bool whole=zoom>1.03f||(mirrors&&glass_mirror(L,&mirror));
+    GlassKept*slot=NULL,*spare=NULL;
+    for(int k=0;k<GLASS_KEPT;k++){GlassKept*g=&glass_kept[k];
+        if(!g->used){if(!spare)spare=g;continue;}
+        if(g->px0==L->x0&&g->py0==L->y0&&g->px1==L->x1&&g->py1==L->y1&&g->xa==xa&&g->ya==ya&&g->xb==xb&&g->yb==yb&&g->B==B&&g->zoom==zoom&&g->light==light&&g->version==glass_live.stamp){slot=g;break;}}
+    if(!slot){
+        /* seen for the first time here: made, and remembered without its pixels (it may be passing by) */
+        glass_lens(a,L,zoom,light,base,mirrors);
+        if(!spare){unsigned int oldest=0;for(int k=0;k<GLASS_KEPT;k++)if(glass_frame-glass_kept[k].frame>=oldest){oldest=glass_frame-glass_kept[k].frame;spare=&glass_kept[k];}
+            free(spare->pixels);}
+        memset(spare,0,sizeof(*spare));
+        *spare=(GlassKept){L->x0,L->y0,L->x1,L->y1,xa,ya,xb,yb,B,zoom,light,true,false,glass_live.stamp,glass_frame,0,NULL,0};
+        return;
+    }
+    slot->frame=glass_frame;
+    GlassBox change[GLASS_BOXES];int nc=glass_boxes(L,xa,ya,xb,yb,B,L->R,whole,change);
+    uint64_t hash=glass_hash(a->pixels,change,nc);
+    size_t count=0;for(int k=0;k<nc;k++)count+=(size_t)(change[k].x1-change[k].x0)*(size_t)(change[k].y1-change[k].y0);
+    if(slot->valid&&slot->hash==hash&&slot->count==count&&slot->pixels){
+        const uint32_t*from=slot->pixels;
+        for(int k=0;k<nc;k++)for(int y=change[k].y0;y<change[k].y1;y++){size_t n=(size_t)(change[k].x1-change[k].x0);
+            memcpy(a->pixels+(size_t)y*NW+(size_t)change[k].x0,from,n*sizeof(uint32_t));from+=n;}
+        return;
+    }
+    glass_lens(a,L,zoom,light,base,mirrors);
+    if(slot->count!=count||!slot->pixels){free(slot->pixels);slot->pixels=malloc(count*sizeof(uint32_t));slot->count=slot->pixels?count:0;}
+    slot->valid=false;
+    if(!slot->pixels)return;
+    uint32_t*to=slot->pixels;
+    for(int k=0;k<nc;k++)for(int y=change[k].y0;y<change[k].y1;y++){size_t n=(size_t)(change[k].x1-change[k].x0);
+        memcpy(to,a->pixels+(size_t)y*NW+(size_t)change[k].x0,n*sizeof(uint32_t));to+=n;}
+    slot->hash=hash;slot->valid=true;
+}
+/* The light and the glass as settings (2026-11-28, the owner: lighting that can be set): where the light comes from,
+   how high it is, how strong, and how far the glass splits colours. Kept by settings.py (glass_light, glass_height,
+   glass_power, glass_dispersion). */
+enum{GLASS_AZIMUTH,GLASS_HEIGHT,GLASS_POWER,GLASS_DISPERSION,GLASS_SETTING_COUNT};
+static const struct{int low,high,step,initial;bool wraps;}glass_ranges[GLASS_SETTING_COUNT]={{0,359,15,315,true},{15,75,5,45,false},{0,200,10,100,false},{0,100,10,70,false}};
+static int glass_setting(int which){
+    switch(which){case GLASS_AZIMUTH:return (int)lroundf(glass_light.azimuth);case GLASS_HEIGHT:return (int)lroundf(glass_light.height);
+    case GLASS_POWER:return (int)lroundf(glass_light.power*100.f);default:return (int)lroundf(glass_light.dispersion*100.f);}
+}
+static void glass_setting_set(int which,int value){
+    if(which<0||which>=GLASS_SETTING_COUNT)return;
+    int low=glass_ranges[which].low,high=glass_ranges[which].high;
+    if(glass_ranges[which].wraps){int span=high-low+1;value=low+((value-low)%span+span)%span;}
+    else value=value<low?low:(value>high?high:value);
+    if(value==glass_setting(which))return;
+    switch(which){case GLASS_AZIMUTH:glass_light.azimuth=(float)value;break;case GLASS_HEIGHT:glass_light.height=(float)value;break;
+    case GLASS_POWER:glass_light.power=(float)value/100.f;break;default:glass_light.dispersion=(float)value/100.f;break;}
+    glass_light.version++;
+    /* the glass is lit by the new settings at once; how the phone is held turns them again (motion_ui.h) */
+    glass_live_set(glass_light.azimuth,glass_light.height,glass_light.power);glass_live.stamp++;
+}
+static void glass_style_set(int style){
+    if(style<0||style>=GLASS_STYLE_COUNT||style==glass_light.style)return;
+    glass_light.style=style;glass_light.version++;glass_live.stamp++;
+}
+/* Set while a tool's tile is drawn: its pane takes the tile's tone (coloured glass). */
+static int fx_tone=-1;
+/* --- glass over what it holds (2026-11-28, the owner: «text and icons under the glass, not stuck on top of it») ------
+   liquid_glass draws what lies behind a pane (and its tint) at once and keeps the pane pending; its text and icons are
+   drawn next; then its glass is laid (fx_lay): in the maximum all it holds, text and icons with the picture behind
+   them, is enlarged LIQUID_ZOOM times, and the gloss and the rim's light lie over all of it. A pane that holds other
+   panes (a container) is flat glass: its glass is laid when its first pane begins, before they are drawn, so they are
+   neither moved nor enlarged twice; they are magnifiers of their own. The pending glass is laid when another pane
+   begins, before an overlay covers the page, and at the end of each part of a frame (fx_flush). */
+typedef struct{Rect r;int radius;bool nested,clip_active;Rect clip;bool frosted;uint32_t tint_top,tint_bottom;unsigned int tint_alpha;}FxPane;
+static FxPane fx_pane;static bool fx_pane_set;
+static void fx_lay(App*a,const FxPane*p,bool container){
+    bool clipped=a->clip_active;Rect saved=a->clip;a->clip_active=p->clip_active;a->clip=p->clip;
+    Rect r=p->r;int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);
+    bool light=fx_light();uint32_t white=0xffffffu;
+    Liquid L;liquid_setup(&L,x0,y0,x1,y1,(float)p->radius*1.5f);
+    /* enlarged as much as keeps what it holds inside it: what lies near its edge moves 10 pixels at most */
+    float zoom=1.f;
+    if(!container){float half=fmaxf(L.hx,L.hy),bevel=fminf(fminf(L.hx,L.hy)*2.f*GLASS_BEVEL,(float)GLASS_BEVEL_MAX),room=half-bevel-10.f;
+        zoom=LIQUID_ZOOM;if(room>1.f&&1.f+10.f/room<zoom)zoom=1.f+10.f/room;}
+    /* what the pane showed before its content: the frost under its own colour (a plain ground has nothing to bend) */
+    GlassBase base={p->frosted?fx_frost(a):NULL,p->tint_top,p->tint_bottom,p->tint_alpha};
+    glass_lay(a,&L,zoom,light,base.frost?&base:NULL,!container);
+    glass_edge(a,r,p->radius,1,0,white,light?150u:64u,light?50u:18u);  /* the edge's thin light */
+    a->clip_active=clipped;a->clip=saved;
+}
+static void fx_flush(App*a){if(fx_pane_set){fx_pane_set=false;fx_lay(a,&fx_pane,false);}}
+static void fx_discard(void){fx_pane_set=false;}
+static void fx_over(App*a,Rect r){
+    if(!fx_pane_set)return;
+    Rect o=fx_pane.r;
+    if(r.x>=o.x+o.w||r.x+r.w<=o.x||r.y>=o.y+o.h||r.y+r.h<=o.y)return;      /* apart from the pane */
+    if(r.x>=o.x&&r.y>=o.y&&r.x+r.w<=o.x+o.w&&r.y+r.h<=o.y+o.h)return;      /* what the pane holds */
+    fx_flush(a);
+}
+/* A pane R begins: the pending one is finished, or holds R and is a container. */
+static void fx_begin(App*a,Rect r){
+    if(!fx_pane_set)return;
+    fx_pane_set=false;Rect o=fx_pane.r;
+    fx_lay(a,&fx_pane,r.x>=o.x&&r.y>=o.y&&r.x+r.w<=o.x+o.w&&r.y+r.h<=o.y+o.h);
+}
+/* A pane of the maximum's glass (see above): R with RADIUS; NESTED: on a container's glass; its own colour TINT_TOP to
+   TINT_BOTTOM at TINT_ALPHA over what it shows (0: clear). Its glass is laid when what it holds is drawn. */
+static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,uint32_t tint_bottom,unsigned int tint_alpha){
+    fx_begin(a,r);
+    Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
+    bool light=fx_light();
+    const uint32_t*glass=fx_frost(a);
+    if(!nested&&!a->clip_active&&r.h>=70){
+        canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,light?ui_theme->shadow:0u,light?40u:100u);
+        canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,ORANGE,light?16u:26u);  /* a faint glow of the glass's colour */
+    }
+    /* On a container's glass a pane is its own colour alone: the container's picture already lies there (laying the
+       frost again cost a millisecond of the home page's frame on the phone, 2026-11-28). A theme with a plain ground
+       has no picture to show through: the panel's colour over the ground, laid solid. */
+    if(nested)fx_over(a,r);
+    else if(glass)frost_fill(a,r,radius,glass);
+    else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,mix_rgb(BG,PANEL,225),mix_rgb(BG,PANEL,225),255);
+    if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
+    fx_pane=(FxPane){r,radius,nested,a->clip_active,a->clip,glass!=NULL,tint_top,tint_bottom,tint_alpha};fx_pane_set=true;
+}
+/* A panel of glass. NESTED: a layer on a container's glass (a tile in a group). The maximum's is liquid glass: clear
+   or, as a layer, a little lighter or in its tile's tone. The balanced one is the glass of this morning (2026-11-28),
+   as it was measured on the phone: no lens, its light drawn at once. */
+static void glass_surface(App*a,Rect r,int radius,bool nested){
+    bool light=fx_light();uint32_t white=0xffffffu;
+    if(ui_effects==FX_MAX){
+        if(!nested){liquid_glass(a,r,radius,false,0,0,0);return;}
+        if(fx_tone>=0&&fx_tone<6){uint32_t tone=ui_theme->tile_fill[fx_tone];
+            liquid_glass(a,r,radius,true,mix_rgb(tone,white,light?60u:40u),tone,light?120u:92u);return;}
+        liquid_glass(a,r,radius,true,white,light?mix_rgb(white,PANEL,90):white,light?140u:16u);
+        return;
+    }
+    fx_over(a,r);
+    Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
+    if(nested){
+        /* a pane of its own on the container's glass: lit from above, a bright top edge and a darker bottom one */
+        if(light)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,white,mix_rgb(white,PANEL,90),140u);
+        else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,mix_rgb(PANEL,white,96),mix_rgb(PANEL,0x000000u,30),66u);
+        glass_edge(a,r,radius,2,0,white,light?255u:100u,light?60u:0u);
+        glass_edge(a,r,radius,2,0,light?EDGE:0x000000u,0,light?80u:60u);
+        return;
+    }
+    if(!a->clip_active&&r.h>=70&&ui_theme->shadow_strength)canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,light?ui_theme->shadow:0u,light?30u:70u);
     const uint32_t*frost=fx_frost(a);
     if(frost)frost_fill(a,r,radius,frost);
-    else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,PANEL,PANEL,max?225u:fx_tint_alpha());
-    if(max){glass_sheen(a,r,radius,white,light?110u:34u);glass_edge(a,r,radius,1,3,white,light?140u:48u,light?40u:10u);}
-    glass_edge(a,r,radius,2,0,white,light?255u:(max?150u:85u),light?80u:(max?18u:0u));
-    glass_edge(a,r,radius,2,0,light?EDGE:0x000000u,0,light?(max?120u:90u):(max?70u:40u));
+    else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,PANEL,PANEL,fx_tint_alpha());
+    glass_edge(a,r,radius,2,0,white,light?255u:85u,light?80u:0u);
+    glass_edge(a,r,radius,2,0,light?EDGE:0x000000u,0,light?90u:40u);
 }
 /* --- the accent as glass (2026-11-28, the owner: «this gradient», About phone's card, «for every other button lit
    with the accent; and no dark accent anywhere: the gradient instead») ------------------------------------------
@@ -1003,6 +2206,7 @@ static uint32_t accent_ink(void){
 static void accent_fill(App*a,Rect r,int radius,bool soft){
     uint32_t top,bottom,ink;accent_colors(&top,&bottom,&ink);(void)ink;
     bool light=fx_light(),max=ui_effects==FX_MAX;
+    fx_over(a,r);
     if(soft){unsigned int keep=light?178u:150u;top=mix_rgb(top,PANEL,keep);bottom=mix_rgb(bottom,PANEL,keep);}
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
     if(max&&!soft&&!a->clip_active&&r.h>=40)canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,top,light?36u:58u);  /* a glow of its own colour */
@@ -1017,6 +2221,7 @@ static void icon_chip(App*a,Rect r,int radius,uint32_t fill){
     if(ui_effects==FX_OFF||fill==ORANGE||fill==ORANGE_DARK){gradient(a,r,radius,fill,fill);return;}
     bool light=fx_light(),max=ui_effects==FX_MAX;
     uint32_t top=mix_rgb(fill,0xffffffu,light?44u:38u),bottom=mix_rgb(fill,0x000000u,light?8u:30u);
+    fx_over(a,r);
     canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,top,bottom,255);
     glass_sheen(a,r,radius,0xffffffu,max?(light?64u:36u):(light?40u:22u));
     glass_edge(a,r,radius,1,0,0xffffffu,light?170u:(max?90u:60u),0u);
@@ -1035,6 +2240,7 @@ static void glass_button(App*a,Rect r,int radius){
     bool light=fx_light(),max=ui_effects==FX_MAX;Bounds b=canvas_bounds(a);
     int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
     uint32_t base=PANEL2;
+    fx_over(a,r);
     canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,light?mix_rgb(base,0xffffffu,60):mix_rgb(base,0xffffffu,26),base,light?(max?205u:220u):(max?190u:215u));
     if(max)glass_sheen(a,r,radius,0xffffffu,light?60u:26u);
     glass_edge(a,r,radius,2,0,0xffffffu,light?255u:(max?120u:80u),light?40u:0u);
@@ -1043,6 +2249,7 @@ static void glass_button(App*a,Rect r,int radius){
 static void glass_panel(App*a,Rect r,int radius,uint32_t fill,uint32_t rim,unsigned opacity,unsigned edge){
     Bounds b=canvas_bounds(a);int l=nx(r.x),t=nx(r.y),w=nx(r.x+r.w)-l,h=nx(r.y+r.h)-t;
     float rad=fminf(radius*1.5f,fminf(w,h)*.5f);
+    fx_over(a,r);
     tile_outline(a,r,radius,2,rim,edge);
     canvas_rounded(a->pixels,b,l+2,t+2,l+w-2,t+h-2,fmaxf(0,rad-2),fill,fill,opacity);
 }
@@ -1056,6 +2263,7 @@ static void rounded(App *a,Rect r,int radius,uint32_t color){
     }
     /* Off: inside a container a panel is the theme's second surface, so it stands out from the group. */
     if(color==PANEL&&fx_nested&&ui_theme->surface_alpha==255)color=PANEL2;
+    fx_over(a,r);
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;uint32_t edge=surface_edge(color);
     if(color==PANEL&&(ui_theme->surface_alpha<255||ui_theme->edge_alpha<255||ui_theme->shadow_strength)){
         /* Scrolling lists stay flat: a shadow per row would cost frames for little gain. */
@@ -2388,6 +3596,7 @@ static const char*power_confirmation(int intent){
     case 202:return "Reboot to recovery?";case 203:return "Restart into Samsung Download mode?";default:return "No power action selected.";}
 }
 #include "sound_ui.h"
+#include "motion_ui.h"
 static void settings_row(App*a,int y,int glyph,const char*title,const char*value,int action,bool enabled){
     Rect r={28,y,664,104};surface(a,r,24,PANEL,action);icon_tile(a,glyph,r.x+18,y+20,64,ICON_FILL);
     text(a,r.x+100,y+14,1,enabled||!a->tools_known?TEXT:MUTED,title);ellipsis(a,r.x+100,y+60,500,0,MUTED,value);
@@ -2438,9 +3647,11 @@ static void render_tools(App*a){
     settings_row(a,y,ICON_LINUX,"Terminal colors",ui_terminal->name,A_TERMINAL_THEME,free_ui);y+=116;
     {static const char*const styles[ANIMATION_COUNT]={"Zoom","Zoom with blur","Slide","Fade","Blur dissolve","Off"};settings_row(a,y,ICON_DISPLAY,"Animations",styles[a->animation],A_ANIMATIONS,free_ui);y+=116;}
     /* Graphic effects (2026-11-28, the owner): apart from the theme, taken at once and kept. */
-    rounded(a,(Rect){28,y,664,180},24,PANEL);icon_tile(a,ICON_THEME,46,y+16,56,ICON_FILL);text(a,120,y+26,1,TEXT,"Graphic effects");
+    rounded(a,(Rect){28,y,664,264},24,PANEL);icon_tile(a,ICON_THEME,46,y+16,56,ICON_FILL);text(a,120,y+26,1,TEXT,"Graphic effects");
     {const char*modes[FX_COUNT]={"Off","Balanced","Maximum"};for(unsigned int n=0;n<FX_COUNT;n++)button(a,(Rect){46+(int)n*212,y+88,204,72},modes[n],A_EFFECTS+(int)n,true,ui_effects==n,0);}
-    y+=192;
+    /* the light and the glass of the maximum (2026-11-28) */
+    button(a,(Rect){46,y+172,628,72},"Light and glass",A_GLASS,true,false,0);
+    y+=276;
     rounded(a,(Rect){28,y,664,180},24,PANEL);icon_tile(a,ICON_NAV,46,y+16,56,ICON_FILL);text(a,120,y+26,1,TEXT,"Navigation");
     {const char*ways[]={"Gestures","Buttons","Off"};for(unsigned int n=0;n<3;n++)button(a,(Rect){46+(int)n*212,y+88,204,72},ways[n],A_NAV_MODE+(int)n,free_ui,a->nav_mode==n,0);}
     y+=192;
@@ -2628,6 +3839,61 @@ static void animation_glyph(App*a,Rect box,int kind,bool chosen){
         break;}
     }
     a->clip=saved;a->clip_active=clipped;
+}
+/* Light and glass (2026-11-28, the owner: lighting that can be set): where the glass's light comes from, how high and how
+   strong it is, and how far the glass splits colours; the page's own panes show each change at once. */
+static void render_glass_settings(App*a){
+    heading(a,"Light and glass","How light falls on the glass panels.",true);
+    int y=232;bool max=ui_effects==FX_MAX;
+    /* a sample: an icon and words under the glass, near its bevel */
+    rounded(a,(Rect){28,y,664,132},30,PANEL);
+    icon_chip(a,(Rect){46,y+26,80,80},24,ui_theme->tile_fill[0]);icon(a,ICON_THEME,66,y+46,40,ui_theme->tile_ink[0]);
+    text(a,146,y+26,1,TEXT,"Glass sample");ellipsis(a,146,y+74,520,0,MUTED,"Text and icons lie under the glass");
+    y+=148;
+    /* the glass's style: realistic, or with the rainbow drawn wide */
+    {static const char*const styles[GLASS_STYLE_COUNT]={"Realistic glass","Rainbow"};
+     for(int n=0;n<GLASS_STYLE_COUNT;n++)button(a,(Rect){28+n*338,y,326,84},styles[n],A_GLASS_STYLE+n,true,glass_light.style==n,0);
+     y+=100;}
+    static const char*const titles[GLASS_SETTING_COUNT]={"Light direction","Light height","Light strength","Rainbow"};
+    static const int glyphs[GLASS_SETTING_COUNT]={ICON_SUN,ICON_EXPAND,ICON_TORCH,ICON_TUNE};
+    for(int k=0;k<GLASS_SETTING_COUNT;k++){
+        Rect r={28,y,664,124};rounded(a,r,26,PANEL);
+        icon_tile(a,glyphs[k],46,y+30,64,ICON_FILL);
+        text(a,130,y+20,1,TEXT,titles[k]);
+        char value[24];int v=glass_setting(k);snprintf(value,sizeof(value),k<2?"%d°":"%d %%",v);
+        raw_text(true);text(a,130,y+68,0,ORANGE,value);raw_text(false);
+        if(k==GLASS_AZIMUTH){
+            /* where the light is: a dot on a ring, above being 0 */
+            int cx=420,cy=y+62;float az=glass_light.azimuth*3.14159265f/180.f;
+            vector_circle(a,cx,cy,30,3,LINE);vector_circle(a,cx+(int)lroundf(sinf(az)*30.f),cy-(int)lroundf(cosf(az)*30.f),9,9,ORANGE);
+        }else{
+            /* how far along its range */
+            int low=glass_ranges[k].low,high=glass_ranges[k].high,w=150,fill=(v-low)*w/(high-low);
+            rounded(a,(Rect){346,y+56,w,12},6,LINE);if(fill>0)gradient(a,(Rect){346,y+56,fill<12?12:fill,12},6,ORANGE,ORANGE);
+        }
+        button(a,(Rect){516,y+26,72,72},k==GLASS_AZIMUTH?"←":"-",A_GLASS_DOWN+k,true,false,0);
+        button(a,(Rect){602,y+26,72,72},k==GLASS_AZIMUTH?"→":"+",A_GLASS_UP+k,true,false,0);
+        y+=136;
+    }
+    /* the room mirrored in the panes' flat faces */
+    {bool on=glass_mirror_wanted;Rect r={28,y,664,124};rounded(a,r,26,PANEL);
+     icon_tile(a,ICON_IMAGE,46,y+30,64,ICON_FILL);
+     ellipsis(a,130,y+20,420,1,TEXT,"Reflection on the glass");
+     ellipsis(a,130,y+68,420,0,MUTED,"A window's light mirrored in each pane");
+     Rect sw={572,y+36,96,52};rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);
+     register_button(a,r,A_GLASS_MIRROR,true,0);
+     y+=136;}
+    /* the light follows the phone: the accelerometer turns it, the light sensor sets its strength (motion_ui.h) */
+    {bool sensor=motion.started||a->preview,on=a->glass_motion&&sensor;Rect r={28,y,664,124};rounded(a,r,26,PANEL);
+     icon_tile(a,ICON_PHONE,46,y+30,64,ICON_FILL);
+     ellipsis(a,130,y+20,420,1,sensor?TEXT:MUTED,"Light follows the phone");
+     ellipsis(a,130,y+68,420,0,MUTED,sensor?"Tilt the phone: the light turns":"No motion sensor found");
+     Rect sw={572,y+36,96,52};rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);
+     register_button(a,r,A_GLASS_MOTION,sensor,0);
+     y+=136;}
+    bool changed=!a->glass_motion||!glass_mirror_wanted||glass_light.style!=GLASS_REAL;for(int k=0;k<GLASS_SETTING_COUNT;k++)changed|=glass_setting(k)!=glass_ranges[k].initial;
+    button(a,(Rect){28,y+8,664,84},"Reset light and glass",A_GLASS_RESET,changed,false,0);y+=108;
+    if(!max)text_tile(a,y,0,MUTED,"Shown with the Maximum graphic effects.",2);
 }
 /* The page is drawn again while the chosen animation's picture plays (the main loop's tick). */
 static void animation_demo_tick(App*a){if(a->screen==ANIMATIONS&&a->anim_demo_at&&a->now>=a->anim_demo_at&&a->now-a->anim_demo_at<ANIMATION_DEMO_MS+40)a->dirty=true;}
@@ -3367,11 +4633,12 @@ static void key_bubble(App*a){
     if(!cp||cp==' ')return;
     int radius=48,cx=r.x+r.w/2,cy=r.y-radius-12;if(cx<radius+10)cx=radius+10;if(cx>CW-radius-10)cx=CW-radius-10;
     Rect disc={cx-radius,cy-radius,2*radius,2*radius};
-    canvas_shadow(a->pixels,canvas_bounds(a),nx(disc.x+8),nx(disc.y+10),nx(disc.x+disc.w-8),nx(disc.y+disc.h+4),30.f,ui_theme->shadow,ui_theme->shadow_strength);
+    canvas_shadow(a->pixels,canvas_bounds(a),nx(disc.x+8),nx(disc.y+10),nx(disc.x+disc.w-8),nx(disc.y+disc.h+4),(float)(radius-8)*1.5f,ui_theme->shadow,ui_theme->shadow_strength);
     rounded(a,disc,radius,ORANGE);
     char label[5];utf8_encode(cp,label);raw_text(true);centered(a,disc,3,ON_ORANGE,label);raw_text(false);
 }
 static void render_keyboard(App*a){
+    fx_flush(a);  /* the keyboard lies over the page: the glass of what is under it comes first */
     a->keyboard_count=0;a->kb_drawn=true;
     const char*rows[4];rows[0]="1234567890";
     if(a->kb_symbols){rows[1]=a->screen==TERMINAL?"[]{}<>_+-=~`":"[]{}<>_+-=";rows[2]="!@#$%^&*()";rows[3]="\\|/:;\"',.?";}
@@ -3913,8 +5180,9 @@ static bool files_open_viewer(App*a,int index){
 #endif
 #include "media_ui.h"
 #include "shade_ui.h"
+static void glass_frame_begin(void);
 static void render(App*a){
-    a->clip_active=false;a->button_count=0;a->kb_drawn=false;
+    a->clip_active=false;a->button_count=0;a->kb_drawn=false;fx_discard();glass_frame_begin();
     if(a->soft_blanked){memset(a->pixels,0,(size_t)NW*NH*sizeof(uint32_t));return;}
     a->web_pixels_stale=false;  /* the whole picture is drawn again (the browser's page included) */
     /* The shade: the page under it is its blurred picture; only the shade's own controls answer. */
@@ -3922,7 +5190,7 @@ static void render(App*a){
        changes nothing drawn (2026-11-22: unread, the browser's had the shade drawn again at the panel's
        rate). The player keeps the size of its picture, so the video is back whole when the shade goes
        (the owner: "fix the shade during a video"). */
-    if(a->qs.visible&&a->qs.backdrop){a->web_frame_changed=false;render_shade(a);render_bt_pairing(a);render_toast(a);render_sound_overlay(a);a->dirty=false;return;}
+    if(a->qs.visible&&a->qs.backdrop){a->web_frame_changed=false;render_shade(a);fx_flush(a);render_bt_pairing(a);fx_flush(a);render_toast(a);fx_flush(a);render_sound_overlay(a);fx_flush(a);a->dirty=false;return;}
     a->mu.frame_wanted=false;
     if(a->screen==POWER_MENU&&a->menu_backdrop)memcpy(a->pixels,a->menu_backdrop,(size_t)NW*NH*sizeof(uint32_t));
     else if(a->locked&&a->lock_backdrop&&a->screen!=SPLASH)memcpy(a->pixels,a->lock_backdrop,(size_t)NW*NH*sizeof(uint32_t));
@@ -3935,6 +5203,7 @@ static void render(App*a){
     case TOOLS:render_tools(a);break;case ANDROID_PASSWORD_SETTINGS:render_android_password_settings(a);break;case AUTOMOUNT_SETTINGS:render_automount_settings(a);break;case TOOLS_EXPORT:render_tools_export(a);break;case DISPLAY_SETTINGS:render_display(a);break;case WIFI:render_wifi(a);break;case SYSTEMS_NEW:render_systems_new(a);break;case SYSTEMS_IMAGES:render_images(a);break;case ADB_REQUEST:render_adb_request(a);break;case SYSTEMS_CATALOG:render_catalog(a);break;
     case TERMINAL:render_terminal(a);break;
     case PLAYER:render_player(a);break;case BT_PAGE:render_bluetooth(a);break;case PHOTO_VIEW:render_photo_view(a);break;
+    case GLASS_SETTINGS:render_glass_settings(a);break;
     case SYSTEMS:render_systems(a);break;case SYSTEMS_EXTRAS:render_systems_extras(a);break;case SYSTEMS_SHELLS:render_systems_shells(a);break;case SYSTEMS_LOCALE:render_systems_locale(a);break;case SYSTEMS_TIMEZONE:render_systems_timezone(a);break;case SYSTEMS_APP_LIST:render_systems_apps(a);break;case SYSTEMS_SEARCH:render_package_search(a);break;case IDENTITY:render_identity(a);break;case APLAN:render_aplan(a);break;case FLASH_SUPER:render_flash_super(a);break;case ICON_SHEET:render_icon_sheet(a);break;case WIPE:render_wipe(a);break;case ANDROID_COMPAT:render_android_compat(a);break;case ANDROID_MODULES:render_android_modules(a);break;case ANDROID_MODULE_DETAIL:render_android_module_detail(a);break;case ANDROID_MODULE_CONFIRM:render_android_module_confirm(a);break;case ANDROID_MENU:render_android_menu(a);break;case SAMSUNG_REVIEW:render_samsung_review(a);break;case ANDROID_IMAGE:render_android_image(a);break;case ROOT_PAGE:render_root(a);break;case ZIP_REVIEW:render_zip_review(a);break;case CARD_PAGE:render_card(a);break;case COPY_DETAIL:render_copy_detail(a);break;case WIPE_REVIEW:render_wipe_review(a);break;case LINUX_DATA:render_linux_data(a);break;case LINUX_DATA_RESTORE:render_linux_data_restore(a);break;case ANDROID_LOG:render_android_log(a);break;case UPDATES:render_updates(a);break;case FLASH_MEMBERS:render_flash_members(a);break;case IDENTITY_RESTORE:render_identity_restore(a);break;case SYSTEMS_DONE:render_systems_done(a);break;case SYSTEMS_PLAN:render_systems_plan(a);break;case SYSTEMS_RECOVER:render_systems_recover(a);break;case SYSTEMS_REMOVE:render_systems_remove(a);break;
     case INSTALL:render_install(a);break;case INSTALL_PLAN:render_install_review(a,false);break;case INSTALL_RESULT:render_install_review(a,true);break;
     case FILE_VOLUMES:render_file_volumes(a);break;case FILE_VOLUME:render_file_volume(a);break;case FILE_BROWSER:render_file_browser(a);break;
@@ -3943,13 +5212,16 @@ static void render(App*a){
     case FILE_PROMPT:render_file_prompt(a);break;case FILE_CONFIRM:render_file_confirmation(a);break;
     case FILE_DISCARD:heading(a,"Discard edits?","The file on storage has not been changed.",true);wrapped(a,40,360,640,2,TEXT,"Leave without saving these edits?",4);button(a,(Rect){28,1200,664,100},"Keep editing",A_BACK,true,true,0);button(a,(Rect){28,1330,664,100},"Hold 1 second to discard",A_FS_DISCARD,true,false,1000);break;
     }
+    fx_flush(a);  /* the page's last glass */
     /* Locked pages show the time and the password, not what the phone is doing. */
-    if(!a->locked&&a->screen!=SPLASH&&a->screen!=POWER_MENU&&a->screen!=PHOTO_VIEW&&!(a->screen==WEB_BROWSER&&a->web_fullscreen)){footer(a);render_job_banner(a);render_task(a);render_tab_bar(a);if(!a->recents_capturing)render_nav(a);}
+    if(!a->locked&&a->screen!=SPLASH&&a->screen!=POWER_MENU&&a->screen!=PHOTO_VIEW&&!(a->screen==WEB_BROWSER&&a->web_fullscreen)){footer(a);fx_flush(a);render_job_banner(a);fx_flush(a);render_task(a);fx_flush(a);render_tab_bar(a);fx_flush(a);if(!a->recents_capturing)render_nav(a);}
+    fx_flush(a);
     key_bubble(a);
-    if(!a->recents_capturing){render_web_float(a);render_pip(a);
+    if(!a->recents_capturing){render_web_float(a);fx_flush(a);render_pip(a);fx_flush(a);
         /* Where the sound goes, chosen from the shade over any page (the player draws its own). */
         if(a->mu.output_sheet&&a->screen!=PLAYER)render_player_outputs(a);
-        render_bt_pairing(a);render_toast(a);render_sound_overlay(a);}
+        fx_flush(a);render_bt_pairing(a);fx_flush(a);render_toast(a);fx_flush(a);render_sound_overlay(a);}
+    fx_flush(a);
     media_frame_done(a);
     /* The moment a screenshot is taken: the page lights up and settles (the picture itself was composed before). */
     if(a->shot_flash&&a->now>=a->shot_flash&&a->now-a->shot_flash<SHOT_FLASH_MS)veil(a,(Rect){0,0,CW,CH},0,0xffffffu,(int)(96-96*(a->now-a->shot_flash)/SHOT_FLASH_MS));
@@ -3982,7 +5254,7 @@ static bool nav_stays(enum Screen s){
     switch(s){
     case HOME:case OS_MENU:case ANDROID_MODULES:case ANDROID_MODULE_DETAIL:case ANDROID_MENU:case TOOLS:case BACKUP:case ANDROID_BACKUP_CHOICE:case ANDROID_DATA_BACKUP:case ANDROID_MEDIA_BACKUP:case SYSTEMS:case WIPE:case ROOT_PAGE:case STORAGE:case SYSTEM:case POWER:
     case FLASH:case FLASH_SUPER:case SYSTEMS_NEW:case SYSTEMS_CATALOG:case SYSTEMS_IMAGES:case ANDROID_IMAGE:case APLAN:case INSTALL:case LIST:
-    case USB_FILES:case TOOLS_EXPORT:case ANDROID_PASSWORD_SETTINGS:case AUTOMOUNT_SETTINGS:case DISPLAY_SETTINGS:case WIFI:case THEME:case TERMINAL_THEME:case ANIMATIONS:case LANGUAGE:case IDENTITY:
+    case USB_FILES:case TOOLS_EXPORT:case ANDROID_PASSWORD_SETTINGS:case AUTOMOUNT_SETTINGS:case DISPLAY_SETTINGS:case WIFI:case THEME:case TERMINAL_THEME:case ANIMATIONS:case GLASS_SETTINGS:case LANGUAGE:case IDENTITY:
     case WEB_BROWSER:case FILE_VOLUMES:case FILE_VOLUME:case FILE_BROWSER:case TERMINAL:case CARD_PAGE:case PLAYER:case BT_PAGE:return true;
     case WIPE_VOLUMES:case WIPE_VOLUME:case WIPE_DALVIK:return true;
     default:return false;
@@ -6459,6 +7731,11 @@ static void settings_load(App*a){
     char motion[12]={0};jstring(&j,0,"animation",motion,sizeof(motion));for(unsigned int n=0;n<ANIMATION_COUNT;n++)if(!strcmp(motion,animation_codes[n]))a->animation=n;
     a->nav_mode=(unsigned int)json_uint(&j,json_get(&j,0,"navigation"),0);if(a->nav_mode>NAV_OFF)a->nav_mode=NAV_GESTURES;
     {uint64_t fx=json_uint(&j,json_get(&j,0,"effects"),FX_BALANCED);ui_effects=fx<FX_COUNT?(unsigned int)fx:FX_BALANCED;}
+    {static const char*const keys[GLASS_SETTING_COUNT]={"glass_light","glass_height","glass_power","glass_dispersion"};
+     for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,(int)json_uint(&j,json_get(&j,0,keys[k]),(uint64_t)glass_ranges[k].initial));
+     a->glass_motion=json_uint(&j,json_get(&j,0,"glass_motion"),1)!=0;
+     glass_style_set((int)json_uint(&j,json_get(&j,0,"glass_style"),GLASS_REAL));
+     {bool mirror=json_uint(&j,json_get(&j,0,"glass_mirror"),1)!=0;if(mirror!=glass_mirror_wanted){glass_mirror_wanted=mirror;glass_live.stamp++;}}}
     a->torch_saved=(unsigned int)json_uint(&j,json_get(&j,0,"torch"),0);if(a->torch_saved>255)a->torch_saved=0;
     {int v=json_get(&j,0,"volume");a->sound_saved=-1;
      if(v>=0&&j.text[j.tokens[v].start]!='-'){uint64_t n=json_uint(&j,v,UINT64_MAX);if(n<=100)a->sound_saved=(int)n;}
@@ -6534,7 +7811,8 @@ static void settings_save(App*a,bool wait){
     char lock[8],access[8],navigation[8],effects[8];snprintf(lock,sizeof(lock),"%u",a->lock_mode);snprintf(access,sizeof(access),"%u",a->access_mode);snprintf(navigation,sizeof(navigation),"%u",a->nav_mode);snprintf(effects,sizeof(effects),"%u",ui_effects);
     char torch[8];snprintf(torch,sizeof(torch),"%u",a->torch_saved>255?0u:a->torch_saved);
     char volume[8];snprintf(volume,sizeof(volume),"%d",a->sound_saved>=0&&a->sound_saved<=100?a->sound_saved:-1);
-    char*args[64]={a->python,"-B",(char*)settings_helper,"set","--navigation",navigation,"--effects",effects,"--animation",(char*)animation_codes[a->animation],"--lock",lock,"--access",access,"--language",(char*)language_codes[ui_language],"--theme",(char*)ui_theme->code,"--terminal",(char*)ui_terminal->code,"--storage",a->storage_prefers_usb?"usb":"sd","--refresh",refresh,"--brightness",brightness,"--vibration",vibration,"--timeout",timeout,"--utc-offset",offset,"--timezone",recovery_zone(a)?(char*)tz_zones[a->recovery_tz].id:"","--torch",torch,"--volume",volume,"--android-log",a->alog_seen,NULL};
+    char glass[GLASS_SETTING_COUNT][8];for(int k=0;k<GLASS_SETTING_COUNT;k++)snprintf(glass[k],sizeof(glass[k]),"%d",glass_setting(k));
+    char*args[96]={a->python,"-B",(char*)settings_helper,"set","--glass-motion",a->glass_motion?"1":"0","--glass-style",glass_light.style==GLASS_RAINBOW?"1":"0","--glass-mirror",glass_mirror_wanted?"1":"0","--glass-light",glass[0],"--glass-height",glass[1],"--glass-power",glass[2],"--glass-dispersion",glass[3],"--navigation",navigation,"--effects",effects,"--animation",(char*)animation_codes[a->animation],"--lock",lock,"--access",access,"--language",(char*)language_codes[ui_language],"--theme",(char*)ui_theme->code,"--terminal",(char*)ui_terminal->code,"--storage",a->storage_prefers_usb?"usb":"sd","--refresh",refresh,"--brightness",brightness,"--vibration",vibration,"--timeout",timeout,"--utc-offset",offset,"--timezone",recovery_zone(a)?(char*)tz_zones[a->recovery_tz].id:"","--torch",torch,"--volume",volume,"--android-log",a->alog_seen,NULL};
     /* The cached policy is a display snapshot. Only an explicit choice may replace the helper's
      * current value; brightness, torch and other unrelated saves must leave it alone. */
     if(a->android_policy_dirty){
@@ -6850,7 +8128,7 @@ static void action_run(App*a,int id){
     /* A finger on the bar takes the level under it; chosen with the keys, the bar is one step brighter. */
     if(id==A_TORCH_BAR){if(a->tapped)torch_choose(a,torch_slider_level(a,a->pointer_x));else torch_step(a,1);return;}
     /* Going back and local settings need no job; anything else waits for a read in progress. */
-    bool local=id==A_BACK||(id>=A_NAV_MODE&&id<A_NAV_MODE+3)||(id>=A_EFFECTS&&id<A_EFFECTS+FX_COUNT)||id==A_LANGUAGE||id==A_THEME||id==A_HOME_THEME||id==A_TERMINAL_THEME||id==A_ANIMATIONS||(id>=A_ANIMATION_ITEM&&id<A_ANIMATION_ITEM+(int)ANIMATION_COUNT)||(id>=A_TERMINAL_THEME_ITEM&&id<A_TERMINAL_THEME_ITEM+TERMINAL_SCHEME_COUNT+THEME_FILE_MAX)||(id>=A_LANGUAGE_ITEM&&id<A_LANGUAGE_ITEM+LANGUAGE_COUNT)||(id>=A_THEME_ITEM&&id<A_THEME_ITEM+THEME_COUNT+THEME_FILE_MAX)||(id>=A_VIBRATION&&id<A_VIBRATION+4)||id==A_TZ_DOWN||id==A_TZ_UP||(id>=A_TIMEOUT&&id<=A_TIMEOUT+5);
+    bool local=id==A_BACK||(id>=A_NAV_MODE&&id<A_NAV_MODE+3)||(id>=A_EFFECTS&&id<A_EFFECTS+FX_COUNT)||(id>=A_GLASS&&id<A_GLASS_STYLE+GLASS_STYLE_COUNT)||id==A_LANGUAGE||id==A_THEME||id==A_HOME_THEME||id==A_TERMINAL_THEME||id==A_ANIMATIONS||(id>=A_ANIMATION_ITEM&&id<A_ANIMATION_ITEM+(int)ANIMATION_COUNT)||(id>=A_TERMINAL_THEME_ITEM&&id<A_TERMINAL_THEME_ITEM+TERMINAL_SCHEME_COUNT+THEME_FILE_MAX)||(id>=A_LANGUAGE_ITEM&&id<A_LANGUAGE_ITEM+LANGUAGE_COUNT)||(id>=A_THEME_ITEM&&id<A_THEME_ITEM+THEME_COUNT+THEME_FILE_MAX)||(id>=A_VIBRATION&&id<A_VIBRATION+4)||id==A_TZ_DOWN||id==A_TZ_UP||(id>=A_TIMEOUT&&id<=A_TIMEOUT+5);
     if(a->job.pid&&ui_free(a)&&!local&&id!=A_SOURCE_CANCEL&&!a->preview){
         /* Catalog filters only change the view of the list already in memory. */
         if(a->screen==SYSTEMS_CATALOG&&id>=A_CATALOG_FAMILY&&id<A_CATALOG_FAMILY+(int)CATALOG_FAMILIES){installer_action(a,id);return;}
@@ -6903,6 +8181,17 @@ static void action_run(App*a,int id){
     if(id==A_THEME||id==A_HOME_THEME){a->theme_pick=HOME;a->theme_from_home=id==A_HOME_THEME;a->page_scroll=0;screen(a,THEME);return;}
     if(id==A_TERMINAL_THEME){a->theme_pick=HOME;a->page_scroll=0;screen(a,TERMINAL_THEME);return;}
     if(id==A_ANIMATIONS){screen(a,ANIMATIONS);return;}
+    /* Light and glass: each step is taken at once and kept with the settings. */
+    if(id==A_GLASS){screen(a,GLASS_SETTINGS);return;}
+    if(id==A_BACK&&a->screen==GLASS_SETTINGS){screen(a,TOOLS);return;}
+    if(id==A_GLASS_RESET){for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,glass_ranges[k].initial);glass_style_set(GLASS_REAL);a->glass_motion=true;if(!glass_mirror_wanted){glass_mirror_wanted=true;glass_live.stamp++;}settings_changed(a);a->dirty=true;return;}
+    if(id==A_GLASS_MIRROR){glass_mirror_wanted=!glass_mirror_wanted;glass_live.stamp++;settings_changed(a);a->dirty=true;return;}
+    if(id>=A_GLASS_STYLE&&id<A_GLASS_STYLE+GLASS_STYLE_COUNT){glass_style_set(id-A_GLASS_STYLE);settings_changed(a);a->dirty=true;return;}
+    if(id==A_GLASS_MOTION){a->glass_motion=!a->glass_motion;motion_tick(a);settings_changed(a);a->dirty=true;return;}
+    if((id>=A_GLASS_DOWN&&id<A_GLASS_DOWN+GLASS_SETTING_COUNT)||(id>=A_GLASS_UP&&id<A_GLASS_UP+GLASS_SETTING_COUNT)){
+        bool up=id>=A_GLASS_UP;int k=up?id-A_GLASS_UP:id-A_GLASS_DOWN;
+        glass_setting_set(k,glass_setting(k)+(up?glass_ranges[k].step:-glass_ranges[k].step));settings_changed(a);a->dirty=true;return;
+    }
     if(id>=A_ANIMATION_ITEM&&id<A_ANIMATION_ITEM+(int)ANIMATION_COUNT){a->animation=(unsigned int)(id-A_ANIMATION_ITEM);a->anim_demo_at=a->now?a->now:1;settings_changed(a);a->dirty=true;return;}
     if(id==A_BACK&&a->screen==ANIMATIONS){screen(a,TOOLS);return;}
     if(id>=A_TERMINAL_THEME_ITEM&&id<A_TERMINAL_THEME_ITEM+TERMINAL_SCHEME_COUNT+THEME_FILE_MAX){
@@ -8346,7 +9635,7 @@ static void initialize(App*a){
        a password never locked the screen and a computer was let in without asking). */
     a->lock_mode=1;a->access_mode=1;a->mount_cards=a->mount_data=2;a->pixels=calloc((size_t)NW*NH,sizeof(uint32_t));if(!a->pixels){perror("canvas");exit(1);}a->running=true;a->dirty=true;a->focus=-1;
     a->systems_locale=a->systems_tz=a->recovery_tz=-1;  /* The recovery's language and clock until others are picked. */
-    a->web_fd=a->web_frames_fd=a->web_frame_source=-1;a->web_keep=true;a->ph.fd=a->ph.picture_fd=-1;a->ph.zoom=1.f;a->ph.cx=a->ph.cy=-1.f;a->mu.svc_fd=a->mu.player_fd=-1;a->mu.device_index=-1;a->mu.volume=80;a->web_download=-2;copy(a->python,sizeof(a->python),"/usr/bin/python3");copy(a->backend,sizeof(a->backend),"/opt/a22x-recovery/backend/recoveryctl.py");copy(a->workdir,sizeof(a->workdir),"/run/a22x-recovery/plans/ui");copy(a->fb_path,sizeof(a->fb_path),"/dev/fb0");copy(a->profile,sizeof(a->profile),"linux");
+    a->web_fd=a->web_frames_fd=a->web_frame_source=-1;a->web_keep=true;a->glass_motion=true;a->ph.fd=a->ph.picture_fd=-1;a->ph.zoom=1.f;a->ph.cx=a->ph.cy=-1.f;a->mu.svc_fd=a->mu.player_fd=-1;a->mu.device_index=-1;a->mu.volume=80;a->web_download=-2;copy(a->python,sizeof(a->python),"/usr/bin/python3");copy(a->backend,sizeof(a->backend),"/opt/a22x-recovery/backend/recoveryctl.py");copy(a->workdir,sizeof(a->workdir),"/run/a22x-recovery/plans/ui");copy(a->fb_path,sizeof(a->fb_path),"/dev/fb0");copy(a->profile,sizeof(a->profile),"linux");
     copy(a->filesystem_helper,sizeof(a->filesystem_helper),"/opt/a22x-recovery/filesystem.py");copy(a->management_helper,sizeof(a->management_helper),"/opt/a22x-recovery/management.py");copy(a->fs_path,sizeof(a->fs_path),"/");
     const char*display_helper=getenv("A22X_RECOVERY_DISPLAY_HELPER");copy(a->display_helper,sizeof(a->display_helper),display_helper&&*display_helper?display_helper:"/opt/a22x-recovery/display.py");
     {const char*wifi_helper=getenv("A22X_RECOVERY_WIFI_HELPER");copy(a->wifi_helper,sizeof(a->wifi_helper),wifi_helper&&*wifi_helper?wifi_helper:"/opt/a22x-recovery/wifi.py");
@@ -8567,6 +9856,7 @@ static bool preview(App*a,const char*name){
     else if(!strcmp(name,"splash"))a->screen=SPLASH;
     else if(!strcmp(name,"splash-bar")){a->screen=SPLASH;a->splash_percent=60;}
     else if(!strcmp(name,"animations"))a->screen=ANIMATIONS;
+    else if(!strcmp(name,"glass-settings"))a->screen=GLASS_SETTINGS;
     else if(!strcmp(name,"tools-lock")){a->screen=TOOLS;a->lock_enabled=true;a->tools_scroll=620;}
     else if(!strcmp(name,"tools-charger")){a->screen=TOOLS;a->charger_known=a->charger_off=true;a->tools_scroll=520;}
     else if(!strcmp(name,"lockscreen")||!strcmp(name,"lock-password")||!strcmp(name,"lock-wrong")||!strcmp(name,"lock-keyboard")){
@@ -9785,7 +11075,11 @@ static int test_torch(void){
     render(a);assert(test_press(a,A_TORCH,50)&&!a->torch_on&&torch_value(folder,"brightness",&now)&&now==0);
     /* Settings: On and Off, and the brightness: - and + through every level, or a touch on the bar.
        While the light is off a step is kept for the next time. */
-    a->screen=TOOLS;a->tools_scroll=500;render(a);assert(test_button(a,A_TORCH_ON)&&test_button(a,A_TORCH_OFF)&&test_button(a,A_TORCH_BAR)&&!test_button(a,A_TORCH_UP));
+    /* scrolled until the row shows whole: the groups above it change with the releases (the effects' group grew) */
+    a->screen=TOOLS;a->tools_scroll=0;render(a);
+    for(int k=0;k<80&&!(test_button(a,A_TORCH_ON)&&test_button(a,A_TORCH_BAR));k++){a->tools_scroll+=40;render(a);}
+    a->tools_scroll+=60;render(a);
+    assert(test_button(a,A_TORCH_ON)&&test_button(a,A_TORCH_OFF)&&test_button(a,A_TORCH_BAR)&&!test_button(a,A_TORCH_UP));
     action(a,A_TORCH_BAR);assert(!a->torch_on&&a->torch_level==5&&a->torch_saved==5&&a->settings_dirty&&torch_value(folder,"brightness",&now)&&now==0);
     assert(test_press(a,A_TORCH_OFF,50)&&!a->torch_on&&torch_value(folder,"brightness",&now)&&now==0); /* off already */
     assert(test_press(a,A_TORCH_ON,50)&&a->torch_on&&torch_value(folder,"brightness",&now)&&now==5);
@@ -10494,11 +11788,26 @@ static int test_media_parts(void){
     /* The player's own page acts on the player's file, whatever the card shows. */
     screen(a,PLAYER);render(a);assert(test_button(a,A_PL_PLAY)->enabled);
     {char kept[sizeof(a->mu.local.title)];copy(kept,sizeof(kept),a->mu.local.title);a->mu.local.title[0]=0;render(a);copy(a->mu.local.title,sizeof(a->mu.local.title),kept);}
-    /* a long queue is reached with a finger: the page scrolls (2026-11-27, on the phone) */
-    assert(page_scrolls(a)&&page_max_scroll(a)>0);{int64_t before=a->page_scroll;uint64_t t=a->now+1000;
+    /* a long queue is reached with a finger (2026-11-27, on the phone), and the player stands still while it scrolls
+       (2026-11-28, the owner: «the music player must not scroll»): a finger on the player moves nothing, a finger on
+       the queue scrolls the queue alone, in its own part of the page under the player */
+    {int had=a->mu.count;
+     for(int n=0;n<6&&a->mu.count<MEDIA_QUEUE_MAX;n++){MediaItem*m=&a->mu.queue[a->mu.count++];memset(m,0,sizeof(*m));snprintf(m->name,sizeof(m->name),"song-%d.mp3",n);copy(m->volume,sizeof(m->volume),"sdcard-p1");}
+     a->page_scroll=0;render(a);render(a);
+     Rect play=test_button(a,A_PL_PLAY)->r,vp=page_viewport(a);uint64_t t=a->now+1000;
+     assert(page_scrolls(a)&&page_max_scroll(a)>0);
+     assert(vp.y>play.y+play.h&&vp.y+vp.h<=shell_bottom(a)&&vp.h>=200);  /* the queue: under the player, two songs in sight */
      pointer(a,true,360,700,t);pointer(a,true,360,600,t+30);pointer(a,true,360,420,t+60);pointer(a,false,360,420,t+90);
      for(int k=0;k<200&&a->kinetic.active;k++){a->now=t+100+(uint64_t)k*16;tick_inertia(a,a->now);}
-     assert(a->page_scroll>before);a->page_scroll=0;}
+     render(a);assert(a->page_scroll==0&&test_button(a,A_PL_PLAY)->r.y==play.y);
+     t=a->now+1000;int y0=vp.y+vp.h-16,y1=vp.y+12;
+     pointer(a,true,360,y0,t);pointer(a,true,360,(y0+y1)/2,t+30);pointer(a,true,360,y1,t+60);pointer(a,false,360,y1,t+90);
+     for(int k=0;k<200&&a->kinetic.active;k++){a->now=t+100+(uint64_t)k*16;tick_inertia(a,a->now);}
+     render(a);assert(a->page_scroll>0&&test_button(a,A_PL_PLAY)->r.y==play.y);a->page_scroll=0;render(a);
+     /* the video's tab and the photos' stand still alike */
+     a->mu.tab=1;render(a);assert(page_viewport(a).y>test_button(a,A_PL_PLAY)->r.y);
+     a->mu.tab=2;render(a);assert(page_viewport(a).y>test_button(a,A_PH_SLIDE)->r.y&&page_viewport(a).y+page_viewport(a).h<=shell_bottom(a));
+     a->mu.tab=0;a->mu.count=had;a->page_scroll=0;render(a);}
     /* The output sheet closes by a touch above it, as the page's buttons are off under it. */
     action(a,A_PL_OUTPUT);render(a);assert(a->mu.output_sheet&&!test_button(a,A_PL_PLAY)->enabled&&test_button(a,A_PL_OUT_CLOSE)->enabled);
     action(a,A_PL_OUT_CLOSE);render(a);assert(!a->mu.output_sheet&&test_button(a,A_PL_PLAY)->enabled);
@@ -10829,6 +12138,103 @@ static int test_animation_choice(void){
         assert(on_chosen(true,TEXT)==(fx?ON_ORANGE:TEXT)&&on_chosen(false,MUTED)==MUTED);}
     ui_effects=saved;free(a->pixels);free(a);return 1;
 }
+/* Light and glass (2026-11-28): the page from Tools, each setting stepped within its range (the direction goes round),
+   kept with the settings, and the glass's tables made again; glass laid over what a pane holds, and a pane that stands
+   still with what it held copied from the frame before. */
+static int test_glass_settings(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);unsigned int saved=ui_effects;ui_effects=FX_MAX;
+    for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,glass_ranges[k].initial);
+    screen(a,TOOLS);a->tools_scroll=0;render(a);
+    for(int k=0;k<60&&!test_button(a,A_GLASS);k++){a->tools_scroll+=100;render(a);}
+    assert(test_button(a,A_GLASS));action(a,A_GLASS);assert(a->screen==GLASS_SETTINGS);render(a);
+    for(int k=0;k<GLASS_SETTING_COUNT;k++)assert(test_button(a,A_GLASS_DOWN+k)&&test_button(a,A_GLASS_UP+k));
+    assert(test_button(a,A_GLASS_RESET)&&!test_button(a,A_GLASS_RESET)->enabled);  /* nothing to reset yet */
+    unsigned int version=glass_light.version;a->settings_dirty=false;
+    action(a,A_GLASS_UP+GLASS_AZIMUTH);assert(glass_setting(GLASS_AZIMUTH)==330&&glass_light.version!=version&&a->settings_dirty);
+    action(a,A_GLASS_UP+GLASS_AZIMUTH);action(a,A_GLASS_UP+GLASS_AZIMUTH);assert(glass_setting(GLASS_AZIMUTH)==0);  /* round the ring */
+    action(a,A_GLASS_DOWN+GLASS_AZIMUTH);assert(glass_setting(GLASS_AZIMUTH)==345);
+    for(int k=0;k<20;k++)action(a,A_GLASS_UP+GLASS_HEIGHT);
+    assert(glass_setting(GLASS_HEIGHT)==75);
+    for(int k=0;k<30;k++)action(a,A_GLASS_DOWN+GLASS_POWER);
+    assert(glass_setting(GLASS_POWER)==0);
+    for(int k=0;k<30;k++)action(a,A_GLASS_UP+GLASS_DISPERSION);
+    assert(glass_setting(GLASS_DISPERSION)==100);
+    render(a);assert(test_button(a,A_GLASS_RESET)->enabled);
+    action(a,A_GLASS_RESET);for(int k=0;k<GLASS_SETTING_COUNT;k++)assert(glass_setting(k)==glass_ranges[k].initial);
+    action(a,A_BACK);assert(a->screen==TOOLS);
+    /* a still page: the second frame keeps each pane's glass, the third copies it; the pictures are the same */
+    assert(preview(a,"home"));render(a);render(a);
+    uint32_t*first=malloc((size_t)NW*NH*sizeof(uint32_t));assert(first);memcpy(first,a->pixels,(size_t)NW*NH*sizeof(uint32_t));
+    int kept=0;for(int k=0;k<GLASS_KEPT;k++)kept+=glass_kept[k].used&&glass_kept[k].valid;
+    assert(kept>=8);
+    render(a);assert(!memcmp(first,a->pixels,(size_t)NW*NH*sizeof(uint32_t)));
+    /* what a pane holds lies under its glass: nothing of it is pending when the frame is done */
+    assert(!fx_pane_set);
+    /* the light moved: the glass is made again, and the picture differs */
+    glass_setting_set(GLASS_AZIMUTH,135);render(a);assert(memcmp(first,a->pixels,(size_t)NW*NH*sizeof(uint32_t)));
+    glass_setting_set(GLASS_AZIMUTH,glass_ranges[GLASS_AZIMUTH].initial);
+    /* The light follows the phone (motion_ui.h): the sensors found, here in a folder, with the accelerometer's mount
+       matrix and the light sensor's scale; the light turned as "up" turns, since it stays where it is in the room,
+       by MOTION_MOST_DEG at most; a brighter room makes it stronger; a hand's tremble makes no pane anew, a turn
+       does; and the switch is kept with the settings. */
+    {char folder[PATH_LEN],path[PATH_LEN+96];snprintf(folder,sizeof(folder),"/tmp/a22x-motion-test-%d",(int)getpid());
+     static const struct{const char*name,*text;}files[]={{"accel/in_accel_x_raw","111\n"},{"accel/in_accel_y_raw","31\n"},{"accel/in_accel_z_raw","-1804\n"},
+         {"accel/mount_matrix","-1, 0, 0; 0, 1, 0; 0, 0, -1\n"},{"light/in_illuminance_raw","739\n"},{"light/in_illuminance_scale","0.500000\n"}};
+     mkdir(folder,0700);snprintf(path,sizeof(path),"%s/accel",folder);mkdir(path,0700);snprintf(path,sizeof(path),"%s/light",folder);mkdir(path,0700);
+     for(size_t k=0;k<sizeof(files)/sizeof(files[0]);k++){snprintf(path,sizeof(path),"%s/%s",folder,files[k].name);FILE*f=fopen(path,"w");assert(f);fputs(files[k].text,f);fclose(f);}
+     setenv("A22X_RECOVERY_SENSORS",folder,1);motion_find();unsetenv("A22X_RECOVERY_SENSORS");
+     assert(motion.found&&motion.light_found&&motion.mount[0]==-1.f&&motion.mount[4]==1.f&&motion.mount[8]==-1.f&&fabsf(motion.lux_scale-.5f)<1e-6f);
+     for(size_t k=0;k<sizeof(files)/sizeof(files[0]);k++){snprintf(path,sizeof(path),"%s/%s",folder,files[k].name);unlink(path);}
+     snprintf(path,sizeof(path),"%s/accel",folder);rmdir(path);snprintf(path,sizeof(path),"%s/light",folder);rmdir(path);rmdir(folder);
+     motion.found=motion.light_found=false;
+     /* lying flat: the settings' light */
+     float flat[3]={0.f,0.f,1.f},az,el;
+     motion_light(flat,315.f,45.f,&az,&el);assert(fabsf(az-315.f)<.01f&&fabsf(el-45.f)<.01f);
+     /* the phone's top edge raised by 10 degrees: the light lies lower over the panel and nearer the screen's top */
+     float raised[3]={0.f,sinf(10.f*.01745329f),cosf(10.f*.01745329f)};
+     motion_light(raised,315.f,45.f,&az,&el);assert(el<45.f-5.f&&el>45.f-10.f&&az>316.f&&az<326.f);
+     /* its left edge raised: the light, at the screen's top, goes to the left */
+     float left[3]={-sinf(20.f*.01745329f),0.f,cosf(20.f*.01745329f)};
+     motion_light(left,0.f,45.f,&az,&el);assert(az>300.f&&az<350.f);
+     /* stood upright, a turn of 90 degrees: less than the most is taken, and more than of a small tilt */
+     float upright[3]={0.f,1.f,0.f};
+     motion_light(upright,0.f,45.f,&az,&el);assert(el<45.f-30.f&&el>45.f-MOTION_MOST_DEG);
+     assert(motion_power(-1.f)==1.f&&motion_power(1.f)<motion_power(300.f)&&motion_power(300.f)<motion_power(20000.f)&&motion_power(1e6f)<=1.2501f&&motion_power(0.f)>=.8f);
+     unsigned int stamp=glass_live.stamp;float az0=glass_live.azimuth,el0=glass_live.height,p0=glass_live.power;
+     glass_live_set(az0+.3f,el0+.4f,p0+.01f);assert(glass_live.stamp==stamp);   /* a tremble */
+     glass_live_set(az0+4.f,el0,p0);assert(glass_live.stamp!=stamp&&glass_live.height_step==(int)lroundf(el0/GLASS_HEIGHT_STEP));
+     stamp=glass_live.stamp;glass_live_set(az0+4.f,el0+6.f,p0);assert(glass_live.stamp!=stamp);
+     assert(preview(a,"home"));render(a);  /* the panes with the light elsewhere: made, nothing pending */
+     assert(!fx_pane_set);
+     glass_live_set(glass_light.azimuth,glass_light.height,glass_light.power);
+     a->glass_motion=true;a->settings_dirty=false;action(a,A_GLASS_MOTION);assert(!a->glass_motion&&a->settings_dirty);
+     screen(a,GLASS_SETTINGS);render(a);assert(test_button(a,A_GLASS_RESET)->enabled);
+     action(a,A_GLASS_RESET);assert(a->glass_motion);
+     /* The two styles of glass, kept with the settings; and the room mirrored in the panes: a band of each pane's
+        own (a square tile's aslant, a long row's along it), gone with its switch, back with the reset. */
+     assert(glass_light.style==GLASS_REAL&&test_button(a,A_GLASS_STYLE)&&test_button(a,A_GLASS_STYLE+1));
+     a->settings_dirty=false;action(a,A_GLASS_STYLE+GLASS_RAINBOW);assert(glass_light.style==GLASS_RAINBOW&&a->settings_dirty);
+     assert(preview(a,"home"));render(a);uint32_t*rainbow=malloc((size_t)NW*NH*sizeof(uint32_t));assert(rainbow);memcpy(rainbow,a->pixels,(size_t)NW*NH*sizeof(uint32_t));
+     glass_style_set(GLASS_REAL);render(a);assert(memcmp(rainbow,a->pixels,(size_t)NW*NH*sizeof(uint32_t)));
+     memcpy(rainbow,a->pixels,(size_t)NW*NH*sizeof(uint32_t));
+     assert(glass_mirror_wanted);screen(a,GLASS_SETTINGS);render(a);assert(test_button(a,A_GLASS_MIRROR));
+     action(a,A_GLASS_MIRROR);assert(!glass_mirror_wanted);
+     assert(preview(a,"home"));render(a);assert(memcmp(rainbow,a->pixels,(size_t)NW*NH*sizeof(uint32_t)));
+     {Liquid tile,row;GlassMirror mt,mr;liquid_setup(&tile,100,100,325,325,36.f);liquid_setup(&row,40,600,1036,786,39.f);
+      assert(!glass_mirror(&tile,&mt));glass_mirror_wanted=true;glass_live.stamp++;glass_mirror_make(false);
+      assert(glass_mirror(&tile,&mt)&&glass_mirror(&row,&mr)&&mt.gain>0&&mr.gain>0);
+      /* how the band lies: across the direction this pane sees the light in, by the pane's own half sizes; so on the
+         row, five times as long as high, five times more along it than on a square pane under the same light */
+      {float lx,ly;glass_toward(&tile,&lx,&ly);assert(fabsf(mt.ax-lx/tile.hx)<1e-6f&&fabsf(mt.ay-ly/tile.hy)<1e-6f);
+       glass_toward(&row,&lx,&ly);assert(fabsf((mr.ay/mr.ax)/(ly/lx)-row.hx/row.hy)<.01f&&row.hx/row.hy>5.f);}
+      /* a lower light: the band lies further toward it */
+      {float at=mt.at;glass_live_set(glass_live.azimuth,glass_live.height-10.f,glass_live.power);GlassMirror low;assert(glass_mirror(&tile,&low)&&low.at<at-.2f);
+       glass_live_set(glass_light.azimuth,glass_light.height,glass_light.power);}
+      Liquid button;liquid_setup(&button,100,100,400,190,45.f);GlassMirror mb;assert(!glass_mirror(&button,&mb));}
+     screen(a,GLASS_SETTINGS);render(a);action(a,A_GLASS_MIRROR);action(a,A_GLASS_MIRROR);assert(glass_mirror_wanted);
+     free(rainbow);}
+    free(first);ui_effects=saved;free(a->pixels);free(a);return 1;
+}
 /* Google's apps chosen on an image's page: the same build's other entry (2026-11-21). */
 static int test_android_variants(void){
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);assert(preview(a,"android-image"));
@@ -11089,7 +12495,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_hidden_poll();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_hidden_poll();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;
@@ -11466,6 +12872,8 @@ int main(int argc,char**argv){
         else if(!strcmp(arg,"--benchmark"))benchmark=!strcmp(v,"1");
         else if(!strcmp(arg,"--theme"))(void)theme_select(a,v);
         else if(!strcmp(arg,"--effects")){for(unsigned int n=0;n<FX_COUNT;n++)if(!strcmp(v,effects_codes[n]))ui_effects=n;}
+        /* --glass AZIMUTH,HEIGHT,POWER,RAINBOW[,STYLE]: the light and the glass, as the settings keep them (STYLE: 0 realistic, 1 rainbow) */
+        else if(!strcmp(arg,"--glass")){int g[GLASS_SETTING_COUNT],style=-1;if(sscanf(v,"%d,%d,%d,%d,%d",&g[0],&g[1],&g[2],&g[3],&style)>=4){for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,g[k]);glass_style_set(style);}}
         else if(!strcmp(arg,"--boot-splash-frame"))boot_theme=v;
         else if(!strcmp(arg,"--splash-pictures"))splash_pictures=v;
         else if(!strcmp(arg,"--language")){for(unsigned int language=0;language<LANGUAGE_COUNT;language++)if(!strcmp(v,language_codes[language]))ui_language=language;}
@@ -11524,6 +12932,7 @@ int main(int argc,char**argv){
 
     if(a->device){(void)unlink(WEB_HOLD_PATH);prefer_fast_cores();settings_load(a);tap_wake_apply(a);a->screen=SPLASH;render(a);(void)present(a,&display);a->dirty=true;}
     /* A stick already in the port produced its uevents before this loop started. */
+    motion_start(a);
     a->repository_base=a->repository_count;int hotplug=a->device?hotplug_open():-1;if(a->device&&access("/sys/block/sda",F_OK)==0){a->hotplug_pending=true;a->hotplug_at=milliseconds()+1500;}
     /* Line 1: the general text (translated); line 2, when present: the helper's own reason. */
     {FILE*f=fopen("/run/a22x-recovery/power-message","r");if(f){char note[320]={0},reason[320]={0};if(fgets(note,sizeof(note),f)){note[strcspn(note,"\n")]=0;
@@ -11540,17 +12949,19 @@ int main(int argc,char**argv){
         terminal_pump(a);
         bool dark=a->display_blank_known&&a->display_blanked,asleep=dark&&!a->job.pid&&!a->display_control.pid&&!a->settings_pid&&!a->shot_pid&&!a->pointer_down;
         if(a->now-last_battery>(asleep?60000u:10000u)){update_battery(a);last_battery=a->now;a->dirty=true;}
-        struct pollfd p[MAX_INPUTS+5];
+        struct pollfd p[MAX_INPUTS+6];
         for(int n=0;n<count;n++)p[n]=(struct pollfd){inputs[n].fd,POLLIN,0};
         p[count]=(struct pollfd){hotplug,POLLIN,0};
         p[count+1]=(struct pollfd){a->web_fd,POLLIN,0};
         p[count+2]=(struct pollfd){a->web_frames_fd,POLLIN,0};
         p[count+3]=(struct pollfd){a->mu.svc_fd,POLLIN,0};
         p[count+4]=(struct pollfd){a->mu.player_fd,POLLIN,0};
+        p[count+5]=(struct pollfd){motion.wake,POLLIN,0};motion_tick(a);
         if((dark||a->soft_blanked)&&(a->tr.active||a->tr.armed))transition_cancel(a);
         int timeout=loop_poll_timeout(a,dark,soft_presented,last_frame,display.drm>0);
         unsigned int frame_ms;
-        int ready=poll(p,(nfds_t)count+5,timeout);
+        int ready=poll(p,(nfds_t)count+6,timeout);
+        if(ready>0&&p[count+5].revents)motion_apply(a);
         if(ready>0&&(p[count+1].revents||p[count+2].revents))web_poll(a);
         if(ready>0)for(int n=0;n<count;n++)if(p[n].revents&POLLIN)handle_input(a,&inputs[n],&display);
         if(ready>0&&hotplug>=0&&(p[count].revents&POLLIN))hotplug_read(a,hotplug);
@@ -11630,6 +13041,7 @@ int main(int argc,char**argv){
         }
     }
     for(int n=0;n<count;n++)close(inputs[n].fd);
+    motion_stop();  /* the sensors' thread, and the accelerometer's buffer with it */
     if(a->device)settings_settle(a);  /* a stop by SIGTERM too (2026-11-14 review) */
     /* A power action switches the flashlight off, and leaves this frame up while init finishes the
        work and the phone resets. */

@@ -435,6 +435,9 @@ msgstr "Ein WLAN-Passwort hat 8 bis 63 Zeichen"
 msgid "A Wi-Fi password has 8 to 63 characters."
 msgstr "Ein WLAN-Passwort hat 8 bis 63 Zeichen."
 
+msgid "A window's light mirrored in each pane"
+msgstr "Fensterlicht spiegelt sich in jeder Fläche"
+
 msgid "A write to %s was cut short and could not be undone: flash it again"
 msgstr "Das Schreiben von %s wurde unterbrochen und ließ sich nicht rückgängig machen: erneut flashen"
 
@@ -2859,6 +2862,9 @@ msgstr "Git"
 msgid "GitHub"
 msgstr ""
 
+msgid "Glass sample"
+msgstr "Glasmuster"
+
 msgid "Global"
 msgstr "Global"
 
@@ -3068,6 +3074,9 @@ msgstr "Home, Konten, Einstellungen, Pakete: für ein anderes System oder Gerät
 
 msgid "Hot"
 msgstr "Heiß"
+
+msgid "How light falls on the glass panels."
+msgstr "Wie das Licht auf die Glasflächen fällt."
 
 msgid "How one page gives way to the next."
 msgstr "Wie eine Seite der nächsten weicht."
@@ -3519,8 +3528,23 @@ msgstr "Ladestand"
 msgid "Light"
 msgstr "Leicht"
 
+msgid "Light and glass"
+msgstr "Licht und Glas"
+
+msgid "Light direction"
+msgstr "Lichtrichtung"
+
+msgid "Light follows the phone"
+msgstr "Licht folgt dem Telefon"
+
 msgid "Light glass on a soft gradient"
 msgstr "Helles Glas auf sanftem Verlauf"
+
+msgid "Light height"
+msgstr "Lichthöhe"
+
+msgid "Light strength"
+msgstr "Lichtstärke"
 
 msgid "LINK TEXT"
 msgstr "LINKTEXT"
@@ -4091,6 +4115,9 @@ msgstr "Es wurde keine microSD-Karte gefunden."
 
 msgid "No modules were reported."
 msgstr "Keine Module gemeldet."
+
+msgid "No motion sensor found"
+msgstr "Kein Bewegungssensor gefunden"
 
 msgid "No mounted volume available"
 msgstr "Kein eingehängtes Volume"
@@ -4872,6 +4899,9 @@ msgstr ""
 msgid "QWERTYUIOP{}"
 msgstr ""
 
+msgid "Rainbow"
+msgstr "Regenbogen"
+
 msgid "RAM"
 msgstr "RAM"
 
@@ -5034,6 +5064,9 @@ msgstr "Bereit aus der Android-App: %s"
 msgid "Ready: %s"
 msgstr "Bereit: %s"
 
+msgid "Realistic glass"
+msgstr "Realistisches Glas"
+
 msgid "Reason: %s"
 msgstr "Grund: %s"
 
@@ -5111,6 +5144,9 @@ msgstr "Recovery war nicht mit dem WLAN verbunden."
 
 msgid "Red"
 msgstr "Rot"
+
+msgid "Reflection on the glass"
+msgstr "Spiegelung auf dem Glas"
 
 msgid "Refresh"
 msgstr "Aktualisieren"
@@ -5261,6 +5297,9 @@ msgstr "Eine benötigte Kernel-, Firmware- oder Geräteadapter-Datei weicht ab"
 
 msgid "Required platform symlink differs"
 msgstr "Ein benötigter Plattform-Symlink weicht ab"
+
+msgid "Reset light and glass"
+msgstr "Licht und Glas zurücksetzen"
 
 msgid "Resolution"
 msgstr "Auflösung"
@@ -5853,6 +5892,9 @@ msgstr "Anzeigen"
 msgid "Show in Files"
 msgstr "In Dateien zeigen"
 
+msgid "Shown with the Maximum graphic effects."
+msgstr "Sichtbar mit den maximalen Grafikeffekten."
+
 msgid "Sichern, ein anderes installieren, Daten zurückholen"
 msgstr ""
 
@@ -6260,6 +6302,9 @@ msgstr "Terminalfarben hinzugefügt"
 
 msgid "Terminal text is hard to read"
 msgstr ""
+
+msgid "Text and icons lie under the glass"
+msgstr "Text und Symbole liegen unter dem Glas"
 
 msgid "Text editor"
 msgstr "Texteditor"
@@ -7982,6 +8027,9 @@ msgstr "Dieses ZIP steht schon in der Liste"
 
 msgid "Thursday"
 msgstr "Donnerstag"
+
+msgid "Tilt the phone: the light turns"
+msgstr "Telefon neigen: das Licht dreht sich"
 
 msgid "Time zone"
 msgstr "Zeitzone"

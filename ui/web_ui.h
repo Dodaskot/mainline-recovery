@@ -699,6 +699,7 @@ static void web_glyph_reload(App*a,int cx,int cy,uint32_t c){
     vector_line(a,(int)lroundf(tipx),(int)lroundf(tipy),(int)lroundf(tipx-tx*9.f-nx_*7.f),(int)lroundf(tipy-ty*9.f-ny_*7.f),4,c);
 }
 static void render_web_menu(App*a){
+    fx_flush(a);  /* the glass of the page under the menu is laid before the menu covers it */
     float e=web_ease(a->web_menu_at,a->now,WEB_MENU_MS);
     if(a->web_menu_out_at){float out=1.f-web_ease(a->web_menu_out_at,a->now,WEB_MENU_OUT_MS);if(out<e)e=out;}
     bool frosted=a->menu_backdrop&&a->web_menu_plain;
@@ -711,7 +712,7 @@ static void render_web_menu(App*a){
     Rect full={280,96,424,112+count*80+16};
     /* From the corner of the menu button: it grows to the left and down, its items revealed as it opens. */
     Rect panel={full.x+(int)((1.f-e)*(float)full.w*.35f),full.y,full.w-(int)((1.f-e)*(float)full.w*.35f),(int)((float)full.h*(.25f+.75f*e))};
-    canvas_shadow(a->pixels,canvas_bounds(a),nx(panel.x),nx(panel.y),nx(panel.x+panel.w),nx(panel.y+panel.h),40.f,0,(unsigned int)(110.f*e));
+    float_shadow(a,panel,26,(unsigned int)(110.f*e));
     if(frosted){
         /* Frosted glass: the blurred page inside the panel's rounded outline, tinted with the panel's colour. */
         int x0=nx(panel.x),x1=nx(panel.x+panel.w),y0=nx(panel.y),y1=nx(panel.y+panel.h),radius=nx(26);
@@ -994,7 +995,7 @@ static void render_web(App *a){
     }
     else if(web_page_shown(a)&&a->web_visible&&a->now<a->web_snack_until&&a->web_note[0]){
         /* Larger, as Android's (2026-11-20, the owner): an icon, the note in the larger type, and Open for downloads. */
-        Rect snack={20,1388,680,116};canvas_shadow(a->pixels,canvas_bounds(a),nx(snack.x),nx(snack.y),nx(snack.x+snack.w),nx(snack.y+snack.h),30.f,0,90);
+        Rect snack={20,1388,680,116};float_shadow(a,snack,26,90);
         rounded(a,snack,26,TEXT);vector_line(a,snack.x+44,snack.y+38,snack.x+44,snack.y+70,5,BG);vector_line(a,snack.x+32,snack.y+58,snack.x+44,snack.y+72,5,BG);vector_line(a,snack.x+56,snack.y+58,snack.x+44,snack.y+72,5,BG);vector_line(a,snack.x+30,snack.y+82,snack.x+58,snack.y+82,5,BG);
         bool downloads=a->web_snack_download&&a->web_done_name[0];
         if(downloads){text(a,snack.x+80,snack.y+18,0,BG,"Downloaded");raw_text(true);ellipsis(a,snack.x+80,snack.y+56,400,1,BG,a->web_done_name);raw_text(false);}
@@ -1172,14 +1173,14 @@ static void render_web_float(App*a){
     WebFloat*f=&a->wf;bool clipped=a->clip_active;a->clip_active=false;
     if(f->bubble){
         int cx=f->bx,cy=f->by;
-        canvas_shadow(a->pixels,canvas_bounds(a),nx(cx-WF_BUBBLE),nx(cy-WF_BUBBLE),nx(cx+WF_BUBBLE),nx(cy+WF_BUBBLE),24.f,0,110);
+        float_shadow(a,(Rect){cx-WF_BUBBLE,cy-WF_BUBBLE,2*WF_BUBBLE,2*WF_BUBBLE},WF_BUBBLE,110);
         vector_circle(a,cx,cy,WF_BUBBLE,2*WF_BUBBLE,PANEL);vector_circle(a,cx,cy,WF_BUBBLE-2,3,ORANGE);
         icon(a,ICON_BROWSER,cx-22,cy-22,44,ORANGE);
         if(a->mu.web.playing)vector_circle(a,cx+WF_BUBBLE-10,cy-WF_BUBBLE+10,9,18,ORANGE);  /* it plays */
         a->clip_active=clipped;return;
     }
     Rect r=web_float_rect(a),body=web_float_body(r);
-    canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),30.f,0,120);
+    float_shadow(a,r,28,120);
     rounded(a,r,28,BG);rounded(a,r,28,PANEL);  /* opaque, as the video's window */
     /* The bar: back, the page's name, fold to a bubble, open in full, close. */
     Rect back={r.x+4,r.y,60,WF_HEAD},fold={r.x+r.w-186,r.y,60,WF_HEAD},full={r.x+r.w-126,r.y,60,WF_HEAD},close={r.x+r.w-66,r.y,62,WF_HEAD};

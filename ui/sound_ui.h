@@ -155,7 +155,7 @@ static void sound_sideways_label(App*a,Rect r,const char*label){
     uint32_t*saved=malloc((size_t)w*(size_t)h*sizeof(uint32_t)),*glyph=malloc((size_t)w*(size_t)h*sizeof(uint32_t));
     if(!saved||!glyph){free(saved);free(glyph);return;}
     for(int y=0;y<h;y++)memcpy(saved+(size_t)y*(size_t)w,a->pixels+(size_t)(y0+y)*NW+(size_t)x0,(size_t)w*sizeof(uint32_t));
-    rounded(a,strip,0,ORANGE);uint32_t fill=a->pixels[(size_t)y0*NW+(size_t)x0];
+    flat_fill(a,strip,0,ORANGE);uint32_t fill=a->pixels[(size_t)y0*NW+(size_t)x0];  /* one colour exactly: the label is told from it pixel by pixel */
     raw_text(true);centered(a,strip,0,ON_ORANGE,label);raw_text(false);
     for(int y=0;y<h;y++){
         memcpy(glyph+(size_t)y*(size_t)w,a->pixels+(size_t)(y0+y)*NW+(size_t)x0,(size_t)w*sizeof(uint32_t));

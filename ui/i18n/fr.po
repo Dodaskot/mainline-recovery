@@ -435,6 +435,9 @@ msgstr "Un mot de passe Wi-Fi compte de 8 à 63 caractères"
 msgid "A Wi-Fi password has 8 to 63 characters."
 msgstr "Un mot de passe Wi-Fi compte de 8 à 63 caractères."
 
+msgid "A window's light mirrored in each pane"
+msgstr "La lumière d'une fenêtre reflétée dans chaque panneau"
+
 msgid "A write to %s was cut short and could not be undone: flash it again"
 msgstr "L’écriture de %s a été interrompue et n’a pas pu être annulée : flashez-la à nouveau"
 
@@ -2859,6 +2862,9 @@ msgstr "Git"
 msgid "GitHub"
 msgstr ""
 
+msgid "Glass sample"
+msgstr "Échantillon de verre"
+
 msgid "Global"
 msgstr "Global"
 
@@ -3068,6 +3074,9 @@ msgstr "Dossiers, comptes, réglages, paquets : pour un autre système ou appare
 
 msgid "Hot"
 msgstr "Chaud"
+
+msgid "How light falls on the glass panels."
+msgstr "Comment la lumière tombe sur les panneaux de verre."
 
 msgid "How one page gives way to the next."
 msgstr "Comment une page cède la place à la suivante."
@@ -3519,8 +3528,23 @@ msgstr "Niveau"
 msgid "Light"
 msgstr "Légère"
 
+msgid "Light and glass"
+msgstr "Lumière et verre"
+
+msgid "Light direction"
+msgstr "Direction de la lumière"
+
+msgid "Light follows the phone"
+msgstr "La lumière suit le téléphone"
+
 msgid "Light glass on a soft gradient"
 msgstr "Verre clair sur un dégradé doux"
+
+msgid "Light height"
+msgstr "Hauteur de la lumière"
+
+msgid "Light strength"
+msgstr "Intensité de la lumière"
 
 msgid "LINK TEXT"
 msgstr "TEXTE DU LIEN"
@@ -4091,6 +4115,9 @@ msgstr "Aucune carte microSD n'a été trouvée."
 
 msgid "No modules were reported."
 msgstr ""
+
+msgid "No motion sensor found"
+msgstr "Aucun capteur de mouvement trouvé"
 
 msgid "No mounted volume available"
 msgstr "Aucun volume monté"
@@ -4872,6 +4899,9 @@ msgstr ""
 msgid "QWERTYUIOP{}"
 msgstr ""
 
+msgid "Rainbow"
+msgstr "Arc-en-ciel"
+
 msgid "RAM"
 msgstr "RAM"
 
@@ -5034,6 +5064,9 @@ msgstr "Prêt depuis l’app Android : %s"
 msgid "Ready: %s"
 msgstr "Prêt : %s"
 
+msgid "Realistic glass"
+msgstr "Verre réaliste"
+
 msgid "Reason: %s"
 msgstr "Raison : %s"
 
@@ -5111,6 +5144,9 @@ msgstr "Le recovery n’était pas connecté au Wi-Fi."
 
 msgid "Red"
 msgstr "Rouge"
+
+msgid "Reflection on the glass"
+msgstr "Reflet sur le verre"
 
 msgid "Refresh"
 msgstr "Actualiser"
@@ -5261,6 +5297,9 @@ msgstr "Un fichier requis du noyau, du micrologiciel ou de l'adaptateur diffère
 
 msgid "Required platform symlink differs"
 msgstr "Un lien symbolique requis de la plateforme diffère"
+
+msgid "Reset light and glass"
+msgstr "Réinitialiser lumière et verre"
 
 msgid "Resolution"
 msgstr "Résolution"
@@ -5853,6 +5892,9 @@ msgstr "Afficher"
 msgid "Show in Files"
 msgstr "Afficher dans Fichiers"
 
+msgid "Shown with the Maximum graphic effects."
+msgstr "Visible avec les effets graphiques au maximum."
+
 msgid "Sichern, ein anderes installieren, Daten zurückholen"
 msgstr ""
 
@@ -6260,6 +6302,9 @@ msgstr "Couleurs du terminal ajoutées"
 
 msgid "Terminal text is hard to read"
 msgstr ""
+
+msgid "Text and icons lie under the glass"
+msgstr "Le texte et les icônes sont sous le verre"
 
 msgid "Text editor"
 msgstr "Éditeur de texte"
@@ -7982,6 +8027,9 @@ msgstr "Ce ZIP est déjà dans la liste"
 
 msgid "Thursday"
 msgstr "jeudi"
+
+msgid "Tilt the phone: the light turns"
+msgstr "Inclinez le téléphone : la lumière tourne"
 
 msgid "Time zone"
 msgstr "Fuseau horaire"

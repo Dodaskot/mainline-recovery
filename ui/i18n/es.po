@@ -435,6 +435,9 @@ msgstr "Una contraseña de Wi-Fi tiene de 8 a 63 caracteres"
 msgid "A Wi-Fi password has 8 to 63 characters."
 msgstr "Una contraseña de Wi-Fi tiene de 8 a 63 caracteres."
 
+msgid "A window's light mirrored in each pane"
+msgstr "La luz de una ventana reflejada en cada panel"
+
 msgid "A write to %s was cut short and could not be undone: flash it again"
 msgstr "La escritura en %s se cortó y no se pudo deshacer: vuelva a flashearla"
 
@@ -2859,6 +2862,9 @@ msgstr "Git"
 msgid "GitHub"
 msgstr ""
 
+msgid "Glass sample"
+msgstr "Muestra de cristal"
+
 msgid "Global"
 msgstr "Global"
 
@@ -3068,6 +3074,9 @@ msgstr "Carpetas, cuentas, ajustes, paquetes: para otro sistema o dispositivo"
 
 msgid "Hot"
 msgstr "Caliente"
+
+msgid "How light falls on the glass panels."
+msgstr "Cómo cae la luz sobre los paneles de cristal."
 
 msgid "How one page gives way to the next."
 msgstr "Cómo una página da paso a la siguiente."
@@ -3519,8 +3528,23 @@ msgstr "Nivel"
 msgid "Light"
 msgstr "Ligera"
 
+msgid "Light and glass"
+msgstr "Luz y cristal"
+
+msgid "Light direction"
+msgstr "Dirección de la luz"
+
+msgid "Light follows the phone"
+msgstr "La luz sigue al teléfono"
+
 msgid "Light glass on a soft gradient"
 msgstr "Cristal claro sobre un degradado suave"
+
+msgid "Light height"
+msgstr "Altura de la luz"
+
+msgid "Light strength"
+msgstr "Intensidad de la luz"
 
 msgid "LINK TEXT"
 msgstr "TEXTO DEL ENLACE"
@@ -4091,6 +4115,9 @@ msgstr "No se encontró ninguna tarjeta microSD."
 
 msgid "No modules were reported."
 msgstr ""
+
+msgid "No motion sensor found"
+msgstr "No se encontró sensor de movimiento"
 
 msgid "No mounted volume available"
 msgstr "No hay volumen montado"
@@ -4872,6 +4899,9 @@ msgstr ""
 msgid "QWERTYUIOP{}"
 msgstr ""
 
+msgid "Rainbow"
+msgstr "Arcoíris"
+
 msgid "RAM"
 msgstr "RAM"
 
@@ -5034,6 +5064,9 @@ msgstr "Listo desde la app de Android: %s"
 msgid "Ready: %s"
 msgstr "Listo: %s"
 
+msgid "Realistic glass"
+msgstr "Cristal realista"
+
 msgid "Reason: %s"
 msgstr "Motivo: %s"
 
@@ -5111,6 +5144,9 @@ msgstr "El recovery no estaba conectado al Wi-Fi."
 
 msgid "Red"
 msgstr "Rojo"
+
+msgid "Reflection on the glass"
+msgstr "Reflejo en el cristal"
 
 msgid "Refresh"
 msgstr "Actualizar"
@@ -5261,6 +5297,9 @@ msgstr "Un archivo necesario del kernel, firmware o adaptador del dispositivo no
 
 msgid "Required platform symlink differs"
 msgstr "Un enlace simbólico necesario de la plataforma no coincide"
+
+msgid "Reset light and glass"
+msgstr "Restablecer luz y cristal"
 
 msgid "Resolution"
 msgstr "Resolución"
@@ -5853,6 +5892,9 @@ msgstr "Mostrar"
 msgid "Show in Files"
 msgstr "Mostrar en Archivos"
 
+msgid "Shown with the Maximum graphic effects."
+msgstr "Se ve con los efectos gráficos al máximo."
+
 msgid "Sichern, ein anderes installieren, Daten zurückholen"
 msgstr ""
 
@@ -6260,6 +6302,9 @@ msgstr "Colores del terminal añadidos"
 
 msgid "Terminal text is hard to read"
 msgstr ""
+
+msgid "Text and icons lie under the glass"
+msgstr "El texto y los iconos quedan bajo el cristal"
 
 msgid "Text editor"
 msgstr "Editor de texto"
@@ -7982,6 +8027,9 @@ msgstr "Este ZIP ya está en la lista"
 
 msgid "Thursday"
 msgstr "jueves"
+
+msgid "Tilt the phone: the light turns"
+msgstr "Incline el teléfono: la luz gira"
 
 msgid "Time zone"
 msgstr "Zona horaria"

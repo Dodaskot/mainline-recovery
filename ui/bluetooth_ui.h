@@ -96,10 +96,11 @@ static void render_bt_pairing(App*a){
     if(!a->bt.pairing_kind)return;
     for(int n=0;n<a->button_count;n++)a->buttons[n].enabled=false;
     if(!a->qs.backdrop)a->qs.backdrop=malloc((size_t)NW*NH*sizeof(uint32_t));
+    fx_flush(a);  /* the page with its glass, as it is blurred under the sheet */
     if(a->qs.backdrop){canvas_blur(a->qs.backdrop,a->pixels);memcpy(a->pixels,a->qs.backdrop,(size_t)NW*NH*sizeof(uint32_t));}
     veil(a,(Rect){0,0,CW,CH},0,BG,120);
     bool keyboard=a->bt.pairing_kind==2;Rect card={44,420,632,640};
-    canvas_shadow(a->pixels,canvas_bounds(a),nx(card.x),nx(card.y),nx(card.x+card.w),nx(card.y+card.h),40.f,0,120);
+    float_shadow(a,card,36,120);
     rounded(a,card,36,BG);rounded(a,card,36,PANEL);
     gradient(a,(Rect){card.x+32,card.y+40,96,96},48,ORANGE_DARK,ORANGE_DARK);icon(a,keyboard?ICON_KEYBOARD_BT:ICON_BLUETOOTH,card.x+56,card.y+64,48,ORANGE);
     wrapped(a,card.x+152,card.y+40,card.w-180,2,TEXT,keyboard?"Connect the keyboard?":"Pair this device?",2);

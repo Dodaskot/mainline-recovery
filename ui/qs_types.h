@@ -79,6 +79,7 @@ typedef struct {
     char output[96], output_name[64];
     MediaItem queue[MEDIA_QUEUE_MAX]; int count, at; bool shuffle, repeat; int volume;
     int tab;                        /* the player's page: 0 music, 1 video */
+    int list_top, list_h;           /* where the page's list scrolls: the player above it stands still (2026-11-28) */
     bool pip, full, pip_drag, pip_moved, controls; int pip_x, pip_y, pip_w, drag_dx, drag_dy; uint64_t controls_until;
     char error[200]; uint64_t error_until;
     bool output_sheet, device_sheet; int device_index;

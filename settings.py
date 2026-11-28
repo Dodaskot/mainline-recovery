@@ -54,6 +54,13 @@ LOCK_WAIT = 20.0
 DEFAULTS = {'language': 'en', 'theme': 'graphite', 'terminal': 'auto', 'storage': 'sd', 'vibration': 2, 'timeout': 2, 'utc_offset': 0,
             'refresh': 0, 'brightness': 0, 'animation': 'zoom', 'lock': 1, 'access': 1, 'navigation': 0, 'timezone': '',
             'effects': 1,  # graphic effects: 0 off, 1 balanced, 2 maximum (2026-11-28)
+            # The glass's light and the glass (2026-11-28, the owner: lighting that can be set): where the light comes
+            # from (degrees clockwise from above), how high above the panel (degrees), how strong (percent), and how
+            # wide the rainbow of the glass's edges is (percent; the glass's dispersion).
+            'glass_light': 315, 'glass_height': 45, 'glass_power': 100, 'glass_dispersion': 70,
+            'glass_motion': 1,  # 1: the glass's light turns as the phone is held (its accelerometer and light sensor)
+            'glass_style': 0,  # the maximum's glass: 0 realistic, 1 with the rainbow drawn wide
+            'glass_mirror': 1,  # 1: a window's light mirrored in each pane's flat face
             'torch': 0,  # the flashlight's level; 0: not chosen yet
             # The sound volume in percent, set again at each start (2026-11-22: it came back at 60 %
             # after every restart); -1: not chosen yet, sound.py's own level.
@@ -143,7 +150,9 @@ def valid(key, value):
             'utc_offset': -720 <= number <= 840 and number % 15 == 0,
             'refresh': number in (0, 60, 90), 'brightness': 0 <= number <= 100,
             'lock': 0 <= number <= 2, 'access': number in (0, 1), 'navigation': 0 <= number <= 2, 'effects': 0 <= number <= 2,
-            'torch': 0 <= number <= 255, 'web_dark': number in (0, 1), 'web_keep': number in (0, 1), 'tap_wake': number in (0, 1),
+            'glass_light': 0 <= number <= 359, 'glass_height': 15 <= number <= 75, 'glass_power': 0 <= number <= 200,
+            'glass_dispersion': 0 <= number <= 100,
+            'torch': 0 <= number <= 255, 'web_dark': number in (0, 1), 'web_keep': number in (0, 1), 'tap_wake': number in (0, 1), 'glass_motion': number in (0, 1), 'glass_style': number in (0, 1), 'glass_mirror': number in (0, 1),
             'volume': -1 <= number <= 100}.get(key, False)
 
 

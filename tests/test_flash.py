@@ -583,7 +583,7 @@ class Settings(unittest.TestCase):
     def test_defaults_then_saved_values(self):
         self.assertEqual(json.loads(self.call('status')[1]), {'language': 'en', 'theme': 'graphite', 'terminal': 'auto', 'storage': 'sd', 'vibration': 2, 'timeout': 2, 'utc_offset': 0,
                                                        'refresh': 0, 'brightness': 0, 'animation': 'zoom', 'lock': 1, 'access': 1,
-                                                       'navigation': 0, 'timezone': '', 'effects': 1, 'torch': 0, 'volume': -1, 'android_log': '', 'files_sort': 'name', 'tap_wake': 0, 'android_password_policy': 'each_mount',
+                                                       'navigation': 0, 'timezone': '', 'effects': 1, 'glass_light': 315, 'glass_height': 45, 'glass_power': 100, 'glass_dispersion': 70, 'glass_motion': 1, 'glass_style': 0, 'glass_mirror': 1, 'torch': 0, 'volume': -1, 'android_log': '', 'files_sort': 'name', 'tap_wake': 0, 'android_password_policy': 'each_mount',
                                                        'mount_cards': 'rw', 'mount_data': 'rw', 'mount_others': 'off', 'mount_list': '',
                                                        'web_downloads': 'auto', 'web_dark': 0, 'web_keep': 1,
                                                        'password': False, 'password_digits': False})
@@ -599,6 +599,12 @@ class Settings(unittest.TestCase):
         self.assertEqual((self.disk['effects'], self.disk['theme'] if 'theme' in self.disk else 'graphite'), (2, 'graphite'))
         self.assertNotEqual(self.call('set', '--effects', '3')[0], 0)
         self.assertEqual(self.disk['effects'], 2)
+        # the glass's light (2026-11-28): direction, height, strength, dispersion, each within its range
+        self.assertEqual(self.call('set', '--glass-light', '45', '--glass-height', '60', '--glass-power', '150', '--glass-dispersion', '80')[0], 0)
+        self.assertEqual([self.disk[k] for k in ('glass_light', 'glass_height', 'glass_power', 'glass_dispersion')], [45, 60, 150, 80])
+        for bad in (('--glass-light', '360'), ('--glass-height', '10'), ('--glass-power', '201'), ('--glass-dispersion', '101')):
+            self.assertNotEqual(self.call('set', *bad)[0], 0)
+        self.assertEqual(self.disk['glass_light'], 45)
         self.assertNotEqual(self.call('set', '--volume', '101')[0], 0)
         self.assertEqual(self.disk['volume'], 35)
         # The recovery clock's zone (2026-11-09); empty returns to the fixed offset.

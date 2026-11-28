@@ -435,6 +435,9 @@ msgstr "Пароль Wi-Fi має від 8 до 63 символів"
 msgid "A Wi-Fi password has 8 to 63 characters."
 msgstr "Пароль Wi-Fi має від 8 до 63 символів."
 
+msgid "A window's light mirrored in each pane"
+msgstr "Світло вікна відбивається в кожній плитці"
+
 msgid "A write to %s was cut short and could not be undone: flash it again"
 msgstr "Запис у %s обірвався, і його не вдалося скасувати: прошийте розділ ще раз"
 
@@ -2859,6 +2862,9 @@ msgstr "Git"
 msgid "GitHub"
 msgstr ""
 
+msgid "Glass sample"
+msgstr "Зразок скла"
+
 msgid "Global"
 msgstr "Глобальний"
 
@@ -3068,6 +3074,9 @@ msgstr "Домашні теки, облікові записи, налаштув
 
 msgid "Hot"
 msgstr "Гаряче"
+
+msgid "How light falls on the glass panels."
+msgstr "Як світло падає на скляні панелі."
 
 msgid "How one page gives way to the next."
 msgstr "Як одна сторінка змінює іншу."
@@ -3519,8 +3528,23 @@ msgstr "Заряд"
 msgid "Light"
 msgstr "Легка"
 
+msgid "Light and glass"
+msgstr "Світло і скло"
+
+msgid "Light direction"
+msgstr "Напрямок світла"
+
+msgid "Light follows the phone"
+msgstr "Світло стежить за телефоном"
+
 msgid "Light glass on a soft gradient"
 msgstr "Світле скло на м'якому градієнті"
+
+msgid "Light height"
+msgstr "Висота світла"
+
+msgid "Light strength"
+msgstr "Сила світла"
 
 msgid "LINK TEXT"
 msgstr "ТЕКСТ ПОСИЛАННЯ"
@@ -4091,6 +4115,9 @@ msgstr "MicroSD-карту не знайдено."
 
 msgid "No modules were reported."
 msgstr "Модулів не знайдено."
+
+msgid "No motion sensor found"
+msgstr "Датчик руху не знайдено"
 
 msgid "No mounted volume available"
 msgstr "Немає змонтованого тому"
@@ -4872,6 +4899,9 @@ msgstr ""
 msgid "QWERTYUIOP{}"
 msgstr ""
 
+msgid "Rainbow"
+msgstr "Веселка"
+
 msgid "RAM"
 msgstr "ОЗП"
 
@@ -5034,6 +5064,9 @@ msgstr "Готово із застосунку Android: %s"
 msgid "Ready: %s"
 msgstr "Готово: %s"
 
+msgid "Realistic glass"
+msgstr "Реалістичне скло"
+
 msgid "Reason: %s"
 msgstr "Причина: %s"
 
@@ -5111,6 +5144,9 @@ msgstr "Recovery не був підключений до Wi-Fi."
 
 msgid "Red"
 msgstr "Червоний"
+
+msgid "Reflection on the glass"
+msgstr "Відбиття на склі"
 
 msgid "Refresh"
 msgstr "Оновити"
@@ -5261,6 +5297,9 @@ msgstr "Потрібний файл ядра, прошивки або адапт
 
 msgid "Required platform symlink differs"
 msgstr "Потрібне посилання платформи відрізняється"
+
+msgid "Reset light and glass"
+msgstr "Скинути світло і скло"
 
 msgid "Resolution"
 msgstr "Роздільність"
@@ -5853,6 +5892,9 @@ msgstr "Показати"
 msgid "Show in Files"
 msgstr "Показати у Файлах"
 
+msgid "Shown with the Maximum graphic effects."
+msgstr "Видно з максимальними графічними ефектами."
+
 msgid "Sichern, ein anderes installieren, Daten zurückholen"
 msgstr ""
 
@@ -6260,6 +6302,9 @@ msgstr "Кольори термінала додано"
 
 msgid "Terminal text is hard to read"
 msgstr ""
+
+msgid "Text and icons lie under the glass"
+msgstr "Текст та іконки лежать під склом"
 
 msgid "Text editor"
 msgstr "Редактор"
@@ -7982,6 +8027,9 @@ msgstr "Цей ZIP уже є в списку"
 
 msgid "Thursday"
 msgstr "Четвер"
+
+msgid "Tilt the phone: the light turns"
+msgstr "Нахиліть телефон — світло повернеться"
 
 msgid "Time zone"
 msgstr "Часовий пояс"
