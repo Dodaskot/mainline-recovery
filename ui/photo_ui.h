@@ -24,6 +24,9 @@
 #pragma GCC diagnostic ignored "-Wtype-limits"
 #pragma GCC diagnostic ignored "-Wmisleading-indentation"
 #pragma GCC diagnostic ignored "-Wunused-but-set-variable"
+#if defined(__aarch64__)
+#define STBI_NEON  /* its JPEG transform and colours in NEON (2026-11-28: a 12 Mpx photo took seconds) */
+#endif
 #define STBI_ONLY_JPEG
 #define STBI_ONLY_PNG
 #define STBI_ONLY_GIF
@@ -155,7 +158,9 @@ static bool photo_sandbox(void){
     }
     return prctl(PR_SET_NO_NEW_PRIVS,1,0,0,0)==0;
 }
-static void photo_child(int source,int out,size_t size){
+/* The picture goes into SHARED (CAP bytes, made by the interface before the fork) and only its 16-byte head through
+   the pipe: a pipe of 64 KiB took one frame of the interface for every 64 KiB, seconds for a photo (2026-11-28). */
+static void photo_child(int source,int out,size_t size,uint8_t*shared,size_t cap){
     uint8_t*data=malloc(size?size:1);size_t have=0;
     if(!data)_exit(PHOTO_TOO_LARGE);
     while(have<size){ssize_t n=read(source,data+have,size-have);if(n<0&&errno==EINTR)continue;if(n<=0)break;have+=(size_t)n;}
@@ -170,8 +175,11 @@ static void photo_child(int source,int out,size_t size){
     int W=0,H=0;uint32_t*px=photo_scale(rgba,w,h,&W,&H);stbi_image_free(rgba);
     if(!px)_exit(PHOTO_TOO_LARGE);
     px=photo_orient(px,&W,&H,o);
+    size_t bytes=(size_t)W*(size_t)H*4u;
+    if(16u+bytes>cap)_exit(PHOTO_TOO_LARGE);
+    memcpy(shared+16,px,bytes);
     uint32_t head[4]={PHOTO_MAGIC,(uint32_t)W,(uint32_t)H,(uint32_t)o};
-    _exit(photo_write_all(out,head,sizeof(head))&&photo_write_all(out,px,(size_t)W*(size_t)H*4u)?0:1);
+    _exit(photo_write_all(out,head,sizeof(head))?0:1);
 }
 
 /* --- the interface's side ------------------------------------------------------------------------------------ */
@@ -180,7 +188,8 @@ static void photo_key(const PhotoItem*it,char*out,size_t n){snprintf(out,n,"%s:%
 static void photo_stop_decoder(App*a){
     if(a->ph.pid>0){kill(a->ph.pid,SIGKILL);while(waitpid(a->ph.pid,NULL,0)<0&&errno==EINTR){}}
     if(a->ph.fd>=0)close(a->ph.fd);
-    free(a->ph.incoming);a->ph.incoming=NULL;a->ph.pid=0;a->ph.fd=-1;a->ph.have=a->ph.need=0;a->ph.loading[0]=0;
+    if(a->ph.shared){munmap(a->ph.shared,a->ph.shared_cap);a->ph.shared=NULL;a->ph.shared_cap=0;}
+    a->ph.pid=0;a->ph.fd=-1;a->ph.have=a->ph.need=0;a->ph.loading[0]=0;
     a->ph.asked_player=a->ph.wait_player=false;
 }
 static void photo_view_reset(App*a){a->ph.zoom=1.f;a->ph.cx=a->ph.cy=-1.f;a->ph.view_key=0;a->ph.swipe_dx=0;}
@@ -211,7 +220,7 @@ static void photo_ask_player(App*a){
     struct msghdr msg={.msg_iov=&io,.msg_iovlen=1,.msg_control=cmsg,.msg_controllen=sizeof(cmsg)};
     struct cmsghdr*c=CMSG_FIRSTHDR(&msg);c->cmsg_level=SOL_SOCKET;c->cmsg_type=SCM_RIGHTS;c->cmsg_len=CMSG_LEN(sizeof(int));memcpy(CMSG_DATA(c),&fd,sizeof(int));
     if(sendmsg(a->mu.player_fd,&msg,MSG_NOSIGNAL)<0){close(a->mu.player_fd);a->mu.player_fd=-1;a->ph.wait_player=true;}
-    else{a->ph.asked_player=true;a->ph.wait_player=false;a->ph.bytes=bytes;fprintf(stderr,"[recovery-ui:photo] asked the player (%u)\n",a->ph.asked_seq);}
+    else{a->ph.asked_player=true;a->ph.wait_player=false;a->ph.bytes=bytes;a->ph.error[0]=0;fprintf(stderr,"[recovery-ui:photo] asked the player (%u)\n",a->ph.asked_seq);}
     close(fd);
 }
 /* The picture of the current item: decoded when it is not the one shown. */
@@ -220,7 +229,7 @@ static void photo_load(App*a){
     char key[sizeof(a->ph.shown)];photo_key(it,key,sizeof(key));
     if(!strcmp(key,a->ph.shown)&&a->ph.pixels)return;
     if(!strcmp(key,a->ph.loading)&&(a->ph.pid>0||a->ph.asked_player||a->ph.wait_player))return;
-    photo_stop_decoder(a);a->ph.error[0]=0;copy(a->ph.loading,sizeof(a->ph.loading),key);a->dirty=true;
+    photo_stop_decoder(a);a->ph.error[0]=0;copy(a->ph.loading,sizeof(a->ph.loading),key);a->dirty=true;a->ph.started=milliseconds();
     if(a->preview&&!a->device){
         /* A preview draws a sample picture: its sky and its hills. */
         free(a->ph.pixels);a->ph.w=1600;a->ph.h=1200;a->ph.pixels=malloc((size_t)a->ph.w*(size_t)a->ph.h*4u);
@@ -236,7 +245,10 @@ static void photo_load(App*a){
     if(picture_needs_player(it->name)){photo_ask_player(a);return;}
     int fd;long long bytes;if(!photo_open_file(a,it,&fd,&bytes)){a->ph.loading[0]=0;return;}
     if(bytes>(long long)PHOTO_MAX_BYTES){close(fd);photo_fail(a,tr("The picture is too large to show"));return;}
-    int pipefd[2];if(pipe2(pipefd,O_CLOEXEC)){close(fd);photo_fail(a,tr("This file cannot be opened"));return;}
+    size_t cap=16u+(size_t)PHOTO_SIDE*(size_t)PHOTO_SIDE*4u;
+    uint8_t*shared=mmap(NULL,cap,PROT_READ|PROT_WRITE,MAP_SHARED|MAP_ANONYMOUS,-1,0);
+    if(shared==MAP_FAILED){close(fd);photo_fail(a,tr("The picture is too large to show"));return;}
+    int pipefd[2];if(pipe2(pipefd,O_CLOEXEC)){munmap(shared,cap);close(fd);photo_fail(a,tr("This file cannot be opened"));return;}
     fcntl(fd,F_SETFL,fcntl(fd,F_GETFL)&~O_NONBLOCK);
     pid_t pid=fork();
     if(pid==0){
@@ -245,42 +257,47 @@ static void photo_load(App*a){
         if(src<0||out<0)_exit(PHOTO_UNSAFE);
         if(dup2(src,3)<0||dup2(out,4)<0)_exit(PHOTO_UNSAFE);
         (void)close_range(5,~0u,0);
-        photo_child(3,4,(size_t)bytes);
+        photo_child(3,4,(size_t)bytes,shared,cap);
     }
     close(fd);close(pipefd[1]);
-    if(pid<0){close(pipefd[0]);photo_fail(a,tr("This file cannot be opened"));return;}
+    if(pid<0){close(pipefd[0]);munmap(shared,cap);photo_fail(a,tr("This file cannot be opened"));return;}
+    a->ph.shared=shared;a->ph.shared_cap=cap;
     fcntl(pipefd[0],F_SETFL,fcntl(pipefd[0],F_GETFL)|O_NONBLOCK);
     a->ph.pid=pid;a->ph.fd=pipefd[0];a->ph.have=0;a->ph.need=sizeof(a->ph.head);a->ph.bytes=bytes;
 }
 /* What the decoder sent so far; the picture when it is whole. */
 static void photo_pump(App*a){
-    if(a->ph.wait_player&&a->mu.player_fd>=0)photo_ask_player(a);
+    /* a picture for the player: asked once it is there; while the service says it cannot start (no internet for its parts)
+       the viewer says so, and still asks if it comes later (2026-11-28, on the phone: the ring turned for ever) */
+    if(a->ph.wait_player){
+        if(a->mu.player_fd>=0)photo_ask_player(a);
+        else if(a->mu.known&&!a->mu.available&&!a->ph.error[0]){copy(a->ph.error,sizeof(a->ph.error),tr("WebP, HEIC and AVIF pictures open with the player's parts: connect to Wi-Fi"));a->dirty=true;}
+    }
     if(a->ph.slideshow&&(a->screen==PHOTO_VIEW||(a->screen==PLAYER&&a->mu.tab==2))&&a->ph.count>1&&a->now>=a->ph.next_at&&!a->ph.pid){
         a->ph.next_at=a->now+PHOTO_SLIDE_MS;a->ph.at=(a->ph.at+1)%a->ph.count;if(a->ph.from_queue)a->ph.queue_at=a->ph.at;photo_load(a);
     }
     if(a->ph.pid<=0||a->ph.fd<0)return;
     a->dirty=true;  /* the ring turns while it decodes */
     for(;;){
-        uint8_t*into=a->ph.incoming?a->ph.incoming:(uint8_t*)a->ph.head;size_t want=a->ph.need-a->ph.have;
-        ssize_t n=want?read(a->ph.fd,into+a->ph.have,want):0;
+        size_t want=a->ph.need-a->ph.have;
+        ssize_t n=want?read(a->ph.fd,(uint8_t*)a->ph.head+a->ph.have,want):0;
         if(n<0&&(errno==EAGAIN||errno==EINTR))return;
         if(n>0){
             a->ph.have+=(size_t)n;
             if(a->ph.have<a->ph.need)continue;
-            if(!a->ph.incoming){
-                uint32_t w=a->ph.head[1],h=a->ph.head[2];
-                if(a->ph.head[0]!=PHOTO_MAGIC||!w||!h||w>PHOTO_SIDE||h>PHOTO_SIDE){photo_fail(a,tr("This picture is damaged"));return;}
-                a->ph.need=(size_t)w*(size_t)h*4u;a->ph.have=0;a->ph.incoming=malloc(a->ph.need);
-                if(!a->ph.incoming){photo_fail(a,tr("The picture is too large to show"));return;}
-                continue;
-            }
-            /* whole: it replaces the one shown */
+            /* the head is whole: the picture lies in the shared memory, the decoder ends */
+            uint32_t w=a->ph.head[1],h=a->ph.head[2];
             int status=0;while(waitpid(a->ph.pid,&status,0)<0&&errno==EINTR){}
-            a->ph.pid=0;close(a->ph.fd);a->ph.fd=-1;
-            free(a->ph.pixels);a->ph.pixels=(uint32_t*)a->ph.incoming;a->ph.incoming=NULL;
-            a->ph.w=(int)a->ph.head[1];a->ph.h=(int)a->ph.head[2];
+            a->ph.pid=0;
+            if(a->ph.head[0]!=PHOTO_MAGIC||!w||!h||w>PHOTO_SIDE||h>PHOTO_SIDE||!WIFEXITED(status)||WEXITSTATUS(status)){photo_fail(a,tr("This picture is damaged"));return;}
+            uint32_t*px=malloc((size_t)w*(size_t)h*4u);
+            if(!px){photo_fail(a,tr("The picture is too large to show"));return;}
+            memcpy(px,a->ph.shared+16,(size_t)w*(size_t)h*4u);
+            close(a->ph.fd);a->ph.fd=-1;munmap(a->ph.shared,a->ph.shared_cap);a->ph.shared=NULL;a->ph.shared_cap=0;
+            free(a->ph.pixels);a->ph.pixels=px;
+            a->ph.w=(int)w;a->ph.h=(int)h;
             copy(a->ph.shown,sizeof(a->ph.shown),a->ph.loading);a->ph.loading[0]=0;a->ph.rot=0;photo_view_reset(a);
-            fprintf(stderr,"[recovery-ui:photo] shown %dx%d orientation=%u\n",a->ph.w,a->ph.h,a->ph.head[3]);
+            fprintf(stderr,"[recovery-ui:photo] shown %dx%d orientation=%u in %llu ms\n",a->ph.w,a->ph.h,a->ph.head[3],(unsigned long long)(milliseconds()-a->ph.started));
             a->dirty=true;return;
         }
         /* the decoder ended before its picture: why, by its exit */
@@ -310,7 +327,7 @@ static void photo_from_player(App*a,const char*args,bool failed){
     if(!px){photo_fail(a,tr("This picture cannot be shown"));return;}
     free(a->ph.pixels);a->ph.pixels=px;a->ph.w=w;a->ph.h=h;
     copy(a->ph.shown,sizeof(a->ph.shown),a->ph.loading);a->ph.loading[0]=0;photo_view_reset(a);a->ph.rot=((turn/90)%4+4)%4;a->dirty=true;
-    fprintf(stderr,"[recovery-ui:photo] shown by the player %dx%d turn=%d\n",w,h,turn);
+    fprintf(stderr,"[recovery-ui:photo] shown by the player %dx%d turn=%d in %llu ms\n",w,h,turn,(unsigned long long)(milliseconds()-a->ph.started));
 }
 
 /* --- the view ---------------------------------------------------------------------------------------------- */
@@ -417,12 +434,17 @@ static void render_photo_view(App*a){
     photo_load(a);
     const PhotoItem*it=photo_item(a);
     bool shown=it&&a->ph.pixels&&a->ph.shown[0]&&!a->ph.loading[0];
-    if(a->ph.pixels&&a->ph.shown[0])photo_draw(a,0,0,NW,NH,0x000000u,a->ph.swipe_dx*3/2,a->ph.dragging||a->ph.swiping);
+    if(a->ph.pixels&&a->ph.shown[0]){
+        photo_draw(a,0,0,NW,NH,0x000000u,a->ph.swipe_dx*3/2,a->ph.dragging||a->ph.swiping);
+        /* the picture before, while the next one comes or cannot: dimmed, so it is not taken for the one named */
+        if(!shown)veil(a,(Rect){0,0,CW,CH},0,0x000000u,205);
+    }
     if(a->ph.loading[0]&&!a->ph.error[0])photo_ring(a,CW/2,CH/2,0xffffffu);
     if(a->ph.error[0]){Rect r={60,CH/2-90,600,180};rounded(a,r,30,PANEL);icon(a,ICON_IMAGE,r.x+28,r.y+28,48,ORANGE);
         wrapped(a,r.x+96,r.y+30,r.w-120,0,TEXT,a->ph.error,4);}
-    register_button(a,(Rect){0,0,CW,CH},A_PH_TAP,true,0);
-    if(!a->ph.bars)return;
+    /* the picture's own touches (photo_pointer) take what no button of the bars takes: registered last, as the first
+       button under a finger is the one pressed */
+    if(!a->ph.bars){register_button(a,(Rect){0,0,CW,CH},A_PH_TAP,true,0);return;}
     /* the bars: glass over the picture */
     Rect top={16,40,CW-32,104};rounded(a,top,52,PANEL);
     vector_circle(a,top.x+52,top.y+52,34,68,pressed(a,A_PH_BACK)?LINE:PANEL2);icon(a,ICON_BACK,top.x+34,top.y+34,36,TEXT);register_button(a,(Rect){top.x,top.y,104,top.h},A_PH_BACK,true,0);
@@ -452,6 +474,7 @@ static void render_photo_view(App*a){
         raw_text(true);text(a,card.x+28,card.y+24,1,TEXT,it->name);text(a,card.x+28,card.y+80,0,MUTED,size);ellipsis(a,card.x+28,card.y+124,card.w-56,0,MUTED,it->path);raw_text(false);
         text(a,card.x+28,card.y+168,0,ORANGE,a->ph.rot?"Turned":"As taken");
     }
+    register_button(a,(Rect){0,0,CW,CH},A_PH_TAP,true,0);
 }
 /* Fingers on the viewer: a tap shows or hides the bars, a double tap zooms, a drag moves or turns the page. */
 static bool photo_pointer(App*a,bool down,int x,int y,uint64_t now){

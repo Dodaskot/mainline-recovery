@@ -2831,6 +2831,10 @@ static void file_icon(App*a,const FileEntry*e,int x,int y){
     if(file_is_directory(e)){icon(a,A_FILES,x,y,38,color);return;}
     if(!strcmp(e->type,"symlink")){vector_circle(a,x+12,y+13,9,2,color);vector_circle(a,x+25,y+26,9,2,color);vector_line(a,x+12,y+13,x+25,y+26,3,color);return;}
     if(!file_is_regular(e)){vector_circle(a,x+19,y+19,16,2,color);vector_line(a,x+8,y+30,x+30,y+8,3,color);return;}
+    /* pictures, music and videos by what they are, in a colour of their own (2026-11-28, the owner: livelier icons) */
+    {bool video=false;
+     if(picture_file_name(e->name)){icon(a,ICON_IMAGE,x,y,38,ui_theme->tile_ink[2]);return;}
+     if(media_name(e->name,&video)){icon(a,video?ICON_VIDEO:ICON_MUSIC,x,y,38,ui_theme->tile_ink[video?5:3]);return;}}
     if(file_is_executable(e)){
         vector_line(a,x+3,y+6,x+35,y+6,2,color);vector_line(a,x+3,y+6,x+3,y+32,2,color);vector_line(a,x+35,y+6,x+35,y+32,2,color);vector_line(a,x+3,y+32,x+35,y+32,2,color);
         vector_line(a,x+9,y+13,x+15,y+19,2,color);vector_line(a,x+15,y+19,x+9,y+25,2,color);vector_line(a,x+21,y+25,x+29,y+25,2,color);return;
@@ -10777,7 +10781,11 @@ static int test_photos(void){
     assert(a->screen==PHOTO_VIEW&&a->ph.count==2&&a->ph.at==0&&a->ph.back==FILE_BROWSER);
     test_photo_wait(a);assert(!a->ph.error[0]&&a->ph.pixels&&a->ph.w==4&&a->ph.h==2&&!a->ph.loading[0]);
     assert((a->ph.pixels[0]>>16&255u)>200&&(a->ph.pixels[3]&255u)>200);              /* red on the left, blue on the right */
-    action(a,A_PH_NEXT);assert(a->ph.at==1);test_photo_wait(a);
+    /* the bars' buttons answer a finger: the picture's own touch area lies under them (2026-11-28, on the phone: a tap on
+       Next hid the bars) */
+    render(a);{Button*next=test_button(a,A_PH_NEXT);assert(next);int x=next->r.x+next->r.w/2,y=next->r.y+next->r.h/2;
+     pointer(a,true,x,y,a->now+10);pointer(a,false,x,y,a->now+60);assert(a->ph.at==1&&a->ph.bars);}
+    test_photo_wait(a);
     assert(!a->ph.error[0]&&a->ph.w==8&&a->ph.h==16);                                 /* EXIF 6: turned a quarter clockwise */
     {uint32_t top=a->ph.pixels[2*8+4],bottom=a->ph.pixels[13*8+4];assert((top>>16&255u)>180&&(top&255u)<90&&(bottom&255u)>180&&(bottom>>16&255u)<90);}
     render(a);assert(test_button(a,A_PH_BACK)&&test_button(a,A_PH_ROTATE)&&test_button(a,A_PH_QUEUE));
@@ -10801,6 +10809,10 @@ static int test_photos(void){
     action(a,A_PH_FULL);assert(a->screen==PHOTO_VIEW&&a->ph.back==PLAYER);action(a,A_BACK);assert(a->screen==PLAYER&&a->mu.tab==2);
     action(a,A_PH_REMOVE);assert(a->ph.queue_count==1&&a->ph.queue_at==0&&!strcmp(a->ph.queue[0].path,"/a.png"));
     action(a,A_PL_TAB);assert(a->mu.tab==0);
+    /* a WebP while the player's parts cannot be had: the viewer says why instead of turning its ring for ever */
+    a->mu.known=true;a->mu.available=false;copy(a->files[2].name,sizeof(a->files[2].name),"c.webp");copy(a->files[2].path,sizeof(a->files[2].path),"/c.webp");
+    screen(a,FILE_BROWSER);action(a,A_FS_ENTRY+2);assert(a->screen==PHOTO_VIEW&&a->ph.at==2);photo_pump(a);
+    assert(a->ph.error[0]&&strstr(a->ph.error,"Wi-Fi"));render(a);action(a,A_BACK);assert(a->screen==FILE_BROWSER);
     photo_stop_decoder(a);
     for(int n=0;n<3;n++){char path[PATH_LEN];snprintf(path,sizeof(path),"%s/%s",dir,names[n]);unlink(path);}
     rmdir(dir);free(a->ph.pixels);free(a->ph.view);free(a->pixels);free(a);return 1;

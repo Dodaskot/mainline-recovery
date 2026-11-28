@@ -103,7 +103,8 @@ typedef struct {
     char shown[1100];             /* volume + path of the picture in PIXELS */
     char loading[1100];           /* volume + path of the picture being decoded */
     pid_t pid; int fd;            /* the decoder: a child of its own */
-    uint8_t *incoming; size_t have, need; uint32_t head[4];
+    uint8_t *shared; size_t shared_cap;  /* the decoder's picture: memory it shares with the interface */
+    size_t have, need; uint32_t head[4]; uint64_t started;  /* when the picture was asked for (its time in the log) */
     bool asked_player;            /* a format the decoder does not read, asked of the player's FFmpeg */
     bool wait_player;             /* ... once the player is there */
     unsigned int asked_seq;       /* the player's answer to this request is the one awaited */

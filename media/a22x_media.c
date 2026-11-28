@@ -601,34 +601,73 @@ static AVFrame *picture_grid(AVFormatContext *fmt, const AVStreamGroup *group, i
 		av_packet_unref(packet);
 	}
 	av_packet_free(&packet);
-	for (unsigned int k = 0; k < grid->nb_tiles; k++) {
-		if (grid->offsets[k].idx >= group->nb_streams)
-			goto fail;
-		int index = group->streams[grid->offsets[k].idx]->index;
-		AVFrame *tile = first[index] ? picture_decode(fmt, index, first[index]) : NULL;
-		if (!tile)
-			goto fail;
-		int x = grid->offsets[k].horizontal, y = grid->offsets[k].vertical, w = tile->width, h = tile->height;
-		if (x < 0 || y < 0 || x >= canvas->width || y >= canvas->height) {
-			av_frame_free(&tile);
-			continue;
+	/* One decoder and one conversion for every tile: the tiles share their parameters, and a decoder and a
+	   conversion made again for each of a photo's 48 tiles took most of its second (2026-11-28, on the phone). */
+	AVCodecContext *dec = NULL;
+	AVFrame *tile = av_frame_alloc();
+	struct SwsContext *sws = NULL;
+	uint8_t *rows = NULL;
+	size_t rows_size = 0;
+	bool good = tile != NULL;
+	for (unsigned int k = 0; good && k < grid->nb_tiles; k++) {
+		if (grid->offsets[k].idx >= group->nb_streams) {
+			good = false;
+			break;
 		}
-		if (x + w > canvas->width)
-			w = canvas->width - x;
-		if (y + h > canvas->height)
-			h = canvas->height - y;
-		/* the whole tile converted, its part inside the canvas copied */
-		uint8_t *rows = malloc((size_t)tile->width * (size_t)tile->height * 4);
-		bool done = rows && picture_convert(tile, rows, tile->width, tile->height, tile->width * 4);
-		if (done)
-			for (int r = 0; r < h; r++)
-				memcpy(canvas->data[0] + (size_t)(y + r) * (size_t)canvas->linesize[0] + (size_t)x * 4,
-				       rows + (size_t)r * (size_t)tile->width * 4, (size_t)w * 4);
-		free(rows);
-		av_frame_free(&tile);
-		if (!done)
-			goto fail;
+		int index = group->streams[grid->offsets[k].idx]->index;
+		if (!first[index]) {
+			good = false;
+			break;
+		}
+		if (!dec) {
+			dec = open_stream(fmt, index);
+			if (!dec) {
+				good = false;
+				break;
+			}
+		}
+		bool got = avcodec_send_packet(dec, first[index]) >= 0 && avcodec_receive_frame(dec, tile) >= 0;
+		if (!got && avcodec_send_packet(dec, NULL) >= 0)
+			got = avcodec_receive_frame(dec, tile) >= 0;
+		avcodec_flush_buffers(dec);
+		if (!got) {
+			good = false;
+			break;
+		}
+		int x = grid->offsets[k].horizontal, y = grid->offsets[k].vertical, w = tile->width, h = tile->height;
+		if (x >= 0 && y >= 0 && x < canvas->width && y < canvas->height) {
+			if (x + w > canvas->width)
+				w = canvas->width - x;
+			if (y + h > canvas->height)
+				h = canvas->height - y;
+			/* the whole tile converted, its part inside the canvas copied */
+			size_t need = (size_t)tile->width * (size_t)tile->height * 4;
+			if (need > rows_size) {
+				free(rows);
+				rows = malloc(need);
+				rows_size = rows ? need : 0;
+			}
+			sws = sws_getCachedContext(sws, tile->width, tile->height, (enum AVPixelFormat)tile->format, tile->width,
+						   tile->height, AV_PIX_FMT_BGRA, SWS_BILINEAR, NULL, NULL, NULL);
+			if (!rows || !sws) {
+				good = false;
+			} else {
+				uint8_t *d[4] = { rows };
+				int s[4] = { tile->width * 4 };
+				sws_scale(sws, (const uint8_t *const *)tile->data, tile->linesize, 0, tile->height, d, s);
+				for (int r = 0; r < h; r++)
+					memcpy(canvas->data[0] + (size_t)(y + r) * (size_t)canvas->linesize[0] + (size_t)x * 4,
+					       rows + (size_t)r * (size_t)tile->width * 4, (size_t)w * 4);
+			}
+		}
+		av_frame_unref(tile);
 	}
+	free(rows);
+	sws_freeContext(sws);
+	av_frame_free(&tile);
+	avcodec_free_context(&dec);
+	if (!good)
+		goto fail;
 	/* the picture is the canvas's window the grid names */
 	if (grid->width > 0 && grid->height > 0 && grid->horizontal_offset >= 0 && grid->vertical_offset >= 0 &&
 	    grid->horizontal_offset + grid->width <= canvas->width && grid->vertical_offset + grid->height <= canvas->height) {
