@@ -52,24 +52,14 @@ static int shell_bottom(const App*a){
 
 /* --- frosted floating panels ------------------------------------------------------------------------------ */
 static void shell_glass(App*a,Rect r,int radius){
-    if(ui_theme->backdrop&&a->backdrop){
-        if(!a->shell.glass)a->shell.glass=malloc((size_t)NW*NH*sizeof(uint32_t));
-        if(a->shell.glass&&a->shell.glass_theme!=(const void*)ui_theme){canvas_blur(a->shell.glass,a->backdrop);a->shell.glass_theme=ui_theme;}
-        if(a->shell.glass){
-            /* The frosted backdrop inside the rounded shape, row by row. */
-            int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float rad=(float)nx(radius);
-            for(int y=y0;y<y1&&y<NH;y++){
-                if(y<0)continue;
-                float dy=y<y0+rad?(float)(y0+rad-y):(y>=y1-rad?(float)(y-(y1-rad)+1):0.f),inset=dy>0?rad-sqrtf(fmaxf(0.f,rad*rad-dy*dy)):0.f;
-                int left=x0+(int)inset,right=x1-(int)inset;if(left<0)left=0;if(right>NW)right=NW;
-                if(right>left)memcpy(&a->pixels[(size_t)y*NW+(size_t)left],&a->shell.glass[(size_t)y*NW+(size_t)left],(size_t)(right-left)*4u);
-            }
-            veil(a,r,radius,PANEL,205);
-            tile_outline(a,r,radius,nx(1)>1?nx(1):1,EDGE,140);
-            return;
-        }
-    }
-    rounded(a,r,radius,PANEL);tile_outline(a,r,radius,nx(1)>1?nx(1):1,EDGE,140);
+    /* The floating bars are glass in every mode (they were before the effects); the maximum makes them the
+       engine's frosted glass with its gloss and rims (2026-11-28). */
+    if(ui_effects==FX_MAX){bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=true;a->clip=(Rect){0,0,CW,CH};glass_surface(a,r,radius,false);a->clip_active=clip;a->clip=saved;return;}  /* clipped: the bar draws its own shadow */
+    const uint32_t*frost=fx_frost(a);
+    if(frost){frost_fill(a,r,radius,frost);veil(a,r,radius,PANEL,205);}
+    else rounded(a,r,radius,PANEL);
+    tile_outline(a,r,radius,nx(1)>1?nx(1):1,EDGE,140);
+    if(ui_effects==FX_BALANCED)glass_edge(a,r,radius,2,0,0xffffffu,fx_light()?255u:60u,0);
 }
 
 /* --- the tabs ----------------------------------------------------------------------------------------------------- */
@@ -239,11 +229,13 @@ static void overview_parse(App*a,const char*text){
     jstring(&j,an,"boot",s->boot_kind,sizeof(s->boot_kind));jstring(&j,an,"version",s->android_version,sizeof(s->android_version));
     jstring(&j,an,"patch",s->android_patch,sizeof(s->android_patch));jstring(&j,an,"kernel",s->boot_kernel,sizeof(s->boot_kernel));
     jstring(&j,an,"root",s->boot_root,sizeof(s->boot_root));
-    s->linux_count=0;int slots=json_get(&j,lx,"slots");
-    if(slots>=0)for(int i=slots+1;i<json_next(&j,slots)&&s->linux_count<OVERVIEW_LINUX_MAX;i=json_next(&j,i)){
-        jstring(&j,i,"name",s->linux_names[s->linux_count],sizeof(s->linux_names[0]));
-        s->linux_active[s->linux_count]=json_bool(&j,json_get(&j,i,"active"),0)==1&&json_bool(&j,json_get(&j,lx,"boot"),0)==1;
-        if(s->linux_names[s->linux_count][0])s->linux_count++;
+    s->linux_count=s->linux_total=0;int slots=json_get(&j,lx,"slots");
+    /* The first ones are kept; the one that starts is kept in any case, in the last place if need be. */
+    if(slots>=0)for(int i=slots+1;i<json_next(&j,slots);i=json_next(&j,i)){
+        char name[sizeof(s->linux_names[0])];jstring(&j,i,"name",name,sizeof(name));if(!name[0])continue;
+        bool active=json_bool(&j,json_get(&j,i,"active"),0)==1&&json_bool(&j,json_get(&j,lx,"boot"),0)==1;
+        s->linux_total++;int at=s->linux_count<OVERVIEW_LINUX_MAX?s->linux_count++:(active?OVERVIEW_LINUX_MAX-1:-1);
+        if(at>=0){copy(s->linux_names[at],sizeof(s->linux_names[0]),name);s->linux_active[at]=active;}
     }
     s->ov_known=true;a->dirty=true;
 }
@@ -324,9 +316,15 @@ static int installed_rows(const App*a){
     int rows=(s->android_data||!strcmp(s->boot_kind,"android"))?1:0;rows+=s->linux_count;
     return rows?rows:1;
 }
-static int render_installed(App*a,int y,int max_rows){
+/* The systems there, in at most MAX_ROWS rows. ASIDE (the home page, 2026-11-28, the owner): those that do
+   not fit are counted beside the group's head ("+1") instead of a row of their own, and the one that starts
+   is among those shown. */
+static int installed_total(const App*a){const ShellState*s=&a->shell;return((s->android_data||!strcmp(s->boot_kind,"android"))?1:0)+(s->linux_total>s->linux_count?s->linux_total:s->linux_count);}
+static int render_installed_list(App*a,int y,int max_rows,bool aside){
     const ShellState*s=&a->shell;bool free_ui=ui_free(a);
     int rows=installed_rows(a);if(rows>max_rows)rows=max_rows;
+    int order[OVERVIEW_LINUX_MAX],count=0;
+    for(int pass=0;pass<2;pass++)for(int i=0;i<s->linux_count;i++)if(!aside?pass==0:(pass==0)==s->linux_active[i])order[count++]=i;
     list_group(a,y,rows);
     if(!s->ov_known){list_row(a,y,0,1,ICON_PHONE,-1,a->device?"Reading the phone...":"Android  ·  Linux","",NULL,0,true,false);return rows*LIST_ROW;}
     int n=0;
@@ -345,9 +343,9 @@ static int render_installed(App*a,int y,int max_rows){
         raw_text(true);char badge[32];copy(badge,sizeof(badge),starts?tr("Starts"):"");raw_text(false);
         list_row(a,y,n,rows,ICON_ANDROID,2,title,sub,badge,A_HOME_SYSTEM,free_ui,true);n++;
     }
-    for(int i=0;i<s->linux_count&&n<rows;i++,n++){
-        bool last=n==rows-1&&s->linux_count-i>1;char title[120],badge[32];
-        if(last)snprintf(title,sizeof(title),T("+%d more"),s->linux_count-i);else copy(title,sizeof(title),s->linux_names[i]);
+    for(int k=0;k<count&&n<rows;k++,n++){
+        int i=order[k];bool last=!aside&&n==rows-1&&s->linux_count-k>1;char title[120],badge[32];
+        if(last)snprintf(title,sizeof(title),T("+%d more"),s->linux_total-k);else copy(title,sizeof(title),s->linux_names[i]);
         copy(badge,sizeof(badge),s->linux_active[i]&&!last?tr("Starts"):"");
         list_row(a,y,n,rows,ICON_LINUX,3,title,last?"":tr("Linux on userdata"),badge,A_HOME_SYSTEM+1,free_ui,true);
     }
@@ -360,6 +358,7 @@ static int render_installed(App*a,int y,int max_rows){
     if(!n)list_row(a,y,0,1,A_OS,-1,"No system installed","Install Android or Linux",NULL,A_OS,free_ui,false);
     return rows*LIST_ROW;
 }
+static int render_installed(App*a,int y,int max_rows){return render_installed_list(a,y,max_rows,false);}
 
 /* --- home -------------------------------------------------------------------------------------------------------- */
 /* The cards of the home page share one layout (tile_text_layout): their titles in one size in every theme
@@ -377,23 +376,20 @@ static bool home_tools_compact(const char*const*labels,int n,int w){
 static void home_tool(App*a,Rect r,int tone,int action,int glyph,const char*label,bool enabled,bool compact){
     surface(a,r,24,PANEL,action);
     uint32_t fill=tone<0?ICON_FILL:ui_theme->tile_fill[tone],ink=tone<0?ORANGE:ui_theme->tile_ink[tone];
+    /* the icon and the label as one block in the middle of the tile, whatever its height */
+    int top=r.y+(r.h>108?(r.h-108)/2:0);
     if(!compact){
-        gradient(a,(Rect){r.x+r.w/2-26,r.y+12,52,52},18,fill,fill);icon(a,glyph,r.x+r.w/2-16,r.y+22,32,enabled?ink:MUTED);
-        centered(a,(Rect){r.x+4,r.y+70,r.w-8,30},0,enabled?TEXT:MUTED,label);
+        gradient(a,(Rect){r.x+r.w/2-26,top+12,52,52},18,fill,fill);icon(a,glyph,r.x+r.w/2-16,top+22,32,enabled?ink:MUTED);
+        centered(a,(Rect){r.x+4,top+70,r.w-8,30},0,enabled?TEXT:MUTED,label);
     }else{
         /* the icon 40 from the top 8; under it two lines 25 apart, a single one in their middle */
-        gradient(a,(Rect){r.x+r.w/2-20,r.y+8,40,40},14,fill,fill);icon(a,glyph,r.x+r.w/2-13,r.y+15,26,enabled?ink:MUTED);
+        gradient(a,(Rect){r.x+r.w/2-20,top+8,40,40},14,fill,fill);icon(a,glyph,r.x+r.w/2-13,top+15,26,enabled?ink:MUTED);
         int width=r.w-2*TOOL_LABEL_INSET+4,lines=text_block_lines(a,width,0,label,2);
-        text_block_spaced(a,r.x+TOOL_LABEL_INSET-2,r.y+52+(lines==1?12:0),width,0,25,enabled?TEXT:MUTED,label,2,1,true);
+        text_block_spaced(a,r.x+TOOL_LABEL_INSET-2,top+52+(lines==1?12:0),width,0,25,enabled?TEXT:MUTED,label,2,1,true);
     }
     register_button(a,r,action,enabled,0);button_glyph(a,action,glyph);
 }
 /* --- home: the phone's state, the mascots and the sections (2026-11-27, the owner's mock-ups) -------------- */
-static uint32_t mix_rgb(uint32_t from,uint32_t to,unsigned int t){
-    unsigned int r=((from>>16&255u)*(255u-t)+(to>>16&255u)*t)/255u,g=((from>>8&255u)*(255u-t)+(to>>8&255u)*t)/255u,b=((from&255u)*(255u-t)+(to&255u)*t)/255u;
-    return r<<16|g<<8|b;
-}
-static unsigned int luma(uint32_t c){return ((c>>16&255u)*299u+(c>>8&255u)*587u+(c&255u)*114u)/1000u;}
 /* A filled ellipse (a disc when W equals H), ALPHA of 255 opaque. */
 static void blob(App*a,int x,int y,int w,int h,uint32_t c,unsigned int alpha){veil(a,(Rect){x,y,w,h},(w<h?w:h)/2,c,alpha);}
 /* The mascots of the install cards: Android's head and Linux's penguin, in the card's own colours. */
@@ -407,14 +403,15 @@ static void mascot_android(App*a,int x,int y,int s,uint32_t c,uint32_t cut){
     vector_line(a,x+s*30/100,y+s*24/100,x+s*20/100,y+s*6/100,s*5/100+1,c);vector_line(a,x+s*70/100,y+s*24/100,x+s*80/100,y+s*6/100,s*5/100+1,c);
     blob(a,x+s*26/100,y+s*36/100,s*11/100,s*11/100,cut,255);blob(a,x+s*63/100,y+s*36/100,s*11/100,s*11/100,cut,255);
 }
-static void mascot_tux(App*a,int x,int y,int s,uint32_t body,uint32_t belly,uint32_t beak){
-    blob(a,x+s*8/100,y+s*40/100,s*18/100,s*40/100,body,255);blob(a,x+s*74/100,y+s*40/100,s*18/100,s*40/100,body,255);
-    blob(a,x+s*16/100,y+s*22/100,s*68/100,s*72/100,body,255);blob(a,x+s*26/100,y,s*48/100,s*44/100,body,255);
-    blob(a,x+s*27/100,y+s*36/100,s*46/100,s*52/100,belly,255);
-    blob(a,x+s*34/100,y+s*10/100,s*13/100,s*16/100,belly,255);blob(a,x+s*53/100,y+s*10/100,s*13/100,s*16/100,belly,255);
-    blob(a,x+s*38/100,y+s*14/100,s*6/100,s*8/100,body,255);blob(a,x+s*56/100,y+s*14/100,s*6/100,s*8/100,body,255);
-    blob(a,x+s*39/100,y+s*25/100,s*22/100,s*10/100,beak,255);
-    blob(a,x+s*14/100,y+s*88/100,s*30/100,s*12/100,beak,255);blob(a,x+s*56/100,y+s*88/100,s*30/100,s*12/100,beak,255);
+/* Linux's penguin (2026-11-28, the owner): the Tux glyph of the owner's reference (tux_data.h). On a dark
+   theme he keeps his black body and white belly, eyes and feet, and a white contour sets him off the dark
+   card; on a light theme the body takes the card's colour around white details. X and Y are points; the
+   glyph is TUX_W x TUX_H panel pixels. */
+static void mascot_tux(App*a,int x,int y,uint32_t body,uint32_t inner,uint32_t contour,bool outlined){
+    Bounds b=canvas_bounds(a);
+    if(outlined)canvas_mask(a->pixels,b,nx(x),nx(y),TUX_W,TUX_H,tux_outline,contour);
+    canvas_mask(a->pixels,b,nx(x),nx(y),TUX_W,TUX_H,tux_paper,inner);
+    canvas_mask(a->pixels,b,nx(x),nx(y),TUX_W,TUX_H,tux_ink,body);
 }
 /* The colours of a card of TONE: its fill, the ink of its icon, and the icon's tile. Graphite keeps its
    quiet panels; the other themes colour each card as the mock-ups did. */
@@ -427,15 +424,22 @@ static CardTone card_tone(int tone){
     t.tile=luma(ink)>150?mix_rgb(ink,fill,120):ink;t.glyph=0xffffffu;return t;
 }
 static void card_back(App*a,Rect r,int radius,int action,const CardTone*t){
-    if(t->tinted){gradient(a,r,radius,t->top,t->bottom);if(pressed(a,action))veil(a,r,radius,0,22);
-        tile_outline(a,r,radius,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);}
-    else surface(a,r,radius,PANEL,action);
+    if(!t->tinted){surface(a,r,radius,PANEL,action);return;}
+    if(ui_effects==FX_OFF){gradient(a,r,radius,t->top,t->bottom);if(pressed(a,action))veil(a,r,radius,0,22);
+        tile_outline(a,r,radius,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);return;}
+    /* coloured glass: the tint lets the container's glass through, lit along its top */
+    bool max=ui_effects==FX_MAX,light=fx_light();
+    canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,t->top,t->bottom,max?205u:228u);
+    if(max)glass_sheen(a,r,radius,0xffffffu,light?90u:26u);
+    glass_edge(a,r,radius,2,0,0xffffffu,light?255u:(max?110u:70u),light?60u:0u);
+    if(light)glass_edge(a,r,radius,2,0,EDGE,0,90u);
+    if(pressed(a,action)){veil(a,r,radius,0,press_level(a,26u));if(max)tile_outline(a,r,radius,2,ORANGE,press_level(a,170u));}
 }
 /* A section's head: its icon and name, and on the right where it leads (ACTION). */
 static void home_section(App*a,int y,int glyph,const char*title,const char*link,int action){
     icon(a,glyph,34,y-4,30,ORANGE);text(a,74,y,0,ORANGE,title);
     if(!link)return;
-    raw_text(false);const char*shown=tr(link);int w=text_width(shown,0)+56;Rect r={698-w,y-14,w,52};
+    raw_text(false);const char*shown=tr(link);int w=text_width(shown,0)+56;Rect r={692-w,y-14,w,52};
     if(pressed(a,action))veil(a,r,26,TEXT,30);
     raw_text(true);text(a,r.x+16,y,0,ORANGE,shown);raw_text(false);icon(a,ICON_CHEVRON,r.x+w-38,y+1,22,ORANGE);
     register_button(a,r,action,true,0);
@@ -456,10 +460,11 @@ static void home_stats_scan(App*a){
     while(d&&(e=readdir(d))&&s->policy_count<4)if(!strncmp(e->d_name,"policy",6))snprintf(s->policies[s->policy_count++],sizeof(s->policies[0]),"/sys/devices/system/cpu/cpufreq/%.20s",e->d_name);
     if(d)closedir(d);
 }
+static int home_mem_percent(const HomeStats*s){return s->mem_known&&s->mem_total_kb?(int)(((s->mem_total_kb-s->mem_avail_kb)*100+s->mem_total_kb/2)/s->mem_total_kb):0;}
 static void home_stats_sample(App*a){
     HomeStats*s=&a->shell.stats;s->at=a->now?a->now:1;
     if(a->preview||!a->device){s->cpu_known=s->mem_known=s->temp_known=true;s->cpu_percent=8;s->cur_khz=2000000;s->max_khz=2203000;
-        s->mem_total_kb=3565158;s->mem_avail_kb=3565158-838860;s->temp_mc=32000;return;}
+        s->mem_total_kb=3565158;s->mem_avail_kb=3565158-838860;s->temp_mc=32000;s->shown_cpu=8;s->shown_mem=home_mem_percent(s);return;}
     if(!s->scanned)home_stats_scan(a);
     FILE*f=fopen("/proc/stat","r");unsigned long long v[8]={0};
     if(f){if(fscanf(f,"cpu %llu %llu %llu %llu %llu %llu %llu %llu",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5],&v[6],&v[7])==8){
@@ -481,8 +486,18 @@ static void home_stats_sample(App*a){
     if(warmest>-40000&&warmest<200000){s->temp_mc=(int)warmest;s->temp_known=true;}
 }
 /* While the home page shows on a lit panel, every two seconds; a change draws it again. */
+/* The meters follow a reading: at once, or with the effects at maximum over a few frames (a change of state
+   moves smoothly). Returns whether they still move. */
+static bool home_meters_ease(App*a){
+    HomeStats*s=&a->shell.stats;int target[2]={s->cpu_percent,home_mem_percent(s)},*shown[2]={&s->shown_cpu,&s->shown_mem};bool moving=false;
+    for(int k=0;k<2;k++){int d=target[k]-*shown[k];if(!d)continue;
+        if(ui_effects!=FX_MAX){*shown[k]=target[k];continue;}
+        int step=d/4;if(!step)step=d>0?1:-1;*shown[k]+=step;moving=true;}
+    return moving;
+}
 static void home_stats_tick(App*a){
     if(a->screen!=HOME||a->locked||(a->display_blank_known&&a->display_blanked)||a->soft_blanked)return;
+    if(home_meters_ease(a))a->dirty=true;
     if(a->shell.stats.at&&a->now-a->shell.stats.at<2000)return;
     HomeStats before=a->shell.stats;home_stats_sample(a);
     const HomeStats*s=&a->shell.stats;
@@ -490,39 +505,45 @@ static void home_stats_tick(App*a){
        s->temp_mc/1000!=before.temp_mc/1000||s->cpu_known!=before.cpu_known||s->temp_known!=before.temp_known)a->dirty=true;
 }
 static void home_decimal(char*out,size_t n,double value){snprintf(out,n,"%.1f",value);if(ui_language)for(char*p=out;*p;p++)if(*p=='.')*p=',';}
-static void home_percent(char*out,size_t n,int value){bool tight=!ui_language||!strcmp(language_codes[ui_language],"pl");snprintf(out,n,tight?"%d%%":"%d %%",value);}
 static const char*home_gib(void){const char*code=language_codes[ui_language<LANGUAGE_COUNT?ui_language:0];return !strcmp(code,"uk")?"ГіБ":!strcmp(code,"fr")?"Gio":"GiB";}
 static void home_meter(App*a,int x,int y,int w,int percent,uint32_t color){
     if(percent<0)percent=0;
     if(percent>100)percent=100;
-    rounded(a,(Rect){x,y,w,8},4,ui_theme->bento?mix_rgb(PANEL,TEXT,40):PANEL2);
+    rounded(a,(Rect){x,y,w,8},4,ui_theme->bento||ui_effects!=FX_OFF?mix_rgb(PANEL,TEXT,40):PANEL2);
     int k=w*percent/100;if(k>0)rounded(a,(Rect){x,y,k<8?8:k,8},4,color);
 }
-#define HOME_STATS_H 128
+/* A reading: the number large, its unit beside it smaller (2026-11-28, the owner: the numbers stand out). */
+static void home_reading(App*a,int x,int y,const char*number,const char*unit){
+    raw_text(true);text(a,x,y,2,TEXT,number);if(unit&&unit[0])text(a,x+text_width(number,2)+6,y+7,1,MUTED,unit);  /* on the number's baseline */raw_text(false);
+}
+#define HOME_STATS_H 150
+#define HOME_GROUP_X 16
+#define HOME_GROUP_W 688
+#define HOME_GROUP_R 40
 static void home_stats_card(App*a,int y){
     const HomeStats*s=&a->shell.stats;if(!s->at)home_stats_sample(a);
-    Rect card={28,y,664,HOME_STATS_H};surface(a,card,28,PANEL,A_SYSTEM);register_button(a,card,A_SYSTEM,ui_free(a),0);
-    int col=664/3;
-    for(int k=1;k<3;k++)rectangle(a,(Rect){28+k*col,y+22,1,HOME_STATS_H-44},LINE);
-    char value[32],detail[64],a1[16],a2[16];
+    Rect card={HOME_GROUP_X,y,HOME_GROUP_W,HOME_STATS_H};surface(a,card,HOME_GROUP_R-6,PANEL,A_SYSTEM);register_button(a,card,A_SYSTEM,ui_free(a),0);
+    int col=HOME_GROUP_W/3;
+    for(int k=1;k<3;k++)rectangle(a,(Rect){HOME_GROUP_X+k*col,y+24,1,HOME_STATS_H-48},LINE);
+    char number[16],detail[64],a1[16],a2[16];
     /* the processor: its load, the fastest cluster's clock against the highest */
-    {int x=28;uint32_t ink=ui_theme->bento?ui_theme->tile_ink[1]:ORANGE;icon(a,ICON_CPU,x+16,y+18,36,ink);text(a,x+62,y+14,0,MUTED,"CPU");
-     if(s->cpu_known)home_percent(value,sizeof(value),s->cpu_percent);else copy(value,sizeof(value),"--");raw_text(true);text(a,x+62,y+40,1,TEXT,value);raw_text(false);
-     if(s->max_khz){home_decimal(a1,sizeof(a1),s->cur_khz/1e6);home_decimal(a2,sizeof(a2),s->max_khz/1e6);snprintf(detail,sizeof(detail),"%s / %s %s",a1,a2,tr("GHz"));raw_text(true);ellipsis(a,x+62,y+78,col-72,0,MUTED,detail);raw_text(false);}
-     home_meter(a,x+18,y+HOME_STATS_H-22,col-36,s->cpu_known?s->cpu_percent:0,s->cpu_percent>=85?RED:ink);}
+    {int x=HOME_GROUP_X;uint32_t ink=ui_theme->bento?ui_theme->tile_ink[1]:ORANGE;icon(a,ICON_CPU,x+18,y+16,34,ink);text(a,x+62,y+20,0,MUTED,"CPU");
+     if(s->cpu_known)snprintf(number,sizeof(number),"%d",s->cpu_percent);else copy(number,sizeof(number),"--");home_reading(a,x+20,y+54,number,"%");
+     if(s->max_khz){home_decimal(a1,sizeof(a1),s->cur_khz/1e6);home_decimal(a2,sizeof(a2),s->max_khz/1e6);snprintf(detail,sizeof(detail),"%s / %s %s",a1,a2,tr("GHz"));raw_text(true);ellipsis(a,x+20,y+102,col-30,0,MUTED,detail);raw_text(false);}
+     home_meter(a,x+20,y+HOME_STATS_H-18,col-40,s->cpu_known?s->shown_cpu:0,s->cpu_percent>=85?RED:ink);}
     /* the memory in use */
-    {int x=28+col;uint32_t ink=ui_theme->bento?ui_theme->tile_ink[4]:ORANGE;icon(a,ICON_RAM,x+16,y+18,36,ink);text(a,x+62,y+14,0,MUTED,"RAM");
+    {int x=HOME_GROUP_X+col;uint32_t ink=ui_theme->bento?ui_theme->tile_ink[4]:ORANGE;icon(a,ICON_RAM,x+18,y+16,34,ink);text(a,x+62,y+20,0,MUTED,"RAM");
      int used=s->mem_known&&s->mem_total_kb?(int)(((s->mem_total_kb-s->mem_avail_kb)*100+s->mem_total_kb/2)/s->mem_total_kb):0;
-     if(s->mem_known)home_percent(value,sizeof(value),used);else copy(value,sizeof(value),"--");raw_text(true);text(a,x+62,y+40,1,TEXT,value);raw_text(false);
+     if(s->mem_known)snprintf(number,sizeof(number),"%d",used);else copy(number,sizeof(number),"--");home_reading(a,x+20,y+54,number,"%");
      if(s->mem_known){home_decimal(a1,sizeof(a1),(double)(s->mem_total_kb-s->mem_avail_kb)/1048576.0);home_decimal(a2,sizeof(a2),(double)s->mem_total_kb/1048576.0);
-         snprintf(detail,sizeof(detail),"%s / %s %s",a1,a2,home_gib());raw_text(true);ellipsis(a,x+62,y+78,col-72,0,MUTED,detail);raw_text(false);}
-     home_meter(a,x+18,y+HOME_STATS_H-22,col-36,used,used>=90?RED:ink);}
+         snprintf(detail,sizeof(detail),"%s / %s %s",a1,a2,home_gib());raw_text(true);ellipsis(a,x+20,y+102,col-30,0,MUTED,detail);raw_text(false);}
+     home_meter(a,x+20,y+HOME_STATS_H-18,col-40,s->mem_known?s->shown_mem:0,used>=90?RED:ink);}
     /* the chip's temperature, the warmest of its zones, and what that means */
-    {int x=28+2*col;int c=s->temp_known?(s->temp_mc+500)/1000:0;uint32_t state=c>=70?RED:(c>=50?ORANGE:GREEN);
-     icon(a,ICON_THERMO,x+16,y+18,36,s->temp_known?state:MUTED);text(a,x+62,y+14,0,MUTED,"SoC");
-     if(s->temp_known)snprintf(value,sizeof(value),"%d °C",c);else copy(value,sizeof(value),"--");raw_text(true);text(a,x+62,y+40,1,TEXT,value);raw_text(false);
-     if(s->temp_known){const char*word=c>=70?"Hot":(c>=50?"Warm":"Normal");int w=text_width(word,0)+60;if(w>col-28)w=col-28;Rect p={x+14,y+HOME_STATS_H-46,w,36};
-         veil(a,p,18,state,ui_theme->bento&&luma(BG)>128?60:46);icon(a,ICON_LEAF,p.x+12,p.y+7,22,state);ellipsis(a,p.x+42,p.y+6,w-52,0,state,word);}}
+    {int x=HOME_GROUP_X+2*col;int c=s->temp_known?(s->temp_mc+500)/1000:0;uint32_t state=c>=70?RED:(c>=50?ORANGE:GREEN);
+     icon(a,ICON_THERMO,x+18,y+16,34,s->temp_known?state:MUTED);text(a,x+62,y+20,0,MUTED,"SoC");
+     if(s->temp_known)snprintf(number,sizeof(number),"%d",c);else copy(number,sizeof(number),"--");home_reading(a,x+20,y+54,number,"°C");
+     if(s->temp_known){const char*word=c>=70?"Hot":(c>=50?"Warm":"Normal");int w=text_width(word,0)+60;if(w>col-34)w=col-34;Rect pill={x+18,y+HOME_STATS_H-46,w,34};
+         veil(a,pill,17,state,fx_light()?60u:46u);icon(a,ICON_LEAF,pill.x+12,pill.y+6,22,state);ellipsis(a,pill.x+42,pill.y+5,w-52,0,state,word);}}
 }
 /* The top of the home page: the flashlight and About phone as round buttons by the title, the phone's
    model under them, and the recovery's version by the date. */
@@ -545,27 +566,36 @@ static void home_top(App*a,const char*date){
 }
 /* The two cards of installing: the icon, the system's mascot, the title over the note, and an arrow. */
 static void home_install_card(App*a,Rect r,int tone,int action,int glyph,bool android,const char*title,const char*note,bool raw_note,const TileText*l){
-    CardTone t=card_tone(tone);int radius=theme_style_value(ui_theme->tile_style,16,127,32);
+    CardTone t=card_tone(tone);int radius=theme_style_value(ui_theme->tile_style,16,127,30);
     card_back(a,r,radius,action,&t);
     gradient(a,(Rect){r.x+20,r.y+18,l->box,l->box},l->box*3/10,t.tile,t.tile);int g=l->box*5/8;icon(a,glyph,r.x+20+(l->box-g)/2,r.y+18+(l->box-g)/2,g,t.glyph);
     /* the mascot keeps to the icon's band, clear of a title as long as the card is wide */
-    int s=l->box+4;
-    if(android)mascot_android(a,r.x+r.w-s-22,r.y+16,s,t.tinted?mix_rgb(t.ink,t.top,40):ORANGE,t.top);
-    else{uint32_t body=t.tinted?mix_rgb(t.ink,BG,150):0x2b2f36u,belly=t.tinted?mix_rgb(t.ink,0xffffffu,170):0xf2f3f5u;mascot_tux(a,r.x+r.w-s-20,r.y+12,s,body,belly,0xf5b342u);}
+    if(android){int s=l->box+4;mascot_android(a,r.x+r.w-s-22,r.y+16,s,t.tinted?mix_rgb(t.ink,t.top,40):ORANGE,t.top);}
+    else{bool light=fx_light();int w=TUX_W*2/3;
+        if(light)mascot_tux(a,r.x+r.w-w-22,r.y+8,t.tinted?t.ink:0x23262cu,0xffffffu,0,false);
+        else mascot_tux(a,r.x+r.w-w-22,r.y+8,0x0b0c0eu,0xf7f7f7u,0xffffffu,true);}
     tile_text(a,r,l,TEXT,t.tinted?mix_rgb(TEXT,t.top,40):MUTED,title,note,raw_note);
     Rect go={r.x+r.w-58,r.y+r.h-58,40,40};veil(a,go,20,TEXT,t.tinted?36:22);icon(a,ICON_CHEVRON,go.x+9,go.y+9,22,TEXT);
     register_button(a,r,action,ui_free(a),0);button_glyph(a,action,glyph);
 }
 /* Backup and Restore: smaller, the icon beside the text. */
-#define HOME_PAIR_H 118
+#define HOME_PAIR_H 112
 static void home_pair_card(App*a,Rect r,int tone,int action,const char*title,const char*note,int title_lines,int note_lines,int block){
-    CardTone t=card_tone(tone);int radius=theme_style_value(ui_theme->tile_style,16,127,28);
+    CardTone t=card_tone(tone);int radius=theme_style_value(ui_theme->tile_style,16,127,30);
     card_back(a,r,radius,action,&t);
     Rect tile={r.x+18,r.y+(r.h-60)/2,60,60};gradient(a,tile,18,t.tile,t.tile);icon(a,action,tile.x+14,tile.y+14,32,t.glyph);
     int x=r.x+94,w=r.w-94-16,y=r.y+(r.h-block)/2;
     int lines=text_block_lines(a,w,1,title,title_lines);text_block(a,x,y+(title_lines-lines)*font_line[1],w,1,TEXT,title,lines,0);
     text_block_spaced(a,x,y+title_lines*font_line[1]+2,w,0,26,t.tinted?mix_rgb(TEXT,t.top,40):MUTED,note,note_lines,0,true);
     register_button(a,r,action,ui_free(a),0);button_glyph(a,action,action);
+}
+/* A group of the home page (2026-11-28, the owner): its head and its tiles on one glass container; the
+   tiles inside stay buttons of their own, drawn as layers on that glass (fx_nested). */
+#define HOME_HEAD 52
+#define HOME_GROUP_PAD 14
+static void home_group(App*a,int y,int h,int glyph,const char*title,const char*link,int action){
+    rounded(a,(Rect){HOME_GROUP_X,y,HOME_GROUP_W,h},HOME_GROUP_R,PANEL);
+    home_section(a,y+20,glyph,title,link,action);
 }
 static void render_home_shell(App*a){
     char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));heading(a,"Mainline Recovery",date,false);
@@ -574,59 +604,83 @@ static void render_home_shell(App*a){
     if(plan){snprintf(ready,sizeof(ready),T("Ready from the Android app: %s"),a->aplan_name);}
     /* 2026-11-22, the owner: installing comes first, in two cards, Linux and Android; Backup and Restore
        below them. A plan from the Android app shows on the Android card. 2026-11-27, the owner's mock-ups:
-       the phone's state on top, the systems' mascots, Backup and Restore smaller, icons by the sections,
-       and the tools taking the room that is left. */
+       the phone's state on top, the systems' mascots, Backup and Restore smaller, icons by the sections.
+       2026-11-28: each group on a glass container; every installed system listed, the page scrolling when
+       they do not fit; the tools 10 % lower. */
     static const char*const titles[2]={"Install Linux","Install Android"};
     const char*const notes[2]={"Debian, Ubuntu and more",plan?ready:"Samsung, GSI or a ROM"};
     const bool raws[2]={false,plan};
-    const int bottom=shell_bottom(a),top=212;
-    int rows=installed_rows(a);if(rows>3)rows=3;
-    /* What has to fit: the state, four heads, the cards, the systems and two rows of tools. */
-    #define HOME_HEAD 34
-    /* the install cards grow for a note of two lines rather than shrink their icon under the mascot */
     TileText cards=tile_text_layout_inset(a,titles,notes,raws,2,HOME_CARD_W,400,18,60,1,46);
-    int install_min=18+60+8+tile_text_height(&cards)+TILE_TEXT_BOTTOM;if(install_min<176)install_min=176;
-    int install_h=install_min,tile_h=112,gap=22,with_stats=1;
-    for(;;){
-        int need=with_stats*(HOME_STATS_H+gap)+4*HOME_HEAD+3*gap+install_h+HOME_PAIR_H+rows*LIST_ROW+2*tile_h+12;
-        if(need<=bottom-top){int extra=bottom-top-need,grow=extra/2>2*(140-tile_h)?2*(140-tile_h):extra/2;tile_h+=grow/2;extra-=grow/2*2;
-            int more=extra/4>8?8:extra/4;gap+=more;extra-=more*4;install_h+=extra>16?16:extra;break;}
-        if(rows>1){rows--;continue;}
-        if(with_stats){with_stats=0;continue;}
-        tile_h=100;gap=14;break;
-    }
-    int y=top;
-    if(with_stats){home_stats_card(a,y);y+=HOME_STATS_H+gap;}
+    int install_h=18+60+8+tile_text_height(&cards)+TILE_TEXT_BOTTOM;if(install_h<172)install_h=172;
     cards=tile_text_layout_inset(a,titles,notes,raws,2,HOME_CARD_W,install_h,18,60,1,46);
-    home_section(a,y+6,A_RESTORE,"INSTALL OR CHANGE",NULL,0);y+=HOME_HEAD;
-    home_install_card(a,(Rect){28,y,HOME_CARD_W,install_h},0,A_SYSTEMS,ICON_LINUX,false,titles[0],notes[0],raws[0],&cards);
-    home_install_card(a,(Rect){368,y,HOME_CARD_W,install_h},3,A_ANDROID,ICON_PHONE,true,titles[1],notes[1],raws[1],&cards);
-    y+=install_h+gap;
-    home_section(a,y+6,ICON_SHIELD,"BACKUP AND RESTORE",NULL,0);y+=HOME_HEAD;
+    /* the tools' tiles 10 % lower than beta36 drew them on the phone (136 points): still a full finger */
+    /* The page stays still (2026-11-28, the owner): two systems at most, the others counted beside the group's
+       head; where room is short (an operation's indicator, a note of two lines) the tools' tiles and the gaps
+       give way first, then a system's row, then the card of the phone's state. */
+    Rect view=home_viewport(a);
+    int rows=installed_rows(a);if(rows>2)rows=2;
+    int tile_h=122,gap=14;bool stats=true;
+    for(;;){
+        int need=6+(stats?HOME_STATS_H+gap:0)+(HOME_HEAD+install_h+HOME_GROUP_PAD+gap)+(HOME_HEAD+HOME_PAIR_H+HOME_GROUP_PAD+gap)
+                +(HOME_HEAD+rows*LIST_ROW+HOME_GROUP_PAD+gap)+(HOME_HEAD+2*tile_h+12+HOME_GROUP_PAD);
+        if(need<=view.h)break;
+        if(tile_h>100){tile_h-=need-view.h<tile_h-100?need-view.h:tile_h-100;continue;}
+        if(gap>8){gap--;continue;}
+        if(rows>1){rows--;continue;}
+        if(stats){stats=false;continue;}
+        break;
+    }
+    int hidden=a->shell.ov_known?installed_total(a)-rows:0;
+    a->home_scroll=(int64_t)scroll_clamp((double)a->home_scroll,(double)home_max_scroll(a));
+    bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=true;a->clip=view;
+    int y=view.y+6-(int)a->home_scroll;
+    if(stats){home_stats_card(a,y);y+=HOME_STATS_H+gap;}
+    int h=HOME_HEAD+install_h+HOME_GROUP_PAD;
+    home_group(a,y,h,A_RESTORE,"INSTALL OR CHANGE",NULL,0);fx_nested=true;
+    home_install_card(a,(Rect){28,y+HOME_HEAD,HOME_CARD_W,install_h},0,A_SYSTEMS,ICON_LINUX,false,titles[0],notes[0],raws[0],&cards);
+    home_install_card(a,(Rect){368,y+HOME_HEAD,HOME_CARD_W,install_h},3,A_ANDROID,ICON_PHONE,true,titles[1],notes[1],raws[1],&cards);
+    fx_nested=false;y+=h+gap;
+    h=HOME_HEAD+HOME_PAIR_H+HOME_GROUP_PAD;
+    home_group(a,y,h,ICON_SHIELD,"BACKUP AND RESTORE",NULL,0);fx_nested=true;
     {static const char*const pt[2]={"Backup","Restore"},*const pn[2]={"Save a system snapshot","Return to a saved state"};
      int width=HOME_CARD_W-94-16,tl=1,nl=1;
-     for(int i=0;i<2;i++){int t=text_block_lines(a,width,1,pt[i],2),n=text_block_lines(a,width,0,pn[i],2);if(t>tl)tl=t;if(n>nl)nl=n;}
+     for(int i=0;i<2;i++){int tt=text_block_lines(a,width,1,pt[i],2),n=text_block_lines(a,width,0,pn[i],2);if(tt>tl)tl=tt;if(n>nl)nl=n;}
      while(tl*font_line[1]+2+nl*26>HOME_PAIR_H-16&&nl>1)nl--;
      int block=tl*font_line[1]+2+nl*26;
-     home_pair_card(a,(Rect){28,y,HOME_CARD_W,HOME_PAIR_H},1,A_BACKUP,pt[0],pn[0],tl,nl,block);
-     home_pair_card(a,(Rect){368,y,HOME_CARD_W,HOME_PAIR_H},2,A_RESTORE,pt[1],pn[1],tl,nl,block);}
-    y+=HOME_PAIR_H+gap;
-    home_section(a,y+6,A_OS,"INSTALLED SYSTEMS","Manage systems",A_TAB+TAB_SYSTEMS);y+=HOME_HEAD;
-    y+=render_installed(a,y,rows)+gap;
-    home_section(a,y+6,ICON_OVERVIEW,"TOOLS","All tools",A_TAB+TAB_TOOLS);y+=HOME_HEAD;
+     home_pair_card(a,(Rect){28,y+HOME_HEAD,HOME_CARD_W,HOME_PAIR_H},1,A_BACKUP,pt[0],pn[0],tl,nl,block);
+     home_pair_card(a,(Rect){368,y+HOME_HEAD,HOME_CARD_W,HOME_PAIR_H},2,A_RESTORE,pt[1],pn[1],tl,nl,block);}
+    fx_nested=false;y+=h+gap;
+    h=HOME_HEAD+rows*LIST_ROW+HOME_GROUP_PAD;
+    home_group(a,y,h,A_OS,"INSTALLED SYSTEMS","Manage systems",A_TAB+TAB_SYSTEMS);
+    if(hidden>0){
+        /* the systems not listed: "+2" beside the head, which opens the Systems tab like the link */
+        char more[12];snprintf(more,sizeof(more),"+%d",hidden);int w=text_width(more,0)+28;Rect pill={74+text_width("INSTALLED SYSTEMS",0)+14,y+20-6,w,36};
+        if(pressed(a,A_TAB+TAB_SYSTEMS))veil(a,pill,18,TEXT,30);
+        rounded(a,pill,18,ORANGE_DARK);raw_text(true);centered(a,pill,0,ORANGE,more);raw_text(false);
+        register_button(a,(Rect){pill.x-8,pill.y-8,pill.w+16,pill.h+16},A_TAB+TAB_SYSTEMS,true,0);
+    }
+    fx_nested=true;
+    render_installed_list(a,y+HOME_HEAD,rows,true);
+    fx_nested=false;y+=h+gap;
+    h=HOME_HEAD+2*tile_h+12+HOME_GROUP_PAD;
+    home_group(a,y,h,ICON_OVERVIEW,"TOOLS","All tools",A_TAB+TAB_TOOLS);fx_nested=true;
     bool free_ui=ui_free(a),joined=a->wifi_connected&&a->wifi_ssid[0];
     static const int glyphs[8]={ICON_WIFI,ICON_LINUX,ICON_BROWSER,ICON_MUSIC,ICON_BLUETOOTH,A_VERIFY,ICON_USB,A_POWER};
     static const int actions[8]={A_WIFI,A_TERMINAL,A_HOME_CATALOG,A_PLAYER,A_BLUETOOTH,A_VERIFY,A_USB_FILES,A_POWER};
     static const char*const labels[8]={"Wi-Fi","Terminal","Browser","Player","Bluetooth","Verify","USB files","Power"};
     bool compact=home_tools_compact(labels,8,154);
     for(int i=0;i<8;i++){
-        Rect r={28+(i%4)*170,y+(i/4)*(tile_h+12),154,tile_h};
+        Rect r={28+(i%4)*170,y+HOME_HEAD+(i/4)*(tile_h+12),154,tile_h};
         /* the player, Bluetooth and the browser work beside an operation; the others wait for it */
         bool enabled=actions[i]==A_PLAYER||actions[i]==A_BLUETOOTH||actions[i]==A_HOME_CATALOG?true:free_ui;
         home_tool(a,r,i%6,actions[i],glyphs[i],labels[i],enabled,compact);
         if(i==0&&joined){vector_circle(a,r.x+r.w-22,r.y+20,6,6,GREEN);}
     }
-    #undef HOME_HEAD
+    fx_nested=false;y+=h;
+    /* the height the page took, for its scrolling; a bar shows where it is when it scrolls */
+    {int64_t content=y+(int)a->home_scroll-view.y;if(content!=a->home_content){a->home_content=content;if(a->home_scroll>home_max_scroll(a)){a->home_scroll=home_max_scroll(a);a->dirty=true;}}}
+    a->clip_active=clip;a->clip=saved;
+    if(home_max_scroll(a)>0)scroll_indicator(a,(Rect){710,view.y,4,view.h},a->home_scroll,a->home_content,ORANGE);
     render_automount_banner(a);
 }
 

@@ -53,6 +53,7 @@ LOCK_WAIT = 20.0
 # the fixed utc_offset (2026-11-09).
 DEFAULTS = {'language': 'en', 'theme': 'graphite', 'terminal': 'auto', 'storage': 'sd', 'vibration': 2, 'timeout': 2, 'utc_offset': 0,
             'refresh': 0, 'brightness': 0, 'animation': 'zoom', 'lock': 1, 'access': 1, 'navigation': 0, 'timezone': '',
+            'effects': 1,  # graphic effects: 0 off, 1 balanced, 2 maximum (2026-11-28)
             'torch': 0,  # the flashlight's level; 0: not chosen yet
             # The sound volume in percent, set again at each start (2026-11-22: it came back at 60 %
             # after every restart); -1: not chosen yet, sound.py's own level.
@@ -140,7 +141,7 @@ def valid(key, value):
     return {'vibration': 0 <= number <= 3, 'timeout': 0 <= number <= 5,
             'utc_offset': -720 <= number <= 840 and number % 15 == 0,
             'refresh': number in (0, 60, 90), 'brightness': 0 <= number <= 100,
-            'lock': 0 <= number <= 2, 'access': number in (0, 1), 'navigation': 0 <= number <= 2,
+            'lock': 0 <= number <= 2, 'access': number in (0, 1), 'navigation': 0 <= number <= 2, 'effects': 0 <= number <= 2,
             'torch': 0 <= number <= 255, 'web_dark': number in (0, 1), 'tap_wake': number in (0, 1),
             'volume': -1 <= number <= 100}.get(key, False)
 

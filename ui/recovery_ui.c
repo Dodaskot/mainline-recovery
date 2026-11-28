@@ -146,7 +146,7 @@ enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_
     A_TERMINAL=500,A_TERM_REFRESH,A_TERM_START,A_TERM_CLOSE,A_TERM_LIVE,A_TERM_TAB,A_TERM_ESCAPE,A_TERM_INTERRUPT,A_TERM_EOF,A_TERM_LEFT,A_TERM_UP,A_TERM_DOWN,A_TERM_RIGHT,
     A_SYSTEMS=600,A_SYS_REFRESH,A_SYS_FILES,A_SYS_IMPORT,A_SYS_USE_MANIFEST,A_SYS_CANCEL_PICK,A_SYS_PLAN_CONFIRM,A_SYS_PLAN_PREV,A_SYS_PLAN_NEXT,A_SYS_RESUME,A_SYS_ROLLBACK,A_SYS_RECOVER_CONFIRM,A_SYS_REMOVE,A_SYS_REMOVE_CONFIRM,A_SYS_SLOT=700,
     A_INSTALL=800,A_INSTALL_REFRESH,A_INSTALL_BOOT,A_INSTALL_STOCK,A_INSTALL_SOURCE,A_INSTALL_BACKUP,A_INSTALL_REVIEW,A_INSTALL_USE_SOURCE,A_INSTALL_CANCEL_PICK,A_INSTALL_PATH_PREV,A_INSTALL_PATH_NEXT,A_INSTALL_CONFIRM,A_INSTALL_FILES,A_INSTALL_RESULT_DONE,A_INSTALL_POWER,A_INSTALL_PENDING=900,
-    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_SETTINGS,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,
+    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_SETTINGS,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,
     A_WIFI=5700,A_WIFI_SCAN,A_WIFI_DISCONNECT,A_WIFI_HIDDEN,A_WIFI_FIELD_SSID,A_WIFI_FIELD_PASS,A_WIFI_PAGE_PREV,A_WIFI_PAGE_NEXT,A_WIFI_FORGET,A_WIFI_NET=5720,
     A_WEB_CATALOG=8400,A_WEB_ADDRESS,A_WEB_TYPE,A_WEB_HISTORY,A_WEB_RELOAD,A_WEB_CLEAR,A_WEB_FORWARD,
     A_HOME_THEME=5760,A_BROWSER,
@@ -191,7 +191,7 @@ enum JobKind { J_NONE,J_INVENTORY,J_LIST,J_BACKUP_PLAN,J_RESTORE_PLAN,J_BACKUP,J
     J_COPY_LIST,J_COPY_VERIFY,J_COPY_RESTORE,J_COPY_DELETE,J_ROM_KIND,J_UPDATES_CHECK,J_UPDATES_FETCH,J_FS_DELETE_MANY,J_ARCHIVE_PACK,J_ARCHIVE_UNPACK,J_LD_INSPECT,J_LD_BACKUP,J_LD_RESTORE,
     J_BACKUP_PASSWORD /* a prompt: the password of protected copies */,
     J_ANDROID_UNLOCK,J_ANDROID_PREPARE,J_ANDROID_CANCEL, J_ROOT_SUPERKEY /* a prompt, not a job: APatch's SuperKey */,J_BACKUP_NAME /* a prompt: the new name of a backup */, J_AD_INSPECT,J_AD_BACKUP,J_AD_VERIFY,J_ANDROID_FORMAT_AUTH,J_ANDROID_FORMAT_CANCEL,J_ANDROID_COMPAT,J_MODULE_LIST,J_MODULE_PREVIEW,J_MODULE_APPLY,J_FS_QUERY,J_FS_DELETE_PREVIEW,J_SYS_STAGE_ANDROID_SCRIPT,J_AD_MEDIA_BACKUP,J_AD_MEDIA_INSPECT,J_AD_MEDIA_RESTORE,J_AD_TWRP_REVIEW,J_AD_MODEL_BACKUP,J_THEME_EDIT,J_THEME_NAME,J_AD_APP_INSPECT,J_AD_APP_RESTORE,J_AD_APP_LIST,J_AD_FIRST_BOOT_CHECK,J_AD_FIRST_BOOT,J_AUTOMOUNT,J_MODULE_INSTALL_PREVIEW,J_MODULE_INSTALL,J_APK_PREVIEW,J_APK_QUEUE,J_APK_FETCH_PREVIEW,J_APK_FETCH };
-enum ScrollSurface { SCROLL_NONE,SCROLL_FOLDER,SCROLL_VOLUMES,SCROLL_TEXT,SCROLL_PROMPT,SCROLL_TERMINAL,SCROLL_SYSTEMS,SCROLL_TOOLS,SCROLL_INSTALL_REVIEW,SCROLL_INSTALL_PENDING,SCROLL_PAGE };
+enum ScrollSurface { SCROLL_NONE,SCROLL_FOLDER,SCROLL_VOLUMES,SCROLL_TEXT,SCROLL_PROMPT,SCROLL_TERMINAL,SCROLL_SYSTEMS,SCROLL_TOOLS,SCROLL_INSTALL_REVIEW,SCROLL_INSTALL_PENDING,SCROLL_PAGE,SCROLL_HOME };
 enum DisplayCommand { DC_NONE,DC_STATUS,DC_BRIGHTNESS,DC_BLANK,DC_WAKE,DC_TOGGLE };
 enum AndroidStartupStage { AS_IDLE,AS_INVENTORY,AS_AUTHENTICATING,AS_MOUNTED_INVENTORY,AS_SUSPENDING,AS_FINAL_INVENTORY };
 enum AndroidPasswordPolicy { ANDROID_PASSWORD_EACH_MOUNT, ANDROID_PASSWORD_STARTUP, ANDROID_PASSWORD_FIRST_ACCESS, ANDROID_PASSWORD_POLICY_COUNT };
@@ -439,6 +439,7 @@ typedef struct {
     bool repositories_refresh;  /* a quiet read of the volumes after start: only the backup destinations change */  /* the volume kept in the settings (-1: none), set again once after start */
     char backup_new_name[72];bool backup_relist; /* Rename and delete of a finished backup (2026-11-11). */
     int64_t tools_content; /* The height of Settings as last drawn. */
+    int64_t home_scroll,home_content; /* the home page scrolls when its groups do not fit (2026-11-28) */
     /* Where saved images are (2026-11-11): userdata, or a card when Android holds userdata. */
     char store_volume[32],store_token[72],store_label[64],store_reason[200];
     uint64_t sideload_checked; /* The last look for a file sideloaded over adb. */
@@ -684,6 +685,9 @@ static bool systems_action(App*a,int id);static bool systems_mount_screen(int sc
 static bool start_systems_job(App*a,int kind);
 static int complete_systems_job(App*a,const Json*j,int kind,bool ok);
 static Rect tools_viewport(const App*a){int room=shell_bottom(a)-230;return(Rect){28,230,664,room<1254?room:1254};}
+#define HOME_TOP 206
+static Rect home_viewport(const App*a){return(Rect){0,HOME_TOP,CW,shell_bottom(a)-HOME_TOP};}
+static int64_t home_max_scroll(const App*a){int64_t most=a->home_content-home_viewport(a).h;return most>0?most:0;}
 /* USB files keeps its main button in place under the list, so its list ends higher. */
 /* The Android review keeps its hold button under the list (2026-11-10), and the image page two buttons. */
 /* Restore and Verify keep their two categories above what scrolls (2026-11-11). */
@@ -699,11 +703,12 @@ static int64_t page_max_scroll(const App*a){return a->page_content>page_height(a
 /* The page measures itself when it is drawn (2026-11-11: a fixed sum left an empty stretch below
    the last card wherever the charging card was absent); the sum serves only before the first frame. */
 static int64_t tools_max_scroll(const App*a){
-    if(!a->tools_content)return 1308+212+268+116+(a->lock_enabled?188:0);
+    if(!a->tools_content)return 1308+212+268+116+192+(a->lock_enabled?188:0);
     int64_t most=a->tools_content-tools_viewport(a).h;return most>0?most:0;
 }
 static void page_scroll_to(App*a,int64_t value){a->page_scroll=(int64_t)scroll_clamp((double)value,(double)page_max_scroll(a));a->focus=-1;a->button_count=0;a->dirty=true;}
 static void tools_scroll_to(App*a,int64_t value){a->tools_scroll=(int64_t)scroll_clamp((double)value,(double)tools_max_scroll(a));a->focus=-1;a->button_count=0;a->dirty=true;}
+static void home_scroll_to(App*a,int64_t value){a->home_scroll=(int64_t)scroll_clamp((double)value,(double)home_max_scroll(a));a->focus=-1;a->button_count=0;a->dirty=true;}
 static bool install_job(int kind){return kind>=J_INSTALL_STATUS&&kind<=J_INSTALL_EXECUTE;}
 static bool wifi_job(int kind){return kind>=J_WIFI_STATUS&&kind<=J_WIFI_FORGET;}
 /* These only read state. The page stays usable while they run: a tap waits for the
@@ -789,7 +794,7 @@ static void render_lockscreen(App*a);
 static void render_power_menu(App*a);
 static void render_access(App*a);
 static bool flash_action(App*a,int id);
-static const char*scroll_surface_name(enum ScrollSurface kind){switch(kind){case SCROLL_FOLDER:return "folders";case SCROLL_VOLUMES:return "volumes";case SCROLL_PROMPT:return "prompt";case SCROLL_TERMINAL:return "terminal";case SCROLL_SYSTEMS:return "systems";case SCROLL_TOOLS:return "tools";case SCROLL_PAGE:return "page";case SCROLL_INSTALL_REVIEW:return "install-review";case SCROLL_INSTALL_PENDING:return "install-pending";default:return "text";}}
+static const char*scroll_surface_name(enum ScrollSurface kind){switch(kind){case SCROLL_FOLDER:return "folders";case SCROLL_VOLUMES:return "volumes";case SCROLL_PROMPT:return "prompt";case SCROLL_TERMINAL:return "terminal";case SCROLL_SYSTEMS:return "systems";case SCROLL_TOOLS:return "tools";case SCROLL_PAGE:return "page";case SCROLL_HOME:return "home";case SCROLL_INSTALL_REVIEW:return "install-review";case SCROLL_INSTALL_PENDING:return "install-pending";default:return "text";}}
 static void stop_inertia(App*a,const char*reason){
     if(a->motion_surface!=SCROLL_NONE){
         fprintf(stderr,"[recovery-ui:kinetic-stop] surface=%s offset_px=%" PRId64 " reason=%s frames=%u elapsed_ms=%" PRIu64,scroll_surface_name(a->motion_surface),(int64_t)(a->kinetic.position+.5),reason,a->motion_frames,a->now>=a->kinetic.started_at?a->now-a->kinetic.started_at:0);
@@ -806,6 +811,13 @@ static bool ui_free(const App*a){return !a->job.pid||job_quiet(a->job.kind)||(!t
 /* Text is looked up by its English form at draw time, so messages from helpers
  * translate too. File names and other user data must bypass the lookup. */
 static unsigned int ui_language;static bool ui_raw;
+/* Graphic effects (2026-11-28, the owner): off, the theme's own look; balanced, translucent glass with light
+   rims and shadows; maximum, frosted glass with gloss, glow and smoother motion. Chosen apart from the theme. */
+enum { FX_OFF, FX_BALANCED, FX_MAX, FX_COUNT };
+static unsigned int ui_effects=FX_BALANCED;
+static const char*const effects_codes[FX_COUNT]={"off","balanced","max"};
+/* Set while the children of a glass container are drawn: their panels are layers on it, not new glass. */
+static bool fx_nested;
 static const char*tr(const char*s){
     if(!ui_language||ui_raw||!s[0])return s;
     int lo=0,hi=MESSAGE_COUNT-1;
@@ -864,6 +876,96 @@ static void tile_outline(App*a,Rect r,int radius,int width,uint32_t ink,unsigned
         canvas_rect(a->pixels,b,l+w-inner,t+y,l+w-outer,t+y+1,ink,alpha);
     }
 }
+static uint32_t mix_rgb(uint32_t from,uint32_t to,unsigned int t){
+    unsigned int r=((from>>16&255u)*(255u-t)+(to>>16&255u)*t)/255u,g=((from>>8&255u)*(255u-t)+(to>>8&255u)*t)/255u,b=((from&255u)*(255u-t)+(to&255u)*t)/255u;
+    return r<<16|g<<8|b;
+}
+static unsigned int luma(uint32_t c){return ((c>>16&255u)*299u+(c>>8&255u)*587u+(c&255u)*114u)/1000u;}
+/* --- glass: one engine for every panel of the interface (2026-11-28) -------------------------------------
+   Everything that is a panel is drawn by rounded(..., PANEL), so the effects live here and nowhere else:
+   - the frosted picture is the theme's backdrop blurred once (canvas_blur) and, for the maximum, tinted once
+     with the panel's colour; a panel is then a copy of its rows, no blur or blend per frame;
+   - rims, gloss and glow touch only the edges and the upper band of a panel;
+   - shadows are drawn for panels outside scrolling lists only, as before.
+   A light theme gets white light on its glass; a dark one a faint white light and deep shadows. AMOLED's
+   black stays black: without a backdrop the glass has no picture to frost. */
+static bool fx_light(void){return luma(BG)>140;}
+/* A rim of WIDTH (panel pixels) whose light falls from TOP at the top edge to BOTTOM at the bottom. */
+static void glass_edge(App*a,Rect r,int radius,int width,int inset,uint32_t ink,unsigned top,unsigned bottom){
+    Bounds b=canvas_bounds(a);int l=nx(r.x)+inset,tp=nx(r.y)+inset,w=nx(r.x+r.w)-inset-l,h=nx(r.y+r.h)-inset-tp;
+    if(w<=2*width||h<=2*width)return;
+    float rad=fmaxf(0,fminf(radius*1.5f-(float)inset,fminf(w,h)*.5f));
+    for(int y=0;y<h;y++){
+        int py=tp+y;if(py<b.y0||py>=b.y1)continue;
+        float f=(float)y/(float)(h>1?h-1:1);unsigned alpha=(unsigned)((float)top*(1.f-f)*(1.f-f)+(float)bottom*f*f+.5f);
+        if(!alpha)continue;
+        int row=y<h-1-y?y:h-1-y,outer=rim_inset(rad,row);
+        int inner=row<width?(w+1)/2:width+rim_inset(fmaxf(0,rad-width),row-width);
+        canvas_rect(a->pixels,b,l+outer,py,l+inner,py+1,ink,alpha);
+        canvas_rect(a->pixels,b,l+w-inner,py,l+w-outer,py+1,ink,alpha);
+    }
+}
+/* Gloss: light over the upper part of a panel, strongest at its top. */
+static void glass_sheen(App*a,Rect r,int radius,uint32_t ink,unsigned strength){
+    if(!strength)return;
+    Bounds b=canvas_bounds(a);int l=nx(r.x),tp=nx(r.y),w=nx(r.x+r.w)-l,h=nx(r.y+r.h)-tp,band=h*45/100;
+    float rad=fminf(radius*1.5f,fminf(w,h)*.5f);
+    for(int y=0;y<band;y++){
+        int py=tp+y;if(py<b.y0||py>=b.y1)continue;
+        float f=1.f-(float)y/(float)band;unsigned alpha=(unsigned)((float)strength*f*f+.5f);if(!alpha)continue;
+        int inset=rim_inset(rad,y),x0=l+inset,x1=l+w-inset;if(x0<b.x0)x0=b.x0;if(x1>b.x1)x1=b.x1;
+        if(x1>x0)canvas_span(a->pixels+(size_t)py*NW,x0,x1,ink,alpha);
+    }
+}
+/* The frosted picture: the backdrop blurred, and for the maximum tinted with the panel's colour, made once
+   per theme and mode and kept in one buffer with the tab bar's frost (no more memory than before). */
+static unsigned int fx_tint_alpha(void){
+    /* how much of the panel's colour lies over what is behind: the theme's own, never denser than glass allows */
+    unsigned int theme=ui_theme->surface_alpha<255?ui_theme->surface_alpha:230u,most=ui_effects==FX_MAX?(fx_light()?190u:165u):215u;
+    return theme<most?theme:most;
+}
+static const uint32_t*fx_frost(App*a){
+    if(!ui_theme->backdrop||!a->backdrop)return NULL;
+    if(!a->shell.glass)a->shell.glass=malloc((size_t)NW*NH*sizeof(uint32_t));
+    if(!a->shell.glass)return NULL;
+    if(a->shell.glass_theme!=(const void*)ui_theme||a->shell.glass_mode!=ui_effects){
+        canvas_blur(a->shell.glass,a->backdrop);
+        if(ui_effects==FX_MAX){uint32_t panel=PANEL;unsigned alpha=fx_tint_alpha();for(size_t n=0;n<(size_t)NW*NH;n++)a->shell.glass[n]=canvas_blend(a->shell.glass[n],panel,alpha);}
+        a->shell.glass_theme=ui_theme;a->shell.glass_mode=ui_effects;
+    }
+    return a->shell.glass;
+}
+/* The frosted picture inside a rounded shape, row by row, within the clip. */
+static void frost_fill(App*a,Rect r,int radius,const uint32_t*frost){
+    Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float rad=fminf((float)nx(radius),fminf((float)(x1-x0),(float)(y1-y0))*.5f);
+    for(int y=y0>b.y0?y0:b.y0;y<y1&&y<b.y1;y++){
+        float dy=y<y0+rad?(float)(y0+rad-y):(y>=y1-rad?(float)(y-(y1-rad)+1):0.f),inset=dy>0?rad-sqrtf(fmaxf(0.f,rad*rad-dy*dy)):0.f;
+        int left=x0+(int)inset,right=x1-(int)inset;if(left<b.x0)left=b.x0;if(right>b.x1)right=b.x1;
+        if(right>left)memcpy(&a->pixels[(size_t)y*NW+(size_t)left],&frost[(size_t)y*NW+(size_t)left],(size_t)(right-left)*4u);
+    }
+}
+/* A panel of glass. NESTED: a layer on a container's glass (a tile in a group). */
+static void glass_surface(App*a,Rect r,int radius,bool nested){
+    Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
+    bool light=fx_light(),max=ui_effects==FX_MAX;uint32_t white=0xffffffu;
+    if(nested){
+        canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,white,white,light?(max?150u:130u):(max?16u:12u));
+        if(max)glass_sheen(a,r,radius,white,light?70u:24u);
+        glass_edge(a,r,radius,2,0,white,light?255u:(max?110u:65u),light?60u:(max?12u:0u));
+        if(light)glass_edge(a,r,radius,2,0,EDGE,0,max?90u:70u);
+        return;
+    }
+    if(!a->clip_active&&r.h>=70&&(max||ui_theme->shadow_strength)){
+        canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,light?ui_theme->shadow:0u,light?(max?44u:30u):(max?110u:70u));
+        if(max)canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,ORANGE,light?18u:30u);  /* a faint glow of the accent */
+    }
+    const uint32_t*frost=max?fx_frost(a):NULL;
+    if(frost)frost_fill(a,r,radius,frost);
+    else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,PANEL,PANEL,max?225u:fx_tint_alpha());
+    if(max){glass_sheen(a,r,radius,white,light?110u:34u);glass_edge(a,r,radius,1,3,white,light?140u:48u,light?40u:10u);}
+    glass_edge(a,r,radius,2,0,white,light?255u:(max?150u:85u),light?80u:(max?18u:0u));
+    glass_edge(a,r,radius,2,0,light?EDGE:0x000000u,0,light?(max?120u:90u):(max?70u:40u));
+}
 static void glass_panel(App*a,Rect r,int radius,uint32_t fill,uint32_t rim,unsigned opacity,unsigned edge){
     Bounds b=canvas_bounds(a);int l=nx(r.x),t=nx(r.y),w=nx(r.x+r.w)-l,h=nx(r.y+r.h)-t;
     float rad=fminf(radius*1.5f,fminf(w,h)*.5f);
@@ -871,6 +973,10 @@ static void glass_panel(App*a,Rect r,int radius,uint32_t fill,uint32_t rim,unsig
     canvas_rounded(a->pixels,b,l+2,t+2,l+w-2,t+h-2,fmaxf(0,rad-2),fill,fill,opacity);
 }
 static void rounded(App *a,Rect r,int radius,uint32_t color){
+    /* Panels big enough to be glass go to the engine; a thin track or a pill stays a plain shape. */
+    if(color==PANEL&&ui_effects!=FX_OFF&&r.w>=40&&r.h>=40){glass_surface(a,r,radius,fx_nested);return;}
+    /* Off: inside a container a panel is the theme's second surface, so it stands out from the group. */
+    if(color==PANEL&&fx_nested&&ui_theme->surface_alpha==255)color=PANEL2;
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;uint32_t edge=surface_edge(color);
     if(color==PANEL&&(ui_theme->surface_alpha<255||ui_theme->edge_alpha<255||ui_theme->shadow_strength)){
         /* Scrolling lists stay flat: a shadow per row would cost frames for little gain. */
@@ -1158,7 +1264,16 @@ static void register_button(App*a,Rect r,int action,bool enabled,int hold){
     if(a->button_count<MAX_BUTTONS)a->buttons[a->button_count++]=(Button){r,action,hold,enabled,0};
 }
 static bool pressed(const App*a,int action){return a->pointer_down&&a->pressed_action==action;}
-static void surface(App*a,Rect r,int radius,uint32_t color,int action){rounded(a,r,radius,color);if(pressed(a,action))veil(a,r,radius,0xffffffu,16);}
+/* A press eases in over 90 ms (2026-11-28: with the effects on); the maximum adds a rim of the accent. */
+static unsigned int press_level(const App*a,unsigned int full){
+    if(ui_effects==FX_OFF)return full;
+    uint64_t held=a->now>a->pressed_at?a->now-a->pressed_at:0;return held>=90?full:(unsigned int)(full*(held+20)/110);
+}
+static void surface(App*a,Rect r,int radius,uint32_t color,int action){
+    rounded(a,r,radius,color);
+    if(pressed(a,action)){veil(a,r,radius,0xffffffu,press_level(a,ui_effects==FX_MAX?22u:16u));
+        if(ui_effects==FX_MAX)tile_outline(a,r,radius,2,ORANGE,press_level(a,170u));}
+}
 static void icon_tile(App*a,int id,int x,int y,int box,uint32_t fill){
     gradient(a,(Rect){x,y,box,box},box*3/10,fill,fill);int size=box*5/8;icon(a,id,x+(box-size)/2,y+(box-size)/2,size,ORANGE);
 }
@@ -2231,6 +2346,10 @@ static void render_tools(App*a){
     settings_row(a,y,ICON_THEME,"Theme",ui_theme->name,A_THEME,free_ui);y+=116;
     settings_row(a,y,ICON_LINUX,"Terminal colors",ui_terminal->name,A_TERMINAL_THEME,free_ui);y+=116;
     {static const char*const styles[ANIMATION_COUNT]={"Zoom","Zoom with blur","Slide","Fade","Blur dissolve","Off"};settings_row(a,y,ICON_DISPLAY,"Animations",styles[a->animation],A_ANIMATIONS,free_ui);y+=116;}
+    /* Graphic effects (2026-11-28, the owner): apart from the theme, taken at once and kept. */
+    rounded(a,(Rect){28,y,664,180},24,PANEL);icon_tile(a,ICON_THEME,46,y+16,56,ICON_FILL);text(a,120,y+26,1,TEXT,"Graphic effects");
+    {const char*modes[FX_COUNT]={"Off","Balanced","Maximum"};for(unsigned int n=0;n<FX_COUNT;n++)button(a,(Rect){46+(int)n*212,y+88,204,72},modes[n],A_EFFECTS+(int)n,true,ui_effects==n,0);}
+    y+=192;
     rounded(a,(Rect){28,y,664,180},24,PANEL);icon_tile(a,ICON_NAV,46,y+16,56,ICON_FILL);text(a,120,y+26,1,TEXT,"Navigation");
     {const char*ways[]={"Gestures","Buttons","Off"};for(unsigned int n=0;n<3;n++)button(a,(Rect){46+(int)n*212,y+88,204,72},ways[n],A_NAV_MODE+(int)n,free_ui,a->nav_mode==n,0);}
     y+=192;
@@ -4226,6 +4345,8 @@ static enum ScrollSurface scroll_candidate(const App*a,int x,int y){
     if(a->screen==FILE_BROWSER&&inside(browser_viewport(a),x,y)&&(!a->job.pid||a->job.kind==J_FS_LIST||files_beside(a)))return SCROLL_FOLDER;
     if(a->screen==TERMINAL&&terminal_session_open(a)&&inside(terminal_viewport(),x,y)&&(!a->job.pid||terminal_background_job(a->job.kind)))return SCROLL_TERMINAL;
     if(a->screen==SYSTEMS_CATALOG)return !a->systems_mount_sheet&&inside(page_viewport(a),x,y)?SCROLL_PAGE:SCROLL_NONE;
+    /* the home page beside an operation too: its player, browser and Bluetooth stay usable */
+    if(a->screen==HOME&&home_max_scroll(a)>0&&inside(home_viewport(a),x,y))return SCROLL_HOME;
     if(a->job.pid)return SCROLL_NONE;
     if(a->screen==FILE_VOLUMES&&inside(volume_viewport(a),x,y))return SCROLL_VOLUMES;
     if(a->screen==SYSTEMS&&!a->systems_transaction[0]&&inside(systems_viewport(a),x,y))return SCROLL_SYSTEMS;
@@ -4239,6 +4360,7 @@ static enum ScrollSurface scroll_candidate(const App*a,int x,int y){
 static int64_t scroll_offset(const App*a,enum ScrollSurface kind){
     if(kind==SCROLL_TOOLS)return a->tools_scroll;
     if(kind==SCROLL_PAGE)return a->page_scroll;
+    if(kind==SCROLL_HOME)return a->home_scroll;
     if(kind==SCROLL_INSTALL_REVIEW)return a->install.review_scroll;
     if(kind==SCROLL_INSTALL_PENDING)return a->install.pending_scroll;
     return kind==SCROLL_SYSTEMS?a->systems_scroll:(kind==SCROLL_FOLDER?a->browser_scroll:(kind==SCROLL_VOLUMES?a->volume_scroll:(kind==SCROLL_TERMINAL?a->terminal_scroll:(int64_t)(kind==SCROLL_PROMPT?a->prompt_scroll:a->fs_scroll))));
@@ -4246,6 +4368,7 @@ static int64_t scroll_offset(const App*a,enum ScrollSurface kind){
 static int64_t scroll_limit(App*a,enum ScrollSurface kind){
     if(kind==SCROLL_TOOLS)return tools_max_scroll(a);
     if(kind==SCROLL_PAGE)return page_max_scroll(a);
+    if(kind==SCROLL_HOME)return home_max_scroll(a);
     if(kind==SCROLL_INSTALL_REVIEW)return install_review_max_scroll(a);
     if(kind==SCROLL_INSTALL_PENDING)return install_pending_max_scroll(a);
     return kind==SCROLL_SYSTEMS?systems_max_scroll(a):(kind==SCROLL_FOLDER?browser_max_scroll(a):(kind==SCROLL_VOLUMES?volume_max_scroll(a):(kind==SCROLL_TERMINAL?terminal_max_scroll(a):text_max_scroll(a,kind==SCROLL_PROMPT,text_box(a)))));
@@ -4257,6 +4380,7 @@ static void apply_scroll(App*a,enum ScrollSurface kind,int64_t value){
     else if(kind==SCROLL_SYSTEMS)systems_scroll_to(a,value);
     else if(kind==SCROLL_TOOLS)tools_scroll_to(a,value);
     else if(kind==SCROLL_PAGE)page_scroll_to(a,value);
+    else if(kind==SCROLL_HOME)home_scroll_to(a,value);
     else if(kind==SCROLL_INSTALL_REVIEW||kind==SCROLL_INSTALL_PENDING)install_scroll_to(a,kind==SCROLL_INSTALL_PENDING,value);
     else text_scroll_to(a,kind==SCROLL_PROMPT,value);
 }
@@ -4271,7 +4395,7 @@ static void tick_inertia(App*a,uint64_t now){
     a->now=now;
     if(a->pointer_down||(a->job.pid&&a->job.kind!=J_FS_LIST&&!terminal_background_job(a->job.kind))){stop_inertia(a,"interrupted");return;}
     enum ScrollSurface kind=a->motion_surface;
-    bool correct=(kind==SCROLL_FOLDER&&a->screen==FILE_BROWSER)||(kind==SCROLL_VOLUMES&&a->screen==FILE_VOLUMES)||(kind==SCROLL_TEXT&&(a->screen==FILE_TEXT||a->screen==FILE_EDIT))||(kind==SCROLL_PROMPT&&a->screen==FILE_PROMPT)||(kind==SCROLL_TERMINAL&&a->screen==TERMINAL)||(kind==SCROLL_SYSTEMS&&a->screen==SYSTEMS)||(kind==SCROLL_TOOLS&&a->screen==TOOLS)||(kind==SCROLL_PAGE&&page_scrolls(a))||(kind==SCROLL_INSTALL_REVIEW&&(a->screen==INSTALL_PLAN||a->screen==INSTALL_RESULT))||(kind==SCROLL_INSTALL_PENDING&&a->screen==INSTALL);
+    bool correct=(kind==SCROLL_FOLDER&&a->screen==FILE_BROWSER)||(kind==SCROLL_VOLUMES&&a->screen==FILE_VOLUMES)||(kind==SCROLL_TEXT&&(a->screen==FILE_TEXT||a->screen==FILE_EDIT))||(kind==SCROLL_PROMPT&&a->screen==FILE_PROMPT)||(kind==SCROLL_TERMINAL&&a->screen==TERMINAL)||(kind==SCROLL_SYSTEMS&&a->screen==SYSTEMS)||(kind==SCROLL_TOOLS&&a->screen==TOOLS)||(kind==SCROLL_PAGE&&page_scrolls(a))||(kind==SCROLL_HOME&&a->screen==HOME)||(kind==SCROLL_INSTALL_REVIEW&&(a->screen==INSTALL_PLAN||a->screen==INSTALL_RESULT))||(kind==SCROLL_INSTALL_PENDING&&a->screen==INSTALL);
     if(!correct){stop_inertia(a,"screen-change");return;}
     if(kinetic_advance(&a->kinetic,now,(double)scroll_limit(a,kind)))apply_scroll(a,kind,(int64_t)(a->kinetic.position+.5));
     if(!a->kinetic.active)stop_inertia(a,"settled");
@@ -5873,6 +5997,7 @@ static bool files_action(App*a,int id){
 #include "flash_ui.h"
 #include "file_install_ui.h"
 #include "media_client.h"
+#include "tux_data.h"
 #include "shell_ui.h"
 #include "player_ui.h"
 #include "bluetooth_ui.h"
@@ -6159,6 +6284,7 @@ static void settings_load(App*a){
     apply_recovery_tz(a);
     char motion[12]={0};jstring(&j,0,"animation",motion,sizeof(motion));for(unsigned int n=0;n<ANIMATION_COUNT;n++)if(!strcmp(motion,animation_codes[n]))a->animation=n;
     a->nav_mode=(unsigned int)json_uint(&j,json_get(&j,0,"navigation"),0);if(a->nav_mode>NAV_OFF)a->nav_mode=NAV_GESTURES;
+    {uint64_t fx=json_uint(&j,json_get(&j,0,"effects"),FX_BALANCED);ui_effects=fx<FX_COUNT?(unsigned int)fx:FX_BALANCED;}
     a->torch_saved=(unsigned int)json_uint(&j,json_get(&j,0,"torch"),0);if(a->torch_saved>255)a->torch_saved=0;
     {int v=json_get(&j,0,"volume");a->sound_saved=-1;
      if(v>=0&&j.text[j.tokens[v].start]!='-'){uint64_t n=json_uint(&j,v,UINT64_MAX);if(n<=100)a->sound_saved=(int)n;}
@@ -6231,10 +6357,10 @@ static void settings_save(App*a,bool wait){
     a->settings_dirty=false;if(!a->device)return;
     char refresh[8],brightness[8];snprintf(refresh,sizeof(refresh),"%u",a->saved_hz);snprintf(brightness,sizeof(brightness),"%u",a->saved_brightness);
     char vibration[8],timeout[8],offset[16];snprintf(vibration,sizeof(vibration),"%u",a->vibration);snprintf(timeout,sizeof(timeout),"%u",a->screen_timeout_index);snprintf(offset,sizeof(offset),"%d",a->utc_offset);
-    char lock[8],access[8],navigation[8];snprintf(lock,sizeof(lock),"%u",a->lock_mode);snprintf(access,sizeof(access),"%u",a->access_mode);snprintf(navigation,sizeof(navigation),"%u",a->nav_mode);
+    char lock[8],access[8],navigation[8],effects[8];snprintf(lock,sizeof(lock),"%u",a->lock_mode);snprintf(access,sizeof(access),"%u",a->access_mode);snprintf(navigation,sizeof(navigation),"%u",a->nav_mode);snprintf(effects,sizeof(effects),"%u",ui_effects);
     char torch[8];snprintf(torch,sizeof(torch),"%u",a->torch_saved>255?0u:a->torch_saved);
     char volume[8];snprintf(volume,sizeof(volume),"%d",a->sound_saved>=0&&a->sound_saved<=100?a->sound_saved:-1);
-    char*args[64]={a->python,"-B",(char*)settings_helper,"set","--navigation",navigation,"--animation",(char*)animation_codes[a->animation],"--lock",lock,"--access",access,"--language",(char*)language_codes[ui_language],"--theme",(char*)ui_theme->code,"--terminal",(char*)ui_terminal->code,"--storage",a->storage_prefers_usb?"usb":"sd","--refresh",refresh,"--brightness",brightness,"--vibration",vibration,"--timeout",timeout,"--utc-offset",offset,"--timezone",recovery_zone(a)?(char*)tz_zones[a->recovery_tz].id:"","--torch",torch,"--volume",volume,"--android-log",a->alog_seen,NULL};
+    char*args[64]={a->python,"-B",(char*)settings_helper,"set","--navigation",navigation,"--effects",effects,"--animation",(char*)animation_codes[a->animation],"--lock",lock,"--access",access,"--language",(char*)language_codes[ui_language],"--theme",(char*)ui_theme->code,"--terminal",(char*)ui_terminal->code,"--storage",a->storage_prefers_usb?"usb":"sd","--refresh",refresh,"--brightness",brightness,"--vibration",vibration,"--timeout",timeout,"--utc-offset",offset,"--timezone",recovery_zone(a)?(char*)tz_zones[a->recovery_tz].id:"","--torch",torch,"--volume",volume,"--android-log",a->alog_seen,NULL};
     /* The cached policy is a display snapshot. Only an explicit choice may replace the helper's
      * current value; brightness, torch and other unrelated saves must leave it alone. */
     if(a->android_policy_dirty){
@@ -6542,7 +6668,7 @@ static void action_run(App*a,int id){
     /* A finger on the bar takes the level under it; chosen with the keys, the bar is one step brighter. */
     if(id==A_TORCH_BAR){if(a->tapped)torch_choose(a,torch_slider_level(a,a->pointer_x));else torch_step(a,1);return;}
     /* Going back and local settings need no job; anything else waits for a read in progress. */
-    bool local=id==A_BACK||(id>=A_NAV_MODE&&id<A_NAV_MODE+3)||id==A_LANGUAGE||id==A_THEME||id==A_HOME_THEME||id==A_TERMINAL_THEME||id==A_ANIMATIONS||(id>=A_ANIMATION_ITEM&&id<A_ANIMATION_ITEM+(int)ANIMATION_COUNT)||(id>=A_TERMINAL_THEME_ITEM&&id<A_TERMINAL_THEME_ITEM+TERMINAL_SCHEME_COUNT+THEME_FILE_MAX)||(id>=A_LANGUAGE_ITEM&&id<A_LANGUAGE_ITEM+LANGUAGE_COUNT)||(id>=A_THEME_ITEM&&id<A_THEME_ITEM+THEME_COUNT+THEME_FILE_MAX)||(id>=A_VIBRATION&&id<A_VIBRATION+4)||id==A_TZ_DOWN||id==A_TZ_UP||(id>=A_TIMEOUT&&id<=A_TIMEOUT+5);
+    bool local=id==A_BACK||(id>=A_NAV_MODE&&id<A_NAV_MODE+3)||(id>=A_EFFECTS&&id<A_EFFECTS+FX_COUNT)||id==A_LANGUAGE||id==A_THEME||id==A_HOME_THEME||id==A_TERMINAL_THEME||id==A_ANIMATIONS||(id>=A_ANIMATION_ITEM&&id<A_ANIMATION_ITEM+(int)ANIMATION_COUNT)||(id>=A_TERMINAL_THEME_ITEM&&id<A_TERMINAL_THEME_ITEM+TERMINAL_SCHEME_COUNT+THEME_FILE_MAX)||(id>=A_LANGUAGE_ITEM&&id<A_LANGUAGE_ITEM+LANGUAGE_COUNT)||(id>=A_THEME_ITEM&&id<A_THEME_ITEM+THEME_COUNT+THEME_FILE_MAX)||(id>=A_VIBRATION&&id<A_VIBRATION+4)||id==A_TZ_DOWN||id==A_TZ_UP||(id>=A_TIMEOUT&&id<=A_TIMEOUT+5);
     if(a->job.pid&&ui_free(a)&&!local&&id!=A_SOURCE_CANCEL&&!a->preview){
         /* Catalog filters only change the view of the list already in memory. */
         if(a->screen==SYSTEMS_CATALOG&&id>=A_CATALOG_FAMILY&&id<A_CATALOG_FAMILY+(int)CATALOG_FAMILIES){installer_action(a,id);return;}
@@ -6553,6 +6679,8 @@ static void action_run(App*a,int id){
     if(source_action(a,id))return;
     if(id>=A_VIBRATION&&id<A_VIBRATION+4){a->vibration=(unsigned int)(id-A_VIBRATION);haptic(a,1);settings_changed(a);return;}
     if(id>=A_NAV_MODE&&id<A_NAV_MODE+3){a->nav_mode=(unsigned int)(id-A_NAV_MODE);settings_changed(a);return;}
+    /* At once, without a restart: the next frame is drawn in the new mode (its frost is made then). */
+    if(id>=A_EFFECTS&&id<A_EFFECTS+FX_COUNT){ui_effects=(unsigned int)(id-A_EFFECTS);a->dirty=true;settings_changed(a);return;}
     if(automount_action(a,id))return;
     if(sound_action(a,id))return;
     if(id==A_ANDROID_PASSWORD_SETTINGS){if(ui_free(a))screen(a,ANDROID_PASSWORD_SETTINGS);return;}
@@ -7129,7 +7257,7 @@ static void pointer(App*a,bool down,int x,int y,uint64_t now){
                 if(kind==SCROLL_FOLDER)fprintf(stderr,"[recovery-ui:scroll] offset_px=%" PRId64 " first_index=%" PRId64 " total=%u cached_first=%u cached_count=%d tap_suppressed=1\n",a->browser_scroll,a->browser_scroll/FILE_ROW_HEIGHT,a->file_total,a->file_offset,a->file_count);
                 else if(kind==SCROLL_VOLUMES)fprintf(stderr,"[recovery-ui:volumes-scroll] offset_px=%" PRId64 " first_index=%" PRId64 " total=%d tap_suppressed=1\n",a->volume_scroll,a->volume_scroll/VOLUME_ROW_HEIGHT,a->volume_count);
                 else if(kind==SCROLL_SYSTEMS)fprintf(stderr,"[recovery-ui:systems-scroll] offset_px=%" PRId64 " first_slot=%" PRId64 " tap_suppressed=1\n",a->systems_scroll,a->systems_scroll/126);
-                else if(kind==SCROLL_TOOLS||kind==SCROLL_PAGE||kind==SCROLL_INSTALL_REVIEW||kind==SCROLL_INSTALL_PENDING)fprintf(stderr,"[recovery-ui:%s-scroll] offset_px=%" PRId64 " tap_suppressed=1\n",scroll_surface_name(kind),scroll_offset(a,kind));
+                else if(kind==SCROLL_TOOLS||kind==SCROLL_PAGE||kind==SCROLL_HOME||kind==SCROLL_INSTALL_REVIEW||kind==SCROLL_INSTALL_PENDING)fprintf(stderr,"[recovery-ui:%s-scroll] offset_px=%" PRId64 " tap_suppressed=1\n",scroll_surface_name(kind),scroll_offset(a,kind));
                 else if(kind==SCROLL_TERMINAL)fprintf(stderr,"[recovery-ui:terminal-scroll] offset_px=%" PRId64 " first_row=%" PRId64 " rows=%u tap_suppressed=1\n",a->terminal_scroll,a->terminal_scroll/TERMINAL_CELL_H,tm_line_count(&a->terminal));
                 else fprintf(stderr,"[recovery-ui:text-scroll] offset_px=%" PRId64 " first_row=%" PRId64 " cursor_byte=%zu tap_suppressed=1\n",scroll_offset(a,kind),scroll_offset(a,kind)/TEXT_ROW_HEIGHT,kind==SCROLL_PROMPT?a->prompt_cursor:a->fs_cursor);
             }else if(a->scroll_stop_tap)fprintf(stderr,"[recovery-ui:scroll-stop-tap] surface=%s offset_px=%" PRId64 " tap_suppressed=1\n",scroll_surface_name(kind),scroll_offset(a,kind));
@@ -7282,17 +7410,68 @@ static bool present_direct(const Display*d){
         (!d->v.transp.length||(d->v.transp.offset==24&&d->v.transp.length==8))&&
         d->v.xres==NW&&d->vw==NW&&d->vh==NH&&!d->vx&&!((d->f.line_length|((uintptr_t)d->map))&3u);
 }
-static void present_direct_rows(const App*a,Display*d,int top,int bottom){
+static void present_rows_from(const uint32_t*source,Display*d,int top,int bottom){
     int from=top<0?0:top,stop=bottom>(int)d->v.yres?(int)d->v.yres:bottom;
     for(int y=from;y<stop;y++){
         uint32_t *restrict out=(uint32_t*)(d->map+((size_t)y+d->v.yoffset)*d->f.line_length+(size_t)d->v.xoffset*4u);
         int row=y-d->vy;
-        const uint32_t *restrict pixels=a->pixels+(size_t)(row<0?0:row<NH?row:NH-1)*NW;
+        const uint32_t *restrict pixels=source+(size_t)(row<0?0:row<NH?row:NH-1)*NW;
         if(d->v.transp.length)for(unsigned int x=0;x<NW;x++)out[x]=pixels[x]|0xff000000u;
         else memcpy(out,pixels,(size_t)NW*sizeof(*pixels));
     }
 }
+static void present_direct_rows(const App*a,Display*d,int top,int bottom){present_rows_from(a->pixels,d,top,bottom);}
+/* Frames shown from a thread of their own (2026-11-28). The panel has one framebuffer: a frame's copy into
+   it starts at vblank and takes about 5 ms, and it used to follow the frame's drawing, so a frame drawn in
+   more than about 6 ms waited for the vblank after next, and scrolling ran at 45 frames a second. Now the
+   drawn frame is copied into a staging buffer (cached memory, about 1 ms), this thread waits for vblank and
+   copies it to the panel, and meanwhile the next frame is drawn: drawing may take nearly the whole 11 ms of
+   90 Hz. One frame at most is in flight; anything else that writes the panel waits for it first. */
+static struct {pthread_t thread;pthread_mutex_t lock;pthread_cond_t wake,idle;uint32_t*staging;Display*d;bool started,pending,busy,wait,quit;} presenter={.lock=PTHREAD_MUTEX_INITIALIZER,.wake=PTHREAD_COND_INITIALIZER,.idle=PTHREAD_COND_INITIALIZER};
+static void wait_vblank(Display*d);
+static void*presenter_main(void*unused){
+    (void)unused;
+    pthread_mutex_lock(&presenter.lock);
+    for(;;){
+        while(!presenter.pending&&!presenter.quit)pthread_cond_wait(&presenter.wake,&presenter.lock);
+        if(presenter.quit)break;
+        presenter.pending=false;presenter.busy=true;bool wait=presenter.wait;Display*d=presenter.d;
+        pthread_mutex_unlock(&presenter.lock);
+        if(wait)wait_vblank(d);
+        present_rows_from(presenter.staging,d,0,(int)d->v.yres);
+        pthread_mutex_lock(&presenter.lock);
+        presenter.busy=false;pthread_cond_broadcast(&presenter.idle);
+    }
+    pthread_mutex_unlock(&presenter.lock);
+    return NULL;
+}
+/* Waits until no frame is on its way to the panel. */
+static void present_sync(void){
+    if(!presenter.started)return;
+    pthread_mutex_lock(&presenter.lock);while(presenter.pending||presenter.busy)pthread_cond_wait(&presenter.idle,&presenter.lock);pthread_mutex_unlock(&presenter.lock);
+}
+static void present_stop(void){
+    if(!presenter.started)return;
+    present_sync();pthread_mutex_lock(&presenter.lock);presenter.quit=true;pthread_cond_broadcast(&presenter.wake);pthread_mutex_unlock(&presenter.lock);
+    pthread_join(presenter.thread,NULL);presenter.started=false;free(presenter.staging);presenter.staging=NULL;
+}
+static bool present(const App*a,Display*d);
+static bool present_async(const App*a,Display*d){
+    if(!present_direct(d))return present(a,d);
+    if(!presenter.started){
+        presenter.staging=malloc((size_t)NW*NH*sizeof(uint32_t));
+        if(!presenter.staging||pthread_create(&presenter.thread,NULL,presenter_main,NULL)){free(presenter.staging);presenter.staging=NULL;return present(a,d);}
+        presenter.started=true;
+    }
+    pthread_mutex_lock(&presenter.lock);
+    while(presenter.pending||presenter.busy)pthread_cond_wait(&presenter.idle,&presenter.lock);
+    memcpy(presenter.staging,a->pixels,(size_t)NW*NH*sizeof(uint32_t));
+    presenter.d=d;presenter.wait=!(a->display_blank_known&&a->display_blanked);presenter.pending=true;
+    pthread_cond_signal(&presenter.wake);pthread_mutex_unlock(&presenter.lock);
+    return true;
+}
 static bool present(const App*a,Display*d){
+    present_sync();
     if((uint64_t)d->v.xres*d->v.yres>16u*1024u*1024u)return false;
     if(!(a->display_blank_known&&a->display_blanked))wait_vblank(d);
     if(present_direct(d)){present_direct_rows(a,d,0,(int)d->v.yres);return true;}
@@ -7311,6 +7490,7 @@ static bool present(const App*a,Display*d){
     return true;
 }
 static bool present_web_ring(const App*a,Display*d,bool wait){
+    present_sync();
     if(!present_direct(d))return present(a,d);
     if(wait)wait_vblank(d);
     int top=nx(WEB_RING_Y)+d->vy;
@@ -7320,6 +7500,7 @@ static bool present_web_ring(const App*a,Display*d,bool wait){
 /* A page frame straight from the browser's shared slot to the panel, only where the panel
  * takes these pixels as they are (2026-11-20: the copy into pixels went, 7 MB per frame). */
 static bool present_web_slot(App*a,Display*d){
+    present_sync();
     if(!present_direct(d)){web_render_frame(a);return present(a,d);}
     wait_vblank(d);
     if(a->web_fullscreen){
@@ -7364,7 +7545,8 @@ static void prefer_fast_cores(void){
     if(pthread_atfork(NULL,NULL,restore_child_cpus)||sched_setaffinity(0,sizeof(fast),&fast))return;
     ui_cpus_changed=true;
 }
-static void close_display(Display*d){if(d->drm>0)close(d->drm);free(d->frame);if(d->map)munmap(d->map,d->length);if(d->fd>=0)close(d->fd);}
+static void present_stop(void);
+static void close_display(Display*d){present_stop();if(d->drm>0)close(d->drm);free(d->frame);if(d->map)munmap(d->map,d->length);if(d->fd>=0)close(d->fd);}
 /* The boot splash of the theme in use, as the kernel draws it from misc before /init (boot_splash.py
    packs it, mtk_boot_splash.c unpacks it; 2026-11-21, the owner: no black screen between the
    bootloader and the recovery, in the theme in use). Into DIR: crop.bin, the picture where it is not
@@ -9408,7 +9590,7 @@ static int test_torch(void){
     assert(test_press(a,A_TORCH_ON,50)&&a->torch_on&&torch_value(folder,"brightness",&now)&&now==5);   /* on already */
     /* The slider as sound's (2026-11-22, the owner): a finger takes the level under it and drags it; its ends
        are the dimmest and the brightest; the page does not scroll meanwhile. */
-    {render(a);Rect vp=page_viewport(a);
+    {a->tools_scroll=tools_max_scroll(a);render(a);Rect vp=page_viewport(a);  /* from the end of the page: the bar is above it */
      while(!(a->torch_bar_rect.w>0&&a->torch_bar_rect.y>=vp.y&&a->torch_bar_rect.y+a->torch_bar_rect.h<=vp.y+vp.h)&&a->tools_scroll>0){a->tools_scroll-=100;render(a);}
      Rect r=a->torch_bar_rect;int y=r.y+r.h/2,scroll=a->tools_scroll;uint64_t t=milliseconds();
      pointer(a,true,650,y,t);assert(a->torch_bar_drag&&a->torch_level==7&&torch_value(folder,"brightness",&now)&&now==7);
@@ -10351,6 +10533,30 @@ static int test_file_details(void){
     select_volume(a,1);assert(a->fs_filters.sort==1&&!a->fs_filters.type&&!a->fs_filters.date&&!a->fs_query[0]);
     free(a->pixels);free(a);return 1;
 }
+/* The home page after 2026-11-28: every installed system listed, the page scrolling to its last tool;
+   the three graphic effects drawn alike in every built-in theme, AMOLED's black kept, and the choice taken
+   at once and kept with the settings. */
+static int test_home_groups_and_effects(void){
+    /* the page stays still: two systems listed, the third counted beside the head ("+1", a way to Systems) */
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);assert(preview(a,"home"));render(a);
+    assert(installed_total(a)==3&&home_max_scroll(a)==0);
+    {int ways=0;for(int n=0;n<a->button_count;n++)ways+=a->buttons[n].action==A_TAB+TAB_SYSTEMS;assert(ways==3);}  /* link, "+1", tab */
+    {Button*b=test_button(a,A_POWER);Rect v=home_viewport(a);assert(b&&b->r.y+b->r.h<=v.y+v.h);}
+    /* an operation's indicator takes room: still everything on one screen */
+    a->job.pid=1;a->job.kind=J_BACKUP;a->shell.collapsed=true;render(a);
+    {Button*b=test_button(a,A_POWER);assert(home_max_scroll(a)==0&&b&&b->r.y+b->r.h<=shell_bottom(a));}
+    a->job.pid=0;a->shell.collapsed=false;render(a);
+    unsigned int saved=ui_effects;
+    for(unsigned int n=0;n<THEME_COUNT;n++)for(unsigned int fx=0;fx<FX_COUNT;fx++){
+        theme_apply(a,n);ui_effects=fx;a->dirty=true;render(a);
+        assert(test_button(a,A_SYSTEMS)&&test_button(a,A_ANDROID)&&test_button(a,A_BACKUP)&&test_button(a,A_RESTORE));
+        if(!strcmp(ui_theme->code,"amoled")){uint32_t corner=a->pixels[(size_t)nx(1400)*NW+2];assert((corner&0xffffffu)==0);}
+    }
+    ui_effects=FX_OFF;screen(a,TOOLS);a->tools_scroll=0;render(a);
+    for(int k=0;k<40&&!test_button(a,A_EFFECTS+FX_MAX);k++){a->tools_scroll+=120;render(a);}
+    assert(test_button(a,A_EFFECTS+FX_MAX));a->settings_dirty=false;action(a,A_EFFECTS+FX_MAX);assert(ui_effects==FX_MAX&&a->settings_dirty&&a->dirty);
+    ui_effects=saved;theme_apply(a,0);free(a->pixels);free(a);return 1;
+}
 /* Google's apps chosen on an image's page: the same build's other entry (2026-11-21). */
 static int test_android_variants(void){
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);assert(preview(a,"android-image"));
@@ -10611,7 +10817,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_hidden_poll();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_hidden_poll();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_home_groups_and_effects();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;
@@ -10987,6 +11193,7 @@ int main(int argc,char**argv){
         else if(!strcmp(arg,"--repository")){if(a->repository_count>=6){fprintf(stderr,"Too many repositories\n");return 2;}copy(a->repositories[a->repository_count++],PATH_LEN,v);}
         else if(!strcmp(arg,"--benchmark"))benchmark=!strcmp(v,"1");
         else if(!strcmp(arg,"--theme"))(void)theme_select(a,v);
+        else if(!strcmp(arg,"--effects")){for(unsigned int n=0;n<FX_COUNT;n++)if(!strcmp(v,effects_codes[n]))ui_effects=n;}
         else if(!strcmp(arg,"--boot-splash-frame"))boot_theme=v;
         else if(!strcmp(arg,"--splash-pictures"))splash_pictures=v;
         else if(!strcmp(arg,"--language")){for(unsigned int language=0;language<LANGUAGE_COUNT;language++)if(!strcmp(v,language_codes[language]))ui_language=language;}
@@ -11130,7 +11337,7 @@ int main(int argc,char**argv){
             if(!page_only){if(a->tr.armed)transition_start(a);if(!a->tr.active||!transition_frame(a,milliseconds()))render(a);}
             uint64_t fp_render_done=fp_enabled?frame_pacing_clock_ns():0;
             frame_pacing_live.current_wait_us=0;
-            if(!(page_only?present_web_slot(a,&display):present(a,&display))){fprintf(stderr,"[recovery-ui] native frame allocation or projection failed\n");a->exit_code=1;break;}
+            if(!(page_only?present_web_slot(a,&display):present_async(a,&display))){fprintf(stderr,"[recovery-ui] native frame allocation or projection failed\n");a->exit_code=1;break;}
             if(page_only&&web_ring_due(a)){web_ring_draw(a);(void)present_web_ring(a,&display,false);}
             if(fp_enabled){
                 uint64_t fp_end=frame_pacing_clock_ns(),present_ns=fp_end-fp_render_done;

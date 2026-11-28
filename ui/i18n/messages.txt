@@ -364,6 +364,7 @@ Backup verified
 BACKUPS ON CARDS AND STICKS
 Backups will be saved to the USB stick
 Backups will be saved to this partition
+Balanced
 Basic ANSI, UTF-8, history and completion. Full-screen programs may have limited display support.
 Battery
 Beaver
@@ -939,6 +940,7 @@ GOOGLE APPS
 Google apps
 Google's GSI with Google apps
 Google's GSI, plain AOSP
+Graphic effects
 Graphite
 Green
 grid-%u.rgb
@@ -1212,6 +1214,7 @@ Maps
 March
 Match the theme
 Matches the checksum saved with it: %s
+Maximum
 May
 MAY NOT START
 May not start on this phone

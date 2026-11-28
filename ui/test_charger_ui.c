@@ -19,7 +19,9 @@ int main(int argc,char**argv){
     initialize(a);a->device=true;copy(a->python,sizeof(a->python),script);copy(a->distro_helper,sizeof(a->distro_helper),"/opt/a22x-recovery/distro.py");
     #define C(n,e) do{if(!(e)){fprintf(stderr,"charger-ui check %d failed: %s\n",n,#e);return n;}}while(0)
     /* The charging screen's row is under the Tools tab's utilities (2026-11-22): scrolled to it. */
-    screen(a,TOOLS);render(a);a->tools_scroll=400;render(a);
+    /* scrolled until the row shows: rows above it come and go (the graphic effects since 2026-11-28) */
+    screen(a,TOOLS);render(a);a->tools_scroll=0;render(a);
+    for(int k=0;k<40&&!test_button(a,A_CHARGER_OFF);k++){a->tools_scroll+=100;render(a);}
     Button*b=test_button(a,A_CHARGER_OFF);
     C(3,b&&!b->enabled);   /* Unknown until read. */
     C(4,start_charger_job(a,0));

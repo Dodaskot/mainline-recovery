@@ -1101,6 +1101,9 @@ msgstr "Kopie będą zapisywane na pendrive"
 msgid "Backups will be saved to this partition"
 msgstr "Kopie zapasowe będą zapisywane na tej partycji"
 
+msgid "Balanced"
+msgstr "Zrównoważone"
+
 msgid "Basic ANSI, UTF-8, history and completion. Full-screen programs may have limited display support."
 msgstr "Podstawowe ANSI, UTF-8, historia i uzupełnianie. Programy pełnoekranowe mogą wyświetlać się ograniczenie."
 
@@ -2826,6 +2829,9 @@ msgstr "GSI Google z aplikacjami Google"
 msgid "Google's GSI, plain AOSP"
 msgstr "GSI Google, czysty AOSP"
 
+msgid "Graphic effects"
+msgstr "Efekty graficzne"
+
 msgid "Graphite"
 msgstr "Grafit"
 
@@ -3644,6 +3650,9 @@ msgstr "Jak w motywie"
 
 msgid "Matches the checksum saved with it: %s"
 msgstr "Zgadza się z sumą kontrolną zapisaną razem z nim: %s"
+
+msgid "Maximum"
+msgstr "Maksymalne"
 
 msgid "May"
 msgstr "maja"

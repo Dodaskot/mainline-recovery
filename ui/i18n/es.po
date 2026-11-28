@@ -1101,6 +1101,9 @@ msgstr "Las copias se guardarán en la memoria USB"
 msgid "Backups will be saved to this partition"
 msgstr "Las copias se guardarán en esta partición"
 
+msgid "Balanced"
+msgstr "Equilibrado"
+
 msgid "Basic ANSI, UTF-8, history and completion. Full-screen programs may have limited display support."
 msgstr "ANSI básico, UTF-8, historial y autocompletado. Los programas a pantalla completa pueden verse con limitaciones."
 
@@ -2826,6 +2829,9 @@ msgstr "GSI de Google con apps de Google"
 msgid "Google's GSI, plain AOSP"
 msgstr "GSI de Google, AOSP puro"
 
+msgid "Graphic effects"
+msgstr "Efectos gráficos"
+
 msgid "Graphite"
 msgstr "Grafito"
 
@@ -3644,6 +3650,9 @@ msgstr "Igual que el tema"
 
 msgid "Matches the checksum saved with it: %s"
 msgstr "Coincide con la suma de verificación guardada con ella: %s"
+
+msgid "Maximum"
+msgstr "Máximo"
 
 msgid "May"
 msgstr "mayo"

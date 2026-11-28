@@ -583,7 +583,7 @@ class Settings(unittest.TestCase):
     def test_defaults_then_saved_values(self):
         self.assertEqual(json.loads(self.call('status')[1]), {'language': 'en', 'theme': 'graphite', 'terminal': 'auto', 'storage': 'sd', 'vibration': 2, 'timeout': 2, 'utc_offset': 0,
                                                        'refresh': 0, 'brightness': 0, 'animation': 'zoom', 'lock': 1, 'access': 1,
-                                                       'navigation': 0, 'timezone': '', 'torch': 0, 'volume': -1, 'android_log': '', 'files_sort': 'name', 'tap_wake': 0, 'android_password_policy': 'each_mount',
+                                                       'navigation': 0, 'timezone': '', 'effects': 1, 'torch': 0, 'volume': -1, 'android_log': '', 'files_sort': 'name', 'tap_wake': 0, 'android_password_policy': 'each_mount',
                                                        'mount_cards': 'rw', 'mount_data': 'rw', 'mount_others': 'off', 'mount_list': '',
                                                        'web_downloads': 'auto', 'web_dark': 0,
                                                        'password': False, 'password_digits': False})
@@ -594,6 +594,11 @@ class Settings(unittest.TestCase):
         # The volume (2026-11-22): 0..100 kept, -1 is "not chosen", anything else refused.
         self.assertEqual(self.call('set', '--volume', '35')[0], 0)
         self.assertEqual(self.disk['volume'], 35)
+        # the graphic effects (2026-11-28): 0 off, 1 balanced, 2 maximum, kept apart from the theme
+        self.assertEqual(self.call('set', '--effects', '2')[0], 0)
+        self.assertEqual((self.disk['effects'], self.disk['theme'] if 'theme' in self.disk else 'graphite'), (2, 'graphite'))
+        self.assertNotEqual(self.call('set', '--effects', '3')[0], 0)
+        self.assertEqual(self.disk['effects'], 2)
         self.assertNotEqual(self.call('set', '--volume', '101')[0], 0)
         self.assertEqual(self.disk['volume'], 35)
         # The recovery clock's zone (2026-11-09); empty returns to the fixed offset.

@@ -1101,6 +1101,9 @@ msgstr "Копії зберігатимуться на флешку"
 msgid "Backups will be saved to this partition"
 msgstr "Резервні копії зберігатимуться на цей розділ"
 
+msgid "Balanced"
+msgstr "Збалансовано"
+
 msgid "Basic ANSI, UTF-8, history and completion. Full-screen programs may have limited display support."
 msgstr "Базовий ANSI, UTF-8, історія та доповнення. Повноекранні програми можуть відображатися обмежено."
 
@@ -2826,6 +2829,9 @@ msgstr "GSI від Google із сервісами Google"
 msgid "Google's GSI, plain AOSP"
 msgstr "GSI від Google, чистий AOSP"
 
+msgid "Graphic effects"
+msgstr "Графічні ефекти"
+
 msgid "Graphite"
 msgstr "Графіт"
 
@@ -3644,6 +3650,9 @@ msgstr "Як у темі"
 
 msgid "Matches the checksum saved with it: %s"
 msgstr "Збігається з контрольною сумою, збереженою разом з ним: %s"
+
+msgid "Maximum"
+msgstr "Максимально"
 
 msgid "May"
 msgstr "травня"

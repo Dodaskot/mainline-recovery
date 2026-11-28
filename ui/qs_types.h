@@ -108,6 +108,7 @@ typedef struct {
 typedef struct {
     bool scanned, cpu_known, mem_known, temp_known;
     int cpu_percent, temp_mc, zone_count, policy_count;
+    int shown_cpu, shown_mem;       /* what the meters show: they ease to a new reading with the effects at maximum */
     unsigned int cur_khz, max_khz;
     uint64_t mem_total_kb, mem_avail_kb, at;
     unsigned long long idle, total;
@@ -130,10 +131,12 @@ typedef struct {
     bool android_data;
     char boot_kind[16], android_version[8], android_patch[12], boot_kernel[48], boot_root[16];
     int linux_count;
+    int linux_total;                /* every Linux system there, kept in the list or not (2026-11-28) */
     char linux_names[OVERVIEW_LINUX_MAX][96];
     bool linux_active[OVERVIEW_LINUX_MAX];
     uint32_t *glass;                /* the theme's backdrop, frosted once, behind the floating bars */
     const void *glass_theme;
+    unsigned int glass_mode;        /* the effects mode its frost was made for (recovery_ui.c fx_frost) */
     HomeStats stats;
 } ShellState;
 #endif

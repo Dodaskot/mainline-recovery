@@ -1101,6 +1101,9 @@ msgstr "Sicherungen gehen auf den USB-Stick"
 msgid "Backups will be saved to this partition"
 msgstr "Sicherungen werden auf dieser Partition gespeichert"
 
+msgid "Balanced"
+msgstr "Ausgewogen"
+
 msgid "Basic ANSI, UTF-8, history and completion. Full-screen programs may have limited display support."
 msgstr "Einfaches ANSI, UTF-8, Verlauf und Vervollständigung. Vollbildprogramme werden womöglich nur eingeschränkt dargestellt."
 
@@ -2826,6 +2829,9 @@ msgstr "GSI von Google mit Google-Apps"
 msgid "Google's GSI, plain AOSP"
 msgstr "GSI von Google, reines AOSP"
 
+msgid "Graphic effects"
+msgstr "Grafikeffekte"
+
 msgid "Graphite"
 msgstr "Graphit"
 
@@ -3644,6 +3650,9 @@ msgstr "Wie das Design"
 
 msgid "Matches the checksum saved with it: %s"
 msgstr "Stimmt mit der mitgespeicherten Prüfsumme überein: %s"
+
+msgid "Maximum"
+msgstr "Maximal"
 
 msgid "May"
 msgstr "Mai"
