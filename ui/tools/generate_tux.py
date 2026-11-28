@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Write tux_data.h: Linux's penguin for the home page's install card, from assets/tux-glyph.png.
 
-The picture is the owner's reference (2026-11-28): the plain black-and-white Tux glyph. It becomes three
-alpha masks at the size the card shows it on the panel: INK, its black parts (the body), PAPER, its white
-parts inside the silhouette (belly, eyes, beak, feet), and OUTLINE, the silhouette grown by PAD pixels. On a
-dark theme Tux keeps his black and white inside a white contour; on a light one the body takes the theme's
-colour around white details.
+The picture is the owner's reference (2026-11-28): the plain black-and-white Tux glyph. It becomes four
+alpha masks at the size the card shows it on the panel: INK, its black parts; WHITE, the belly and the eyes;
+YELLOW, the beak and the feet (2026-11-28, the owner: Tux in his colours); and OUTLINE, the silhouette grown
+by PAD pixels, a contour that sets the black body off a dark card.
 
     tools/generate_tux.py
 """
@@ -14,7 +13,40 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 UI = Path(__file__).resolve().parents[1]
 HEIGHT = 96  # panel pixels: 64 points of the 720-point layout
-PAD = 3      # the contour's width in panel pixels
+PAD = 2      # the contour's width in panel pixels (2026-11-28, the owner: thinner)
+
+
+def regions(gray):
+    """The light parts inside the silhouette, by connected region: (white mask, yellow mask) at full size.
+    The glyph has six: the belly (the largest), two eyes (the smallest), the beak, and two feet (below the
+    belly's middle). Tux's beak and feet are yellow, his belly and eyes white."""
+    light = gray.point(lambda v: 255 if v > 128 else 0)
+    width, height = light.size
+    marks = light.copy()
+    found = []
+    for y in range(height):
+        for x in range(width):
+            if marks.getpixel((x, y)) == 255:
+                ImageDraw.floodfill(marks, (x, y), 100)
+                region = marks.point(lambda v: 255 if v == 100 else 0)
+                marks.paste(0, mask=region)
+                box = region.getbbox()
+                area = sum(region.histogram()[255:])
+                found.append((area, box, region))
+    inside = [f for f in found if f[1][0] > 0 and f[1][1] > 0 and f[1][2] < width and f[1][3] < height]
+    assert len(inside) == 6, f'expected belly, two eyes, beak and two feet, found {len(inside)} regions'
+    inside.sort(key=lambda f: f[0], reverse=True)
+    belly, eyes = inside[0], inside[-2:]
+    middle = (belly[1][1] + belly[1][3]) / 2
+    feet = [f for f in inside[1:-2] if (f[1][1] + f[1][3]) / 2 > middle]
+    beak = [f for f in inside[1:-2] if f not in feet]
+    assert len(feet) == 2 and len(beak) == 1, 'the feet and the beak were not told apart'
+    yellow = Image.new('L', light.size, 0)
+    for f in feet + beak:
+        yellow.paste(255, mask=f[2])
+    # the soft edge of a region belongs to it too
+    yellow = yellow.filter(ImageFilter.MaxFilter(9))
+    return ImageChops.invert(yellow), yellow
 
 
 def masks(path):
@@ -31,20 +63,22 @@ def masks(path):
     outside = outside.point(lambda v: 255 if v == 128 else 0).filter(ImageFilter.MaxFilter(3))
     ink = ImageChops.invert(gray)
     paper = ImageChops.multiply(gray, ImageChops.invert(outside))
+    white_part, yellow_part = regions(gray)
+    white, yellow = ImageChops.multiply(paper, white_part), ImageChops.multiply(paper, yellow_part)
     box = ImageChops.lighter(ink.point(lambda v: 255 if v > 32 else 0), paper.point(lambda v: 255 if v > 32 else 0)).getbbox()
-    ink, paper = ink.crop(box), paper.crop(box)
-    width = round(HEIGHT * ink.width / ink.height)
-    ink, paper = (m.resize((width, HEIGHT), Image.LANCZOS) for m in (ink, paper))
-    # Room for a contour around the silhouette (2026-11-28, the owner: on a dark theme Tux keeps his
-    # black and stands out by a white outline), then the contour itself: the silhouette grown 3 pixels.
+    parts = [m.crop(box) for m in (ink, white, yellow)]
+    width = round(HEIGHT * parts[0].width / parts[0].height)
+    parts = [m.resize((width, HEIGHT), Image.LANCZOS) for m in parts]
+    # Room for a contour around the silhouette, then the contour itself: the silhouette grown PAD pixels.
     padded = []
-    for m in (ink, paper):
+    for m in parts:
         frame = Image.new('L', (width + 2 * PAD, HEIGHT + 2 * PAD), 0)
         frame.paste(m, (PAD, PAD))
         padded.append(frame)
-    ink, paper = padded
-    outline = ImageChops.lighter(ink, paper).filter(ImageFilter.MaxFilter(2 * PAD + 1)).filter(ImageFilter.GaussianBlur(0.6))
-    return ink, paper, outline
+    ink, white, yellow = padded
+    union = ImageChops.lighter(ImageChops.lighter(ink, white), yellow)
+    outline = union.filter(ImageFilter.MaxFilter(2 * PAD + 1)).filter(ImageFilter.GaussianBlur(0.5))
+    return ink, white, yellow, outline
 
 
 def table(name, image):
@@ -54,11 +88,11 @@ def table(name, image):
 
 
 def main():
-    ink, paper, outline = masks(UI / 'assets/tux-glyph.png')
+    ink, white, yellow, outline = masks(UI / 'assets/tux-glyph.png')
     text = ('/* Generated by tools/generate_tux.py from assets/tux-glyph.png (the owner\'s reference, 2026-11-28). */\n'
             '#ifndef A22X_TUX_DATA_H\n#define A22X_TUX_DATA_H\n'
             f'#define TUX_W {ink.width}\n#define TUX_H {ink.height}\n'
-            + table('tux_ink', ink) + table('tux_paper', paper) + table('tux_outline', outline) + '#endif\n')
+            + table('tux_ink', ink) + table('tux_white', white) + table('tux_yellow', yellow) + table('tux_outline', outline) + '#endif\n')
     (UI / 'tux_data.h').write_text(text)
     print(ink.width, ink.height)
 

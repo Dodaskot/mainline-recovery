@@ -403,15 +403,18 @@ static void mascot_android(App*a,int x,int y,int s,uint32_t c,uint32_t cut){
     vector_line(a,x+s*30/100,y+s*24/100,x+s*20/100,y+s*6/100,s*5/100+1,c);vector_line(a,x+s*70/100,y+s*24/100,x+s*80/100,y+s*6/100,s*5/100+1,c);
     blob(a,x+s*26/100,y+s*36/100,s*11/100,s*11/100,cut,255);blob(a,x+s*63/100,y+s*36/100,s*11/100,s*11/100,cut,255);
 }
-/* Linux's penguin (2026-11-28, the owner): the Tux glyph of the owner's reference (tux_data.h). On a dark
-   theme he keeps his black body and white belly, eyes and feet, and a white contour sets him off the dark
-   card; on a light theme the body takes the card's colour around white details. X and Y are points; the
-   glyph is TUX_W x TUX_H panel pixels. */
-static void mascot_tux(App*a,int x,int y,uint32_t body,uint32_t inner,uint32_t contour,bool outlined){
-    Bounds b=canvas_bounds(a);
-    if(outlined)canvas_mask(a->pixels,b,nx(x),nx(y),TUX_W,TUX_H,tux_outline,contour);
-    canvas_mask(a->pixels,b,nx(x),nx(y),TUX_W,TUX_H,tux_paper,inner);
-    canvas_mask(a->pixels,b,nx(x),nx(y),TUX_W,TUX_H,tux_ink,body);
+/* Linux's penguin (2026-11-28, the owner): the Tux glyph of the owner's reference (tux_data.h) in Tux's own
+   colours, a black body, a white belly and eyes, a yellow beak and feet. On a dark theme a light contour sets
+   the black body off the card. X and Y are points; the glyph is TUX_W x TUX_H panel pixels. */
+#define TUX_BLACK 0x1a1b1fu
+#define TUX_WHITE 0xf7f7f5u
+#define TUX_YELLOW 0xf6b21bu
+static void mascot_tux(App*a,int x,int y,uint32_t contour,bool outlined){
+    Bounds b=canvas_bounds(a);int px=nx(x),py=nx(y);
+    if(outlined)canvas_mask(a->pixels,b,px,py,TUX_W,TUX_H,tux_outline,contour);
+    canvas_mask(a->pixels,b,px,py,TUX_W,TUX_H,tux_white,TUX_WHITE);
+    canvas_mask(a->pixels,b,px,py,TUX_W,TUX_H,tux_yellow,TUX_YELLOW);
+    canvas_mask(a->pixels,b,px,py,TUX_W,TUX_H,tux_ink,TUX_BLACK);
 }
 /* The colours of a card of TONE: its fill, the ink of its icon, and the icon's tile. Graphite keeps its
    quiet panels; the other themes colour each card as the mock-ups did. */
@@ -572,8 +575,7 @@ static void home_install_card(App*a,Rect r,int tone,int action,int glyph,bool an
     /* the mascot keeps to the icon's band, clear of a title as long as the card is wide */
     if(android){int s=l->box+4;mascot_android(a,r.x+r.w-s-22,r.y+16,s,t.tinted?mix_rgb(t.ink,t.top,40):ORANGE,t.top);}
     else{bool light=fx_light();int w=TUX_W*2/3;
-        if(light)mascot_tux(a,r.x+r.w-w-22,r.y+8,t.tinted?t.ink:0x23262cu,0xffffffu,0,false);
-        else mascot_tux(a,r.x+r.w-w-22,r.y+8,0x0b0c0eu,0xf7f7f7u,0xffffffu,true);}
+        mascot_tux(a,r.x+r.w-w-22,r.y+8,mix_rgb(0xffffffu,t.top,90),!light);}  /* the contour a little of the card's tone */
     tile_text(a,r,l,TEXT,t.tinted?mix_rgb(TEXT,t.top,40):MUTED,title,note,raw_note);
     Rect go={r.x+r.w-58,r.y+r.h-58,40,40};veil(a,go,20,TEXT,t.tinted?36:22);icon(a,ICON_CHEVRON,go.x+9,go.y+9,22,TEXT);
     register_button(a,r,action,ui_free(a),0);button_glyph(a,action,glyph);
