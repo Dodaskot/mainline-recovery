@@ -16,6 +16,7 @@ import traceback
 
 import filesystem as fs
 import web_cache
+import web_signins
 
 ENGINE_SHA = 'e203ce1df3ad0328952acb28f1a4498750c01bdecc700d7ad926c601e8d441c6'
 ENGINE_SIZE = 145510400
@@ -594,6 +595,16 @@ def session_profile():
             pass
         except OSError:
             traceback.print_exc()
+    # The sign-ins kept before the restart, for the session to give back (web_signins.py, 2026-11-28):
+    # once a restart; storage held by an operation waits for the next start.
+    try:
+        given = web_signins.restore(fs.DeviceContext(), fd, UID)
+        if given:
+            print(f'browser: {given} sign-ins from before the restart', file=sys.stderr, flush=True)
+    except BlockingIOError:
+        print('browser: storage is busy; sign-ins are given back at the next start', file=sys.stderr, flush=True)
+    except Exception as error:  # noqa: BLE001 - never a reason for the browser not to start
+        print('browser: sign-ins not given back:', type(error).__name__, file=sys.stderr, flush=True)
     return path, fd
 
 

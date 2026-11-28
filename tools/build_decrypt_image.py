@@ -610,7 +610,9 @@ def main():
                     # 2026-11-22: incremental payloads (applied to a copy) and payloads in Flash.
                     'android_rom.py',
                     # 2026-11-22: what is installed, for the shell's home page and Systems tab.
-                    'systems_overview.py'))
+                    'systems_overview.py',
+                    # 2026-11-28: the browser's sign-ins kept across restarts (the owner).
+                    'web_signins.py'))
     for name in modules:
         additions['opt/a22x-recovery/' + name] = ((project/name).read_bytes(), 0o100644)
     # 2026-11-22: platform/ (what a new Linux system gets: a22x-firstboot.sh, the build scripts and their

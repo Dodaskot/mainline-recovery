@@ -1,6 +1,7 @@
 """Unprivileged web session. stdin is the private recovery control socket, fd 5 is one frame."""
 import base64
 import fcntl
+import hashlib
 import io
 import json
 import mmap
@@ -160,6 +161,70 @@ def last_page(folder):
 TAP_SLOP = 8  # CSS pixels a finger may move and still tap
 
 
+# The lasting cookies of the browser (2026-11-28, the owner: sign-ins to YouTube, Google and others should stay
+# after a restart). Chromium's files in the profile are not copied: the session asks Chromium for its cookies
+# (Storage.getCookies), keeps those with an expiry in SIGNINS in the profile (RAM), and the recovery's
+# web_signins.py keeps that file on its own storage; at the first start after a restart it is put back,
+# and the session gives the cookies to Chromium (Storage.setCookies) before its first page.
+SIGNINS = 'a22x-signins.json'
+SIGNINS_SCHEMA = 'a22x.browser.signins.v1'
+SIGNINS_EVERY = 30.0
+COOKIE_FIELDS = ('name', 'value', 'domain', 'path', 'expires', 'secure', 'httpOnly', 'sameSite', 'priority',
+                 'sourceScheme', 'sourcePort', 'partitionKey')
+
+
+def lasting_cookies(cookies, now=None):
+    """The cookies of COOKIES (as Storage.getCookies gives them) that outlive the browser: an expiry in
+    the future, not a session cookie; only the fields Storage.setCookies takes back, in a stable order."""
+    now = time.time() if now is None else now
+    kept = []
+    for entry in cookies if isinstance(cookies, list) else ():
+        if not isinstance(entry, dict) or entry.get('session') is True:
+            continue
+        expires = entry.get('expires')
+        if isinstance(expires, bool) or not isinstance(expires, (int, float)) or expires <= now + 60:
+            continue
+        key = entry.get('partitionKey')
+        if key is not None and not isinstance(key, dict):
+            continue  # an older engine's partition: not one Storage.setCookies takes back
+        kept.append({field: entry[field] for field in COOKIE_FIELDS if field in entry})
+    kept.sort(key=lambda c: (str(c.get('domain')), str(c.get('path')), str(c.get('name')),
+                             json.dumps(c.get('partitionKey'), sort_keys=True)))
+    return kept
+
+
+def write_private(folder, name, data):
+    """DATA as FOLDER/NAME, whole or not at all, readable by the browser's user only."""
+    temporary = os.path.join(folder, '.%s.%s' % (name, os.urandom(6).hex()))
+    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    try:
+        with os.fdopen(fd, 'wb') as out:
+            out.write(data)
+        os.replace(temporary, os.path.join(folder, name))
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
+
+
+def read_signins(folder):
+    """The cookies kept in FOLDER/SIGNINS that still last; [] when there are none or they cannot be read."""
+    try:
+        fd = os.open(os.path.join(folder, SIGNINS), os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return []
+    try:
+        with os.fdopen(fd, 'rb') as source:
+            document = json.loads(source.read(4 << 20))
+    except (OSError, ValueError, RecursionError):
+        return []
+    if isinstance(document, dict) and document.get('schema') == SIGNINS_SCHEMA:
+        return lasting_cookies(document.get('cookies'))
+    return []
+
+
 def engine_arguments(executable, direct):
     gpu = os.environ.get('A22X_WEB_GPU') == '1'
     graphics = (['--enable-gpu', '--use-gl=angle', '--use-angle=gles-egl'] if gpu else ['--disable-gpu'])
@@ -179,6 +244,8 @@ def engine_arguments(executable, direct):
             # path its GPU process failed three times and the browser ended).
             *graphics, *(['--disable-software-rasterizer'] if gpu else []), '--no-first-run', '--no-default-browser-check',
             '--disable-background-networking', '--disable-dev-shm-usage',
+            # No keyring in the browser's namespace: the basic store, named, so it never waits for one.
+            '--password-store=basic',
             # The control pipe alone sets navigator.webdriver, which YouTube takes for a bot and
             # stops its videos after a minute (2026-11-20, a tester, #6; checked on the host).
             '--disable-blink-features=AutomationControlled',
@@ -354,6 +421,7 @@ def run(executable=None, downloads='/downloads'):
     session = None
     tab_ready = False
     pending = {}
+    cookie_refusals = {}  # the call that gave sign-ins back -> what to do when the engine refuses them
     incoming = bytearray()
     waiting_frame = None
     staged_frame = None
@@ -387,6 +455,10 @@ def run(executable=None, downloads='/downloads'):
     fullscreen = None   # None, 'P' (upright) or 'L' (on its side)
     focus_checks = []
     desktop_ua = None
+    keep_signins = True   # G0 from the interface: the owner keeps no sign-ins
+    exported = None       # the digest of the sign-ins last written
+    next_export = time.monotonic() + 15
+    export_asked = False  # P: the interface waits to keep them (a power action)
 
     def call(method, params=None, *, tab=True, reply=None, target_session=None, scoped=False):
         nonlocal serial
@@ -571,6 +643,64 @@ def run(executable=None, downloads='/downloads'):
         call('Emulation.setEmulatedMedia',
              dict(features=[dict(name='prefers-color-scheme', value='dark')] if dark else []))
         call('Emulation.setAutoDarkModeOverride', dict(enabled=True) if dark else {})
+
+    def export_signins(result, told=False):
+        nonlocal exported, export_asked
+        if keep_signins:
+            data = json.dumps({'schema': SIGNINS_SCHEMA, 'cookies': lasting_cookies(result.get('cookies'))},
+                              sort_keys=True, separators=(',', ':')).encode()
+            digest = hashlib.sha256(data).hexdigest()
+            if digest != exported:
+                try:
+                    write_private(profile, SIGNINS, data)
+                    exported = digest
+                except OSError as error:
+                    print('browser: sign-ins not kept:', error, file=sys.stderr, flush=True)
+        if export_asked or told:
+            export_asked = False
+            control.send(b'G')
+
+    def import_signins():
+        cookies = read_signins(profile)
+        if not cookies:
+            return
+        def given(result):
+            print(f'browser: {len(cookies)} sign-ins given back', file=sys.stderr, flush=True)
+        def refused(error):
+            # One cookie the engine refuses fails the whole list: then each on its own.
+            for one in cookies:
+                call('Storage.setCookies', dict(cookies=[one]), tab=False, reply=lambda result: None)
+        call('Storage.setCookies', dict(cookies=cookies), tab=False, reply=given)
+        cookie_refusals[serial] = refused
+
+    def final_export():
+        """The sign-ins once more before the session ends: the engine's reply is waited for briefly."""
+        if not keep_signins:
+            return
+        try:
+            call('Storage.getCookies', tab=False)
+            wanted, buffer, end = serial, bytearray(), time.monotonic() + 1.5
+            while time.monotonic() < end:
+                ready, _, _ = select.select([reader], [], [], max(0.0, end - time.monotonic()))
+                if not ready:
+                    break
+                chunk = os.read(reader, 65536)
+                if not chunk:
+                    break
+                buffer.extend(chunk)
+                while 0 in buffer:
+                    stop = buffer.index(0)
+                    try:
+                        msg = json.loads(buffer[:stop])
+                    except ValueError:
+                        msg = {}
+                    del buffer[:stop + 1]
+                    if msg.get('id') == wanted:
+                        if 'result' in msg:
+                            export_signins(msg['result'])
+                        return
+        except Exception:  # noqa: BLE001 - the last export never keeps the browser from ending
+            return
 
     def dispatch_ready(packet):
         try:
@@ -865,6 +995,11 @@ def run(executable=None, downloads='/downloads'):
             # Clear browsing data: cookies and the page cache of this recovery session.
             call('Network.clearBrowserCookies')
             call('Network.clearBrowserCache')
+            exported = None
+            try:
+                os.unlink(os.path.join(profile, SIGNINS))
+            except OSError:
+                pass
             control.send(b'SBrowsing data cleared')
         elif op == 'Z':
             set_fullscreen(None)
@@ -875,6 +1010,7 @@ def run(executable=None, downloads='/downloads'):
 
     call('Browser.setDownloadBehavior', dict(behavior='allow', downloadPath=downloads, eventsEnabled=True), tab=False)
     call('Target.setDiscoverTargets',dict(discover=True),tab=False)
+    import_signins()
     call('Browser.getVersion', tab=False, reply=engine_version)
     while True:
         now = time.monotonic()
@@ -886,9 +1022,14 @@ def run(executable=None, downloads='/downloads'):
         if tab_ready and session and focus_checks and now >= focus_checks[0]:
             focus_checks.pop(0)
             check_focus(again=False)
+        if keep_signins and now >= next_export:
+            next_export = now + SIGNINS_EVERY
+            call('Storage.getCookies', tab=False, reply=export_signins)
         timeout = 0.75 if now < location_until else None
         if focus_checks:
             timeout = max(0.0, min(timeout if timeout is not None else 1.0, focus_checks[0] - now))
+        if keep_signins:
+            timeout = max(0.0, min(timeout if timeout is not None else SIGNINS_EVERY, next_export - now))
         sources = [reader, control, compositor] if compositor else [reader, control]
         if links is not None:
             sources.append(links)
@@ -903,7 +1044,26 @@ def run(executable=None, downloads='/downloads'):
         if control in ready:
             packet = control.recv(4096)
             if not packet or packet == b'Q':
+                final_export()
                 return
+            if packet in (b'G0', b'G1'):
+                # Keep sign-ins after a restart (the browser's settings); off: none kept from now on.
+                keep_signins = packet == b'G1'
+                if not keep_signins:
+                    exported = None
+                    try:
+                        os.unlink(os.path.join(profile, SIGNINS))
+                    except OSError:
+                        pass
+                continue
+            if packet == b'P':
+                # The interface keeps the sign-ins now (before a power action): fresh ones first.
+                if keep_signins:
+                    export_asked = True
+                    call('Storage.getCookies', tab=False, reply=export_signins)
+                else:
+                    control.send(b'G')
+                continue
             if packet in (b'V0', b'V1'):
                 shown = packet == b'V1'
                 if visible != shown:
@@ -953,12 +1113,22 @@ def run(executable=None, downloads='/downloads'):
                 if requested_activation is not None and requested_activation != activation:
                     continue
                 if 'error' in msg:
+                    if method in ('Storage.setCookies', 'Storage.getCookies'):
+                        # Sign-ins are kept as well as they can be; never a reason to end the browser.
+                        refused = cookie_refusals.pop(msg.get('id'), None)
+                        if refused:
+                            refused(msg['error'])
+                        elif method == 'Storage.getCookies' and export_asked:
+                            export_asked = False
+                            control.send(b'G')
+                        continue
                     if method in ('Page.getFrameTree', 'Page.getNavigationHistory'):
                         continue  # The document can change while we query it.
                     if method in ('Page.createIsolatedWorld', 'Runtime.evaluate'):
                         world, world_asked = None, False  # its document is gone: asked again for the next
                         continue
                     raise RuntimeError(f'Web engine command failed ({method})')
+                cookie_refusals.pop(msg.get('id'), None)
                 callback(msg['result'])
             event = msg.get('method')
             data = msg.get('params', {})

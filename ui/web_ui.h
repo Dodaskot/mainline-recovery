@@ -98,6 +98,7 @@ static bool web_start(App *a){
     if(child<0){web_close(a);return false;}
     a->web_pid=child;a->web_frame_slot=a->web_frame_source=-1;copy(a->web_note,sizeof(a->web_note),"Starting browser");
     if(a->web_dark)web_send(a,"L1");
+    if(!a->web_keep)web_send(a,"G0");
     if(a->web_desktop)web_send(a,"Y1");
     return true;
 }
@@ -152,6 +153,54 @@ static void web_media_message(App*a,const char*json){
     m->position_ms=(uint32_t)json_uint(&j,json_get(&j,0,"c"),0);m->duration_ms=(uint32_t)json_uint(&j,json_get(&j,0,"d"),0);m->position_at=a->now;
     a->mu.web_changed=true;
 }
+/* The browser's sign-ins kept across restarts (2026-11-28, the owner: the login to YouTube, Google and others
+   should stay): web_signins.py keeps on the recovery's own storage what the session exported, or forgets it.
+   It runs beside everything else and is never waited for, but before a power action; one at a time, and a
+   clear waits for a save under way. */
+#define WEB_SIGNINS_EVERY_MS 300000u
+static bool sibling_helper(const App*a,const char*name,char*out,size_t size);
+static void web_signins_run(App*a,const char*what){
+    if(!a->device||a->preview)return;
+    bool clear=!strcmp(what,"clear");
+    if(a->signins_pid){
+        int status;pid_t got=waitpid(a->signins_pid,&status,clear?0:WNOHANG);
+        if(got==0)return;  /* a save under way: this one is not needed */
+        a->signins_pid=0;
+    }
+    char helper[PATH_LEN];if(!sibling_helper(a,"web_signins.py",helper,sizeof(helper)))return;
+    pid_t pid=fork();
+    if(pid==0){
+        (void)setsid();(void)close_range(3,~0u,0);unsetenv("A22X_RECOVERY_LOCK_FD");
+        int null=open("/dev/null",O_RDWR|O_CLOEXEC);if(null>=0){dup2(null,0);dup2(null,1);}
+        char*args[]={a->python,"-B",helper,(char*)what,NULL};execv(a->python,args);_exit(127);
+    }
+    if(pid>0){a->signins_pid=pid;a->signins_at=a->now;}
+}
+/* Leaving the browser: the session writes its sign-ins now (P), and they are kept when it says so (G). */
+static void web_signins_leave(App*a){
+    if(!a->web_keep||a->web_fd<0||!a->device||a->preview)return;
+    if(a->now<a->signins_at+60000u)return;
+    a->signins_wanted=true;a->signins_at=a->now;web_send(a,"P");
+}
+/* Before a power action: the session's newest sign-ins, then kept, waited for (a few seconds at most). */
+static void web_poll(App *a);
+static void web_signins_settle(App*a){
+    if(!a->device||a->preview)return;
+    if(a->signins_pid){waitpid(a->signins_pid,NULL,0);a->signins_pid=0;}
+    if(!a->web_keep)return;
+    if(a->web_fd>=0){
+        a->signins_told=false;a->signins_wanted=false;
+        if(web_send(a,"P")){uint64_t until=milliseconds()+1500;while(!a->signins_told&&a->web_fd>=0&&milliseconds()<until){struct timespec t={0,20000000L};nanosleep(&t,NULL);web_poll(a);}}
+        if(a->signins_pid){waitpid(a->signins_pid,NULL,0);a->signins_pid=0;}
+    }
+    web_signins_run(a,"save");
+    if(a->signins_pid){
+        uint64_t until=milliseconds()+8000;int status;
+        while(milliseconds()<until&&waitpid(a->signins_pid,&status,WNOHANG)==0){struct timespec t={0,20000000L};nanosleep(&t,NULL);}
+        if(waitpid(a->signins_pid,&status,WNOHANG)==0){kill(a->signins_pid,SIGTERM);waitpid(a->signins_pid,&status,0);}
+        a->signins_pid=0;
+    }
+}
 static void web_control_message(App *a,char *msg,ssize_t n){
     if(msg[0]=='I'){
         char *end;
@@ -177,6 +226,9 @@ static void web_control_message(App *a,char *msg,ssize_t n){
         /* 2026-11-20, the owner: the keyboard comes by itself when a field of the page is tapped. */
         if(msg[1]=='1'&&!a->web_mode&&web_page_shown(a)){a->web_mode=2;a->dirty=true;}
         else if(msg[1]=='0'&&a->web_mode==2){a->web_mode=0;a->dirty=true;}
+    }else if(msg[0]=='G'&&n==1){
+        /* The session wrote its sign-ins just now (P): they are kept on the recovery's storage. */
+        a->signins_told=true;if(a->signins_wanted){a->signins_wanted=false;web_signins_run(a,"save");}
     }else if(msg[0]=='Y'){
         /* A download finished (2026-11-20, the owner: show it among the downloads at once). */
         copy(a->web_done_name,sizeof(a->web_done_name),msg+1);a->web_snack_download=a->web_done_follow=true;a->web_snack_until=a->now+WEB_SNACK_MS;
@@ -226,7 +278,11 @@ static void web_poll(App *a){
     if(a->web_pid&&waitpid(a->web_pid,&web_status,WNOHANG)==a->web_pid){
         a->web_pid=0;
         fprintf(stderr,"[recovery-ui:web-exit] %s=%d\n",WIFSIGNALED(web_status)?"signal":"code",WIFSIGNALED(web_status)?WTERMSIG(web_status):WEXITSTATUS(web_status));
+        if(a->web_keep)web_signins_run(a,"save");  /* what the session wrote last */
     }
+    /* Every five minutes while the browser runs: a restart that comes without the interface (a battery
+       pulled out) loses no more than that. */
+    if(a->web_keep&&a->web_pid&&a->now>=a->signins_at+WEB_SIGNINS_EVERY_MS)web_signins_run(a,"save");
     if(a->web_catalog_pending&&!a->web_pid){
         a->web_catalog_pending=false;
         if(a->screen==SYSTEMS_CATALOG&&!a->job.pid)start_catalog_job(a);
@@ -857,9 +913,16 @@ static void render_web_settings(App*a){
     {Rect sw={572,y+34,96,52};rounded(a,sw,26,a->web_dark?ORANGE:LINE);vector_circle(a,a->web_dark?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);
      register_button(a,(Rect){28,y,664,120},A_WEB_DARK,true,0);}
     y+=140;
-    button(a,(Rect){28,y,664,84},"Clear browsing data",A_WEB_CLEAR_DATA,a->web_fd>=0,false,0);y+=100;
-    wrapped(a,40,y,640,0,MUTED,"Cookies, logins and the page cache live in RAM and are gone when the recovery restarts. Clearing removes them now.",4);
-    y+=120;button(a,(Rect){28,y,664,84},"Close all tabs",A_WEB_CLOSE_TABS,true,false,0);y+=100;
+    /* Sign-ins kept after a restart (2026-11-28, the owner: the login to YouTube and Google should stay). */
+    rounded(a,(Rect){28,y,664,120},24,PANEL);text(a,52,y+20,1,TEXT,"Keep sign-ins");
+    ellipsis(a,52,y+66,460,0,MUTED,"Stay signed in after a restart");
+    {Rect sw={572,y+34,96,52};rounded(a,sw,26,a->web_keep?ORANGE:LINE);vector_circle(a,a->web_keep?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);
+     register_button(a,(Rect){28,y,664,120},A_WEB_KEEP,true,0);}
+    y+=140;
+    button(a,(Rect){28,y,664,84},"Clear browsing data",A_WEB_CLEAR_DATA,true,false,0);y+=100;
+    y+=wrapped(a,40,y,640,0,MUTED,a->web_keep?"The cookies of sites you are signed in to are kept on the phone's own storage, never on a card, and come back after a restart. The page cache stays in RAM. Clearing removes all of them now."
+                                             :"Cookies, logins and the page cache live in RAM and are gone when the recovery restarts. Clearing removes them now.",5);
+    y+=24;button(a,(Rect){28,y,664,84},"Close all tabs",A_WEB_CLOSE_TABS,true,false,0);y+=100;
     a->page_content=y+(int)a->page_scroll-WEB_GRID_TOP+20;
     a->clip_active=false;
 }
@@ -971,7 +1034,10 @@ static bool web_action(App *a,int id){
     else if(id==A_WEB_DESKTOP){a->web_desktop=!a->web_desktop;web_send(a,a->web_desktop?"Y1":"Y0");}
     /* Kept in the settings, so it holds after a restart (2026-11-21, the owner: dark versions of sites, in the menu). */
     else if(id==A_WEB_DARK){a->web_dark=!a->web_dark;web_send(a,a->web_dark?"L1":"L0");a->web_settings_dirty=true;settings_save(a,false);}
-    else if(id==A_WEB_CLEAR_DATA)web_send(a,"C");
+    else if(id==A_WEB_CLEAR_DATA){web_send(a,"C");web_signins_run(a,"clear");}
+    /* Sign-ins kept after a restart (2026-11-28, the owner); off forgets the kept ones at once. */
+    else if(id==A_WEB_KEEP){a->web_keep=!a->web_keep;web_send(a,a->web_keep?"G1":"G0");if(!a->web_keep)web_signins_run(a,"clear");
+        a->web_settings_dirty=true;settings_save(a,false);}
     else if(id>=A_WEB_SAVE_TO&&id<A_WEB_SAVE_TO+4){a->web_downloads=id-A_WEB_SAVE_TO;a->web_settings_dirty=true;settings_save(a,false);}
     else if(id==A_WEB_MENU)web_menu_open(a);
     else if(id==A_WEB_TABS){web_tab_store(a);a->web_grid=true;a->web_grid_at=a->now?a->now:1;a->web_mode=0;a->page_scroll=0;}
