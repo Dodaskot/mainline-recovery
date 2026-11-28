@@ -859,6 +859,8 @@ static void backdrop_again(App*a,Rect r){
     if(ui_theme->backdrop&&a->backdrop)for(int y=y0;y<y1;y++)memcpy(a->pixels+(size_t)y*NW+x0,a->backdrop+(size_t)y*NW+x0,(size_t)(x1-x0)*sizeof(uint32_t));
     else canvas_rect(a->pixels,canvas_bounds(a),x0,y0,x1,y1,BG,255);
 }
+/* A colour exactly as it is, never the accent's gradient: the theme editor's samples (2026-11-28). */
+static void flat_fill(App*a,Rect r,int radius,uint32_t color){canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,color,color,255);}
 static void accent_fill(App*a,Rect r,int radius,bool soft);
 static void gradient(App*a,Rect r,int radius,uint32_t top,uint32_t bottom){
     /* A flat fill of the accent or its container is the accent's gradient with the effects on (2026-11-28). */
@@ -8383,6 +8385,8 @@ static bool preview(App*a,const char*name){
     copy(a->sys_model,sizeof(a->sys_model),"SM-A226B");copy(a->sys_version,sizeof(a->sys_version),"1.0.0");
     a->preview=true;a->inventory_ok=true;a->successful=true;a->battery_percent=92;a->battery_charging=strstr(name,"charging")!=NULL;copy(a->battery,sizeof(a->battery),"92%");copy(a->status,sizeof(a->status),"Illustrative UI preview - not a phone capture");copy(a->kernel,sizeof(a->kernel),"Kernel and device status appear here");copy(a->repositories[0],PATH_LEN,"/mnt/backup/A22xBackups");a->repository_count=1;copy(a->battery,sizeof(a->battery),"--");
     if(!strcmp(name,"web-browser")){a->screen=WEB_BROWSER;return true;}
+    /* The browser's settings: where downloads go, desktop and dark sites, sign-ins kept (2026-11-28). */
+    if(!strcmp(name,"web-settings")){a->screen=WEB_BROWSER;a->web_page=2;a->page_scroll=380;a->web_keep=true;return true;}
     if(android_tools_preview(a,name))return true;
     /* The shade over Home, with something playing, Bluetooth headphones and a backup at work (2026-11-22). */
     if(!strncmp(name,"quick-settings",14)){

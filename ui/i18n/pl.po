@@ -85,7 +85,7 @@ msgid "%s, password from the app"
 msgstr "%s, hasło z aplikacji"
 
 msgid "%s: %s free of %s"
-msgstr ""
+msgstr "%s: wolne %s z %s"
 
 msgid "%u already held this firmware's image (dtbo, vbmeta) and were kept."
 msgstr "%u już zawierały obraz tego firmware'u (dtbo, vbmeta) i pozostały bez zmian."
@@ -1291,7 +1291,7 @@ msgid "Browser connection busy"
 msgstr ""
 
 msgid "Browser settings"
-msgstr ""
+msgstr "Ustawienia przeglądarki"
 
 msgid "Browser-downloads-"
 msgstr ""
@@ -1714,7 +1714,7 @@ msgid "Clear all"
 msgstr "Wyczyść wszystko"
 
 msgid "Clear browsing data"
-msgstr ""
+msgstr "Wyczyść dane przeglądania"
 
 msgid "Clear filters"
 msgstr ""
@@ -1837,7 +1837,7 @@ msgid "Continue"
 msgstr "Dalej"
 
 msgid "Cookies, logins and the page cache live in RAM and are gone when the recovery restarts. Clearing removes them now."
-msgstr ""
+msgstr "Ciasteczka, logowania i pamięć podręczna stron są w RAM i znikają po restarcie recovery. Czyszczenie usuwa je teraz."
 
 msgid "copied file"
 msgstr "skopiowany plik"
@@ -2104,7 +2104,7 @@ msgid "Desktop"
 msgstr "Pulpit"
 
 msgid "Desktop site"
-msgstr ""
+msgstr "Wersja na komputer"
 
 msgid "Desktop: %s  /  apps: %u"
 msgstr "Pulpit: %s  /  aplikacje: %u"
@@ -2251,7 +2251,7 @@ msgid "Downloading the system image"
 msgstr "Pobieranie obrazu systemu"
 
 msgid "Downloads"
-msgstr ""
+msgstr "Pobrane"
 
 msgid "Draw your pattern through at least 4 dots."
 msgstr ""
@@ -3133,7 +3133,7 @@ msgid "In der Themenliste gespeichert"
 msgstr ""
 
 msgid "In RAM, waiting for the card"
-msgstr ""
+msgstr "W RAM, czeka na kartę"
 
 msgid "In the phone's memory: they install without an SD card."
 msgstr "W pamięci telefonu: instalują się bez karty SD."
@@ -3940,7 +3940,7 @@ msgid "New copies are encrypted with it."
 msgstr "Nowe kopie są nim szyfrowane."
 
 msgid "New downloads: %s"
-msgstr ""
+msgstr "Nowe pobrane: %s"
 
 msgid "New files belong to root:root (0644; folders 0755). MTP has limited Linux metadata support. The terminal and Files work while it shares; stop sharing before mounting, formatting or an offline snapshot."
 msgstr "Nowe pliki należą do root:root (0644; foldery 0755). MTP ma ograniczoną obsługę metadanych Linuksa. Terminal i Pliki działają podczas udostępniania; zatrzymaj je przed montowaniem, formatowaniem lub kopią offline."
@@ -4045,7 +4045,7 @@ msgid "no data on userdata"
 msgstr "brak danych na userdata"
 
 msgid "No downloads yet. Finished downloads are moved to Download/ on the card or drive."
-msgstr ""
+msgstr "Brak pobranych plików. Ukończone trafiają do Download/ na karcie lub dysku."
 
 msgid "No encryption"
 msgstr "Bez szyfrowania"
@@ -4456,7 +4456,7 @@ msgid "Open folder"
 msgstr "Otwórz folder"
 
 msgid "Open in Files"
-msgstr ""
+msgstr "Otwórz w Plikach"
 
 msgid "Open it"
 msgstr "Otwórz"
@@ -4588,7 +4588,7 @@ msgid "Packing an archive"
 msgstr "Pakowanie archiwum"
 
 msgid "Pages as on a computer"
-msgstr ""
+msgstr "Strony jak na komputerze"
 
 msgid "Pages change at once"
 msgstr "Strony zmieniają się od razu"
@@ -4876,7 +4876,7 @@ msgid "RAM"
 msgstr "RAM"
 
 msgid "RAM only (lost at restart)"
-msgstr ""
+msgstr "Tylko RAM (znika po restarcie)"
 
 msgid "raw"
 msgstr "surowy"
@@ -5554,7 +5554,7 @@ msgid "Save Android partitions to an SD card or a USB stick: a factory reset of 
 msgstr "Zapisuj partycje Androida na karcie SD lub pendrivie: reset fabryczny Androida czyści userdata"
 
 msgid "Save downloads to"
-msgstr ""
+msgstr "Zapisuj pobrane na"
 
 msgid "Save it, install another, bring the data back"
 msgstr ""
@@ -5698,7 +5698,7 @@ msgid "SD card and USB drives"
 msgstr "Karta SD i dyski USB"
 
 msgid "SD card, then a USB drive"
-msgstr ""
+msgstr "Karta SD, potem dysk USB"
 
 msgid "SD free: %s   /   reserve: %s"
 msgstr "Wolne na SD: %s   /   rezerwa: %s"
@@ -8170,7 +8170,7 @@ msgid "Unpacking the system image"
 msgstr "Rozpakowywanie obrazu systemu"
 
 msgid "Unpacking the update"
-msgstr ""
+msgstr "Rozpakowywanie aktualizacji"
 
 msgid "Unsupported"
 msgstr "Nieobsługiwane"

@@ -320,7 +320,8 @@ static void media_pump(App*a){
         }
         media_choose(a);
     }
-    bool needed=a->screen==PLAYER||a->screen==BT_PAGE||a->mu.count>0;
+    /* a picture that only the player decodes waits for it too (photo_ui.h, 2026-11-28) */
+    bool needed=a->screen==PLAYER||a->screen==BT_PAGE||a->mu.count>0||a->ph.wait_player;
     media_link(a,needed);
     /* A service whose player could not start (no internet yet, 2026-11-27) is asked to try again while
        the player or Bluetooth is on screen or a file waits to play, at most every 20 s. */

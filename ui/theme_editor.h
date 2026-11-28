@@ -122,7 +122,7 @@ static void editor_preview(App*a){
     canvas_shadow(a->pixels,canvas_bounds(a),nx(60),nx(230),nx(654),nx(348),30,d->colors[20],d->shadow_strength);
     glass_panel(a,(Rect){60,230,594,118},20,d->colors[1],d->colors[4],d->surface_alpha,d->edge_alpha);
     text(a,86,268,1,d->colors[5],te_label("Preview","Зразок","Vorschau"));
-    gradient(a,(Rect){420,254,208,68},22,d->colors[7],d->colors[7]);
+    flat_fill(a,(Rect){420,254,208,68},22,d->colors[7]);
     text(a,442,272,0,d->colors[10],te_label("Select","Вибрати","Auswählen"));
 }
 static const Rect editor_sv={40,696,640,180},editor_hues={40,896,640,46};
@@ -180,7 +180,7 @@ static void editor_colors(App*a){
         int role=a->editor_page*8+i;if(role>=EDITOR_ROLES)break;
         Rect r={40+(i%4)*162,442+(i/4)*72,152,64};uint32_t c=*editor_color(d,role);
         gradient(a,r,14,role==a->editor_role?TEXT:EDGE,role==a->editor_role?TEXT:EDGE);
-        gradient(a,(Rect){r.x+5,r.y+5,r.w-10,r.h-10},10,c,c);
+        flat_fill(a,(Rect){r.x+5,r.y+5,r.w-10,r.h-10},10,c);
         register_button(a,r,A_TE_COLOR+role,ui_free(a),0);
     }
     snprintf(label,sizeof(label),"%s   %d / %d",te_label("Color group","Група кольорів","Farbgruppe"),a->editor_page+1,EDITOR_PAGES);

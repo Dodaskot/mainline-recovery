@@ -85,7 +85,7 @@ msgid "%s, password from the app"
 msgstr "%s, contraseña de la app"
 
 msgid "%s: %s free of %s"
-msgstr ""
+msgstr "%s: %s libres de %s"
 
 msgid "%u already held this firmware's image (dtbo, vbmeta) and were kept."
 msgstr "%u ya tenían la imagen de este firmware (dtbo, vbmeta) y se conservaron."
@@ -1291,7 +1291,7 @@ msgid "Browser connection busy"
 msgstr ""
 
 msgid "Browser settings"
-msgstr ""
+msgstr "Ajustes del navegador"
 
 msgid "Browser-downloads-"
 msgstr ""
@@ -1714,7 +1714,7 @@ msgid "Clear all"
 msgstr "Borrar todo"
 
 msgid "Clear browsing data"
-msgstr ""
+msgstr "Borrar datos de navegación"
 
 msgid "Clear filters"
 msgstr ""
@@ -1837,7 +1837,7 @@ msgid "Continue"
 msgstr "Continuar"
 
 msgid "Cookies, logins and the page cache live in RAM and are gone when the recovery restarts. Clearing removes them now."
-msgstr ""
+msgstr "Las cookies, los inicios de sesión y la caché de páginas están en la RAM y desaparecen al reiniciar el recovery. Borrar los elimina ahora."
 
 msgid "copied file"
 msgstr "archivo copiado"
@@ -2104,7 +2104,7 @@ msgid "Desktop"
 msgstr "Escritorio"
 
 msgid "Desktop site"
-msgstr ""
+msgstr "Versión de escritorio"
 
 msgid "Desktop: %s  /  apps: %u"
 msgstr "Escritorio: %s  /  aplicaciones: %u"
@@ -2251,7 +2251,7 @@ msgid "Downloading the system image"
 msgstr "Descargando la imagen del sistema"
 
 msgid "Downloads"
-msgstr ""
+msgstr "Descargas"
 
 msgid "Draw your pattern through at least 4 dots."
 msgstr ""
@@ -3133,7 +3133,7 @@ msgid "In der Themenliste gespeichert"
 msgstr ""
 
 msgid "In RAM, waiting for the card"
-msgstr ""
+msgstr "En la RAM, esperando la tarjeta"
 
 msgid "In the phone's memory: they install without an SD card."
 msgstr "En la memoria del teléfono: se instalan sin tarjeta SD."
@@ -3940,7 +3940,7 @@ msgid "New copies are encrypted with it."
 msgstr "Las copias nuevas se cifran con ella."
 
 msgid "New downloads: %s"
-msgstr ""
+msgstr "Descargas nuevas: %s"
 
 msgid "New files belong to root:root (0644; folders 0755). MTP has limited Linux metadata support. The terminal and Files work while it shares; stop sharing before mounting, formatting or an offline snapshot."
 msgstr "Los archivos nuevos pertenecen a root:root (0644; carpetas 0755). MTP admite de forma limitada los metadatos de Linux. El terminal y Archivos funcionan mientras se comparte; detenga el uso compartido antes de montar, formatear o hacer una instantánea sin conexión."
@@ -4045,7 +4045,7 @@ msgid "no data on userdata"
 msgstr "sin datos en userdata"
 
 msgid "No downloads yet. Finished downloads are moved to Download/ on the card or drive."
-msgstr ""
+msgstr "Aún no hay descargas. Las descargas terminadas se mueven a Download/ en la tarjeta o la unidad."
 
 msgid "No encryption"
 msgstr "Sin cifrado"
@@ -4456,7 +4456,7 @@ msgid "Open folder"
 msgstr "Abrir carpeta"
 
 msgid "Open in Files"
-msgstr ""
+msgstr "Abrir en Archivos"
 
 msgid "Open it"
 msgstr "Abrir"
@@ -4588,7 +4588,7 @@ msgid "Packing an archive"
 msgstr "Empaquetando un archivo"
 
 msgid "Pages as on a computer"
-msgstr ""
+msgstr "Páginas como en un ordenador"
 
 msgid "Pages change at once"
 msgstr "Las páginas cambian al instante"
@@ -4876,7 +4876,7 @@ msgid "RAM"
 msgstr "RAM"
 
 msgid "RAM only (lost at restart)"
-msgstr ""
+msgstr "Solo RAM (se pierde al reiniciar)"
 
 msgid "raw"
 msgstr "sin formato"
@@ -5554,7 +5554,7 @@ msgid "Save Android partitions to an SD card or a USB stick: a factory reset of 
 msgstr "Guarda las particiones de Android en una tarjeta SD o memoria USB: un restablecimiento de fábrica de Android borra userdata"
 
 msgid "Save downloads to"
-msgstr ""
+msgstr "Guardar descargas en"
 
 msgid "Save it, install another, bring the data back"
 msgstr ""
@@ -5698,7 +5698,7 @@ msgid "SD card and USB drives"
 msgstr "Tarjeta SD y unidades USB"
 
 msgid "SD card, then a USB drive"
-msgstr ""
+msgstr "Tarjeta SD y, si no, unidad USB"
 
 msgid "SD free: %s   /   reserve: %s"
 msgstr "SD libre: %s   /   reserva: %s"
@@ -8170,7 +8170,7 @@ msgid "Unpacking the system image"
 msgstr "Descomprimiendo la imagen del sistema"
 
 msgid "Unpacking the update"
-msgstr ""
+msgstr "Descomprimiendo la actualización"
 
 msgid "Unsupported"
 msgstr "No compatible"
