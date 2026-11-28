@@ -151,7 +151,7 @@ static void render_task(App*a){
     int cx=r.x+46,cy=r.y+r.h/2;
     if(a->shell.result_waiting){
         gradient(a,(Rect){cx-26,cy-26,52,52},26,a->successful?ORANGE:RED,a->successful?ORANGE:RED);
-        icon(a,a->successful?ICON_CHECK:ICON_CLOSE,cx-16,cy-16,32,ui_theme->on_accent);
+        icon(a,a->successful?ICON_CHECK:ICON_CLOSE,cx-16,cy-16,32,ON_ORANGE);
         ellipsis(a,r.x+92,r.y+14,500,1,TEXT,a->successful?"Operation finished":"Operation failed");
         ellipsis(a,r.x+92,r.y+48,500,0,MUTED,"Open the result");
     }else{
@@ -292,7 +292,7 @@ static void list_row(App*a,int y,int index,int rows,int glyph,int tone,const cha
     Rect r={28,y+index*LIST_ROW,664,LIST_ROW};
     if(pressed(a,action)){int radius=(index==0||index==rows-1)?28:0;veil(a,r,radius,TEXT,20);}
     uint32_t fill=tone<0?ICON_FILL:ui_theme->tile_fill[tone],ink=tone<0?ORANGE:ui_theme->tile_ink[tone];
-    gradient(a,(Rect){r.x+20,r.y+20,56,56},18,fill,fill);icon(a,glyph,r.x+32,r.y+32,32,enabled?ink:MUTED);
+    icon_chip(a,(Rect){r.x+20,r.y+20,56,56},18,fill);icon(a,glyph,r.x+32,r.y+32,32,enabled?ink:MUTED);
     /* The title ends before the badge: a fixed width let a long badge ("Запускається") cover the end
        of a long name ("Debian GNU/Linux 13 (trixie)", 2026-11-22, the owner's photo). */
     int badge_w=badge&&badge[0]?text_width(badge,0)+32:0,width=500;
@@ -379,11 +379,11 @@ static void home_tool(App*a,Rect r,int tone,int action,int glyph,const char*labe
     /* the icon and the label as one block in the middle of the tile, whatever its height */
     int top=r.y+(r.h>108?(r.h-108)/2:0);
     if(!compact){
-        gradient(a,(Rect){r.x+r.w/2-26,top+12,52,52},18,fill,fill);icon(a,glyph,r.x+r.w/2-16,top+22,32,enabled?ink:MUTED);
+        icon_chip(a,(Rect){r.x+r.w/2-26,top+12,52,52},18,fill);icon(a,glyph,r.x+r.w/2-16,top+22,32,enabled?ink:MUTED);
         centered(a,(Rect){r.x+4,top+70,r.w-8,30},0,enabled?TEXT:MUTED,label);
     }else{
         /* the icon 40 from the top 8; under it two lines 25 apart, a single one in their middle */
-        gradient(a,(Rect){r.x+r.w/2-20,top+8,40,40},14,fill,fill);icon(a,glyph,r.x+r.w/2-13,top+15,26,enabled?ink:MUTED);
+        icon_chip(a,(Rect){r.x+r.w/2-20,top+8,40,40},14,fill);icon(a,glyph,r.x+r.w/2-13,top+15,26,enabled?ink:MUTED);
         int width=r.w-2*TOOL_LABEL_INSET+4,lines=text_block_lines(a,width,0,label,2);
         text_block_spaced(a,r.x+TOOL_LABEL_INSET-2,top+52+(lines==1?12:0),width,0,25,enabled?TEXT:MUTED,label,2,1,true);
     }
@@ -554,7 +554,7 @@ static void home_round(App*a,int x,int y,int glyph,int action,bool on){
     Rect r={x,y,56,56};uint32_t fill=on?ORANGE:(ui_theme->bento?mix_rgb(PANEL,TEXT,24):PANEL);
     rounded(a,r,28,fill);if(pressed(a,action))veil(a,r,28,TEXT,30);
     tile_outline(a,r,28,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);
-    icon(a,glyph,x+13,y+13,30,on?ui_theme->on_accent:ORANGE);register_button(a,(Rect){x-6,y-6,68,68},action,action==A_TORCH||ui_free(a),0);button_glyph(a,action,glyph);
+    icon(a,glyph,x+13,y+13,30,on?ON_ORANGE:ORANGE);register_button(a,(Rect){x-6,y-6,68,68},action,action==A_TORCH||ui_free(a),0);button_glyph(a,action,glyph);
 }
 static void home_top(App*a,const char*date){
     home_round(a,636,84,ICON_INFO,A_SYSTEM,false);

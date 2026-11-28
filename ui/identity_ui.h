@@ -130,7 +130,7 @@ static void identity_kinds(App*a,int y){
     static const char*const names[]={"Identity","Android partitions"};
     for(int k=0;k<2;k++){
         Rect r={28+k*340,y,324,64};bool on=a->id_kind==k;rounded(a,r,32,on?ORANGE:PANEL);
-        centered(a,r,1,on?ui_theme->on_accent:TEXT,names[k]);register_button(a,r,A_ID_KIND+k,ui_free(a)&&!on,0);
+        centered(a,r,1,on?ON_ORANGE:TEXT,names[k]);register_button(a,r,A_ID_KIND+k,ui_free(a)&&!on,0);
     }
 }
 static void render_identity(App*a){
@@ -189,10 +189,10 @@ static void render_identity_restore(App*a){
     else if(!a->id_backup_count)wrapped(a,40,y+10,640,0,MUTED,android?"No copy of Android partitions on this volume.":"No identity copy on this volume.",3);
     /* Eight rows fit above the note (2026-11-11: taller rows ran into it from the sixth copy on). */
     for(unsigned int n=0;n<a->id_backup_count&&!busy;n++){
-        Rect r={28,y,664,96};bool chosen=a->id_pick==(int)n;rounded(a,r,22,chosen?ORANGE_DARK:PANEL);
+        Rect r={28,y,664,96};bool chosen=a->id_pick==(int)n;rounded(a,r,22,chosen_fill(chosen,PANEL));
         char line[160],size[48];human_bytes(a->id_backups[n].bytes,size,sizeof(size));
-        raw_text(true);ellipsis(a,52,y+10,616,1,TEXT,a->id_backups[n].created[0]?a->id_backups[n].created:a->id_backups[n].path);raw_text(false);
-        snprintf(line,sizeof(line),T("%u partitions, %s"),a->id_backups[n].parts,size);text(a,52,y+54,0,a->id_backups[n].same?MUTED:ORANGE,a->id_backups[n].same?line:tr("Another phone"));
+        raw_text(true);ellipsis(a,52,y+10,616,1,on_chosen(chosen,TEXT),a->id_backups[n].created[0]?a->id_backups[n].created:a->id_backups[n].path);raw_text(false);
+        snprintf(line,sizeof(line),T("%u partitions, %s"),a->id_backups[n].parts,size);text(a,52,y+54,0,on_chosen_sub(chosen,a->id_backups[n].same?MUTED:ORANGE),a->id_backups[n].same?line:tr("Another phone"));
         register_button(a,r,A_ID_ITEM+(int)n,ui_free(a),0);y+=104;
     }
     text_tile(a,1094,0,MUTED,"The partitions that differ are saved to a new copy first, then written and read back.",3);

@@ -23,3 +23,8 @@
 7. [DejaVu: License](https://dejavu-fonts.github.io/License.html). Перевірено умови поширення glyphs та збереження notices. Вбудовані ASCII glyphs отримані з локальних DejaVuSans.ttf і DejaVuSans-Bold.ttf; точні SHA-256 зафіксовані у `font-provenance.json`. Локальний copyright notice з пакета `fonts-dejavu-core` збережено у `LICENSE.fonts`. Жодних font assets OrangeFox не використано.
 
 `tools/generate_native_fonts.py` потрібен лише для відтворення атласів шрифтів під час розробки. Runtime не завантажує TTF, не вимагає FreeType і не читає `/data` для UI assets.
+
+## Декодування зображень (2026-11-28)
+
+8. `ui/stb_image.h` — stb_image 2.30 (Sean Barrett, https://github.com/nothings/stb), без змін. Ліцензія на вибір: MIT або public domain (Unlicense), текст обох наприкінці файлу. Узято з пакета Arch Linux `extra/stb 20260415.205329.g31c1ad374564-1` (SHA-256 пакета `286f2694dccf92acd197940b6ca068d3a6d5c763123e02a0e4fe26e611a97f25`, перевірено проти бази pacman); SHA-256 самого файлу `594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3`. `photo_ui.h` вмикає лише JPEG, PNG, GIF, BMP, TGA, PSD і PNM, без stdio, HDR і лінійного режиму, з межею 20000 пікселів на бік.
+9. Декодер працює не в інтерфейсі (root), а в окремому дочірньому процесі: файл відкривається заздалегідь, далі процес без мережі, від імені nobody, з `PR_SET_NO_NEW_PRIVS`, лімітами 1,5 ГіБ пам'яті, 20 с процесора й без права створювати файли; повертає лише масштабовані пікселі через канал. WebP, HEIC (зокрема з тайлів), AVIF і TIFF декодує FFmpeg у вже наявному процесі плеєра (`media/a22x_media.c`, команда `picture`).

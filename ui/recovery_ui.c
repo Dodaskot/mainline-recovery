@@ -134,7 +134,7 @@ enum Screen { HOME, SPLASH, FLASH, FLASH_REVIEW, LANGUAGE, THEME, TERMINAL_THEME
     INSTALL, INSTALL_PLAN, INSTALL_RESULT,
     FILE_VOLUMES, FILE_VOLUME, FILE_BROWSER, FILE_INFO, FILE_TEXT, FILE_EDIT, FILE_PROMPT, FILE_CONFIRM, FILE_DISCARD, SYSTEMS_EXTRAS, SYSTEMS_DONE, WIFI, SYSTEMS_NEW, SYSTEMS_CATALOG,
     SYSTEMS_APP_LIST, SYSTEMS_SEARCH, IDENTITY, IDENTITY_RESTORE, SYSTEMS_SHELLS, SYSTEMS_LOCALE, SYSTEMS_TIMEZONE, SYSTEMS_REMOVE, SYSTEMS_IMAGES, ADB_REQUEST, APLAN, FLASH_SUPER, ICON_SHEET, WIPE, WIPE_REVIEW, ANDROID_MENU, SAMSUNG_REVIEW, ANDROID_IMAGE, LINUX_DATA, LINUX_DATA_RESTORE, ROOT_PAGE, ZIP_REVIEW, CARD_PAGE, COPY_DETAIL, ANDROID_LOG, UPDATES, FLASH_MEMBERS, ANDROID_BACKUP_CHOICE, ANDROID_DATA_BACKUP, ANDROID_PASSWORD_SETTINGS, ANDROID_COMPAT, ANDROID_MODULES, ANDROID_MODULE_DETAIL, ANDROID_MODULE_CONFIRM, ANDROID_MEDIA_BACKUP, ANDROID_MEDIA_RESTORE, ANDROID_TWRP_REVIEW,
-    WIPE_VOLUMES, WIPE_VOLUME, WIPE_DALVIK, WEB_BROWSER, THEME_EDITOR, ANDROID_APP_BACKUP_PICK, ANDROID_MIGRATE_OPTIONS, ANDROID_SWITCH, AUTOMOUNT_SETTINGS, RECENTS, PLAYER, BT_PAGE };
+    WIPE_VOLUMES, WIPE_VOLUME, WIPE_DALVIK, WEB_BROWSER, THEME_EDITOR, ANDROID_APP_BACKUP_PICK, ANDROID_MIGRATE_OPTIONS, ANDROID_SWITCH, AUTOMOUNT_SETTINGS, RECENTS, PLAYER, BT_PAGE, PHOTO_VIEW };
 enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_REVIEW_BACKUP,A_REVIEW_RESTORE,A_VERIFY_ONE,A_CONFIRM,A_DONE,A_LIST_PREV,A_LIST_NEXT,A_REBOOT,A_SHUTDOWN,A_POWER_CONFIRM,A_MOUNT,A_UMOUNT,A_REFRESH,
     A_FILES,A_FS_PREV,A_FS_NEXT,A_FS_OPEN,A_FS_MOUNT_RO,A_FS_MOUNT_RW,A_FS_UNMOUNT,A_FS_UP,A_FS_VOLUME,A_FS_REFRESH,
     A_FS_READ,A_FS_EDIT,A_FS_NEW_FILE,A_FS_MKDIR,A_FS_RENAME,A_FS_COPY,A_FS_DELETE,A_FS_PROMPT_NEXT,A_FS_CONFIRM,
@@ -146,7 +146,9 @@ enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_
     A_TERMINAL=500,A_TERM_REFRESH,A_TERM_START,A_TERM_CLOSE,A_TERM_LIVE,A_TERM_TAB,A_TERM_ESCAPE,A_TERM_INTERRUPT,A_TERM_EOF,A_TERM_LEFT,A_TERM_UP,A_TERM_DOWN,A_TERM_RIGHT,
     A_SYSTEMS=600,A_SYS_REFRESH,A_SYS_FILES,A_SYS_IMPORT,A_SYS_USE_MANIFEST,A_SYS_CANCEL_PICK,A_SYS_PLAN_CONFIRM,A_SYS_PLAN_PREV,A_SYS_PLAN_NEXT,A_SYS_RESUME,A_SYS_ROLLBACK,A_SYS_RECOVER_CONFIRM,A_SYS_REMOVE,A_SYS_REMOVE_CONFIRM,A_SYS_SLOT=700,
     A_INSTALL=800,A_INSTALL_REFRESH,A_INSTALL_BOOT,A_INSTALL_STOCK,A_INSTALL_SOURCE,A_INSTALL_BACKUP,A_INSTALL_REVIEW,A_INSTALL_USE_SOURCE,A_INSTALL_CANCEL_PICK,A_INSTALL_PATH_PREV,A_INSTALL_PATH_NEXT,A_INSTALL_CONFIRM,A_INSTALL_FILES,A_INSTALL_RESULT_DONE,A_INSTALL_POWER,A_INSTALL_PENDING=900,
-    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_SETTINGS,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,
+    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_SETTINGS,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
+    A_PH_BACK=10400,A_PH_PREV,A_PH_NEXT,A_PH_ROTATE,A_PH_ZOOM,A_PH_INFO,A_PH_SLIDE,A_PH_QUEUE,A_PH_FULL,A_PH_TAB,A_PH_VIEW,A_PH_TAP,
+    ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,ICON_IMAGE,ICON_ROTATE,ICON_ZOOM,
     A_WIFI=5700,A_WIFI_SCAN,A_WIFI_DISCONNECT,A_WIFI_HIDDEN,A_WIFI_FIELD_SSID,A_WIFI_FIELD_PASS,A_WIFI_PAGE_PREV,A_WIFI_PAGE_NEXT,A_WIFI_FORGET,A_WIFI_NET=5720,
     A_WEB_CATALOG=8400,A_WEB_ADDRESS,A_WEB_TYPE,A_WEB_HISTORY,A_WEB_RELOAD,A_WEB_CLEAR,A_WEB_FORWARD,
     A_HOME_THEME=5760,A_BROWSER,
@@ -325,6 +327,7 @@ typedef struct {
     /* Recent screens (recents_ui.h). */
     struct {enum Screen screen;char title[96];uint32_t*shot;} recents[8];int recent_count,recents_card,recents_x0,recents_y0,recents_dy;
     enum Screen recents_return;int64_t recents_scroll,recents_scroll0,recents_snap_from,recents_snap_to;uint64_t recents_at,recents_snap_at;bool recents_dragging,recents_sideways,recents_capturing,catalog_busy;char heading_title[96];
+    uint64_t anim_demo_at;  /* the chosen animation's picture plays it once (render_animations) */
     bool web_desktop,web_dark,web_keep,web_settings_dirty,web_kb_shown;pid_t signins_pid;uint64_t signins_at;bool signins_wanted,signins_told;int web_page,web_downloads,kb_offset;uint64_t web_menu_at,web_grid_at,web_kb_at,web_menu_out_at;int web_file_sheet;char web_done_name[256];bool web_snack_download,web_done_follow;uint32_t*web_menu_plain;
     struct WebFile {char name[256],where[48];uint64_t size;int64_t mtime;} web_files[64];int web_file_count;
     bool clip_active;Rect clip;
@@ -596,7 +599,7 @@ typedef struct {
     Job side;FileRequest side_request,side_next;bool side_pending,fs_beside_busy;
     bool web_hold;  /* the browser's downloads wait in RAM: an operation runs (web_downloads.py HOLD) */
     /* The quick settings shade, what plays, and Bluetooth (2026-11-22, the owner). */
-    Shade qs;MediaCard media;BtState bt;uint32_t media_seek_ms;MediaUi mu;ShellState shell;
+    Shade qs;MediaCard media;BtState bt;uint32_t media_seek_ms;MediaUi mu;PhotoState ph;ShellState shell;
     WebFloat wf;  /* the browser in a window over the other pages (web_ui.h) */
 } App;
 
@@ -607,6 +610,8 @@ static void copy(char *dst,size_t n,const char *src){if(n)snprintf(dst,n,"%s",sr
 static bool inside(Rect r,int x,int y){return x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h;}
 static bool start_display_control(App*a,enum DisplayCommand command,unsigned int percent);
 static bool media_name(const char*name,bool*video);static void media_frame_done(App*a);
+static bool picture_file_name(const char*name);static void photo_from_player(App*a,const char*args,bool failed);static void photo_open_folder(App*a,int tapped);
+static void photo_enqueue(App*a,const char*volume,const char*path,const char*name);static void render_player_photos(App*a,int y);
 static void poll_display_control(App*a);
 static Rect display_slider_rect(void){return(Rect){52,1010,616,108};}
 static unsigned int display_slider_percent(int x){if(x<=76)return 1;if(x>=644)return 100;return 1u+(unsigned int)((x-76)*99+284)/568u;}
@@ -854,7 +859,12 @@ static void backdrop_again(App*a,Rect r){
     if(ui_theme->backdrop&&a->backdrop)for(int y=y0;y<y1;y++)memcpy(a->pixels+(size_t)y*NW+x0,a->backdrop+(size_t)y*NW+x0,(size_t)(x1-x0)*sizeof(uint32_t));
     else canvas_rect(a->pixels,canvas_bounds(a),x0,y0,x1,y1,BG,255);
 }
-static void gradient(App*a,Rect r,int radius,uint32_t top,uint32_t bottom){canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,top,bottom,255);}
+static void accent_fill(App*a,Rect r,int radius,bool soft);
+static void gradient(App*a,Rect r,int radius,uint32_t top,uint32_t bottom){
+    /* A flat fill of the accent or its container is the accent's gradient with the effects on (2026-11-28). */
+    if(top==bottom&&ui_effects!=FX_OFF&&r.w>=24&&r.h>=24&&(top==ORANGE||top==ORANGE_DARK)){accent_fill(a,r,radius,top!=ORANGE);return;}
+    canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,top,bottom,255);
+}
 static void veil(App*a,Rect r,int radius,uint32_t color,unsigned int alpha){canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,color,color,alpha);}
 /* Surfaces carry a one-pixel lighter edge, so cards read as raised on the dark page. */
 /* Surfaces carry a one-pixel lighter edge, so cards read as raised on the page. On a
@@ -921,7 +931,8 @@ static void glass_sheen(App*a,Rect r,int radius,uint32_t ink,unsigned strength){
    per theme and mode and kept in one buffer with the tab bar's frost (no more memory than before). */
 static unsigned int fx_tint_alpha(void){
     /* how much of the panel's colour lies over what is behind: the theme's own, never denser than glass allows */
-    unsigned int theme=ui_theme->surface_alpha<255?ui_theme->surface_alpha:230u,most=ui_effects==FX_MAX?(fx_light()?190u:165u):215u;
+    /* more of what is behind shows through the maximum's glass (2026-11-28, the owner: «more like glass») */
+    unsigned int theme=ui_theme->surface_alpha<255?ui_theme->surface_alpha:230u,most=ui_effects==FX_MAX?(fx_light()?178u:148u):(fx_light()?200u:188u);
     return theme<most?theme:most;
 }
 static const uint32_t*fx_frost(App*a){
@@ -930,7 +941,8 @@ static const uint32_t*fx_frost(App*a){
     if(!a->shell.glass)return NULL;
     if(a->shell.glass_theme!=(const void*)ui_theme||a->shell.glass_mode!=ui_effects){
         canvas_blur(a->shell.glass,a->backdrop);
-        if(ui_effects==FX_MAX){uint32_t panel=PANEL;unsigned alpha=fx_tint_alpha();for(size_t n=0;n<(size_t)NW*NH;n++)a->shell.glass[n]=canvas_blend(a->shell.glass[n],panel,alpha);}
+        /* both modes see the blur through their glass (2026-11-28: «blur in the tiles themselves»); the tint is the mode's */
+        if(ui_effects!=FX_OFF){uint32_t panel=PANEL;unsigned alpha=fx_tint_alpha();for(size_t n=0;n<(size_t)NW*NH;n++)a->shell.glass[n]=canvas_blend(a->shell.glass[n],panel,alpha);}
         a->shell.glass_theme=ui_theme;a->shell.glass_mode=ui_effects;
     }
     return a->shell.glass;
@@ -949,22 +961,82 @@ static void glass_surface(App*a,Rect r,int radius,bool nested){
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
     bool light=fx_light(),max=ui_effects==FX_MAX;uint32_t white=0xffffffu;
     if(nested){
-        canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,white,white,light?(max?150u:130u):(max?16u:12u));
-        if(max)glass_sheen(a,r,radius,white,light?70u:24u);
-        glass_edge(a,r,radius,2,0,white,light?255u:(max?110u:65u),light?60u:(max?12u:0u));
-        if(light)glass_edge(a,r,radius,2,0,EDGE,0,max?90u:70u);
+        /* a pane of its own on the container's glass: lit from above, a bright top edge and a darker bottom one
+           (2026-11-28, the owner: tiles «more like glass») */
+        if(light)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,white,mix_rgb(white,PANEL,90),max?160u:140u);
+        else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,mix_rgb(PANEL,white,96),mix_rgb(PANEL,0x000000u,30),max?84u:66u);
+        if(max)glass_sheen(a,r,radius,white,light?80u:30u);
+        if(max&&r.w>=60&&r.h>=60)glass_edge(a,r,radius,1,3,white,light?120u:40u,0u);  /* the inner light of thick glass */
+        glass_edge(a,r,radius,2,0,white,light?255u:(max?150u:100u),light?60u:(max?14u:0u));
+        glass_edge(a,r,radius,2,0,light?EDGE:0x000000u,0,light?(max?100u:80u):(max?90u:60u));
         return;
     }
     if(!a->clip_active&&r.h>=70&&(max||ui_theme->shadow_strength)){
         canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,light?ui_theme->shadow:0u,light?(max?44u:30u):(max?110u:70u));
         if(max)canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,ORANGE,light?18u:30u);  /* a faint glow of the accent */
     }
-    const uint32_t*frost=max?fx_frost(a):NULL;
+    const uint32_t*frost=fx_frost(a);
     if(frost)frost_fill(a,r,radius,frost);
     else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,PANEL,PANEL,max?225u:fx_tint_alpha());
     if(max){glass_sheen(a,r,radius,white,light?110u:34u);glass_edge(a,r,radius,1,3,white,light?140u:48u,light?40u:10u);}
     glass_edge(a,r,radius,2,0,white,light?255u:(max?150u:85u),light?80u:(max?18u:0u));
     glass_edge(a,r,radius,2,0,light?EDGE:0x000000u,0,light?(max?120u:90u):(max?70u:40u));
+}
+/* --- the accent as glass (2026-11-28, the owner: «this gradient», About phone's card, «for every other button lit
+   with the accent; and no dark accent anywhere: the gradient instead») ------------------------------------------
+   The built-in themes name their gradient; an imported one gets it from its accent and its hero colours. */
+static void accent_colors(uint32_t*top,uint32_t*bottom,uint32_t*ink){
+    if(ui_theme->grad_top||ui_theme->grad_bottom){*top=ui_theme->grad_top;*bottom=ui_theme->grad_bottom;*ink=ui_theme->grad_text;return;}
+    uint32_t accent=ui_theme->accent,deep=ui_theme->hero_bottom;
+    *top=mix_rgb(accent,ui_theme->hero_top,110);
+    *bottom=luma(deep)<40||deep==ui_theme->hero_top?mix_rgb(accent,0x000000u,120):mix_rgb(deep,accent,70);
+    uint32_t middle=mix_rgb(*top,*bottom,128);*ink=luma(middle)>150?ui_theme->on_accent:0xffffffu;
+}
+static uint32_t accent_ink(void){
+    if(ui_effects==FX_OFF)return ui_theme->on_accent;
+    uint32_t top,bottom,ink;accent_colors(&top,&bottom,&ink);return ink;
+}
+/* SOFT: the accent's container (a choice in a list, a badge, a disabled button): the gradient toward the panel,
+   so the accent's own ink stays readable on it. */
+static void accent_fill(App*a,Rect r,int radius,bool soft){
+    uint32_t top,bottom,ink;accent_colors(&top,&bottom,&ink);(void)ink;
+    bool light=fx_light(),max=ui_effects==FX_MAX;
+    if(soft){unsigned int keep=light?178u:150u;top=mix_rgb(top,PANEL,keep);bottom=mix_rgb(bottom,PANEL,keep);}
+    Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
+    if(max&&!soft&&!a->clip_active&&r.h>=40)canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,top,light?36u:58u);  /* a glow of its own colour */
+    canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,top,bottom,255);
+    glass_sheen(a,r,radius,0xffffffu,max?(soft?22u:44u):(soft?12u:24u));
+    glass_edge(a,r,radius,2,0,0xffffffu,soft?(light?210u:80u):(max?170u:120u),soft?0u:(max?30u:14u));
+    glass_edge(a,r,radius,2,0,0x000000u,0,light?18u:(soft?40u:56u));
+}
+/* The square behind an icon: with the effects on a glossy chip, lighter at its top and lit along its edge
+   (2026-11-28, the owner: «livelier icons»). */
+static void icon_chip(App*a,Rect r,int radius,uint32_t fill){
+    if(ui_effects==FX_OFF||fill==ORANGE||fill==ORANGE_DARK){gradient(a,r,radius,fill,fill);return;}
+    bool light=fx_light(),max=ui_effects==FX_MAX;
+    uint32_t top=mix_rgb(fill,0xffffffu,light?44u:38u),bottom=mix_rgb(fill,0x000000u,light?8u:30u);
+    canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,top,bottom,255);
+    glass_sheen(a,r,radius,0xffffffu,max?(light?64u:36u):(light?40u:22u));
+    glass_edge(a,r,radius,1,0,0xffffffu,light?170u:(max?90u:60u),0u);
+}
+/* A choice that is chosen (an option of a list, a tile that is on): the accent's gradient with the effects on, as
+   About phone's card (2026-11-28, the owner), and its container without; what is drawn on it takes its ink. */
+static bool chosen_lit(bool chosen){return chosen&&ui_effects!=FX_OFF;}
+static uint32_t chosen_fill(bool chosen,uint32_t other){return chosen?(ui_effects!=FX_OFF?ORANGE:ORANGE_DARK):other;}
+static uint32_t on_chosen(bool chosen,uint32_t ink){return chosen_lit(chosen)?ON_ORANGE:ink;}
+static uint32_t on_chosen_sub(bool chosen,uint32_t ink){
+    if(!chosen_lit(chosen))return ink;
+    uint32_t top,bottom,on;accent_colors(&top,&bottom,&on);return mix_rgb(on,mix_rgb(top,bottom,128),78);
+}
+/* A plain button (the theme's second surface) as glass: translucent, lit along its top. */
+static void glass_button(App*a,Rect r,int radius){
+    bool light=fx_light(),max=ui_effects==FX_MAX;Bounds b=canvas_bounds(a);
+    int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
+    uint32_t base=PANEL2;
+    canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,light?mix_rgb(base,0xffffffu,60):mix_rgb(base,0xffffffu,26),base,light?(max?205u:220u):(max?190u:215u));
+    if(max)glass_sheen(a,r,radius,0xffffffu,light?60u:26u);
+    glass_edge(a,r,radius,2,0,0xffffffu,light?255u:(max?120u:80u),light?40u:0u);
+    glass_edge(a,r,radius,2,0,light?EDGE:0x000000u,0,light?110u:(max?60u:40u));
 }
 static void glass_panel(App*a,Rect r,int radius,uint32_t fill,uint32_t rim,unsigned opacity,unsigned edge){
     Bounds b=canvas_bounds(a);int l=nx(r.x),t=nx(r.y),w=nx(r.x+r.w)-l,h=nx(r.y+r.h)-t;
@@ -975,6 +1047,11 @@ static void glass_panel(App*a,Rect r,int radius,uint32_t fill,uint32_t rim,unsig
 static void rounded(App *a,Rect r,int radius,uint32_t color){
     /* Panels big enough to be glass go to the engine; a thin track or a pill stays a plain shape. */
     if(color==PANEL&&ui_effects!=FX_OFF&&r.w>=40&&r.h>=40){glass_surface(a,r,radius,fx_nested);return;}
+    /* the accent and its container as their gradient, a plain button as glass (2026-11-28, the owner) */
+    if(ui_effects!=FX_OFF&&r.w>=24&&r.h>=24){
+        if(color==ORANGE||color==ORANGE_DARK){accent_fill(a,r,radius,color!=ORANGE);return;}
+        if(color==PANEL2&&r.w>=40&&r.h>=40){glass_button(a,r,radius);return;}
+    }
     /* Off: inside a container a panel is the theme's second surface, so it stands out from the group. */
     if(color==PANEL&&fx_nested&&ui_theme->surface_alpha==255)color=PANEL2;
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;uint32_t edge=surface_edge(color);
@@ -987,7 +1064,12 @@ static void rounded(App *a,Rect r,int radius,uint32_t color){
     canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,edge,edge,255);canvas_rounded(a->pixels,b,x0+2,y0+2,x1-2,y1-2,native-2.f,color,color,255);
 }
 static void vector_line(App*a,int x0,int y0,int x1,int y1,int width,uint32_t color){canvas_capsule(a->pixels,canvas_bounds(a),(float)x0*1.5f,(float)y0*1.5f,(float)x1*1.5f,(float)y1*1.5f,(float)width*1.5f,color);}
-static void vector_circle(App*a,int cx,int cy,int radius,int width,uint32_t color){canvas_ring(a->pixels,canvas_bounds(a),(float)cx*1.5f,(float)cy*1.5f,(float)radius*1.5f,(float)width*1.5f,color);}
+static void accent_colors(uint32_t*top,uint32_t*bottom,uint32_t*ink);
+static void vector_circle(App*a,int cx,int cy,int radius,int width,uint32_t color){
+    /* a disc of the accent (a knob, a check) is its gradient too with the effects on */
+    if(color==ORANGE&&width>=radius&&radius>=12&&ui_effects!=FX_OFF){uint32_t top,bottom,ink;accent_colors(&top,&bottom,&ink);(void)ink;
+        canvas_rounded(a->pixels,canvas_bounds(a),nx(cx-radius),nx(cy-radius),nx(cx+radius),nx(cy+radius),(float)radius*1.5f,top,bottom,255);return;}
+    canvas_ring(a->pixels,canvas_bounds(a),(float)cx*1.5f,(float)cy*1.5f,(float)radius*1.5f,(float)width*1.5f,color);}
 static void vector_rectangle(App*a,Rect r,uint32_t color){rectangle(a,r,color);}
 static void vector_arc(App*a,int cx,int cy,int radius,int width,float start,float sweep,uint32_t color){
     canvas_arc(a->pixels,canvas_bounds(a),(float)cx*1.5f,(float)cy*1.5f,(float)radius*1.5f,(float)width*1.5f,start,sweep,color);
@@ -1239,6 +1321,10 @@ static void icon(App*a,int id,int x,int y,int size,uint32_t c){
     case ICON_THERMO:ICON_PATH(19,29,19,10);icon_arc(a,x,y,size,c,24,10,5,180,360);ICON_PATH(29,10,29,29);icon_arc(a,x,y,size,c,24,35,9,-55,235);
         ICON_PATH(24,18,24,35);break;
     case ICON_LEAF:icon_arc(a,x,y,size,c,34,34,24,180,270);icon_arc(a,x,y,size,c,14,14,24,0,90);ICON_PATH(8,40,30,18);break;
+    /* Pictures (2026-11-28): a picture (a frame, a hill and the sun), turning, and a magnifier. */
+    case ICON_IMAGE:ICON_PATH(6,9,42,9,42,39,6,39,6,9);ICON_PATH(6,33,17,22,26,31,31,26,42,37);icon_ring(a,x,y,size,c,31,18,4);break;
+    case ICON_ROTATE:icon_arc(a,x,y,size,c,24,25,14,330,600);ICON_PATH(8,11,17,13,14,22);break;  /* clockwise, its head at the top left */
+    case ICON_ZOOM:icon_ring(a,x,y,size,c,21,21,13);ICON_PATH(31,31,41,41);ICON_PATH(15,21,27,21);ICON_PATH(21,15,21,27);break;
     case ICON_SHIELD:ICON_PATH(24,5,40,11,40,23,36,33,24,43,12,33,8,23,8,11,24,5);ICON_PATH(16,24,22,30,32,19);break;
     case ICON_INFO:icon_ring(a,x,y,size,c,24,24,18);ICON_PATH(24,21,24,33);ICON_PATH(24,14,24,15);break;
     case ICON_ANDROID:icon_arc(a,x,y,size,c,24,24,14,180,360);ICON_PATH(10,24,38,24);ICON_PATH(17,13,13,7);ICON_PATH(31,13,35,7);
@@ -1275,7 +1361,7 @@ static void surface(App*a,Rect r,int radius,uint32_t color,int action){
         if(ui_effects==FX_MAX)tile_outline(a,r,radius,2,ORANGE,press_level(a,170u));}
 }
 static void icon_tile(App*a,int id,int x,int y,int box,uint32_t fill){
-    gradient(a,(Rect){x,y,box,box},box*3/10,fill,fill);int size=box*5/8;icon(a,id,x+(box-size)/2,y+(box-size)/2,size,ORANGE);
+    icon_chip(a,(Rect){x,y,box,box},box*3/10,fill);int size=box*5/8;icon(a,id,x+(box-size)/2,y+(box-size)/2,size,ORANGE);
 }
 /* A tile or row remembers its glyph, so the opening page can grow out of it. */
 static void button_glyph(App*a,int action,int glyph){if(a->button_count&&a->buttons[a->button_count-1].action==action)a->buttons[a->button_count-1].glyph=glyph;}
@@ -1384,7 +1470,7 @@ static void bt_status(App*a,int brand_right){
     if(x<brand_right+22)x=brand_right+22;
     /* Connected: the sign on an accent pill, which "on" (the bare sign) cannot be taken for (2026-11-22, the
        owner: the two looked alike). The pill stays left of the notch, so no battery figure here. */
-    if(connected){rounded(a,(Rect){x-10,y-4,size+20,size+8},(size+8)/2,ORANGE);icon(a,ICON_BLUETOOTH,x,y,size,ui_theme->on_accent);return;}
+    if(connected){rounded(a,(Rect){x-10,y-4,size+20,size+8},(size+8)/2,ORANGE);icon(a,ICON_BLUETOOTH,x,y,size,ON_ORANGE);return;}
     icon(a,ICON_BLUETOOTH,x,y,size,powered?TEXT:MUTED);
     if(!powered)vector_line(a,x+4,y+4,x+size-4,y+size-4,3,MUTED);
 }
@@ -1477,7 +1563,7 @@ static void bento_tile(App*a,Rect r,unsigned int tone,int id,const char*title,co
     if(!layout){const char*titles[1]={title},*notes[1]={subtitle};bool raws[1]={raw_subtitle};own=tile_text_layout(a,titles,notes,raws,1,r.w,r.h,20,r.h>=200?84:(r.h>=170?72:60),subtitle?2:1);layout=&own;}
     int box=layout->box,size=box*5/8;
     int icon_radius=theme_style_value(ui_theme->tile_style,23,63,box/2);
-    if(tonal)veil(a,(Rect){r.x+20,r.y+20,box,box},icon_radius,PANEL,ui_theme->surface_alpha);else gradient(a,(Rect){r.x+20,r.y+20,box,box},icon_radius,fill,fill);
+    if(tonal)veil(a,(Rect){r.x+20,r.y+20,box,box},icon_radius,PANEL,ui_theme->surface_alpha);else icon_chip(a,(Rect){r.x+20,r.y+20,box,box},icon_radius,fill);
     icon(a,id,r.x+20+(box-size)/2,r.y+20+(box-size)/2,size,ink);
     tile_text(a,r,layout,TEXT,tonal?TEXT:MUTED,title,subtitle,raw_subtitle);
     register_button(a,r,id,ui_free(a),0);button_glyph(a,id,id);
@@ -1604,7 +1690,7 @@ static void home_device(App*a){
     surface(a,r,24,PANEL,A_SYSTEM);icon(a,ICON_PHONE,x+14,y+10,28,ORANGE);text(a,x+50,y+10,0,TEXT,name);icon(a,ICON_CHEVRON,x+width-32,y+13,22,MUTED);
     register_button(a,(Rect){x,y-12,width,72},A_SYSTEM,ui_free(a),0);
     if(torch_ready(a)){
-        Rect t={x-64,y,52,48};surface(a,t,24,a->torch_on?ORANGE:PANEL,A_TORCH);icon(a,ICON_TORCH,t.x+11,t.y+9,30,a->torch_on?ui_theme->on_accent:ORANGE);
+        Rect t={x-64,y,52,48};surface(a,t,24,a->torch_on?ORANGE:PANEL,A_TORCH);icon(a,ICON_TORCH,t.x+11,t.y+9,30,a->torch_on?ON_ORANGE:ORANGE);
         register_button(a,(Rect){t.x-8,y-12,t.w+12,72},A_TORCH,true,0);button_glyph(a,A_TORCH,ICON_TORCH);
     }
 }
@@ -1615,7 +1701,7 @@ static void home_cell(App*a,Rect r,int tone,int action,int glyph,const char*titl
     int radius=theme_style_value(ui_theme->tile_style,16,127,ui_theme->bento?36:26);
     surface(a,r,radius,PANEL,action);
     tile_outline(a,r,radius,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);
-    gradient(a,(Rect){r.x+18,r.y+16,60,60},theme_style_value(ui_theme->tile_style,23,63,30),fill,fill);icon(a,glyph,r.x+30,r.y+28,36,enabled?ink:MUTED);
+    icon_chip(a,(Rect){r.x+18,r.y+16,60,60},theme_style_value(ui_theme->tile_style,23,63,30),fill);icon(a,glyph,r.x+30,r.y+28,36,enabled?ink:MUTED);
     uint32_t text_ink=enabled?TEXT:MUTED;
     if(text_width(title,1)<=r.w-36)text(a,r.x+20,r.y+90,1,text_ink,title);else wrapped(a,r.x+20,r.y+86,r.w-34,0,text_ink,title,2);
     if(note&&note[0]){if(raw_note)raw_text(true);ellipsis(a,r.x+20,r.y+130,r.w-34,0,note_ink,note);if(raw_note)raw_text(false);}
@@ -1711,10 +1797,10 @@ static void render_backup(App*a){
             wrapped(a,134,r.y+82,480,0,MUTED,"BOOT, super and the others, and Android's data as it lies there",3);icon(a,ICON_CHEVRON,640,r.y+74,32,MUTED);
             register_button(a,r,A_BACKUP_ANDROID,ui_free(a),0);continue;
         }
-        bool selected=!strcmp(a->profile,profiles[i]);rounded(a,r,24,selected?ORANGE_DARK:PANEL);
-        if(selected)gradient(a,(Rect){r.x+8,r.y+25,5,r.h-50},3,ORANGE,ORANGE);
-        text(a,54,r.y+22,2,TEXT,profile_title(profiles[i]));wrapped(a,54,r.y+82,568,0,MUTED,descriptions[i],3);
-        vector_circle(a,646,r.y+43,13,2,selected?ORANGE:MUTED);if(selected)vector_circle(a,646,r.y+43,7,7,ORANGE);
+        bool selected=!strcmp(a->profile,profiles[i]);rounded(a,r,24,chosen_fill(selected,PANEL));
+        if(selected&&!chosen_lit(selected))gradient(a,(Rect){r.x+8,r.y+25,5,r.h-50},3,ORANGE,ORANGE);
+        text(a,54,r.y+22,2,on_chosen(selected,TEXT),profile_title(profiles[i]));wrapped(a,54,r.y+82,568,0,on_chosen_sub(selected,MUTED),descriptions[i],3);
+        vector_circle(a,646,r.y+43,13,2,on_chosen(selected,selected?ORANGE:MUTED));if(selected)vector_circle(a,646,r.y+43,7,7,on_chosen(selected,ORANGE));
         register_button(a,r,A_PROFILE+i,ui_free(a),0);
     }
     {Rect r={28,650,664,120};rounded(a,r,24,PANEL);icon_tile(a,ICON_PHONE,46,r.y+20,56,ICON_FILL);text(a,120,r.y+18,1,TEXT,"Phone partitions");
@@ -2189,14 +2275,16 @@ static void render_storage(App*a){
         bool usb=a->repository_volume[i][0]!=0,selected=i==a->store,card_part=usb&&!strncmp(a->repository_volume[i],"sdcard-p",8);const char*root=usb?a->repository_root[i]:a->repositories[i];
         /* A card's partition has no button under its lines: its tile ends after them (2026-11-22, a tester, #8). */
         bool has_button=(usb&&!card_part)||(!card_part&&a->storage_helper[0]);
-        Rect r={28,y,664,has_button?206:140};surface(a,r,26,selected?ORANGE_DARK:PANEL,A_STORE+i);icon_tile(a,usb&&!card_part?ICON_USB:A_STORAGE,r.x+20,y+18,64,selected?ORANGE_EDGE:ICON_FILL);
-        if(card_part){char title[64];snprintf(title,sizeof(title),T("microSD, partition %s"),a->repository_volume[i]+8);raw_text(true);ellipsis(a,r.x+100,y+14,480,1,TEXT,title);raw_text(false);}
-        else text(a,r.x+100,y+14,1,TEXT,usb?"USB stick":"microSD");
+        Rect r={28,y,664,has_button?206:140};surface(a,r,26,chosen_fill(selected,PANEL),A_STORE+i);
+        if(chosen_lit(selected)){veil(a,(Rect){r.x+20,y+18,64,64},19,0xffffffu,52);icon(a,usb&&!card_part?ICON_USB:A_STORAGE,r.x+32,y+30,40,ON_ORANGE);}
+        else icon_tile(a,usb&&!card_part?ICON_USB:A_STORAGE,r.x+20,y+18,64,selected?ORANGE_EDGE:ICON_FILL);
+        if(card_part){char title[64];snprintf(title,sizeof(title),T("microSD, partition %s"),a->repository_volume[i]+8);raw_text(true);ellipsis(a,r.x+100,y+14,480,1,on_chosen(selected,TEXT),title);raw_text(false);}
+        else text(a,r.x+100,y+14,1,on_chosen(selected,TEXT),usb?"USB stick":"microSD");
         char b[64],msg[160];const PathProbe*probe=a->preview?NULL:path_probe(root);bool ready=probe&&probe->statted;
         if(ready){human_bytes(probe->free,b,sizeof(b));snprintf(msg,sizeof(msg),T("%s available"),b);if(a->repository_fs[i][0]){append(msg,sizeof(msg),"  /  ");append(msg,sizeof(msg),a->repository_fs[i]);}}else copy(msg,sizeof(msg),a->preview?"Example external repository":"Not mounted or not available");
-        ellipsis(a,r.x+100,y+58,480,0,MUTED,msg);
-        if(usb&&repository_shown_needs_setup(a,i))ellipsis(a,r.x+100,y+90,480,0,ORANGE,"Tap to use for backups");else{raw_text(true);ellipsis(a,r.x+100,y+90,480,0,MUTED,a->repositories[i]);raw_text(false);}
-        vector_circle(a,646,y+50,17,4,selected?ORANGE:MUTED);if(selected)vector_circle(a,646,y+50,8,8,ORANGE);
+        ellipsis(a,r.x+100,y+58,480,0,on_chosen_sub(selected,MUTED),msg);
+        if(usb&&repository_shown_needs_setup(a,i))ellipsis(a,r.x+100,y+90,480,0,on_chosen(selected,ORANGE),"Tap to use for backups");else{raw_text(true);ellipsis(a,r.x+100,y+90,480,0,on_chosen_sub(selected,MUTED),a->repositories[i]);raw_text(false);}
+        vector_circle(a,646,y+50,17,4,on_chosen(selected,selected?ORANGE:MUTED));if(selected)vector_circle(a,646,y+50,8,8,on_chosen(selected,ORANGE));
         register_button(a,(Rect){r.x,y,r.w,126},A_STORE+i,ui_free(a),0);
         if(usb&&!card_part)button(a,(Rect){r.x+20,y+128,300,62},"Remove safely",A_USB_EJECT,ui_free(a),false,0);
         else if(!card_part&&a->storage_helper[0])button(a,(Rect){r.x+20,y+128,300,62},a->storage_mounted?"Unmount":"Mount",a->storage_mounted?A_UMOUNT:A_MOUNT,ui_free(a)&&(a->storage_mounted||!a->storage_unusable),false,0);
@@ -2266,15 +2354,16 @@ static void render_power_menu(App*a){
     for(int n=0;n<4;n++){
         Rect r={70,440+n*170,580,150};bool enabled=a->allow_power&&!a->job.pid&&(actions[n]!=A_REBOOT||(!a->systems_reboot_blocked&&!a->install.reboot_blocked));
         uint32_t fill=ui_theme->tile_fill[tones[n]],ink=ui_theme->tile_ink[tones[n]];surface(a,r,44,PANEL,actions[n]);
-        gradient(a,(Rect){r.x+26,r.y+31,88,88},44,fill,fill);icon(a,glyphs[n],r.x+46,r.y+51,48,ink);
+        icon_chip(a,(Rect){r.x+26,r.y+31,88,88},44,fill);icon(a,glyphs[n],r.x+46,r.y+51,48,ink);
         ellipsis(a,r.x+140,r.y+52,420,text_width(labels[n],2)<=420?2:1,enabled?TEXT:MUTED,labels[n]);register_button(a,r,actions[n],enabled,0);
     }
     if(torch_ready(a)){
         /* The flashlight, above the four ways to leave: a tap switches it and the menu stays. */
-        Rect r={70,290,580,120};surface(a,r,44,a->torch_on?ORANGE_DARK:PANEL,A_TORCH);
-        gradient(a,(Rect){r.x+26,r.y+22,76,76},38,a->torch_on?ORANGE:ui_theme->tile_fill[1],a->torch_on?ORANGE:ui_theme->tile_fill[1]);icon(a,ICON_TORCH,r.x+44,r.y+40,40,a->torch_on?ui_theme->on_accent:ui_theme->tile_ink[1]);
+        Rect r={70,290,580,120};bool lit=a->torch_on;surface(a,r,44,chosen_fill(lit,PANEL),A_TORCH);
+        if(chosen_lit(lit)){veil(a,(Rect){r.x+26,r.y+22,76,76},38,0xffffffu,60);icon(a,ICON_TORCH,r.x+44,r.y+40,40,ON_ORANGE);}
+        else{gradient(a,(Rect){r.x+26,r.y+22,76,76},38,lit?ORANGE:ui_theme->tile_fill[1],lit?ORANGE:ui_theme->tile_fill[1]);icon(a,ICON_TORCH,r.x+44,r.y+40,40,lit?ON_ORANGE:ui_theme->tile_ink[1]);}
         char state[48];snprintf(state,sizeof(state),"%s, %u/%u",tr(a->torch_on?"On":"Off"),a->torch_level,a->torch_max);
-        text(a,r.x+128,r.y+22,1,TEXT,"Flashlight");raw_text(true);text(a,r.x+128,r.y+66,0,a->torch_on?GREEN:MUTED,state);raw_text(false);
+        text(a,r.x+128,r.y+22,1,on_chosen(lit,TEXT),"Flashlight");raw_text(true);text(a,r.x+128,r.y+66,0,chosen_lit(lit)?on_chosen_sub(lit,MUTED):(lit?GREEN:MUTED),state);raw_text(false);
         /* Dimmer and brighter first: they lie on the pill, and the pill itself switches. */
         button(a,(Rect){r.x+r.w-196,r.y+24,84,72},"−",A_TORCH_DOWN,a->torch_level>1,false,0);
         button(a,(Rect){r.x+r.w-100,r.y+24,84,72},"+",A_TORCH_UP,a->torch_level<a->torch_max,false,0);
@@ -2452,8 +2541,8 @@ static void theme_trash(App*a,int cx,int cy,int action,uint32_t ink){
 }
 /* A small phone in the theme's own colors, or the theme's own picture when it has one. */
 static void theme_card(App*a,const Theme*t,const ThemeFile*f,const char*note,int y,int action){
-    Rect r={28,y,664,210};int x=r.x+20,top=r.y+18;bool selected=t==ui_theme;surface(a,r,30,selected?ORANGE_DARK:PANEL,action);
-    if(f)theme_trash(a,570,r.y+105,A_THEME_REMOVE+(int)(f-theme_files),MUTED);
+    Rect r={28,y,664,210};int x=r.x+20,top=r.y+18;bool selected=t==ui_theme;surface(a,r,30,chosen_fill(selected,PANEL),action);
+    if(f)theme_trash(a,570,r.y+105,A_THEME_REMOVE+(int)(f-theme_files),on_chosen_sub(selected,MUTED));
     if(f&&f->thumb)canvas_picture(a->pixels,canvas_bounds(a),nx(x+11),nx(top),f->thumb,(int)f->header.thumb_w,(int)f->header.thumb_h,24.f);
     else{
         uint32_t high=t->bg,low=t->bg;
@@ -2463,8 +2552,8 @@ static void theme_card(App*a,const Theme*t,const ThemeFile*f,const char*note,int
         gradient(a,(Rect){x+10,top+70,36,40},10,t->tile_fill[0],t->tile_fill[0]);gradient(a,(Rect){x+54,top+70,36,40},10,t->tile_fill[1],t->tile_fill[1]);
         veil(a,(Rect){x+10,top+118,80,20},8,t->panel,220);gradient(a,(Rect){x+10,top+146,80,16},8,t->accent,t->accent);
     }
-    int room=f?356:440;ellipsis(a,r.x+144,r.y+60,room,2,TEXT,t->name);ellipsis(a,r.x+144,r.y+116,room,0,MUTED,note);
-    vector_circle(a,644,r.y+105,17,4,selected?ORANGE:MUTED);if(selected)vector_circle(a,644,r.y+105,8,8,ORANGE);register_button(a,r,action,ui_free(a),0);
+    int room=f?356:440;ellipsis(a,r.x+144,r.y+60,room,2,on_chosen(selected,TEXT),t->name);ellipsis(a,r.x+144,r.y+116,room,0,on_chosen_sub(selected,MUTED),note);
+    vector_circle(a,644,r.y+105,17,4,on_chosen(selected,selected?ORANGE:MUTED));if(selected)vector_circle(a,644,r.y+105,8,8,on_chosen(selected,ORANGE));register_button(a,r,action,ui_free(a),0);
 }
 static void render_theme(App*a){
     static const char*const notes[THEME_COUNT]={"Dark and calm, the classic look","Light glass on a soft gradient","Dark glass with northern lights","Pure black: dark pixels stay off"};
@@ -2481,14 +2570,74 @@ static void render_theme(App*a){
     if(theme_files_hidden){button(a,(Rect){28,y,664,84},"Return removed themes",A_THEME_RESTORE,ui_free(a),false,0);y+=100;}
     a->page_content=y+a->page_scroll-230+16;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,1254},a->page_scroll,a->page_content,ORANGE);
 }
+/* Each animation's own picture (2026-11-28, the owner: «fitting icons for the choice of animations, so it looks
+   livelier»): what it does to a page, in a tile of its own colour; the chosen one plays it once when chosen. */
+#define ANIMATION_DEMO_MS 1100u
+static void anim_page(App*a,Rect r,uint32_t ink,unsigned int fill,unsigned int edge){
+    if(r.w<6||r.h<6)return;
+    if(fill)veil(a,r,7,ink,fill);
+    if(edge)tile_outline(a,r,7,4,ink,edge);
+    if(r.w>=26&&r.h>=30&&edge){int x=r.x+7,w=r.w-14;for(int k=0;k<3&&r.y+12+k*9+4<r.y+r.h-4;k++)veil(a,(Rect){x,r.y+12+k*9,k==2?w*3/5:w,4},2,ink,edge/2);}
+}
+static void animation_glyph(App*a,Rect box,int kind,bool chosen){
+    static const int tones[ANIMATION_COUNT]={0,3,2,4,5,1};
+    int tone=tones[kind];uint32_t ink;
+    if(chosen_lit(chosen)){veil(a,box,30,0xffffffu,50);ink=ON_ORANGE;}
+    else{gradient(a,box,30,ui_theme->tile_fill[tone],mix_rgb(ui_theme->tile_fill[tone],ui_theme->tile_ink[tone],34));ink=ui_theme->tile_ink[tone];}
+    float t=1.f;
+    if(chosen&&a->anim_demo_at&&a->now>=a->anim_demo_at&&a->now-a->anim_demo_at<ANIMATION_DEMO_MS)t=(float)(a->now-a->anim_demo_at)/(float)ANIMATION_DEMO_MS;
+    float e=1.f-(1.f-t)*(1.f-t)*(1.f-t);
+    int cx=box.x+box.w/2,cy=box.y+box.h/2;
+    bool clipped=a->clip_active;Rect saved=a->clip;Rect inner={box.x+4,box.y+4,box.w-8,box.h-8};
+    if(clipped){int x0=inner.x>saved.x?inner.x:saved.x,y0=inner.y>saved.y?inner.y:saved.y,x1=inner.x+inner.w<saved.x+saved.w?inner.x+inner.w:saved.x+saved.w,y1=inner.y+inner.h<saved.y+saved.h?inner.y+inner.h:saved.y+saved.h;
+        inner=(Rect){x0,y0,x1>x0?x1-x0:0,y1>y0?y1-y0:0};}
+    a->clip_active=true;a->clip=inner;
+    switch(kind){
+    case 0:case 1:{  /* zoom: the page grows out of its tile; with blur, the page behind goes soft */
+        if(kind==1){unsigned int soft=(unsigned int)(150.f-90.f*e);anim_page(a,(Rect){cx-34,cy-34,50,62},ink,soft/3,0);
+            for(int k=1;k<=3;k++)tile_outline(a,(Rect){cx-34-k*2,cy-34-k*2,50+k*4,62+k*4},9,3,ink,soft/(unsigned int)(k+2));}
+        veil(a,(Rect){cx-30,cy+16,18,18},5,ink,200);
+        int w=(int)(18.f+34.f*e),h=(int)(18.f+52.f*e),x=(int)((float)(cx-30)+(float)(cx-12-(cx-30))*e),y=(int)((float)(cy+16)+(float)(cy-36-(cy+16))*e);
+        if(kind==1){x+=10;y+=6;}
+        anim_page(a,(Rect){x,y,w,h},ink,90,255);
+        if(t>=1.f){vector_line(a,cx-20,cy+14,cx-14,cy+8,3,ink);}
+        break;}
+    case 2:{  /* slide: the new page pushes the old one aside */
+        int shift=(int)(44.f*(1.f-e));
+        anim_page(a,(Rect){cx-66+shift,cy-30,48,62},ink,40,150);
+        anim_page(a,(Rect){cx-10+shift,cy-30,48,62},ink,100,255);
+        vector_line(a,cx-18,cy+42,cx+18,cy+42,4,ink);vector_line(a,cx-18,cy+42,cx-9,cy+34,4,ink);vector_line(a,cx-18,cy+42,cx-9,cy+50,4,ink);
+        break;}
+    case 3:{  /* fade: one page melts into the other */
+        unsigned int old=(unsigned int)(220.f-150.f*e),fresh=(unsigned int)(60.f+195.f*e);
+        anim_page(a,(Rect){cx-36,cy-38,50,62},ink,old/4,old);
+        anim_page(a,(Rect){cx-12,cy-22,50,62},ink,fresh/3,fresh);
+        break;}
+    case 4:{  /* blur dissolve: the page breaks into soft squares and the new one sharpens */
+        anim_page(a,(Rect){cx-26,cy-34,52,68},ink,0,(unsigned int)(90.f+165.f*e));
+        for(int row=0;row<5;row++)for(int col=0;col<4;col++){
+            unsigned int hash=(unsigned int)(row*7+col*13)%11u;float edge=(float)col/3.f;
+            float shown=1.f-edge*(1.f-e*.35f)-(float)hash*.03f;if(shown<.08f)continue;
+            veil(a,(Rect){cx-20+col*11,cy-27+row*12,8,8},2,ink,(unsigned int)(200.f*shown));
+        }
+        break;}
+    default:{  /* off: the page changes at once */
+        anim_page(a,(Rect){cx-30,cy-36,60,72},ink,60,255);icon(a,ICON_FLASH,cx-16,cy-15,32,ink);
+        break;}
+    }
+    a->clip=saved;a->clip_active=clipped;
+}
+/* The page is drawn again while the chosen animation's picture plays (the main loop's tick). */
+static void animation_demo_tick(App*a){if(a->screen==ANIMATIONS&&a->anim_demo_at&&a->now>=a->anim_demo_at&&a->now-a->anim_demo_at<ANIMATION_DEMO_MS+40)a->dirty=true;}
 static void render_animations(App*a){
     static const char*const names[ANIMATION_COUNT]={"Zoom","Zoom with blur","Slide","Fade","Blur dissolve","Off"};
     static const char*const notes[ANIMATION_COUNT]={"The page grows out of the tile, with its icon","The page grows while the one behind goes soft","Pages slide sideways, without blur","Pages melt into each other, without blur","The old page blurs away and the new one sharpens","Pages change at once"};
     heading(a,"Animations","How one page gives way to the next.",true);
     for(int n=0;n<(int)ANIMATION_COUNT;n++){
-        Rect r={28,232+n*176,664,160};bool selected=(int)a->animation==n;int action=A_ANIMATION_ITEM+n;surface(a,r,26,selected?ORANGE_DARK:PANEL,action);
-        text(a,r.x+28,r.y+30,1,TEXT,names[n]);ellipsis(a,r.x+28,r.y+86,540,0,MUTED,notes[n]);
-        vector_circle(a,644,r.y+80,17,4,selected?ORANGE:MUTED);if(selected)vector_circle(a,644,r.y+80,8,8,ORANGE);register_button(a,r,action,ui_free(a),0);
+        Rect r={28,232+n*176,664,160};bool selected=(int)a->animation==n;int action=A_ANIMATION_ITEM+n;surface(a,r,26,chosen_fill(selected,PANEL),action);
+        animation_glyph(a,(Rect){r.x+22,r.y+26,108,108},n,selected);
+        text(a,r.x+152,r.y+24,1,on_chosen(selected,TEXT),names[n]);text_block_spaced(a,r.x+152,r.y+74,440,0,28,on_chosen_sub(selected,MUTED),notes[n],2,0,true);
+        vector_circle(a,644,r.y+80,17,4,on_chosen(selected,selected?ORANGE:MUTED));if(selected)vector_circle(a,644,r.y+80,8,8,on_chosen(selected,ORANGE));register_button(a,r,action,ui_free(a),0);
     }
     text_tile(a,1300,0,MUTED,"A new theme always spreads as a circle, unless animations are off.",2);
 }
@@ -2548,8 +2697,8 @@ static void render_terminal_theme(App*a){
 static void render_language(App*a){
     heading(a,"Language",NULL,true);
     for(unsigned int n=0;n<LANGUAGE_COUNT;n++){
-        Rect r={28,214+(int)n*112,664,100};int action=A_LANGUAGE_ITEM+(int)n;bool selected=n==ui_language;surface(a,r,24,selected?ORANGE_DARK:PANEL,action);
-        raw_text(true);text(a,56,r.y+30,1,TEXT,language_names[n]);raw_text(false);vector_circle(a,644,r.y+50,17,4,selected?ORANGE:MUTED);if(selected)vector_circle(a,644,r.y+50,8,8,ORANGE);register_button(a,r,action,ui_free(a),0);
+        Rect r={28,214+(int)n*112,664,100};int action=A_LANGUAGE_ITEM+(int)n;bool selected=n==ui_language;surface(a,r,24,chosen_fill(selected,PANEL),action);
+        raw_text(true);text(a,56,r.y+30,1,on_chosen(selected,TEXT),language_names[n]);raw_text(false);vector_circle(a,644,r.y+50,17,4,on_chosen(selected,selected?ORANGE:MUTED));if(selected)vector_circle(a,644,r.y+50,8,8,on_chosen(selected,ORANGE));register_button(a,r,action,ui_free(a),0);
     }
 }
 
@@ -2992,7 +3141,7 @@ static void render_file_browser(App*a){
             register_button(a,(Rect){r.x,r.y,r.w,r.h},A_FS_ENTRY+n,ui_free(a),0);
         }else{
         register_button(a,(Rect){r.x,r.y,548,r.h},A_FS_ENTRY+n,files_browse(a)&&usable,0);
-        button(a,(Rect){594,r.y+17,78,68},"...",A_FS_ENTRY_MENU+n,ui_free(a),false,0);}
+        button(a,(Rect){594,r.y+17,78,68},"...",A_FS_ENTRY_MENU+n,ui_free(a)||(files_beside(a)&&file_is_regular(e)),false,0);}
     }
     a->clip_active=false;
     if(!a->file_total)wrapped(a,48,FILE_LIST_TOP+40,624,1,MUTED,files_reading(a,J_FS_LIST)?"Reading folder...":(a->fs_beside_busy?BESIDE_BUSY_LONG:(browser_filtered(a)?"No matching entries":"This folder is empty.")),4);
@@ -3085,6 +3234,11 @@ static void render_file_info(App*a){
         else if(file_is_regular(&a->fs_selected)&&options[0]==FO_SCRIPT&&installable==1){
             button(a,(Rect){28,626,320,88},"Open as text",A_FS_READ,ui_free(a),false,0);
             button(a,(Rect){372,626,320,88},"Run in the terminal",A_FS_RUN_SCRIPT,ui_free(a)&&current_volume(a)&&current_volume(a)->mounted,true,0);
+        }
+        /* A picture: the viewer, or the player's photos (2026-11-28, the owner). */
+        else if(file_is_regular(&a->fs_selected)&&picture_file_name(a->fs_selected.name)){
+            bool there=current_volume(a)&&current_volume(a)->mounted;
+            button(a,(Rect){28,626,320,88},"Add to the player",A_PH_QUEUE,there,false,0);button(a,(Rect){372,626,320,88},"View",A_PH_VIEW,there,true,0);
         }
         /* Music and video: played by the media player, now or after what is queued (2026-11-22, the owner). */
         else if(file_is_regular(&a->fs_selected)&&media_name(a->fs_selected.name,&(bool){false})){
@@ -3733,10 +3887,21 @@ static void terminal_leave(App*a);
 static void render_player_outputs(App*a);
 #include "web_ui.h"
 #include "recents_ui.h"
-static void render_player(App*a);static void render_bluetooth(App*a);static void qs_close(App*a);static void tap_action(App*a,int id);
+static void render_player(App*a);static void render_bluetooth(App*a);static void render_photo_view(App*a);static void qs_close(App*a);static void tap_action(App*a,int id);
 static void cancel_pointer(App*a);static enum Screen nav_page(const App*a);static void haptic(App*a,unsigned int factor);
 static void render_pip(App*a);static void render_bt_pairing(App*a);static bool pip_pointer(App*a,bool down,int x,int y);static void media_pump(App*a);
 static void media_enqueue(App*a,const char*volume,const char*path,const char*name,bool play);
+/* A tap on a picture opens the viewer, on music or a video the player (2026-11-28, the owner: «when you open a
+   video or music, the player should open»); the file's page stays a long press or its menu away. */
+static bool files_open_viewer(App*a,int index){
+    const FileEntry*e=&a->files[index];
+    if(files_picking(a)||!file_is_regular(e))return false;
+    if(picture_file_name(e->name)){a->fs_selected=*e;photo_open_folder(a,index);return true;}
+    bool video=false;
+    if(media_name(e->name,&video)){FileVolume*v=current_volume(a);if(!v||!v->mounted)return false;
+        a->fs_selected=*e;media_enqueue(a,v->id,e->path,e->name,true);a->mu.tab=video;tap_action(a,A_PLAYER);return true;}
+    return false;
+}
 #ifndef STATUS_ZONE_Y
 #define STATUS_ZONE_Y 72
 #endif
@@ -3763,7 +3928,7 @@ static void render(App*a){
     case POWER_CONFIRM:heading(a,"Power action",NULL,true);wrapped(a,40,350,640,2,TEXT,power_confirmation(a->power_intent),4);if(terminal_session_open(a)&&a->terminal_busy)wrapped(a,40,640,640,1,RED,"The command running in the terminal will be stopped.",3);button(a,(Rect){28,1220,664,110},"Hold 1 second to confirm",A_POWER_CONFIRM,a->allow_power&&!a->job.pid&&a->power_intent>=200&&a->power_intent<=203&&(a->power_intent!=200||(!a->systems_reboot_blocked&&!a->install.reboot_blocked)),true,2000);break;
     case TOOLS:render_tools(a);break;case ANDROID_PASSWORD_SETTINGS:render_android_password_settings(a);break;case AUTOMOUNT_SETTINGS:render_automount_settings(a);break;case TOOLS_EXPORT:render_tools_export(a);break;case DISPLAY_SETTINGS:render_display(a);break;case WIFI:render_wifi(a);break;case SYSTEMS_NEW:render_systems_new(a);break;case SYSTEMS_IMAGES:render_images(a);break;case ADB_REQUEST:render_adb_request(a);break;case SYSTEMS_CATALOG:render_catalog(a);break;
     case TERMINAL:render_terminal(a);break;
-    case PLAYER:render_player(a);break;case BT_PAGE:render_bluetooth(a);break;
+    case PLAYER:render_player(a);break;case BT_PAGE:render_bluetooth(a);break;case PHOTO_VIEW:render_photo_view(a);break;
     case SYSTEMS:render_systems(a);break;case SYSTEMS_EXTRAS:render_systems_extras(a);break;case SYSTEMS_SHELLS:render_systems_shells(a);break;case SYSTEMS_LOCALE:render_systems_locale(a);break;case SYSTEMS_TIMEZONE:render_systems_timezone(a);break;case SYSTEMS_APP_LIST:render_systems_apps(a);break;case SYSTEMS_SEARCH:render_package_search(a);break;case IDENTITY:render_identity(a);break;case APLAN:render_aplan(a);break;case FLASH_SUPER:render_flash_super(a);break;case ICON_SHEET:render_icon_sheet(a);break;case WIPE:render_wipe(a);break;case ANDROID_COMPAT:render_android_compat(a);break;case ANDROID_MODULES:render_android_modules(a);break;case ANDROID_MODULE_DETAIL:render_android_module_detail(a);break;case ANDROID_MODULE_CONFIRM:render_android_module_confirm(a);break;case ANDROID_MENU:render_android_menu(a);break;case SAMSUNG_REVIEW:render_samsung_review(a);break;case ANDROID_IMAGE:render_android_image(a);break;case ROOT_PAGE:render_root(a);break;case ZIP_REVIEW:render_zip_review(a);break;case CARD_PAGE:render_card(a);break;case COPY_DETAIL:render_copy_detail(a);break;case WIPE_REVIEW:render_wipe_review(a);break;case LINUX_DATA:render_linux_data(a);break;case LINUX_DATA_RESTORE:render_linux_data_restore(a);break;case ANDROID_LOG:render_android_log(a);break;case UPDATES:render_updates(a);break;case FLASH_MEMBERS:render_flash_members(a);break;case IDENTITY_RESTORE:render_identity_restore(a);break;case SYSTEMS_DONE:render_systems_done(a);break;case SYSTEMS_PLAN:render_systems_plan(a);break;case SYSTEMS_RECOVER:render_systems_recover(a);break;case SYSTEMS_REMOVE:render_systems_remove(a);break;
     case INSTALL:render_install(a);break;case INSTALL_PLAN:render_install_review(a,false);break;case INSTALL_RESULT:render_install_review(a,true);break;
     case FILE_VOLUMES:render_file_volumes(a);break;case FILE_VOLUME:render_file_volume(a);break;case FILE_BROWSER:render_file_browser(a);break;
@@ -3773,7 +3938,7 @@ static void render(App*a){
     case FILE_DISCARD:heading(a,"Discard edits?","The file on storage has not been changed.",true);wrapped(a,40,360,640,2,TEXT,"Leave without saving these edits?",4);button(a,(Rect){28,1200,664,100},"Keep editing",A_BACK,true,true,0);button(a,(Rect){28,1330,664,100},"Hold 1 second to discard",A_FS_DISCARD,true,false,1000);break;
     }
     /* Locked pages show the time and the password, not what the phone is doing. */
-    if(!a->locked&&a->screen!=SPLASH&&a->screen!=POWER_MENU&&!(a->screen==WEB_BROWSER&&a->web_fullscreen)){footer(a);render_job_banner(a);render_task(a);render_tab_bar(a);if(!a->recents_capturing)render_nav(a);}
+    if(!a->locked&&a->screen!=SPLASH&&a->screen!=POWER_MENU&&a->screen!=PHOTO_VIEW&&!(a->screen==WEB_BROWSER&&a->web_fullscreen)){footer(a);render_job_banner(a);render_task(a);render_tab_bar(a);if(!a->recents_capturing)render_nav(a);}
     key_bubble(a);
     if(!a->recents_capturing){render_web_float(a);render_pip(a);
         /* Where the sound goes, chosen from the shade over any page (the player draws its own). */
@@ -5904,6 +6069,7 @@ static bool files_action(App*a,int id){
         }
     }
     if(id>=A_FS_ENTRY&&id<A_FS_ENTRY+a->file_count){
+        if(files_open_viewer(a,id-A_FS_ENTRY))return true;
         a->fs_selected=a->files[id-A_FS_ENTRY];
         /* A theme file is mostly picture data, so its page of actions is more use than its text. */
         if((file_is_regular(&a->fs_selected)&&(theme_file_name(a->fs_selected.name)||binary_file_name(a->fs_selected.name)))||ad_twrp_file(a)){a->fs_link_resolved=false;screen(a,FILE_INFO);start_files_job(a,J_FS_STAT);}else open_selected_file(a);
@@ -6002,6 +6168,7 @@ static bool files_action(App*a,int id){
 #include "shell_ui.h"
 #include "player_ui.h"
 #include "bluetooth_ui.h"
+#include "photo_ui.h"
 /* Something of the interface lies over the browser's page: its frames then go through the whole picture,
    never straight to the panel (2026-11-22, the owner's video: over a playing video the shade let the video
    through, flickering, the page's header became the shade's title, and the page came back in parts). */
@@ -6607,6 +6774,7 @@ static bool files_beside_action(App*a,int id){
         return true;
     }
     if(a->screen==FILE_BROWSER&&!a->fs_select&&id>=A_FS_ENTRY&&id<A_FS_ENTRY+a->file_count){
+        if(files_open_viewer(a,id-A_FS_ENTRY))return true;
         FileEntry e=a->files[id-A_FS_ENTRY];
         if(file_is_directory(&e)){a->fs_selected=e;open_selected_file(a);}
         else if(file_is_regular(&e)){a->fs_selected=e;a->fs_link_resolved=false;screen(a,FILE_INFO);}
@@ -6619,6 +6787,9 @@ static bool files_beside_action(App*a,int id){
     }
     if((id==A_FS_UP||id==A_FS_PREV||id==A_FS_NEXT)&&(a->screen==FILE_BROWSER||a->screen==FILE_VOLUMES))return files_action(a,id);
     if((id==A_FS_PLAY||id==A_FS_ENQUEUE)&&a->screen==FILE_INFO)return files_action(a,id);
+    /* a file's page from its row's menu: Play and Add to queue (2026-11-28: a tap plays it at once) */
+    if(id>=A_FS_ENTRY_MENU&&id<A_FS_ENTRY_MENU+a->file_count&&a->screen==FILE_BROWSER){
+        FileEntry e=a->files[id-A_FS_ENTRY_MENU];if(file_is_regular(&e)){a->fs_selected=e;a->fs_link_resolved=false;screen(a,FILE_INFO);}return true;}
     if(id==A_BACK&&(a->screen==FILE_VOLUMES||a->screen==FILE_VOLUME||a->screen==FILE_BROWSER||a->screen==FILE_INFO))return files_action(a,id);
     return false;
 }
@@ -6657,6 +6828,7 @@ static void action_run(App*a,int id){
        before the wait for a job below, which takes every other action. */
     if(shell_action(a,id))return;
     if(player_action(a,id))return;
+    if(photo_action(a,id))return;
     if(bluetooth_action(a,id))return;
     if(web_action(a,id))return;
     if(web_float_action(a,id))return;
@@ -6725,7 +6897,7 @@ static void action_run(App*a,int id){
     if(id==A_THEME||id==A_HOME_THEME){a->theme_pick=HOME;a->theme_from_home=id==A_HOME_THEME;a->page_scroll=0;screen(a,THEME);return;}
     if(id==A_TERMINAL_THEME){a->theme_pick=HOME;a->page_scroll=0;screen(a,TERMINAL_THEME);return;}
     if(id==A_ANIMATIONS){screen(a,ANIMATIONS);return;}
-    if(id>=A_ANIMATION_ITEM&&id<A_ANIMATION_ITEM+(int)ANIMATION_COUNT){a->animation=(unsigned int)(id-A_ANIMATION_ITEM);settings_changed(a);a->dirty=true;return;}
+    if(id>=A_ANIMATION_ITEM&&id<A_ANIMATION_ITEM+(int)ANIMATION_COUNT){a->animation=(unsigned int)(id-A_ANIMATION_ITEM);a->anim_demo_at=a->now?a->now:1;settings_changed(a);a->dirty=true;return;}
     if(id==A_BACK&&a->screen==ANIMATIONS){screen(a,TOOLS);return;}
     if(id>=A_TERMINAL_THEME_ITEM&&id<A_TERMINAL_THEME_ITEM+TERMINAL_SCHEME_COUNT+THEME_FILE_MAX){
         int n=id-A_TERMINAL_THEME_ITEM;if(n<TERMINAL_SCHEME_COUNT)ui_terminal=&terminal_schemes[n];else if((unsigned int)(n-TERMINAL_SCHEME_COUNT)<theme_file_count)ui_terminal=&theme_files[n-TERMINAL_SCHEME_COUNT].scheme;
@@ -7182,6 +7354,7 @@ static void pointer(App*a,bool down,int x,int y,uint64_t now){
     if(!a->bt.pairing_kind&&web_float_pointer(a,down,x,y))return;
     if(a->screen!=LOCKSCREEN&&status_double_tap(a,down,x,y,now)){a->pointer_down=false;return;}
     if(a->screen==THEME_EDITOR&&editor_touch(a,down,x,y))return;
+    if(photo_pointer(a,down,x,y,now))return;
     if(a->display_brightness_drag){
         if(a->screen!=DISPLAY_SETTINGS||!display_slider_usable(a)){cancel_pointer(a);return;}
         a->display_drag_x=x;a->display_preview_percent=display_slider_percent(x);a->dirty=true;
@@ -7718,6 +7891,7 @@ static int loop_poll_timeout(const App*a,bool dark,bool soft_presented,uint64_t 
     }
     bool moving=a->pointer_down||a->kb_bubble_until||a->kinetic.active||a->tr.active||a->tr.armed||a->nav_settle_end||
                 sound_animating(a)||web_animating(a)||recents_animating(a)||(a->qs.visible&&a->qs.settle_at)||
+                (a->screen==ANIMATIONS&&a->anim_demo_at&&a->now>=a->anim_demo_at&&a->now-a->anim_demo_at<ANIMATION_DEMO_MS)||
                 (a->dirty&&a->job.pid&&job_long(a->job.kind))||web_frame_wanted(a);
     unsigned int frame=moving?(drm?1u:(a->display_hz==90?11u:16u)):70u;
     return moving?(a->now-last_frame>=frame?1:(int)(frame-(a->now-last_frame))):40;
@@ -8166,7 +8340,7 @@ static void initialize(App*a){
        a password never locked the screen and a computer was let in without asking). */
     a->lock_mode=1;a->access_mode=1;a->mount_cards=a->mount_data=2;a->pixels=calloc((size_t)NW*NH,sizeof(uint32_t));if(!a->pixels){perror("canvas");exit(1);}a->running=true;a->dirty=true;a->focus=-1;
     a->systems_locale=a->systems_tz=a->recovery_tz=-1;  /* The recovery's language and clock until others are picked. */
-    a->web_fd=a->web_frames_fd=a->web_frame_source=-1;a->web_keep=true;a->mu.svc_fd=a->mu.player_fd=-1;a->mu.device_index=-1;a->mu.volume=80;a->web_download=-2;copy(a->python,sizeof(a->python),"/usr/bin/python3");copy(a->backend,sizeof(a->backend),"/opt/a22x-recovery/backend/recoveryctl.py");copy(a->workdir,sizeof(a->workdir),"/run/a22x-recovery/plans/ui");copy(a->fb_path,sizeof(a->fb_path),"/dev/fb0");copy(a->profile,sizeof(a->profile),"linux");
+    a->web_fd=a->web_frames_fd=a->web_frame_source=-1;a->web_keep=true;a->ph.fd=a->ph.picture_fd=-1;a->ph.zoom=1.f;a->ph.cx=a->ph.cy=-1.f;a->mu.svc_fd=a->mu.player_fd=-1;a->mu.device_index=-1;a->mu.volume=80;a->web_download=-2;copy(a->python,sizeof(a->python),"/usr/bin/python3");copy(a->backend,sizeof(a->backend),"/opt/a22x-recovery/backend/recoveryctl.py");copy(a->workdir,sizeof(a->workdir),"/run/a22x-recovery/plans/ui");copy(a->fb_path,sizeof(a->fb_path),"/dev/fb0");copy(a->profile,sizeof(a->profile),"linux");
     copy(a->filesystem_helper,sizeof(a->filesystem_helper),"/opt/a22x-recovery/filesystem.py");copy(a->management_helper,sizeof(a->management_helper),"/opt/a22x-recovery/management.py");copy(a->fs_path,sizeof(a->fs_path),"/");
     const char*display_helper=getenv("A22X_RECOVERY_DISPLAY_HELPER");copy(a->display_helper,sizeof(a->display_helper),display_helper&&*display_helper?display_helper:"/opt/a22x-recovery/display.py");
     {const char*wifi_helper=getenv("A22X_RECOVERY_WIFI_HELPER");copy(a->wifi_helper,sizeof(a->wifi_helper),wifi_helper&&*wifi_helper?wifi_helper:"/opt/a22x-recovery/wifi.py");
@@ -8245,6 +8419,17 @@ static bool preview(App*a,const char*name){
         if(!strcmp(name,"shell-files-task")){a->screen=FILE_VOLUMES;a->shell.tab=TAB_FILES;return true;}
         if(!strcmp(name,"shell-tools")){screen(a,TOOLS);return true;}
         a->screen=HOME;return true;
+    }
+    /* Pictures (2026-11-28): the player's photos and the viewer, with a sample picture. */
+    if(!strcmp(name,"player-photos")||!strncmp(name,"photo-",6)){
+        a->now=milliseconds();a->mu.known=a->mu.available=true;
+        static const char*const pictures[]={"IMG_20261124_181532.jpg","Холодний ранок у Карпатах.heic","screenshot.png","Kyiv at night - a very long name of a picture.webp"};
+        for(int n=0;n<4;n++){PhotoItem*it=&a->ph.queue[a->ph.queue_count++];copy(it->name,sizeof(it->name),pictures[n]);copy(it->volume,sizeof(it->volume),"sdcard-p1");
+            snprintf(it->path,sizeof(it->path),"/DCIM/Camera/%s",pictures[n]);}
+        a->ph.queue_at=1;photo_use_queue(a);
+        if(!strcmp(name,"player-photos")){a->screen=PLAYER;a->mu.tab=2;}
+        else{a->ph.back=PLAYER;a->ph.bars=strcmp(name,"photo-view-bare")!=0;a->ph.info=!strcmp(name,"photo-view-info");a->screen=PHOTO_VIEW;}
+        photo_load(a);return true;
     }
     /* The player, its window over a backup, its full screen, Bluetooth and a keyboard's pairing (2026-11-22). */
     if(!strncmp(name,"player",6)||!strncmp(name,"video-",6)||!strncmp(name,"bluetooth",9)||!strcmp(name,"bt-pairing")){
@@ -8789,7 +8974,7 @@ static bool preview(App*a,const char*name){
         if(!strcmp(name,"display")){a->display_supported=a->display_service=a->display_60=a->display_90=true;a->display_hz=90;a->display_actual_hz=89.9999;copy(a->display_note,sizeof(a->display_note),"90 Hz display mode is active.");a->display_light_known=a->display_brightness_supported=a->display_blank_supported=a->display_blank_known=true;a->display_percent=a->display_last_percent=64;a->display_raw=a->display_requested_raw=163;a->display_max=255;}
         else copy(a->display_reason,sizeof(a->display_reason),"The display helper did not report an available mode. Refresh status after the display service starts.");
     }
-    else if(!strcmp(name,"files")||!strcmp(name,"file-volume")||!strcmp(name,"file-volume-userdata")||!strcmp(name,"file-volume-userdata-cancel")||!strcmp(name,"volume-scroll")||!strcmp(name,"file-browser")||!strcmp(name,"file-select")||!strcmp(name,"file-scroll")||!strcmp(name,"file-editor")||!strcmp(name,"editor-scroll")||!strcmp(name,"text-scroll")||!strcmp(name,"file-confirm")||!strcmp(name,"file-locked")||!strcmp(name,"file-info")||!strcmp(name,"file-symlink")||!strcmp(name,"file-permissions")||!strcmp(name,"tools-export")){
+    else if(!strcmp(name,"files")||!strcmp(name,"file-volume")||!strcmp(name,"file-volume-userdata")||!strcmp(name,"file-volume-userdata-cancel")||!strcmp(name,"volume-scroll")||!strcmp(name,"file-browser")||!strcmp(name,"file-select")||!strcmp(name,"file-scroll")||!strcmp(name,"file-editor")||!strcmp(name,"editor-scroll")||!strcmp(name,"text-scroll")||!strcmp(name,"file-confirm")||!strcmp(name,"file-locked")||!strcmp(name,"file-info")||!strcmp(name,"file-info-picture")||!strcmp(name,"file-symlink")||!strcmp(name,"file-permissions")||!strcmp(name,"tools-export")){
         a->volume_count=5;a->volume_index=0;copy(a->volume_id,sizeof(a->volume_id),"userdata");
         const char*ids[]={"userdata","sdcard-p1","cache","android-data","system"};
         const char*labels[]={"Linux / userdata","microSD","Cache","Android data","System"};
@@ -8818,12 +9003,14 @@ static bool preview(App*a,const char*name){
                 copy(a->fs_status,sizeof(a->fs_status),"Cancelled. The recovery session remains available.");
             }
         }
-        else if(!strcmp(name,"file-info")||!strcmp(name,"file-symlink")||!strcmp(name,"file-permissions")){
+        else if(!strcmp(name,"file-info")||!strcmp(name,"file-info-picture")||!strcmp(name,"file-symlink")||!strcmp(name,"file-permissions")){
             a->screen=FILE_INFO;copy(a->fs_selected.name,sizeof(a->fs_selected.name),"налаштування.conf");copy(a->fs_selected.path,sizeof(a->fs_selected.path),"/home/user/налаштування.conf");
             copy(a->fs_selected.type,sizeof(a->fs_selected.type),"file");copy(a->fs_selected.mode,sizeof(a->fs_selected.mode),"0644");copy(a->fs_selected.token,sizeof(a->fs_selected.token),"preview-entry-token");
             a->fs_selected.uid=a->fs_selected.gid=1000;a->fs_selected.nlink=1;a->fs_selected.size=1536;a->fs_selected.metadata_supported=true;
             if(!strcmp(name,"file-symlink")){copy(a->fs_selected.name,sizeof(a->fs_selected.name),"current-config");copy(a->fs_selected.type,sizeof(a->fs_selected.type),"symlink");copy(a->fs_selected.link_target,sizeof(a->fs_selected.link_target),"../user/налаштування.conf");a->fs_resolved=a->fs_selected;copy(a->fs_resolved.type,sizeof(a->fs_resolved.type),"file");a->fs_link_resolved=true;}
             if(!strcmp(name,"file-permissions"))begin_file_prompt(a,J_FS_CHMOD);
+            if(!strcmp(name,"file-info-picture")){copy(a->fs_selected.name,sizeof(a->fs_selected.name),"Холодний ранок у Карпатах.heic");
+                copy(a->fs_selected.path,sizeof(a->fs_selected.path),"/DCIM/Camera/Холодний ранок у Карпатах.heic");a->fs_selected.size=2457600;}
         }
         else if(!strcmp(name,"files")||!strcmp(name,"volume-scroll")){
             a->screen=FILE_VOLUMES;
@@ -9489,13 +9676,16 @@ static int test_files_beside(void){
     assert(side_wait(a)&&a->volume_count==1&&!strcmp(a->volumes[0].id,"sdcard-p1"));render(a);assert(test_button(a,A_FS_VOLUME_ITEM)->enabled);
     action(a,A_FS_VOLUME_ITEM);assert(a->screen==FILE_BROWSER&&a->side.kind==J_FS_LIST&&side_wait(a)&&a->file_total==2);
     assert(!strcmp(a->fs_request.path,"/the-operation's-own"));tests++;
-    /* A song: its page offers Play; nothing that writes, and a new folder waits for the work. */
+    /* A song: a tap plays it in the player (2026-11-28, the owner); its page, from the row's menu, offers Play and
+       Add to queue; nothing that writes, and a new folder waits for the work. */
     render(a);int song=-1;for(int n=0;n<a->file_count;n++)if(!strcmp(a->files[n].name,"song.mp3"))song=n;
-    assert(song>=0&&test_button(a,A_FS_ENTRY+song)->enabled&&!test_button(a,A_FS_MKDIR)->enabled);
+    assert(song>=0&&test_button(a,A_FS_ENTRY+song)->enabled&&test_button(a,A_FS_ENTRY_MENU+song)->enabled&&!test_button(a,A_FS_MKDIR)->enabled);
     action(a,A_FS_MKDIR);assert(a->screen==FILE_BROWSER&&!a->side.pid);
-    action(a,A_FS_ENTRY+song);assert(a->screen==FILE_INFO&&!strcmp(a->fs_selected.name,"song.mp3"));render(a);
+    action(a,A_FS_ENTRY+song);assert(a->screen==PLAYER&&a->mu.count==1&&!strcmp(a->mu.queue[0].path,"/song.mp3")&&a->mu.tab==0);
+    screen(a,FILE_BROWSER);render(a);
+    action(a,A_FS_ENTRY_MENU+song);assert(a->screen==FILE_INFO&&!strcmp(a->fs_selected.name,"song.mp3"));render(a);
     assert(test_button(a,A_FS_PLAY)->enabled&&test_button(a,A_FS_ENQUEUE)->enabled&&!test_button(a,A_FS_DELETE)->enabled&&!test_button(a,A_FS_RENAME)->enabled);
-    action(a,A_FS_ENQUEUE);assert(a->mu.count==1&&!strcmp(a->mu.queue[0].path,"/song.mp3"));tests++;
+    action(a,A_FS_ENQUEUE);assert(a->mu.count==2&&!strcmp(a->mu.queue[1].path,"/song.mp3"));tests++;
     /* The operation holds storage alone: the page says so, and reads nothing more. */
     action(a,A_BACK);assert(a->screen==FILE_BROWSER&&side_wait(a));
     char busy[PATH_LEN+8];snprintf(busy,sizeof(busy),"%s.busy",helper);fd=open(busy,O_WRONLY|O_CREAT|O_CLOEXEC,0600);assert(fd>=0);close(fd);
@@ -10561,6 +10751,68 @@ static int test_home_groups_and_effects(void){
     assert(test_button(a,A_EFFECTS+FX_MAX));a->settings_dirty=false;action(a,A_EFFECTS+FX_MAX);assert(ui_effects==FX_MAX&&a->settings_dirty&&a->dirty);
     ui_effects=saved;theme_apply(a,0);free(a->pixels);free(a);return 1;
 }
+/* Pictures (2026-11-28): a tap in Files opens the viewer with the folder's pictures, decoded in a child of its own
+   (a PNG; a JPEG turned as its EXIF says); the player's answer for the formats it decodes; the player's photos. */
+static const unsigned char test_png[77]={137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,4,0,0,0,2,8,2,0,0,0,240,202,234,52,0,0,0,20,73,68,65,84,120,156,99,252,207,0,2,140,12,32,154,9,204,134,2,0,42,55,2,3,206,47,32,213,0,0,0,0,73,69,78,68,174,66,96,130};
+static const unsigned char test_jpeg[694]={255,216,255,224,0,16,74,70,73,70,0,1,1,0,0,1,0,1,0,0,255,225,0,34,69,120,105,102,0,0,77,77,0,42,0,0,0,8,0,1,1,18,0,3,0,0,0,1,0,6,0,0,0,0,0,0,255,219,0,67,0,2,1,1,1,1,1,2,1,1,1,2,2,2,2,2,4,3,2,2,2,2,5,4,4,3,4,6,5,6,6,6,5,6,6,6,7,9,8,6,7,9,7,6,6,8,11,8,9,10,10,10,10,10,6,8,11,12,11,10,12,9,10,10,10,255,219,0,67,1,2,2,2,2,2,2,5,3,3,5,10,7,6,7,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,255,192,0,17,8,0,8,0,16,3,1,34,0,2,17,1,3,17,1,255,196,0,31,0,0,1,5,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,2,3,4,5,6,7,8,9,10,11,255,196,0,181,16,0,2,1,3,3,2,4,3,5,5,4,4,0,0,1,125,1,2,3,0,4,17,5,18,33,49,65,6,19,81,97,7,34,113,20,50,129,145,161,8,35,66,177,193,21,82,209,240,36,51,98,114,130,9,10,22,23,24,25,26,37,38,39,40,41,42,52,53,54,55,56,57,58,67,68,69,70,71,72,73,74,83,84,85,86,87,88,89,90,99,100,101,102,103,104,105,106,115,116,117,118,119,120,121,122,131,132,133,134,135,136,137,138,146,147,148,149,150,151,152,153,154,162,163,164,165,166,167,168,169,170,178,179,180,181,182,183,184,185,186,194,195,196,197,198,199,200,201,202,210,211,212,213,214,215,216,217,218,225,226,227,228,229,230,231,232,233,234,241,242,243,244,245,246,247,248,249,250,255,196,0,31,1,0,3,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,1,2,3,4,5,6,7,8,9,10,11,255,196,0,181,17,0,2,1,2,4,4,3,4,7,5,4,4,0,1,2,119,0,1,2,3,17,4,5,33,49,6,18,65,81,7,97,113,19,34,50,129,8,20,66,145,161,177,193,9,35,51,82,240,21,98,114,209,10,22,36,52,225,37,241,23,24,25,26,38,39,40,41,42,53,54,55,56,57,58,67,68,69,70,71,72,73,74,83,84,85,86,87,88,89,90,99,100,101,102,103,104,105,106,115,116,117,118,119,120,121,122,130,131,132,133,134,135,136,137,138,146,147,148,149,150,151,152,153,154,162,163,164,165,166,167,168,169,170,178,179,180,181,182,183,184,185,186,194,195,196,197,198,199,200,201,202,210,211,212,213,214,215,216,217,218,226,227,228,229,230,231,232,233,234,242,243,244,245,246,247,248,249,250,255,218,0,12,3,1,0,2,17,3,17,0,63,0,248,190,190,67,162,138,254,168,253,153,127,243,85,255,0,220,143,254,238,31,218,159,180,51,254,105,159,251,157,255,0,221,67,255,217};
+static void test_photo_wait(App*a){for(int k=0;k<500&&a->ph.pid;k++){photo_pump(a);struct timespec t={0,5000000L};nanosleep(&t,NULL);}}
+static int test_photos(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);
+    assert(picture_file_name("IMG_1.JPG")&&picture_file_name("a.heic")&&picture_file_name("b.webp")&&!picture_file_name("song.mp3"));
+    assert(picture_needs_player("b.webp")&&picture_needs_player("c.HEIC")&&!picture_needs_player("a.png"));
+    char dir[]="/tmp/a22x-photo-XXXXXX";assert(mkdtemp(dir));
+    static const char*const names[3]={"a.png","b.jpg","notes.txt"};
+    {char path[PATH_LEN];int fd;
+     snprintf(path,sizeof(path),"%s/a.png",dir);fd=open(path,O_WRONLY|O_CREAT|O_CLOEXEC,0600);assert(fd>=0&&write(fd,test_png,sizeof(test_png))==(ssize_t)sizeof(test_png));close(fd);
+     snprintf(path,sizeof(path),"%s/b.jpg",dir);fd=open(path,O_WRONLY|O_CREAT|O_CLOEXEC,0600);assert(fd>=0&&write(fd,test_jpeg,sizeof(test_jpeg))==(ssize_t)sizeof(test_jpeg));close(fd);
+     snprintf(path,sizeof(path),"%s/notes.txt",dir);fd=open(path,O_WRONLY|O_CREAT|O_CLOEXEC,0600);assert(fd>=0&&write(fd,"x",1)==1);close(fd);}
+    a->volume_count=1;a->volume_index=0;FileVolume*v=&a->volumes[0];copy(v->id,sizeof(v->id),"sdcard-p1");copy(a->volume_id,sizeof(a->volume_id),"sdcard-p1");
+    copy(v->mountpoint,sizeof(v->mountpoint),dir);v->mounted=true;
+    a->file_count=3;for(int n=0;n<3;n++){copy(a->files[n].name,sizeof(a->files[n].name),names[n]);snprintf(a->files[n].path,sizeof(a->files[n].path),"/%s",names[n]);copy(a->files[n].type,sizeof(a->files[n].type),"file");}
+    a->screen=FILE_BROWSER;action(a,A_FS_ENTRY+0);
+    assert(a->screen==PHOTO_VIEW&&a->ph.count==2&&a->ph.at==0&&a->ph.back==FILE_BROWSER);
+    test_photo_wait(a);assert(!a->ph.error[0]&&a->ph.pixels&&a->ph.w==4&&a->ph.h==2&&!a->ph.loading[0]);
+    assert((a->ph.pixels[0]>>16&255u)>200&&(a->ph.pixels[3]&255u)>200);              /* red on the left, blue on the right */
+    action(a,A_PH_NEXT);assert(a->ph.at==1);test_photo_wait(a);
+    assert(!a->ph.error[0]&&a->ph.w==8&&a->ph.h==16);                                 /* EXIF 6: turned a quarter clockwise */
+    {uint32_t top=a->ph.pixels[2*8+4],bottom=a->ph.pixels[13*8+4];assert((top>>16&255u)>180&&(top&255u)<90&&(bottom&255u)>180&&(bottom>>16&255u)<90);}
+    render(a);assert(test_button(a,A_PH_BACK)&&test_button(a,A_PH_ROTATE)&&test_button(a,A_PH_QUEUE));
+    action(a,A_PH_ROTATE);assert(a->ph.rot==1);action(a,A_PH_ZOOM);assert(a->ph.zoom>2.f);render(a);
+    action(a,A_PH_QUEUE);assert(a->ph.queue_count==1&&!strcmp(a->ph.queue[0].path,"/b.jpg"));
+    action(a,A_PH_QUEUE);assert(a->ph.queue_count==1);                               /* once */
+    action(a,A_BACK);assert(a->screen==FILE_BROWSER&&a->ph.zoom==1.f);
+    /* a long press's page of a picture: View and Add to the player */
+    a->fs_selected=a->files[0];screen(a,FILE_INFO);render(a);assert(test_button(a,A_PH_VIEW)&&test_button(a,A_PH_QUEUE));
+    action(a,A_PH_QUEUE);assert(a->ph.queue_count==2&&!strcmp(a->ph.queue[1].path,"/a.png"));
+    /* the player's answer: the picture in a memory file of its own, turned; one no longer awaited is dropped */
+    {int fd=memfd_create("test-picture",MFD_CLOEXEC);uint32_t data[6]={PHOTO_MAGIC,2,1,8,0xff112233u,0xff445566u};assert(fd>=0&&write(fd,data,sizeof(data))==(ssize_t)sizeof(data));
+     a->ph.asked_player=true;a->ph.asked_seq=7;copy(a->ph.loading,sizeof(a->ph.loading),"sdcard-p1:/c.webp");a->ph.picture_fd=fd;
+     photo_from_player(a,"7 2 1 90",false);assert(a->ph.w==2&&a->ph.h==1&&a->ph.rot==1&&a->ph.pixels[0]==0x112233u&&!strcmp(a->ph.shown,"sdcard-p1:/c.webp"));
+     fd=memfd_create("test-picture",MFD_CLOEXEC);assert(fd>=0);a->ph.picture_fd=fd;photo_from_player(a,"8 2 1 0",false);assert(a->ph.picture_fd<0&&a->ph.w==2);
+     a->ph.asked_player=true;a->ph.asked_seq=9;photo_from_player(a,"9 This picture cannot be shown",true);assert(!a->ph.asked_player&&a->ph.error[0]);}
+    /* the player's photos: the third tab, a photo on the whole screen and back, one removed */
+    a->ph.error[0]=0;screen(a,PLAYER);action(a,A_PH_TAB);assert(a->mu.tab==2);render(a);test_photo_wait(a);render(a);
+    assert(test_button(a,A_PH_ITEM)&&test_button(a,A_PH_ITEM+1)&&test_button(a,A_PH_SLIDE));
+    action(a,A_PH_ITEM+1);assert(a->ph.queue_at==1&&a->ph.at==1&&a->ph.from_queue);
+    action(a,A_PH_FULL);assert(a->screen==PHOTO_VIEW&&a->ph.back==PLAYER);action(a,A_BACK);assert(a->screen==PLAYER&&a->mu.tab==2);
+    action(a,A_PH_REMOVE);assert(a->ph.queue_count==1&&a->ph.queue_at==0&&!strcmp(a->ph.queue[0].path,"/a.png"));
+    action(a,A_PL_TAB);assert(a->mu.tab==0);
+    photo_stop_decoder(a);
+    for(int n=0;n<3;n++){char path[PATH_LEN];snprintf(path,sizeof(path),"%s/%s",dir,names[n]);unlink(path);}
+    rmdir(dir);free(a->ph.pixels);free(a->ph.view);free(a->pixels);free(a);return 1;
+}
+/* The animations' pictures: the chosen one plays once when chosen; a chosen card takes the accent's gradient and its ink
+   with the effects on, its container without (2026-11-28). */
+static int test_animation_choice(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);unsigned int saved=ui_effects;
+    screen(a,ANIMATIONS);a->now=1000;render(a);action(a,A_ANIMATION_ITEM+2);assert(a->animation==2&&a->anim_demo_at==1000);
+    a->now=1500;render(a);animation_demo_tick(a);assert(a->dirty);               /* still playing: drawn again */
+    a->now=1000+ANIMATION_DEMO_MS+60;render(a);animation_demo_tick(a);assert(!a->dirty);
+    for(unsigned int fx=0;fx<FX_COUNT;fx++){ui_effects=fx;
+        assert(chosen_fill(true,PANEL)==(fx?ORANGE:ORANGE_DARK)&&chosen_fill(false,PANEL)==PANEL);
+        assert(on_chosen(true,TEXT)==(fx?ON_ORANGE:TEXT)&&on_chosen(false,MUTED)==MUTED);}
+    ui_effects=saved;free(a->pixels);free(a);return 1;
+}
 /* Google's apps chosen on an image's page: the same build's other entry (2026-11-21). */
 static int test_android_variants(void){
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);assert(preview(a,"android-image"));
@@ -10821,7 +11073,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_hidden_poll();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_home_groups_and_effects();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_hidden_poll();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;
@@ -11308,7 +11560,7 @@ int main(int argc,char**argv){
         a->now=milliseconds();
         if(!a->soft_blanked)soft_presented=false;
         if(((a->display_blank_known&&a->display_blanked)||a->soft_blanked)&&(a->tr.active||a->tr.armed))transition_cancel(a);
-        tick_inertia(a,a->now);browser_maybe_load(a);terminal_pump(a);(void)screen_timeout_tick(a);(void)qs_tick(a);media_pump(a);media_tick(a);overview_tick(a);
+        tick_inertia(a,a->now);browser_maybe_load(a);terminal_pump(a);(void)screen_timeout_tick(a);(void)qs_tick(a);media_pump(a);media_tick(a);photo_pump(a);animation_demo_tick(a);overview_tick(a);
         /* An operation that ended: what is installed may have changed; nothing stays folded. */
         {static pid_t running;if(running&&!a->job.pid){overview_stale(a);a->shell.collapsed=false;}running=a->job.pid;}
         if(a->pointer_down&&!a->web_drag)a->dirty=true;

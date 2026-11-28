@@ -39,12 +39,12 @@ static void player_fit(const App*a,int w,int h,int*fw,int*fh){
 }
 static void player_controls(App*a,int y,int size,bool small){
     const MediaCard*m=&a->mu.local;int gap=small?120:136,c=360;
-    if(!small){surface(a,(Rect){c-2*gap-38,y+(size-76)/2,76,76},24,a->mu.shuffle?ORANGE_DARK:PANEL2,A_PL_SHUFFLE);icon(a,ICON_SHUFFLE,c-2*gap-20,y+(size-76)/2+18,40,a->mu.shuffle?ORANGE:TEXT);register_button(a,(Rect){c-2*gap-44,y,88,size},A_PL_SHUFFLE,true,0);}
+    if(!small){surface(a,(Rect){c-2*gap-38,y+(size-76)/2,76,76},24,chosen_fill(a->mu.shuffle,PANEL2),A_PL_SHUFFLE);icon(a,ICON_SHUFFLE,c-2*gap-20,y+(size-76)/2+18,40,on_chosen(a->mu.shuffle,a->mu.shuffle?ORANGE:TEXT));register_button(a,(Rect){c-2*gap-44,y,88,size},A_PL_SHUFFLE,true,0);}
     surface(a,(Rect){c-gap-38,y+(size-76)/2,76,76},24,PANEL2,A_PL_PREV);icon(a,ICON_PREV,c-gap-20,y+(size-76)/2+18,40,TEXT);register_button(a,(Rect){c-gap-44,y,88,size},A_PL_PREV,true,0);
     gradient(a,(Rect){c-size/2,y,size,size},size/2,ORANGE,ORANGE);if(pressed(a,A_PL_PLAY))veil(a,(Rect){c-size/2,y,size,size},size/2,0xffffffu,30);
-    icon(a,m->playing?ICON_PAUSE:ICON_PLAY,c-size/4,y+size/4,size/2,ui_theme->on_accent);register_button(a,(Rect){c-size/2,y,size,size},A_PL_PLAY,a->mu.count>0,0);
+    icon(a,m->playing?ICON_PAUSE:ICON_PLAY,c-size/4,y+size/4,size/2,ON_ORANGE);register_button(a,(Rect){c-size/2,y,size,size},A_PL_PLAY,a->mu.count>0,0);
     surface(a,(Rect){c+gap-38,y+(size-76)/2,76,76},24,PANEL2,A_PL_NEXT);icon(a,ICON_NEXT,c+gap-20,y+(size-76)/2+18,40,TEXT);register_button(a,(Rect){c+gap-44,y,88,size},A_PL_NEXT,true,0);
-    if(!small){surface(a,(Rect){c+2*gap-38,y+(size-76)/2,76,76},24,a->mu.repeat?ORANGE_DARK:PANEL2,A_PL_REPEAT);icon(a,ICON_REPEAT,c+2*gap-20,y+(size-76)/2+18,40,a->mu.repeat?ORANGE:TEXT);register_button(a,(Rect){c+2*gap-44,y,88,size},A_PL_REPEAT,true,0);}
+    if(!small){surface(a,(Rect){c+2*gap-38,y+(size-76)/2,76,76},24,chosen_fill(a->mu.repeat,PANEL2),A_PL_REPEAT);icon(a,ICON_REPEAT,c+2*gap-20,y+(size-76)/2+18,40,on_chosen(a->mu.repeat,a->mu.repeat?ORANGE:TEXT));register_button(a,(Rect){c+2*gap-44,y,88,size},A_PL_REPEAT,true,0);}
 }
 static void player_seekbar(App*a,int x0,int x1,int y,uint32_t color_text){
     uint32_t position=media_position_of(a,&a->mu.local),duration=a->mu.local.duration_ms;char left[24],right[24];player_time(left,sizeof(left),position);player_time(right,sizeof(right),duration);
@@ -57,11 +57,14 @@ static void player_seekbar(App*a,int x0,int x1,int y,uint32_t color_text){
 static void render_player_outputs(App*a);
 static void render_player(App*a){
     heading(a,"Player",NULL,true);
-    /* Music and video, as two tabs of one queue. */
+    /* Music and video, as two tabs of one queue; photos, a third (2026-11-28, the owner). */
     rounded(a,(Rect){28,184,664,72},36,PANEL);
-    for(int t=0;t<2;t++){Rect r={34+t*330,190,322,60};if(a->mu.tab==t)rounded(a,r,30,ORANGE);centered(a,r,1,a->mu.tab==t?ui_theme->on_accent:TEXT,t?"Video":"Music");register_button(a,r,A_PL_TAB+t,true,0);}
+    static const char*const tabs[3]={"Music","Video","Photos"};
+    for(int t=0;t<3;t++){Rect r={34+t*218,190,216,60};if(a->mu.tab==t)rounded(a,r,30,ORANGE);else if(pressed(a,t<2?A_PL_TAB+t:A_PH_TAB))veil(a,r,30,TEXT,24);
+        centered(a,r,1,a->mu.tab==t?ON_ORANGE:TEXT,tabs[t]);register_button(a,r,t<2?A_PL_TAB+t:A_PH_TAB,true,0);}
     int y=PLAYER_TOP-(int)a->page_scroll;
     a->clip_active=true;a->clip=page_viewport(a);
+    if(a->mu.tab==2){render_player_photos(a,y);return;}
     /* the service's progress: at its first start, and when it starts again after a failure */
     if(a->mu.progress[0]&&(!a->mu.known||a->mu.player_fd<0)){wrapped(a,52,y+20,616,0,MUTED,a->mu.progress,3);y+=110;}
     else if(a->mu.known&&!a->mu.available&&a->mu.reason[0]&&a->mu.player_fd<0){y+=text_tile(a,y,0,ORANGE,a->mu.reason,4)+16;}
@@ -104,10 +107,11 @@ static void render_player(App*a){
     int shown=0;
     for(int n=0;n<a->mu.count;n++){
         if(!player_item_shown(a,n))continue;
-        Rect r={28,y,664,100};bool now=n==a->mu.at;surface(a,r,24,now?ORANGE_DARK:PANEL,A_PL_ITEM+n);
-        icon(a,a->mu.queue[n].video?ICON_VIDEO:ICON_MUSIC,52,y+28,44,now?ORANGE:MUTED);
-        raw_text(true);ellipsis(a,116,y+16,470,0,TEXT,a->mu.queue[n].name);ellipsis(a,116,y+56,470,0,MUTED,a->mu.queue[n].volume);raw_text(false);
-        surface(a,(Rect){600,y+18,72,64},20,PANEL2,A_PL_REMOVE+n);icon(a,ICON_CLOSE,618,y+32,36,MUTED);
+        Rect r={28,y,664,100};bool now=n==a->mu.at;surface(a,r,24,chosen_fill(now,PANEL),A_PL_ITEM+n);
+        icon(a,a->mu.queue[n].video?ICON_VIDEO:ICON_MUSIC,52,y+28,44,on_chosen(now,now?ORANGE:MUTED));
+        raw_text(true);ellipsis(a,116,y+16,470,0,on_chosen(now,TEXT),a->mu.queue[n].name);ellipsis(a,116,y+56,470,0,on_chosen_sub(now,MUTED),a->mu.queue[n].volume);raw_text(false);
+        if(chosen_lit(now)){Rect x={600,y+18,72,64};veil(a,x,20,0xffffffu,pressed(a,A_PL_REMOVE+n)?90:46);icon(a,ICON_CLOSE,618,y+32,36,ON_ORANGE);}
+        else{surface(a,(Rect){600,y+18,72,64},20,PANEL2,A_PL_REMOVE+n);icon(a,ICON_CLOSE,618,y+32,36,MUTED);}
         register_button(a,(Rect){28,y,560,100},A_PL_ITEM+n,true,0);register_button(a,(Rect){592,y,100,100},A_PL_REMOVE+n,true,0);
         y+=112;shown++;
     }
@@ -126,12 +130,12 @@ static void render_player_outputs(App*a){
     register_button(a,(Rect){0,0,CW,sheet.y},A_PL_OUT_CLOSE,true,0);  /* a touch above it closes it */
     text(a,40,sheet.y+36,1,TEXT,"Sound output");int y=sheet.y+100;
     bool speaker=strncmp(a->mu.output,"bluealsa",8)!=0;
-    surface(a,(Rect){28,y,664,100},24,speaker?ORANGE_DARK:PANEL2,A_PL_OUT_ITEM);icon(a,ICON_SPEAKER,52,y+28,44,speaker?ORANGE:TEXT);text(a,116,y+30,1,TEXT,"Phone speaker");register_button(a,(Rect){28,y,664,100},A_PL_OUT_ITEM,true,0);y+=112;
+    surface(a,(Rect){28,y,664,100},24,chosen_fill(speaker,PANEL2),A_PL_OUT_ITEM);icon(a,ICON_SPEAKER,52,y+28,44,on_chosen(speaker,speaker?ORANGE:TEXT));text(a,116,y+30,1,on_chosen(speaker,TEXT),"Phone speaker");register_button(a,(Rect){28,y,664,100},A_PL_OUT_ITEM,true,0);y+=112;
     for(unsigned int n=0;n<a->bt.count;n++){
         const BtDevice*d=&a->bt.devices[n];if(!d->connected||strcmp(d->kind,"audio"))continue;
         bool on=strstr(a->mu.output,d->address)!=NULL;
-        surface(a,(Rect){28,y,664,100},24,on?ORANGE_DARK:PANEL2,A_PL_OUT_ITEM+1+(int)n);icon(a,ICON_HEADPHONES,52,y+28,44,on?ORANGE:TEXT);
-        raw_text(true);ellipsis(a,116,y+18,540,1,TEXT,d->name);raw_text(false);text(a,116,y+62,0,MUTED,"Bluetooth");
+        surface(a,(Rect){28,y,664,100},24,chosen_fill(on,PANEL2),A_PL_OUT_ITEM+1+(int)n);icon(a,ICON_HEADPHONES,52,y+28,44,on_chosen(on,on?ORANGE:TEXT));
+        raw_text(true);ellipsis(a,116,y+18,540,1,on_chosen(on,TEXT),d->name);raw_text(false);text(a,116,y+62,0,on_chosen_sub(on,MUTED),"Bluetooth");
         register_button(a,(Rect){28,y,664,100},A_PL_OUT_ITEM+1+(int)n,true,0);y+=112;
     }
     button(a,(Rect){28,y+8,664,84},"Bluetooth settings",A_BLUETOOTH,true,false,0);

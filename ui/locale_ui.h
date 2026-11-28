@@ -82,8 +82,8 @@ static void render_systems_timezone(App*a){
     char zone[48],line[96];
     if(a->tz_for_recovery){utc_label(recovery_offset_now(a),zone,sizeof(zone));snprintf(line,sizeof(line),T("Fixed offset (%s)"),zone);}
     else{recovery_zone_text(a,zone,sizeof(zone));snprintf(line,sizeof(line),T("As in recovery (%s)"),zone);}
-    Rect top={28,y,664,92};surface(a,top,22,picked<0?ORANGE_DARK:PANEL,A_TZ_RECOVERY);
-    raw_text(true);ellipsis(a,52,y+24,600,1,picked<0?ORANGE:TEXT,line);raw_text(false);
+    Rect top={28,y,664,92};surface(a,top,22,chosen_fill(picked<0,PANEL),A_TZ_RECOVERY);
+    raw_text(true);ellipsis(a,52,y+24,600,1,on_chosen(picked<0,picked<0?ORANGE:TEXT),line);raw_text(false);
     register_button(a,top,A_TZ_RECOVERY,ui_free(a),0);y+=108;
     int x=28;
     for(unsigned int n=0;n<TZ_REGIONS;n++){
@@ -96,9 +96,9 @@ static void render_systems_timezone(App*a){
     for(unsigned int i=0;i<TZ_ZONES;i++){
         const TzZone*z=&tz_zones[i];if(z->region!=a->systems_tz_region)continue;
         Rect r={28,y,664,88};bool on=picked==(int)i;
-        surface(a,r,20,on?ORANGE_DARK:PANEL,A_TZ_ITEM+(int)i);
+        surface(a,r,20,chosen_fill(on,PANEL),A_TZ_ITEM+(int)i);
         char offsets[32];tz_zone_offsets(z,offsets,sizeof(offsets));
-        raw_text(true);ellipsis(a,52,y+22,400,1,on?ORANGE:TEXT,z->city);ellipsis(a,460,y+28,210,0,MUTED,offsets);raw_text(false);
+        raw_text(true);ellipsis(a,52,y+22,400,1,on_chosen(on,on?ORANGE:TEXT),z->city);ellipsis(a,460,y+28,210,0,on_chosen_sub(on,MUTED),offsets);raw_text(false);
         register_button(a,r,A_TZ_ITEM+(int)i,ui_free(a),0);y+=98;
     }
     a->page_content=y+a->page_scroll-230+16;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,1254},a->page_scroll,a->page_content,ORANGE);

@@ -110,7 +110,7 @@ static void card_chips(App*a,int y,const char*title,const unsigned int*values,un
         Rect r={52+(int)n*(width+8),y+36,width,64};bool on=values[n]==chosen;
         bool fits=c&&card_files_bytes(c,linux_row?values[n]:a->card_linux,linux_row?a->card_swap:values[n])>0;
         char label[24];if(values[n])snprintf(label,sizeof(label),T("%u GiB"),values[n]);else copy(label,sizeof(label),tr("None"));
-        rounded(a,r,32,on?ORANGE:PANEL2);raw_text(true);centered(a,r,text_width(label,1)<=r.w-12?1:0,on?ui_theme->on_accent:(fits?TEXT:MUTED),label);raw_text(false);
+        rounded(a,r,32,on?ORANGE:PANEL2);raw_text(true);centered(a,r,text_width(label,1)<=r.w-12?1:0,on?ON_ORANGE:(fits?TEXT:MUTED),label);raw_text(false);
         register_button(a,r,action+(int)n,enabled&&fits&&!on,0);
     }
 }
@@ -148,7 +148,7 @@ static void render_card(App*a){
     {int width=(616-3*8)/4;
      for(unsigned int n=0;n<CARD_FILES_CHOICES;n++){
         Rect r={52+(int)n*(width+8),y+290,width,64};bool on=n==a->card_files_fs;
-        rounded(a,r,32,on?ORANGE:PANEL2);raw_text(true);centered(a,r,1,on?ui_theme->on_accent:TEXT,card_files_label[n]);raw_text(false);
+        rounded(a,r,32,on?ORANGE:PANEL2);raw_text(true);centered(a,r,1,on?ON_ORANGE:TEXT,card_files_label[n]);raw_text(false);
         register_button(a,r,A_CARD_FILES+(int)n,free_ui&&!on,0);
      }}
     text(a,52,y+370,0,MUTED,a->card_files_fs==1?"Each file up to 4 GiB":(a->card_files_fs>=2?"For Linux; Android does not read it":"Large files, read by Android and computers"));

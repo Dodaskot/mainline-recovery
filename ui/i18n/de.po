@@ -6,6 +6,9 @@ msgstr ""
 msgid "  /  skip-identical"
 msgstr "  /  Gleiche überspringen"
 
+msgid " (drive)"
+msgstr ""
+
 msgid " / preview truncated"
 msgstr " / Vorschau gekürzt"
 
@@ -14,6 +17,9 @@ msgstr " / Text antippen, um den Cursor zu setzen"
 
 msgid " / unsaved"
 msgstr " / ungespeichert"
+
+msgid " and "
+msgstr ""
 
 msgid " and %u more"
 msgstr " und %u weitere"
@@ -25,6 +31,9 @@ msgid " bytes skipped / %s"
 msgstr " Bytes übersprungen / %s"
 
 msgid " MiB"
+msgstr ""
+
+msgid " nothing to mount"
 msgstr ""
 
 msgid " over "
@@ -390,6 +399,9 @@ msgstr "Ein Einrichtungsskript darf höchstens 1 MiB groß sein"
 msgid "A setup script can be at most 1 MiB."
 msgstr "Ein Einrichtungsskript darf höchstens 1 MiB groß sein."
 
+msgid "A single partition's choice comes before the groups above."
+msgstr "Die Wahl für eine einzelne Partition geht den Gruppen oben vor."
+
 msgid "A swap partition of this card is in use"
 msgstr "Eine Swap-Partition dieser Karte wird benutzt"
 
@@ -495,14 +507,23 @@ msgstr "Dateien hinzufügen"
 msgid "Add music or videos from Files"
 msgstr "Musik oder Videos aus »Dateien« hinzufügen"
 
+msgid "Add pictures from Files"
+msgstr "Bilder aus »Dateien« hinzufügen"
+
 msgid "Add shells and choose how the phone signs in."
 msgstr "Oberflächen hinzufügen und die Anmeldung wählen."
 
 msgid "Add to queue"
 msgstr "Zur Warteschlange"
 
+msgid "Add to the player"
+msgstr "Zum Player hinzufügen"
+
 msgid "Added"
 msgstr "Hinzugefügt"
+
+msgid "Added to the player's photos"
+msgstr "Zu den Fotos des Players hinzugefügt"
 
 msgid "Added to the queue"
 msgstr "Zur Warteschlange hinzugefügt"
@@ -572,6 +593,9 @@ msgstr "Nur zulassen, wenn du dies selbst gestartet hast."
 
 msgid "Allow with password"
 msgstr "Mit Passwort zulassen"
+
+msgid "Already among the player's photos"
+msgstr "Schon unter den Fotos des Players"
 
 msgid "Already fills the partition: %s"
 msgstr "Füllt die Partition bereits: %s"
@@ -668,6 +692,12 @@ msgstr "Android konnte seine Daten nicht öffnen und bittet, sie zu löschen. Wa
 
 msgid "Android creates it again"
 msgstr "Android legt sie neu an"
+
+msgid "Android data"
+msgstr "Android-Daten"
+
+msgid "Android data is encrypted: tap to enter the password"
+msgstr "Android-Daten sind verschlüsselt: tippen, um das Passwort einzugeben"
 
 msgid "ANDROID DATA IS ERASED"
 msgstr "ANDROID-DATEN WERDEN GELÖSCHT"
@@ -930,6 +960,9 @@ msgstr "Über adb empfangen: %s"
 msgid "artist "
 msgstr ""
 
+msgid "As above"
+msgstr "Wie oben"
+
 msgid "As in image"
 msgstr "Wie im Image"
 
@@ -938,6 +971,9 @@ msgstr "Wie im Recovery"
 
 msgid "As in recovery (%s)"
 msgstr "Wie im Recovery (%s)"
+
+msgid "As taken"
+msgstr "Wie aufgenommen"
 
 msgid "asdfghjkl;'`"
 msgstr ""
@@ -956,6 +992,9 @@ msgstr "Beim Start und nach dem Ausschalten des Bildschirms"
 
 msgid "Asked when recovery starts"
 msgstr "Beim Recovery-Start abgefragt"
+
+msgid "Asks for the Android password when the data is encrypted."
+msgstr "Fragt nach dem Android-Passwort, wenn die Daten verschlüsselt sind."
 
 msgid "At least 4 characters."
 msgstr "Mindestens 4 Zeichen."
@@ -1632,6 +1671,9 @@ msgstr "Wähle den Systemzustand zum Sichern."
 msgid "Choose the ZIP"
 msgstr "ZIP wählen"
 
+msgid "Choose what the recovery mounts when it starts."
+msgstr "Wähle, was die Recovery beim Start einhängt."
+
 msgid "Choose what to install on this phone."
 msgstr "Wähle, was installiert werden soll."
 
@@ -1667,6 +1709,9 @@ msgstr "Neuinstallation: userdata wird zuerst gelöscht"
 
 msgid "Clear"
 msgstr ""
+
+msgid "Clear all"
+msgstr "Alle entfernen"
 
 msgid "Clear browsing data"
 msgstr "Browserdaten löschen"
@@ -1889,6 +1934,9 @@ msgstr "Die aktuellen Userdata stimmen mit der Sicherung überein. BOOT ist an d
 
 msgid "Currently mounted"
 msgstr "Derzeit eingehängt"
+
+msgid "Custom"
+msgstr "Eigene Auswahl"
 
 msgid "Custom ROM"
 msgstr "Custom-ROM"
@@ -2148,6 +2196,9 @@ msgstr "Telefon nicht trennen und keinen Speicher entfernen."
 msgid "Documents"
 msgstr "Dokumente"
 
+msgid "Don't mount"
+msgstr "Nicht einhängen"
+
 msgid "DONE"
 msgstr "ERLEDIGT"
 
@@ -2372,6 +2423,9 @@ msgstr "Europa"
 
 msgid "Every file and installed system on this volume."
 msgstr ""
+
+msgid "Every other partition this recovery can mount."
+msgstr "Jede andere Partition, die diese Recovery einhängen kann."
 
 msgid "Every partition already holds what the copy holds: nothing was written."
 msgstr "Jede Partition enthält bereits, was die Kopie enthält: Es wurde nichts geschrieben."
@@ -2852,6 +2906,9 @@ msgstr "GSI"
 
 msgid "GSIs from the internet: choose the Android version and type"
 msgstr "GSIs aus dem Internet: Android-Version und Typ wählen"
+
+msgid "Headphones"
+msgstr "Kopfhörer"
 
 msgid "Headphones, keyboards and other devices"
 msgstr "Kopfhörer, Tastaturen und andere Geräte"
@@ -3366,6 +3423,9 @@ msgstr "Weitermachen"
 msgid "Keep mine"
 msgstr "Meine behalten"
 
+msgid "Keep sign-ins"
+msgstr "Anmeldungen behalten"
+
 msgid "Keep the cable connected to flash from the computer."
 msgstr "Lassen Sie das Kabel angeschlossen, um vom Computer zu flashen."
 
@@ -3798,6 +3858,9 @@ msgstr "Mit Schreibzugriff einhängen"
 msgid "mounted"
 msgstr "eingehängt"
 
+msgid "Mounted at start: %u"
+msgstr "Beim Start eingehängt: %u"
+
 msgid "Mounted outside the recovery filesystem manager"
 msgstr "Außerhalb der Recovery-Dateisystemverwaltung eingehängt"
 
@@ -4062,11 +4125,20 @@ msgstr "Keine Partition dieser Art gefunden"
 msgid "No partitions"
 msgstr "Keine Partitionen"
 
+msgid "No partitions found."
+msgstr "Keine Partitionen gefunden."
+
 msgid "no password"
 msgstr "kein Passwort"
 
+msgid "No photos yet"
+msgstr "Noch keine Fotos"
+
 msgid "No power action selected."
 msgstr "Keine Aktion gewählt."
+
+msgid "No recent screens"
+msgstr "Keine letzten Bildschirme"
 
 msgid "No release has a file this recovery can use"
 msgstr ""
@@ -4091,6 +4163,9 @@ msgstr "Keine SD-Karte nötig; das Abbild bleibt nach der Installation gespeiche
 
 msgid "No SD card or USB drive"
 msgstr "Keine SD-Karte und kein USB-Laufwerk"
+
+msgid "No sound card"
+msgstr "Keine Soundkarte"
 
 msgid "No system installed"
 msgstr "Kein System installiert"
@@ -4167,6 +4242,9 @@ msgstr "Nicht verbunden"
 msgid "Not enough free memory for the player and Bluetooth"
 msgstr "Nicht genug freier Speicher für Player und Bluetooth"
 
+msgid "Not everything could be mounted at start. Open Files to mount volumes."
+msgstr "Beim Start ließ sich nicht alles einhängen. Öffne »Dateien«, um Volumes einzuhängen."
+
 msgid "Not for arm64"
 msgstr "Nicht für arm64"
 
@@ -4235,6 +4313,9 @@ msgstr "Es wird nichts geladen."
 
 msgid "NOTHING IS ERASED"
 msgstr "NICHTS WIRD GELÖSCHT"
+
+msgid "Nothing is mounted"
+msgstr "Nichts wird eingehängt"
 
 msgid "Nothing is replaced: the new system becomes the only one on userdata."
 msgstr "Nichts wird ersetzt: das neue System wird das einzige auf Userdata."
@@ -4443,6 +4524,9 @@ msgstr ""
 msgid "Other network"
 msgstr "Anderes Netzwerk"
 
+msgid "Other partitions"
+msgstr "Andere Partitionen"
+
 msgid "Out of memory"
 msgstr ""
 
@@ -4644,11 +4728,17 @@ msgstr "Telefonlautsprecher"
 msgid "Photos"
 msgstr "Fotos"
 
+msgid "Photos (%d)"
+msgstr "Fotos (%d)"
+
 msgid "photos,videos"
 msgstr ""
 
 msgid "Pick a partition, then an image from SD, USB stick or phone storage."
 msgstr "Wähle eine Partition, dann ein Image von SD, USB-Stick oder Telefon."
+
+msgid "Pictures you add from Files show here: open a picture and choose Add to the player. JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF and TIFF."
+msgstr "Hier erscheinen Bilder aus »Dateien«: Bild öffnen und »Zum Player hinzufügen« wählen. JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF und TIFF."
 
 msgid "PIN"
 msgstr ""
@@ -4907,6 +4997,9 @@ msgstr "Firmware wird gelesen..."
 
 msgid "Reading the partition back"
 msgstr "Partition wird zurückgelesen"
+
+msgid "Reading the partitions..."
+msgstr "Partitionen werden gelesen..."
 
 msgid "Reading the phone..."
 msgstr "Telefon wird gelesen..."
@@ -5598,6 +5691,12 @@ msgstr "Verlauf"
 msgid "SD card"
 msgstr "SD-Karte"
 
+msgid "SD card and Android data"
+msgstr "SD-Karte und Android-Daten"
+
+msgid "SD card and USB drives"
+msgstr "SD-Karte und USB-Laufwerke"
+
 msgid "SD card, then a USB drive"
 msgstr "SD-Karte, dann USB-Laufwerk"
 
@@ -5769,6 +5868,9 @@ msgstr "Anmeldung: %s  /  außerdem: %s"
 msgid "signed"
 msgstr "signiert"
 
+msgid "SINGLE PARTITIONS"
+msgstr "EINZELNE PARTITIONEN"
+
 msgid "Size available during verification"
 msgstr "Während der Prüfung verfügbare Größe"
 
@@ -5813,6 +5915,9 @@ msgstr "Leertaste"
 
 msgid "Sparse or raw images. Each partition takes its image's size, as with fastboot: a larger one grows into the free space of super, a smaller one leaves the rest free."
 msgstr "Sparse- oder Raw-Abbilder. Jede Partition nimmt die Größe ihres Abbilds an, wie bei fastboot: ein größeres wächst in den freien Platz von super, ein kleineres lässt den Rest frei."
+
+msgid "Speaker"
+msgstr "Lautsprecher"
 
 msgid "Special file / blocked"
 msgstr "Spezialdatei / gesperrt"
@@ -5885,6 +5990,9 @@ msgstr "Status nicht verfügbar"
 
 msgid "Stay in recovery (the system restarts in %u s)"
 msgstr "Im Recovery bleiben (Neustart in %u s)"
+
+msgid "Stay signed in after a restart"
+msgstr "Nach einem Neustart angemeldet bleiben"
 
 msgid "STAYS"
 msgstr "BLEIBT"
@@ -6426,6 +6534,9 @@ msgstr "Die komprimierte Datei wird größer entpackt, als ein BOOT sein kann"
 msgid "The confirmation expired. Data is unchanged. Verify the current Android password again."
 msgstr ""
 
+msgid "The cookies of sites you are signed in to are kept on the phone's own storage, never on a card, and come back after a restart. The page cache stays in RAM. Clearing removes all of them now."
+msgstr "Die Cookies der Seiten, bei denen du angemeldet bist, bleiben im eigenen Speicher des Telefons, nie auf einer Karte, und kommen nach einem Neustart zurück. Der Seiten-Cache bleibt im RAM. Löschen entfernt alles sofort."
+
 msgid "The copy changed after it was listed"
 msgstr "Die Kopie hat sich nach dem Auflisten geändert"
 
@@ -6936,6 +7047,9 @@ msgstr "Die geöffnete Partition passt nicht mehr zu super; aushängen und erneu
 msgid "The operation holds storage alone: Files can read it again when the operation ends."
 msgstr "Der Vorgang belegt den Speicher allein: Dateien kann ihn wieder lesen, wenn der Vorgang beendet ist."
 
+msgid "The operation holds storage alone: open this picture when it ends."
+msgstr "Der Vorgang belegt den Speicher allein: Öffne dieses Bild, wenn er fertig ist."
+
 msgid "The operation holds storage alone: play this file when it ends."
 msgstr "Der Vorgang belegt den Speicher allein: diese Datei nach seinem Ende abspielen."
 
@@ -7098,11 +7212,17 @@ msgstr "Das Telefon bleibt im Recovery: Auf userdata ist kein startbares System,
 msgid "The picture cannot be read"
 msgstr "Das Bild kann nicht gelesen werden"
 
+msgid "The picture could not be opened safely"
+msgstr "Das Bild ließ sich nicht sicher öffnen"
+
 msgid "The picture data must be text"
 msgstr "Die Bilddaten müssen Text sein"
 
 msgid "The picture has the wrong size"
 msgstr "Das Bild hat die falsche Größe"
+
+msgid "The picture is too large to show"
+msgstr "Das Bild ist zu groß zum Anzeigen"
 
 msgid "THE PLAN CANNOT BE USED"
 msgstr "DER PLAN IST NICHT VERWENDBAR"
@@ -7752,6 +7872,12 @@ msgstr "Dieses Telefon"
 msgid "This phone's partitions are laid out differently: the copy cannot be written back here."
 msgstr "Die Partitionen dieses Telefons sind anders angeordnet: Die Kopie kann hier nicht zurückgeschrieben werden."
 
+msgid "This picture cannot be shown"
+msgstr "Dieses Bild kann nicht angezeigt werden"
+
+msgid "This picture is damaged"
+msgstr "Dieses Bild ist beschädigt"
+
 msgid "This plan expired. Return and review again."
 msgstr "Dieser Plan ist abgelaufen. Gehen Sie zurück und prüfen Sie erneut."
 
@@ -7926,6 +8052,9 @@ msgstr "Schalten Sie Bluetooth ein, um Kopfhörer, Tastaturen und Mäuse zu verw
 msgid "Turn the phone off"
 msgstr "Telefon ausschalten"
 
+msgid "Turned"
+msgstr "Gedreht"
+
 msgid "Turning off"
 msgstr "Wird ausgeschaltet"
 
@@ -8084,6 +8213,9 @@ msgstr "USB-Debugging"
 
 msgid "USB drive"
 msgstr "USB-Laufwerk"
+
+msgid "USB drive mounted for writing"
+msgstr "USB-Laufwerk zum Schreiben eingehängt"
 
 msgid "USB files"
 msgstr "USB-Dateien"
@@ -8340,6 +8472,9 @@ msgstr ""
 msgid "Videos you add from Files show here."
 msgstr "Videos aus »Dateien« erscheinen hier."
 
+msgid "View"
+msgstr "Ansehen"
+
 msgid "VISIBLE NETWORKS"
 msgstr "SICHTBARE NETZWERKE"
 
@@ -8399,6 +8534,9 @@ msgstr ""
 
 msgid "Web engine unavailable"
 msgstr ""
+
+msgid "WebP, HEIC and AVIF pictures open with the player's parts: connect to Wi-Fi"
+msgstr "WebP, HEIC und AVIF öffnen sich mit den Teilen des Players: mit WLAN verbinden"
 
 msgid "Wednesday"
 msgstr "Mittwoch"

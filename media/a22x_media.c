@@ -19,11 +19,15 @@
  *   volume PERCENT       0..100, the player's own gain
  *   output DEVICE        ALSA device for the sound; the stream moves there at once
  *   video W H            the size pictures are scaled to (0 0: no pictures, sound only)
+ *   picture SEQ W H      decode the picture whose descriptor came with this line, to fit W x H (2026-11-28)
  *   quit
  * Reports, one line each:
  *   state playing=0|1 position=MS duration=MS video=0|1 width=W height=H output=DEVICE
  *   title TEXT / artist TEXT
  *   frame SEQ W H        a picture is in the shared memory (sent once with the descriptor: "shm")
+ *   picture SEQ W H TURN the picture asked for, in a memory file of its own sent with this line: a 16-byte
+ *                        head ("PHT1", width, height, stride) and its rows, BGRA; TURN: degrees clockwise
+ *   picture-error SEQ TEXT
  *   ended | error TEXT
  */
 #define _GNU_SOURCE
@@ -49,6 +53,7 @@
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libavutil/channel_layout.h>
+#include <libavutil/display.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/opt.h>
 #include <libswresample/swresample.h>
@@ -496,6 +501,265 @@ static void *player(void *unused)
 	return NULL;
 }
 
+/* --- pictures ---------------------------------------------------------------------------------------- */
+/* A picture the interface does not decode itself (WebP, HEIC, AVIF, TIFF; 2026-11-28, the owner: photos of
+   different formats in the player and in Files): decoded here in a thread of its own, scaled to fit what the
+   interface asked for, and sent back in a memory file of its own, so the frames of a video playing meanwhile
+   stay where they are. A HEIC made of tiles (as phones save them) is put together from its tiles first. */
+#define PICTURE_MAGIC 0x31544850u   /* "PHT1" */
+#define PICTURE_SIDE 4096
+#define PICTURE_CANVAS_MAX (12000u * 12000u)
+struct picture_job { int fd, w, h; unsigned int seq; };
+
+/* The first picture of stream INDEX, from its first packet: a decoder of its own, drained. */
+static AVFrame *picture_decode(AVFormatContext *fmt, int index, AVPacket *packet)
+{
+	AVCodecContext *ctx = open_stream(fmt, index);
+	AVFrame *frame = av_frame_alloc();
+	bool got = false;
+	if (ctx && frame) {
+		ctx->thread_count = 2;
+		if (packet) {
+			if (avcodec_send_packet(ctx, packet) >= 0)
+				got = avcodec_receive_frame(ctx, frame) >= 0;
+		} else {
+			AVPacket *p = av_packet_alloc();
+			while (p && !got && av_read_frame(fmt, p) >= 0) {
+				if (p->stream_index == index && avcodec_send_packet(ctx, p) >= 0)
+					got = avcodec_receive_frame(ctx, frame) >= 0;
+				av_packet_unref(p);
+			}
+			av_packet_free(&p);
+		}
+		if (!got && avcodec_send_packet(ctx, NULL) >= 0)
+			got = avcodec_receive_frame(ctx, frame) >= 0;
+	}
+	avcodec_free_context(&ctx);
+	if (!got)
+		av_frame_free(&frame);
+	return frame;
+}
+
+/* FRAME as BGRA into DST (DW x DH, its rows STRIDE bytes apart). */
+static bool picture_convert(const AVFrame *frame, uint8_t *dst, int dw, int dh, int stride)
+{
+	struct SwsContext *sws = sws_getContext(frame->width, frame->height, (enum AVPixelFormat)frame->format, dw, dh,
+						AV_PIX_FMT_BGRA, SWS_AREA | SWS_ACCURATE_RND, NULL, NULL, NULL);
+	if (!sws)
+		return false;
+	uint8_t *d[4] = { dst };
+	int s[4] = { stride };
+	sws_scale(sws, (const uint8_t *const *)frame->data, frame->linesize, 0, frame->height, d, s);
+	sws_freeContext(sws);
+	return true;
+}
+
+/* The turn a display matrix asks for, as degrees clockwise (0, 90, 180, 270). */
+static int picture_turn(const AVPacketSideData *side, int count)
+{
+	const AVPacketSideData *m = av_packet_side_data_get(side, count, AV_PKT_DATA_DISPLAYMATRIX);
+	if (!m || m->size < 9 * sizeof(int32_t))
+		return 0;
+	double angle = av_display_rotation_get((const int32_t *)m->data);  /* counter-clockwise */
+	if (angle != angle)
+		return 0;
+	int quarter = (int)((-angle >= 0 ? -angle + 45 : -angle - 45) / 90);
+	return ((quarter % 4) + 4) % 4 * 90;
+}
+
+/* A HEIC of tiles: every tile's first packet, decoded into the canvas at its place. */
+static AVFrame *picture_grid(AVFormatContext *fmt, const AVStreamGroup *group, int *turn)
+{
+	const AVStreamGroupTileGrid *grid = group->params.tile_grid;
+	if (!grid || !grid->nb_tiles || grid->coded_width <= 0 || grid->coded_height <= 0 ||
+	    (uint64_t)grid->coded_width * (uint64_t)grid->coded_height > PICTURE_CANVAS_MAX)
+		return NULL;
+	AVPacket **first = calloc(fmt->nb_streams, sizeof(*first));
+	AVFrame *canvas = av_frame_alloc();
+	if (!first || !canvas)
+		goto fail;
+	canvas->format = AV_PIX_FMT_BGRA;
+	canvas->width = grid->coded_width;
+	canvas->height = grid->coded_height;
+	if (av_frame_get_buffer(canvas, 0) < 0)
+		goto fail;
+	for (int y = 0; y < canvas->height; y++)
+		for (int x = 0; x < canvas->width; x++)
+			memcpy(canvas->data[0] + (size_t)y * (size_t)canvas->linesize[0] + (size_t)x * 4, grid->background, 4);
+	AVPacket *packet = av_packet_alloc();
+	unsigned int wanted = 0;
+	while (packet && wanted < grid->nb_tiles && av_read_frame(fmt, packet) >= 0) {
+		unsigned int s = (unsigned int)packet->stream_index;
+		if (s < fmt->nb_streams && !first[s]) {
+			for (unsigned int k = 0; k < group->nb_streams; k++)
+				if (group->streams[k]->index == (int)s) {
+					first[s] = av_packet_clone(packet);
+					wanted++;
+					break;
+				}
+		}
+		av_packet_unref(packet);
+	}
+	av_packet_free(&packet);
+	for (unsigned int k = 0; k < grid->nb_tiles; k++) {
+		if (grid->offsets[k].idx >= group->nb_streams)
+			goto fail;
+		int index = group->streams[grid->offsets[k].idx]->index;
+		AVFrame *tile = first[index] ? picture_decode(fmt, index, first[index]) : NULL;
+		if (!tile)
+			goto fail;
+		int x = grid->offsets[k].horizontal, y = grid->offsets[k].vertical, w = tile->width, h = tile->height;
+		if (x < 0 || y < 0 || x >= canvas->width || y >= canvas->height) {
+			av_frame_free(&tile);
+			continue;
+		}
+		if (x + w > canvas->width)
+			w = canvas->width - x;
+		if (y + h > canvas->height)
+			h = canvas->height - y;
+		/* the whole tile converted, its part inside the canvas copied */
+		uint8_t *rows = malloc((size_t)tile->width * (size_t)tile->height * 4);
+		bool done = rows && picture_convert(tile, rows, tile->width, tile->height, tile->width * 4);
+		if (done)
+			for (int r = 0; r < h; r++)
+				memcpy(canvas->data[0] + (size_t)(y + r) * (size_t)canvas->linesize[0] + (size_t)x * 4,
+				       rows + (size_t)r * (size_t)tile->width * 4, (size_t)w * 4);
+		free(rows);
+		av_frame_free(&tile);
+		if (!done)
+			goto fail;
+	}
+	/* the picture is the canvas's window the grid names */
+	if (grid->width > 0 && grid->height > 0 && grid->horizontal_offset >= 0 && grid->vertical_offset >= 0 &&
+	    grid->horizontal_offset + grid->width <= canvas->width && grid->vertical_offset + grid->height <= canvas->height) {
+		canvas->data[0] += (size_t)grid->vertical_offset * (size_t)canvas->linesize[0] + (size_t)grid->horizontal_offset * 4;
+		canvas->width = grid->width;
+		canvas->height = grid->height;
+	}
+	*turn = picture_turn(grid->coded_side_data, grid->nb_coded_side_data);
+	for (unsigned int s = 0; s < fmt->nb_streams; s++)
+		av_packet_free(&first[s]);
+	free(first);
+	return canvas;
+fail:
+	if (first)
+		for (unsigned int s = 0; s < fmt->nb_streams; s++)
+			av_packet_free(&first[s]);
+	free(first);
+	av_frame_free(&canvas);
+	return NULL;
+}
+
+static void picture_send(unsigned int seq, int fd, int w, int h, int turn)
+{
+	char text[96];
+	int n = snprintf(text, sizeof(text), "picture %u %d %d %d\n", seq, w, h, turn);
+	char cmsgbuf[CMSG_SPACE(sizeof(int))];
+	memset(cmsgbuf, 0, sizeof(cmsgbuf));
+	struct iovec io = { text, (size_t)n };
+	struct msghdr msg = { .msg_iov = &io, .msg_iovlen = 1, .msg_control = cmsgbuf, .msg_controllen = sizeof(cmsgbuf) };
+	struct cmsghdr *c = CMSG_FIRSTHDR(&msg);
+	c->cmsg_level = SOL_SOCKET;
+	c->cmsg_type = SCM_RIGHTS;
+	c->cmsg_len = CMSG_LEN(sizeof(int));
+	memcpy(CMSG_DATA(c), &fd, sizeof(int));
+	for (int tries = 0; tries < 50; tries++) {
+		pthread_mutex_lock(&lock);
+		ssize_t sent = client >= 0 ? sendmsg(client, &msg, MSG_NOSIGNAL | MSG_DONTWAIT) : -1;
+		int error = errno;
+		pthread_mutex_unlock(&lock);
+		if (sent >= 0 || error != EAGAIN)
+			return;
+		struct timespec pause = { 0, 20000000L };
+		nanosleep(&pause, NULL);
+	}
+}
+
+static void *picture_thread(void *arg)
+{
+	struct picture_job job = *(struct picture_job *)arg;
+	free(arg);
+	char path[64];
+	snprintf(path, sizeof(path), "/proc/self/fd/%d", job.fd);
+	AVFormatContext *fmt = NULL;
+	AVFrame *frame = NULL;
+	int turn = 0;
+	const char *why = "This picture cannot be shown";
+	if (avformat_open_input(&fmt, path, NULL, NULL) < 0) {
+		why = "This picture's format is not known";
+		goto done;
+	}
+	if (avformat_find_stream_info(fmt, NULL) < 0)
+		goto done;
+	for (unsigned int g = 0; g < fmt->nb_stream_groups && !frame; g++)
+		if (fmt->stream_groups[g]->type == AV_STREAM_GROUP_PARAMS_TILE_GRID)
+			frame = picture_grid(fmt, fmt->stream_groups[g], &turn);
+	if (!frame) {
+		int index = av_find_best_stream(fmt, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0);
+		if (index < 0)
+			goto done;
+		const AVCodecParameters *par = fmt->streams[index]->codecpar;
+		turn = picture_turn(par->coded_side_data, par->nb_coded_side_data);
+		frame = picture_decode(fmt, index, NULL);
+		if (frame) {
+			const AVFrameSideData *m = av_frame_get_side_data(frame, AV_FRAME_DATA_DISPLAYMATRIX);
+			if (m && m->size >= 9 * sizeof(int32_t)) {
+				AVPacketSideData side = { .data = m->data, .size = m->size, .type = AV_PKT_DATA_DISPLAYMATRIX };
+				turn = picture_turn(&side, 1);
+			}
+		}
+	}
+	if (!frame || frame->width <= 0 || frame->height <= 0)
+		goto done;
+	/* the size that fits what was asked for, never larger than the picture */
+	double scale = 1.0;
+	if (frame->width > job.w || frame->height > job.h) {
+		double sw = (double)job.w / frame->width, sh = (double)job.h / frame->height;
+		scale = sw < sh ? sw : sh;
+	}
+	int w = (int)(frame->width * scale + 0.5), h = (int)(frame->height * scale + 0.5);
+	if (w < 1)
+		w = 1;
+	if (h < 1)
+		h = 1;
+	size_t bytes = 16 + (size_t)w * (size_t)h * 4;
+	int out = memfd_create("a22x-picture", MFD_CLOEXEC);
+	uint8_t *map = MAP_FAILED;
+	if (out >= 0 && ftruncate(out, (off_t)bytes) == 0)
+		map = mmap(NULL, bytes, PROT_READ | PROT_WRITE, MAP_SHARED, out, 0);
+	if (map == MAP_FAILED) {
+		why = "The picture is too large to show";
+		if (out >= 0)
+			close(out);
+		goto done;
+	}
+	uint32_t head[4] = { PICTURE_MAGIC, (uint32_t)w, (uint32_t)h, (uint32_t)w * 4 };
+	memcpy(map, head, sizeof(head));
+	bool converted = picture_convert(frame, map + 16, w, h, w * 4);
+	/* transparent parts over the viewer's dark ground */
+	for (size_t k = 0; converted && k < (size_t)w * (size_t)h; k++) {
+		uint8_t *px = map + 16 + k * 4;
+		unsigned int alpha = px[3];
+		if (alpha != 255)
+			for (int c = 0; c < 3; c++)
+				px[c] = (uint8_t)((px[c] * alpha + 0x16 * (255 - alpha)) / 255);
+		px[3] = 255;
+	}
+	munmap(map, bytes);
+	if (converted) {
+		picture_send(job.seq, out, w, h, turn);
+		why = NULL;
+	}
+	close(out);
+done:
+	if (why)
+		say("picture-error %u %s", job.seq, why);
+	av_frame_free(&frame);
+	avformat_close_input(&fmt);
+	close(job.fd);
+	return NULL;
+}
+
 /* --- control ----------------------------------------------------------------------------------------- */
 static void send_shm(int fd)
 {
@@ -550,6 +814,30 @@ static void command(char *line)
 		if (sscanf(line + 6, "%d %d", &w, &h) == 2 && w >= 0 && h >= 0 && w <= 2408 && h <= 2408) {
 			atomic_store(&video_w, w);
 			atomic_store(&video_h, h);
+		}
+	} else if (!strncmp(line, "picture ", 8)) {
+		unsigned int seq = 0;
+		int w = 0, h = 0;
+		struct picture_job *job = malloc(sizeof(*job));
+		pthread_t thread;
+		pthread_attr_t attr;
+		if (received_fd >= 0 && job && sscanf(line + 8, "%u %d %d", &seq, &w, &h) == 3 && w > 0 && h > 0 &&
+		    w <= PICTURE_SIDE && h <= PICTURE_SIDE) {
+			*job = (struct picture_job){ received_fd, w, h, seq };
+			received_fd = -1;
+			pthread_attr_init(&attr);
+			pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+			if (pthread_create(&thread, &attr, picture_thread, job)) {
+				close(job->fd);
+				free(job);
+				job = NULL;
+				pthread_mutex_unlock(&lock);
+				say("picture-error %u %s", seq, "This picture cannot be shown");
+				pthread_mutex_lock(&lock);
+			}
+			pthread_attr_destroy(&attr);
+		} else {
+			free(job);
 		}
 	} else if (!strcmp(line, "quit"))
 		want_quit = true;

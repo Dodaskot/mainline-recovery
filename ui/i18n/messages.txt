@@ -1,11 +1,14 @@
   /  skip-identical
+ (drive)
  / preview truncated
  / tap text to move cursor
  / unsaved
+ and 
  and %u more
  bytes
  bytes skipped / %s
  MiB
+ nothing to mount
  over 
 %.120s / %.24s / %s free
 %s  /  for %s
@@ -127,6 +130,7 @@ A running shell was not confirmed. No additional session was started.
 A selected entry is no longer in this folder
 A setup script can be at most 1 MiB
 A setup script can be at most 1 MiB.
+A single partition's choice comes before the groups above.
 A swap partition of this card is in use
 A system image on a USB stick or SD card
 A text login for a USB or Bluetooth keyboard. It starts the shell picked last.
@@ -162,9 +166,12 @@ Add another ZIP
 Add colors from a file
 Add files
 Add music or videos from Files
+Add pictures from Files
 Add shells and choose how the phone signs in.
 Add to queue
+Add to the player
 Added
+Added to the player's photos
 Added to the queue
 Added until restart: no writable storage
 Adding phone support
@@ -188,6 +195,7 @@ Allow a pair not yet qualified (how a pair is qualified; not offered by the UI)
 Allow this computer
 Allow this computer only if you started this yourself.
 Allow with password
+Already among the player's photos
 Already fills the partition: %s
 Already on the partition
 Already the same: %s.
@@ -220,6 +228,8 @@ Android boot image
 Android checked its password before it asked for this reset.
 Android could not open its data and asks to erase it. When it failed only once, starting it again may be enough: forget the request and restart.
 Android creates it again
+Android data
+Android data is encrypted: tap to enter the password
 ANDROID DATA IS ERASED
 Android data is in use. Close file operations or USB sharing and try again.
 Android data is mounted for writing.
@@ -307,15 +317,18 @@ arm64
 ARM64 root filesystems / shared /home / existing BOOT
 Arrived over adb: %s
 artist 
+As above
 As in image
 As in recovery
 As in recovery (%s)
+As taken
 asdfghjkl;'`
 Asia
 Ask after recovery starts. Later mounts in this recovery session need no password.
 Ask on the first mount. Later mounts in this recovery session need no password.
 Asked at start and after the screen turns off
 Asked when recovery starts
+Asks for the Android password when the data is encrypted.
 At least 4 characters.
 At least 6 characters. It is kept nowhere and asked again after a restart: without it the copies cannot be opened.
 At least 8 characters
@@ -541,6 +554,7 @@ Choose the next boot mode.
 Choose the ROM
 Choose the system state to save.
 Choose the ZIP
+Choose what the recovery mounts when it starts.
 Choose what to install on this phone.
 Choose what to set up in the new system.
 Choose when to unlock Android data.
@@ -553,6 +567,7 @@ Clean Android installation erases userdata. Check data preservation is a separat
 Clean install
 Clean install: userdata is erased first
 Clear
+Clear all
 Clear browsing data
 Clear filters
 Clears the Dalvik and ART runtime cache directories in Android Data.
@@ -627,6 +642,7 @@ CURRENT SYSTEM
 Current userdata does not match the backup.
 Current userdata matches the backup. BOOT is bound to the original transaction and checkpoint.
 Currently mounted
+Custom
 Custom ROM
 Dalvik / ART cache
 Dalvik / ART cache cleared
@@ -713,6 +729,7 @@ Display status is unavailable. Refresh to check again.
 Distributions from the internet or a file; switch systems
 Do not unplug the phone or remove storage.
 Documents
+Don't mount
 DONE
 Done
 done / total
@@ -788,6 +805,7 @@ error
 Estimating the size
 Europe
 Every file and installed system on this volume.
+Every other partition this recovery can mount.
 Every partition already holds what the copy holds: nothing was written.
 Every time data is mounted
 Everything else on cache is deleted: update packages, logs and temporary files.
@@ -948,6 +966,7 @@ Grow to fill
 Grown to %s
 GSI
 GSIs from the internet: choose the Android version and type
+Headphones
 Headphones, keyboards and other devices
 height=
 Hide
@@ -1119,6 +1138,7 @@ KDE's login screen with Qt's virtual keyboard.
 Keep editing
 Keep going
 Keep mine
+Keep sign-ins
 Keep the cable connected to flash from the computer.
 Keep the phone powered and storage connected.
 Keep the previous system available for rollback.
@@ -1263,6 +1283,7 @@ Mount userdata with write access first: the installer needs it to check the spac
 Mount userdata with write access: downloaded images are kept there.
 Mount with write access
 mounted
+Mounted at start: %u
 Mounted outside the recovery filesystem manager
 Mounted read-only
 Mounted with write access
@@ -1351,8 +1372,11 @@ No package with this name.
 No partition inventory received.
 No partition of this kind was found
 No partitions
+No partitions found.
 no password
+No photos yet
 No power action selected.
+No recent screens
 No release has a file this recovery can use
 No retry is started automatically. Inspect the backend result before another operation.
 No room in RAM for the patch
@@ -1361,6 +1385,7 @@ No saved system slots yet. Import a prepared bundle to keep the current Linux al
 No screenshot while a password is on the screen
 No SD card is needed; the image stays saved after the installation.
 No SD card or USB drive
+No sound card
 No system installed
 No valid export reported
 No vendor fstab could be reviewed for a no-FBE install
@@ -1386,6 +1411,7 @@ Not checked yet.
 Not completed
 Not connected
 Not enough free memory for the player and Bluetooth
+Not everything could be mounted at start. Open Files to mount volumes.
 Not for arm64
 Not for this phone
 Not identified
@@ -1409,6 +1435,7 @@ Nothing in this boot image names the Galaxy A22 5G (SM-A226B)
 Nothing is downloaded for the desktop.
 Nothing is downloaded.
 NOTHING IS ERASED
+Nothing is mounted
 Nothing is replaced: the new system becomes the only one on userdata.
 Nothing is selected
 Nothing plays
@@ -1478,6 +1505,7 @@ Operation not available
 Orange
 Other entries
 Other network
+Other partitions
 Out of memory
 output %s\n
 Output sequence or encoding changed. Refresh the shell state; input has been paused.
@@ -1545,8 +1573,10 @@ Phone partitions
 Phone shell
 Phone speaker
 Photos
+Photos (%d)
 photos,videos
 Pick a partition, then an image from SD, USB stick or phone storage.
+Pictures you add from Files show here: open a picture and choose Add to the player. JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF and TIFF.
 PIN
 Plan %.20s
 PLAN BLOCKERS
@@ -1633,6 +1663,7 @@ Reading the card...
 Reading the catalog...
 Reading the firmware...
 Reading the partition back
+Reading the partitions...
 Reading the phone...
 Reading the saved images...
 Reading the system on the phone
@@ -1863,6 +1894,8 @@ Screenshot: press Volume down and Power together. It is saved to A22xScreenshots
 Scroll to the end before confirming.
 Scrollback
 SD card
+SD card and Android data
+SD card and USB drives
 SD card, then a USB drive
 SD free: %s   /   reserve: %s
 Search
@@ -1920,6 +1953,7 @@ Sign-in
 SIGN-IN SCREEN
 Sign-in: %s  /  also: %s
 signed
+SINGLE PARTITIONS
 Size available during verification
 size in manifest
 size unknown
@@ -1935,6 +1969,7 @@ SOURCE MANIFEST
 SOURCE VOLUME
 Space
 Sparse or raw images. Each partition takes its image's size, as with fastboot: a larger one grows into the free space of super, a smaller one leaves the rest free.
+Speaker
 Special file / blocked
 SPEED
 SSH connection
@@ -1959,6 +1994,7 @@ State
 state 
 Status unavailable
 Stay in recovery (the system restarts in %u s)
+Stay signed in after a restart
 STAYS
 Step %u of %u
 Step %u of %u · %u:%02u
@@ -2139,6 +2175,7 @@ The compressed file is damaged
 The compressed file takes too long to unpack
 The compressed file unpacks larger than a BOOT can be
 The confirmation expired. Data is unchanged. Verify the current Android password again.
+The cookies of sites you are signed in to are kept on the phone's own storage, never on a card, and come back after a restart. The page cache stays in RAM. Clearing removes all of them now.
 The copy changed after it was listed
 The copy helper did not return a result.
 The copy of this system could not be verified: nothing was written
@@ -2309,6 +2346,7 @@ The old page blurs away and the new one sharpens
 The opened partition does not match super
 The opened partition no longer matches super; unmount it, then open it again
 The operation holds storage alone: Files can read it again when the operation ends.
+The operation holds storage alone: open this picture when it ends.
 The operation holds storage alone: play this file when it ends.
 The operation or environment did not match the requested system action.
 The operation result could not be confirmed. Refreshing the actual mount state. Do not submit the password again.
@@ -2363,8 +2401,10 @@ The phone stayed in recovery: an image installation needs attention in Install i
 The phone stayed in recovery: the power action was refused.
 The phone stayed in recovery: there is no bootable system on userdata, or a system switch must be finished in Systems.
 The picture cannot be read
+The picture could not be opened safely
 The picture data must be text
 The picture has the wrong size
+The picture is too large to show
 THE PLAN CANNOT BE USED
 The plan cannot be used
 The plan could not be deleted from cache.
@@ -2581,6 +2621,8 @@ This partition is too large to save first
 This partition of the payload is not written by this recovery
 This phone
 This phone's partitions are laid out differently: the copy cannot be written back here.
+This picture cannot be shown
+This picture is damaged
 This plan expired. Return and review again.
 This plan expired. Return and review it again.
 This recovery and the Linux BOOT
@@ -2639,6 +2681,7 @@ Try again
 Tuesday
 Turn Bluetooth on to use headphones, keyboards and mice.
 Turn the phone off
+Turned
 Turning off
 Turning on Wi-Fi...
 Two files bring the same partition. Keep one firmware in the folder.
@@ -2692,6 +2735,7 @@ USB
 USB address unavailable
 USB debugging
 USB drive
+USB drive mounted for writing
 USB files
 USB files is sharing a volume with the computer. Stop it, then try again.
 USB files shares a volume and a command runs in the terminal. Stop either, then try again.
@@ -2777,6 +2821,7 @@ video %d %d\n
 Video player
 video=
 Videos you add from Files show here.
+View
 VISIBLE NETWORKS
 Visible networks. Recovery stays connected until it restarts.
 Voltage
@@ -2797,6 +2842,7 @@ Warm wood and a quiet river
 Weather
 Web and catalog
 Web engine unavailable
+WebP, HEIC and AVIF pictures open with the player's parts: connect to Wi-Fi
 Wednesday
 WHAT HAPPENS NEXT
 What is installed, and what to install or change.

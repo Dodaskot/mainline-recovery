@@ -96,18 +96,20 @@ static void qs_slider(App*a,Rect card,unsigned int percent,bool usable,int actio
    the owner), so only a connection fills the tile; on alone lights the sign's disc. */
 static void qs_big_tile(App*a,Rect r,int glyph,int level,const char*title,const char*status,int action){
     bool full=level>=2;
-    surface(a,r,30,full?ORANGE_DARK:PANEL,action);
-    uint32_t disc=full?ORANGE:(level==1?ORANGE_DARK:PANEL2);
-    gradient(a,(Rect){r.x+20,r.y+(r.h-84)/2,84,84},42,disc,disc);
-    icon(a,glyph,r.x+40,r.y+(r.h-44)/2,44,full?ui_theme->on_accent:(level==1?ORANGE:TEXT));
-    ellipsis(a,r.x+120,r.y+r.h/2-40,r.w-136,1,TEXT,title);
-    raw_text(true);ellipsis(a,r.x+120,r.y+r.h/2+4,r.w-136,0,MUTED,status);raw_text(false);
+    surface(a,r,30,chosen_fill(full,PANEL),action);
+    Rect d={r.x+20,r.y+(r.h-84)/2,84,84};
+    /* connected: the tile is the accent's gradient and its disc a lighter glass on it */
+    if(chosen_lit(full)){veil(a,d,42,0xffffffu,58);icon(a,glyph,r.x+40,r.y+(r.h-44)/2,44,ON_ORANGE);}
+    else{uint32_t disc=full?ORANGE:(level==1?ORANGE_DARK:PANEL2);gradient(a,d,42,disc,disc);
+        icon(a,glyph,r.x+40,r.y+(r.h-44)/2,44,full?ON_ORANGE:(level==1?ORANGE:TEXT));}
+    ellipsis(a,r.x+120,r.y+r.h/2-40,r.w-136,1,on_chosen(full,TEXT),title);
+    raw_text(true);ellipsis(a,r.x+120,r.y+r.h/2+4,r.w-136,0,on_chosen_sub(full,MUTED),status);raw_text(false);
     register_button(a,r,action,true,0);
 }
 static void qs_small_tile(App*a,Rect r,int glyph,bool on,const char*label,int action){
     surface(a,r,28,on?ORANGE:PANEL,action);
-    icon(a,glyph,r.x+(r.w-44)/2,r.y+22,44,on?ui_theme->on_accent:TEXT);
-    int w=text_width(label,0);ellipsis(a,r.x+(w<r.w-24?(r.w-w)/2:12),r.y+r.h-50,r.w-24,0,on?ui_theme->on_accent:TEXT,label);
+    icon(a,glyph,r.x+(r.w-44)/2,r.y+22,44,on?ON_ORANGE:TEXT);
+    int w=text_width(label,0);ellipsis(a,r.x+(w<r.w-24?(r.w-w)/2:12),r.y+r.h-50,r.w-24,0,on?ON_ORANGE:TEXT,label);
     register_button(a,r,action,true,0);
 }
 static void qs_time(char*out,size_t size,uint32_t ms){unsigned int s=ms/1000u;if(s>=3600)snprintf(out,size,"%u:%02u:%02u",s/3600,s/60%60,s%60);else snprintf(out,size,"%u:%02u",s/60,s%60);}
@@ -121,7 +123,7 @@ static void qs_media_card(App*a,int y,bool full){
     int cx=560;
     surface(a,(Rect){452,y+44,72,72},36,PANEL,A_QS_MEDIA_PREV);icon(a,ICON_PREV,466,y+58,44,TEXT);register_button(a,(Rect){446,y+38,84,84},A_QS_MEDIA_PREV,true,0);
     gradient(a,(Rect){cx-36,y+44,72,72},36,ORANGE,ORANGE);if(pressed(a,A_QS_MEDIA_PLAY))veil(a,(Rect){cx-36,y+44,72,72},36,0xffffffu,30);
-    icon(a,m->playing?ICON_PAUSE:ICON_PLAY,cx-22,y+58,44,ui_theme->on_accent);register_button(a,(Rect){cx-42,y+38,84,84},A_QS_MEDIA_PLAY,true,0);
+    icon(a,m->playing?ICON_PAUSE:ICON_PLAY,cx-22,y+58,44,ON_ORANGE);register_button(a,(Rect){cx-42,y+38,84,84},A_QS_MEDIA_PLAY,true,0);
     surface(a,(Rect){604,y+44,72,72},36,PANEL,A_QS_MEDIA_NEXT);icon(a,ICON_NEXT,618,y+58,44,TEXT);register_button(a,(Rect){598,y+38,84,84},A_QS_MEDIA_NEXT,true,0);
     register_button(a,(Rect){28,y,400,h-(full?60:0)},A_QS_MEDIA_OPEN,true,0);
     if(full){
@@ -191,8 +193,8 @@ static void render_shade(App*a){
          {const char*out=player_output_label(a);bool bt=!strncmp(a->mu.output,"bluealsa",8);
           int left=108+text_width("Sound volume",1)+20,right=668-text_width(p,1)-20,w=right-left;
           if(w>=140){int tw=text_width(out,0);int pw=tw+96;if(pw>w)pw=w;Rect pill={right-pw,y+12,pw,52};
-           surface(a,pill,26,bt?ORANGE_DARK:PANEL2,A_QS_OUTPUT);icon(a,bt?ICON_HEADPHONES:ICON_SPEAKER,pill.x+14,pill.y+11,30,bt?ORANGE:TEXT);
-           raw_text(true);ellipsis(a,pill.x+52,pill.y+12,pill.w-88,0,TEXT,out);raw_text(false);icon(a,ICON_CHEVRON,pill.x+pill.w-36,pill.y+14,24,MUTED);
+           surface(a,pill,26,chosen_fill(bt,PANEL2),A_QS_OUTPUT);icon(a,bt?ICON_HEADPHONES:ICON_SPEAKER,pill.x+14,pill.y+11,30,on_chosen(bt,bt?ORANGE:TEXT));
+           raw_text(true);ellipsis(a,pill.x+52,pill.y+12,pill.w-88,0,on_chosen(bt,TEXT),out);raw_text(false);icon(a,ICON_CHEVRON,pill.x+pill.w-36,pill.y+14,24,on_chosen_sub(bt,MUTED));
            register_button(a,pill,A_QS_OUTPUT,true,0);}}
          qs_slider(a,card,a->sound_available?(unsigned int)a->sound_volume:0u,a->sound_available,A_QS_VOLUME);y+=148;}
         if(shade_media(a)){qs_media_card(a,y,true);y+=236;}

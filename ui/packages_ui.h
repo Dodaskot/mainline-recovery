@@ -101,10 +101,10 @@ static void render_systems_apps(App*a){
     Bounds b=canvas_bounds(a);
     for(unsigned int n=0;n<SYSTEMS_APPS;n++){
         Rect r={28+(int)(n%3)*226,232+(int)(n/3)*106,212,100};bool on=(a->systems_apps>>n)&1u;
-        surface(a,r,20,on?ORANGE_DARK:PANEL,A_SYS_APP+(int)n);
+        surface(a,r,20,chosen_fill(on,PANEL),A_SYS_APP+(int)n);
         int picture=app_icon_index(a,n);
         if(picture>=0)canvas_rgba(a->pixels,b,nx(r.x+r.w/2)-APP_ICON_PX/2,nx(r.y+8),app_icon_rgba[picture],APP_ICON_PX,APP_ICON_PX);
-        else icon(a,app_symbol(n),r.x+r.w/2-22,r.y+10,44,on?ORANGE:MUTED);
+        else icon(a,app_symbol(n),r.x+r.w/2-22,r.y+10,44,on_chosen(on,on?ORANGE:MUTED));
         /* The name sits centred under the icon; one too long for the tile is shortened. */
         const char*label=tr(systems_app_labels[n]);uint32_t ink=on?ORANGE:TEXT;
         raw_text(true);

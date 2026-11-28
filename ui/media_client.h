@@ -184,6 +184,8 @@ static void media_player_line(App*a,char*line){
         if(next<a->mu.count)media_play_at(a,next,false);else{a->mu.video=a->mu.pip=a->mu.full=false;l->position_ms=l->duration_ms;a->mu.ended=true;}
         media_choose(a);a->dirty=true;
     }else if(!strncmp(line,"error ",6)){media_tell(a,line+6);}
+    else if(!strncmp(line,"picture ",8))photo_from_player(a,line+8,false);
+    else if(!strncmp(line,"picture-error ",14))photo_from_player(a,line+14,true);
 }
 static void media_player_read(App*a){
     while(a->mu.player_fd>=0){
@@ -194,7 +196,11 @@ static void media_player_read(App*a){
         if(n==0||(n<0&&errno!=EAGAIN&&errno!=EINTR)){fprintf(stderr,"[recovery-ui:media] player gone: %s\n",n==0?"closed":strerror(errno));close(a->mu.player_fd);a->mu.player_fd=-1;a->mu.local.playing=false;a->mu.video=a->mu.pip=a->mu.full=false;media_choose(a);break;}
         if(n<0)break;
         struct cmsghdr*c=CMSG_FIRSTHDR(&msg);
-        if(c&&c->cmsg_level==SOL_SOCKET&&c->cmsg_type==SCM_RIGHTS){
+        /* A picture the player decoded comes in a memory file of its own, with its "picture" line (photo_ui.h). */
+        if(c&&c->cmsg_level==SOL_SOCKET&&c->cmsg_type==SCM_RIGHTS&&n>=8&&!memcmp(a->mu.pl_in+a->mu.pl_len,"picture ",8)){
+            if(a->ph.picture_fd>=0)close(a->ph.picture_fd);
+            memcpy(&a->ph.picture_fd,CMSG_DATA(c),sizeof(int));
+        }else if(c&&c->cmsg_level==SOL_SOCKET&&c->cmsg_type==SCM_RIGHTS){
             int fd;memcpy(&fd,CMSG_DATA(c),sizeof(int));
             if(a->mu.shm){munmap(a->mu.shm,MEDIA_SHM_BYTES);a->mu.shm=NULL;}
             void*map=mmap(NULL,MEDIA_SHM_BYTES,PROT_READ,MAP_SHARED,fd,0);if(map!=MAP_FAILED)a->mu.shm=map;

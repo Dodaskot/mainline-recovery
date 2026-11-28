@@ -163,9 +163,9 @@ static void render_systems(App*a){
         a->clip_active=true;a->clip=systems_viewport(a);
         for(int i=(int)(a->systems_scroll/126);a->systems_known&&i<a->systems_slot_count;i++){
             int y=422+(int)((int64_t)i*126-a->systems_scroll);if(y>=systems_viewport(a).y+systems_viewport(a).h)break;SystemSlot*slot=&a->systems_slots[i];
-            Rect r={28,y,664,112};rounded(a,r,16,slot->active?ORANGE_DARK:PANEL);{uint32_t bar=slot->active?ORANGE:FILE_BLUE;gradient(a,(Rect){35,y+22,5,68},3,bar,bar);}
-            ellipsis(a,52,y+14,608,1,slot->active?ORANGE:TEXT,slot->name);
-            char description[160];snprintf(description,sizeof(description),"%s  /  %s",slot->id,tr(slot->active?"active":(slot->boot_tested?"saved system":"boot not yet tested")));ellipsis(a,52,y+62,608,0,MUTED,description);
+            Rect r={28,y,664,112};rounded(a,r,16,chosen_fill(slot->active,PANEL));if(!chosen_lit(slot->active)){uint32_t bar=slot->active?ORANGE:FILE_BLUE;gradient(a,(Rect){35,y+22,5,68},3,bar,bar);}
+            ellipsis(a,52,y+14,608,1,on_chosen(slot->active,slot->active?ORANGE:TEXT),slot->name);
+            char description[160];snprintf(description,sizeof(description),"%s  /  %s",slot->id,tr(slot->active?"active":(slot->boot_tested?"saved system":"boot not yet tested")));ellipsis(a,52,y+62,608,0,on_chosen_sub(slot->active,MUTED),description);
             register_button(a,r,A_SYS_SLOT+i,ui_free(a)&&!slot->active&&systems_ready(a),0);
         }
         a->clip_active=false;scroll_indicator(a,(Rect){684,422,6,systems_viewport(a).h},a->systems_scroll,(int64_t)a->systems_slot_count*126-14,ORANGE);

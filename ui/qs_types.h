@@ -91,6 +91,32 @@ typedef struct {
     bool web_changed;
 } MediaUi;
 
+/* Pictures (photo_ui.h, 2026-11-28, the owner): the viewer of Files and the player's Photos. */
+#define PHOTO_ITEMS 96
+typedef struct { char name[192], volume[64], path[1024]; } PhotoItem;
+typedef struct {
+    PhotoItem items[PHOTO_ITEMS]; int count, at;   /* what the viewer walks through: a folder's pictures, or the player's */
+    PhotoItem queue[PHOTO_ITEMS]; int queue_count, queue_at;  /* the player's photos */
+    bool from_queue;              /* the viewer shows the player's photos */
+    int back;                     /* the page the viewer returns to (an enum Screen) */
+    uint32_t *pixels; int w, h;   /* the picture shown, XRGB, turned as its EXIF says */
+    char shown[1100];             /* volume + path of the picture in PIXELS */
+    char loading[1100];           /* volume + path of the picture being decoded */
+    pid_t pid; int fd;            /* the decoder: a child of its own */
+    uint8_t *incoming; size_t have, need; uint32_t head[4];
+    bool asked_player;            /* a format the decoder does not read, asked of the player's FFmpeg */
+    bool wait_player;             /* ... once the player is there */
+    unsigned int asked_seq;       /* the player's answer to this request is the one awaited */
+    int picture_fd;               /* the memory file that came with the player's answer */
+    char error[200];
+    long long bytes;              /* the file's size, for its details */
+    float zoom, cx, cy;           /* the view: 1 fits the picture; (cx, cy) its point in the middle */
+    int rot;                      /* quarter turns clockwise asked by the owner */
+    bool bars, info, dragging, swiping, slideshow;
+    int drag_x, drag_y, swipe_dx; float drag_cx, drag_cy; uint64_t down_at, last_tap, next_at;
+    uint32_t *view; int view_w, view_h; uint64_t view_key;  /* the last rendered view, drawn again as it is */
+} PhotoState;
+
 /* The browser in a window over the other pages (web_ui.h; 2026-11-22, the owner: as Android's freeform
  * windows). Its height follows the page's shape from its width. */
 typedef struct {

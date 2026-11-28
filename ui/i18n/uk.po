@@ -6,6 +6,9 @@ msgstr ""
 msgid "  /  skip-identical"
 msgstr "  /  пропуск однакових"
 
+msgid " (drive)"
+msgstr ""
+
 msgid " / preview truncated"
 msgstr " / перегляд обрізано"
 
@@ -14,6 +17,9 @@ msgstr " / торкніться тексту, щоб перемістити ку
 
 msgid " / unsaved"
 msgstr " / не збережено"
+
+msgid " and "
+msgstr ""
 
 msgid " and %u more"
 msgstr " і ще %u"
@@ -25,6 +31,9 @@ msgid " bytes skipped / %s"
 msgstr " байтів пропущено / %s"
 
 msgid " MiB"
+msgstr ""
+
+msgid " nothing to mount"
 msgstr ""
 
 msgid " over "
@@ -390,6 +399,9 @@ msgstr "Скрипт налаштування може мати щонайбіл
 msgid "A setup script can be at most 1 MiB."
 msgstr "Скрипт налаштування може мати щонайбільше 1 МіБ."
 
+msgid "A single partition's choice comes before the groups above."
+msgstr "Вибір для окремого розділу має перевагу над групами вище."
+
 msgid "A swap partition of this card is in use"
 msgstr "Розділ підкачки цієї картки використовується"
 
@@ -495,14 +507,23 @@ msgstr "Додати файли"
 msgid "Add music or videos from Files"
 msgstr "Додайте музику або відео з «Файлів»"
 
+msgid "Add pictures from Files"
+msgstr "Додайте фото з «Файлів»"
+
 msgid "Add shells and choose how the phone signs in."
 msgstr "Додайте оболонки й виберіть, як входити в систему."
 
 msgid "Add to queue"
 msgstr "До черги"
 
+msgid "Add to the player"
+msgstr "Додати в плеєр"
+
 msgid "Added"
 msgstr "Додано"
+
+msgid "Added to the player's photos"
+msgstr "Додано до фото плеєра"
 
 msgid "Added to the queue"
 msgstr "Додано до черги"
@@ -572,6 +593,9 @@ msgstr "Дозволяйте, лише якщо ви запустили це с�
 
 msgid "Allow with password"
 msgstr "Дозволити паролем"
+
+msgid "Already among the player's photos"
+msgstr "Уже є серед фото плеєра"
 
 msgid "Already fills the partition: %s"
 msgstr "Вже займає весь розділ: %s"
@@ -668,6 +692,12 @@ msgstr "Android не відкрив дані. Щоб спробувати зно
 
 msgid "Android creates it again"
 msgstr "Android створить його знову"
+
+msgid "Android data"
+msgstr "Дані Android"
+
+msgid "Android data is encrypted: tap to enter the password"
+msgstr "Дані Android зашифровано: торкніться, щоб ввести пароль"
 
 msgid "ANDROID DATA IS ERASED"
 msgstr "ДАНІ ANDROID БУДЕ СТЕРТО"
@@ -930,6 +960,9 @@ msgstr "Надійшло через adb: %s"
 msgid "artist "
 msgstr ""
 
+msgid "As above"
+msgstr "Як вище"
+
 msgid "As in image"
 msgstr "Як в образі"
 
@@ -938,6 +971,9 @@ msgstr "Як у recovery"
 
 msgid "As in recovery (%s)"
 msgstr "Як у recovery (%s)"
+
+msgid "As taken"
+msgstr "Як знято"
 
 msgid "asdfghjkl;'`"
 msgstr ""
@@ -956,6 +992,9 @@ msgstr "Запит під час запуску й після вимкнення
 
 msgid "Asked when recovery starts"
 msgstr "Запитується під час запуску recovery"
+
+msgid "Asks for the Android password when the data is encrypted."
+msgstr "Запитує пароль Android, якщо дані зашифровано."
 
 msgid "At least 4 characters."
 msgstr "Щонайменше 4 символи."
@@ -1632,6 +1671,9 @@ msgstr "Виберіть стан системи для збереження."
 msgid "Choose the ZIP"
 msgstr "Виберіть ZIP"
 
+msgid "Choose what the recovery mounts when it starts."
+msgstr "Виберіть, що recovery монтує під час запуску."
+
 msgid "Choose what to install on this phone."
 msgstr "Виберіть, що встановити на цей телефон."
 
@@ -1667,6 +1709,9 @@ msgstr "Чисте встановлення: спершу стирається u
 
 msgid "Clear"
 msgstr "Очистити"
+
+msgid "Clear all"
+msgstr "Очистити все"
 
 msgid "Clear browsing data"
 msgstr "Очистити дані браузера"
@@ -1889,6 +1934,9 @@ msgstr "Поточний userdata збігається з копією. BOOT п�
 
 msgid "Currently mounted"
 msgstr "Зараз змонтовано"
+
+msgid "Custom"
+msgstr "Власний вибір"
 
 msgid "Custom ROM"
 msgstr "Кастомний ROM"
@@ -2148,6 +2196,9 @@ msgstr "Не від'єднуйте телефон і не виймайте но�
 msgid "Documents"
 msgstr "Документи"
 
+msgid "Don't mount"
+msgstr "Не монтувати"
+
 msgid "DONE"
 msgstr "ВИКОНАНО"
 
@@ -2372,6 +2423,9 @@ msgstr "Європа"
 
 msgid "Every file and installed system on this volume."
 msgstr "Усі файли та встановлені системи на цьому розділі."
+
+msgid "Every other partition this recovery can mount."
+msgstr "Усі інші розділи, які цей recovery може змонтувати."
 
 msgid "Every partition already holds what the copy holds: nothing was written."
 msgstr "Усі розділи вже містять те саме, що й копія: нічого не записано."
@@ -2852,6 +2906,9 @@ msgstr "GSI"
 
 msgid "GSIs from the internet: choose the Android version and type"
 msgstr "GSI з інтернету: виберіть версію та тип Android"
+
+msgid "Headphones"
+msgstr "Навушники"
 
 msgid "Headphones, keyboards and other devices"
 msgstr "Навушники, клавіатури та інші пристрої"
@@ -3366,6 +3423,9 @@ msgstr "Продовжити роботу"
 msgid "Keep mine"
 msgstr "Лишити мій"
 
+msgid "Keep sign-ins"
+msgstr "Зберігати входи"
+
 msgid "Keep the cable connected to flash from the computer."
 msgstr "Не від'єднуйте кабель, щоб прошити з комп'ютера."
 
@@ -3798,6 +3858,9 @@ msgstr "Змонтувати із записом"
 msgid "mounted"
 msgstr "змонтовано"
 
+msgid "Mounted at start: %u"
+msgstr "Змонтовано під час запуску: %u"
+
 msgid "Mounted outside the recovery filesystem manager"
 msgstr "Змонтовано поза менеджером ФС recovery"
 
@@ -4062,11 +4125,20 @@ msgstr "Розділів цього виду не знайдено"
 msgid "No partitions"
 msgstr "Розділів немає"
 
+msgid "No partitions found."
+msgstr "Розділів не знайдено."
+
 msgid "no password"
 msgstr "без пароля"
 
+msgid "No photos yet"
+msgstr "Фото ще немає"
+
 msgid "No power action selected."
 msgstr "Дію живлення не вибрано."
+
+msgid "No recent screens"
+msgstr "Немає нещодавніх екранів"
 
 msgid "No release has a file this recovery can use"
 msgstr ""
@@ -4091,6 +4163,9 @@ msgstr "SD-картка не потрібна; після встановленн
 
 msgid "No SD card or USB drive"
 msgstr "Немає SD-картки чи USB-накопичувача"
+
+msgid "No sound card"
+msgstr "Немає звукової карти"
 
 msgid "No system installed"
 msgstr "Систем не встановлено"
@@ -4167,6 +4242,9 @@ msgstr "Не підключено"
 msgid "Not enough free memory for the player and Bluetooth"
 msgstr "Замало вільної пам’яті для плеєра й Bluetooth"
 
+msgid "Not everything could be mounted at start. Open Files to mount volumes."
+msgstr "Не все вдалося змонтувати під час запуску. Відкрийте «Файли», щоб змонтувати томи."
+
 msgid "Not for arm64"
 msgstr "Не для arm64"
 
@@ -4235,6 +4313,9 @@ msgstr "Нічого не завантажується."
 
 msgid "NOTHING IS ERASED"
 msgstr "НІЧОГО НЕ СТИРАЄТЬСЯ"
+
+msgid "Nothing is mounted"
+msgstr "Нічого не монтується"
 
 msgid "Nothing is replaced: the new system becomes the only one on userdata."
 msgstr "Нічого не замінюється: нова система стане єдиною на userdata."
@@ -4443,6 +4524,9 @@ msgstr "Інші записи"
 msgid "Other network"
 msgstr "Інша мережа"
 
+msgid "Other partitions"
+msgstr "Інші розділи"
+
 msgid "Out of memory"
 msgstr ""
 
@@ -4644,11 +4728,17 @@ msgstr "Динамік телефона"
 msgid "Photos"
 msgstr "Фото"
 
+msgid "Photos (%d)"
+msgstr "Фото (%d)"
+
 msgid "photos,videos"
 msgstr ""
 
 msgid "Pick a partition, then an image from SD, USB stick or phone storage."
 msgstr "Виберіть розділ, а потім образ із SD, флешки чи пам'яті телефона."
+
+msgid "Pictures you add from Files show here: open a picture and choose Add to the player. JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF and TIFF."
+msgstr "Тут з'являються фото, додані з «Файлів»: відкрийте зображення й виберіть «Додати в плеєр». JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF і TIFF."
 
 msgid "PIN"
 msgstr "PIN"
@@ -4907,6 +4997,9 @@ msgstr "Читання прошивки..."
 
 msgid "Reading the partition back"
 msgstr "Перечитування розділу"
+
+msgid "Reading the partitions..."
+msgstr "Читання розділів..."
 
 msgid "Reading the phone..."
 msgstr "Читання даних телефона..."
@@ -5598,6 +5691,12 @@ msgstr "Прокручування"
 msgid "SD card"
 msgstr "SD-картка"
 
+msgid "SD card and Android data"
+msgstr "SD-картка й дані Android"
+
+msgid "SD card and USB drives"
+msgstr "SD-картка й USB-накопичувачі"
+
 msgid "SD card, then a USB drive"
 msgstr "SD-карта, потім USB-накопичувач"
 
@@ -5769,6 +5868,9 @@ msgstr "Вхід: %s  /  також: %s"
 msgid "signed"
 msgstr "підписано"
 
+msgid "SINGLE PARTITIONS"
+msgstr "ОКРЕМІ РОЗДІЛИ"
+
 msgid "Size available during verification"
 msgstr "Розмір буде відомий під час перевірки"
 
@@ -5813,6 +5915,9 @@ msgstr "Пробіл"
 
 msgid "Sparse or raw images. Each partition takes its image's size, as with fastboot: a larger one grows into the free space of super, a smaller one leaves the rest free."
 msgstr "Образи sparse або raw. Кожен розділ набуває розміру свого образу, як у fastboot: більший росте у вільне місце super, менший лишає решту вільною."
+
+msgid "Speaker"
+msgstr "Динамік"
 
 msgid "Special file / blocked"
 msgstr "Спецфайл / заблоковано"
@@ -5885,6 +5990,9 @@ msgstr "Стан недоступний"
 
 msgid "Stay in recovery (the system restarts in %u s)"
 msgstr "Лишитися в recovery (перезапуск за %u с)"
+
+msgid "Stay signed in after a restart"
+msgstr "Вхід лишається після перезапуску"
 
 msgid "STAYS"
 msgstr "ЛИШАЄТЬСЯ"
@@ -6426,6 +6534,9 @@ msgstr "Стиснений файл розпаковується більшим,
 msgid "The confirmation expired. Data is unchanged. Verify the current Android password again."
 msgstr "Підтвердження прострочено. Дані не змінено. Введіть правильний пароль Android знову."
 
+msgid "The cookies of sites you are signed in to are kept on the phone's own storage, never on a card, and come back after a restart. The page cache stays in RAM. Clearing removes all of them now."
+msgstr "Cookie сайтів, у які ви ввійшли, зберігаються у власній пам'яті телефона, ніколи не на картці, і повертаються після перезапуску. Кеш сторінок лишається в ОЗП. Очищення одразу видаляє все це."
+
 msgid "The copy changed after it was listed"
 msgstr "Копія змінилася після показу списку"
 
@@ -6936,6 +7047,9 @@ msgstr "Відкритий розділ уже не відповідає super; 
 msgid "The operation holds storage alone: Files can read it again when the operation ends."
 msgstr "Операція тримає сховище лише для себе: Файли зможуть його прочитати, коли операція завершиться."
 
+msgid "The operation holds storage alone: open this picture when it ends."
+msgstr "Операція зараз сама використовує сховище: відкрийте це фото, коли вона завершиться."
+
 msgid "The operation holds storage alone: play this file when it ends."
 msgstr "Операція тримає сховище лише для себе: відтворіть цей файл, коли вона завершиться."
 
@@ -7098,11 +7212,17 @@ msgstr "Телефон лишився в recovery: на userdata немає си
 msgid "The picture cannot be read"
 msgstr "Не вдалося прочитати картинку"
 
+msgid "The picture could not be opened safely"
+msgstr "Не вдалося безпечно відкрити зображення"
+
 msgid "The picture data must be text"
 msgstr "Дані картинки мають бути текстом"
 
 msgid "The picture has the wrong size"
 msgstr "Картинка має неправильний розмір"
+
+msgid "The picture is too large to show"
+msgstr "Зображення завелике для показу"
 
 msgid "THE PLAN CANNOT BE USED"
 msgstr "ПЛАН НЕ МОЖНА ВИКОРИСТАТИ"
@@ -7752,6 +7872,12 @@ msgstr "Цей телефон"
 msgid "This phone's partitions are laid out differently: the copy cannot be written back here."
 msgstr "Розділи цього телефона розташовано інакше: копію сюди записати не можна."
 
+msgid "This picture cannot be shown"
+msgstr "Це зображення не вдається показати"
+
+msgid "This picture is damaged"
+msgstr "Це зображення пошкоджене"
+
 msgid "This plan expired. Return and review again."
 msgstr "План застарів. Поверніться й перегляньте знову."
 
@@ -7926,6 +8052,9 @@ msgstr "Увімкніть Bluetooth, щоб користуватися наву
 msgid "Turn the phone off"
 msgstr "Вимкнути телефон"
 
+msgid "Turned"
+msgstr "Повернуто"
+
 msgid "Turning off"
 msgstr "Вимкнення"
 
@@ -8084,6 +8213,9 @@ msgstr "Налагодження USB"
 
 msgid "USB drive"
 msgstr "USB-накопичувач"
+
+msgid "USB drive mounted for writing"
+msgstr "USB-накопичувач змонтовано для запису"
 
 msgid "USB files"
 msgstr "USB-файли"
@@ -8340,6 +8472,9 @@ msgstr ""
 msgid "Videos you add from Files show here."
 msgstr "Тут з’являються відео, додані з «Файлів»."
 
+msgid "View"
+msgstr "Переглянути"
+
 msgid "VISIBLE NETWORKS"
 msgstr "ВИДИМІ МЕРЕЖІ"
 
@@ -8399,6 +8534,9 @@ msgstr "Сайти й каталог"
 
 msgid "Web engine unavailable"
 msgstr "Вебрушій недоступний"
+
+msgid "WebP, HEIC and AVIF pictures open with the player's parts: connect to Wi-Fi"
+msgstr "WebP, HEIC і AVIF відкриваються компонентами плеєра: підключіться до Wi-Fi"
 
 msgid "Wednesday"
 msgstr "Середа"

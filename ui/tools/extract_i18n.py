@@ -10,12 +10,14 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ('web_ui.h', 'android_tools_ui.h', 'recovery_ui.c', 'systems_ui.h', 'install_ui.h', 'wifi_ui.h', 'installer_ui.h', 'images_ui.h', 'adb_ui.h', 'packages_ui.h', 'identity_ui.h', 'android_plan_ui.h', 'wipe_ui.h', 'android_format_ui.h', 'android_session_ui.h', 'androidlog_ui.h', 'updates_ui.h', 'android_ui.h', 'card_ui.h', 'copies_ui.h', 'source_ui.h', 'screenshot_ui.h', 'linuxdata_ui.h', 'charger_ui.h', 'shells_ui.h', 'locale_ui.h', 'terminal_ui.h', 'flash_ui.h', 'theme.h',
-           'shade_ui.h', 'media_ui.h', 'media_client.h', 'player_ui.h', 'bluetooth_ui.h', 'shell_ui.h')
+           'shade_ui.h', 'media_ui.h', 'media_client.h', 'player_ui.h', 'bluetooth_ui.h', 'shell_ui.h',
+           # 2026-11-28: pages whose text was never collected (Automount's labels showed in English), and pictures
+           'automount_ui.h', 'recents_ui.h', 'sound_ui.h', 'photo_ui.h')
 HELPERS = ('../flash.py', '../themes.py', '../sysinfo.py', '../samsung_firmware.py', '../android_gsi.py', '../saved_boot.py', '../sevenzip.py', '../root.py', '../bcb.py', '../clock.py', '../zip_install.py', '../sdcard.py', '../identity_backup.py', '../partition_archive.py', '../linux_data.py', '../file_archive.py', '../archive_crypt.py')
 WORDS = {'archive', 'folder', 'read-only', 'finished', 'failed', 'not run', 'unavailable', 'mounted', 'offline', 'raw', 'active', 'yes', 'no', 'live', 'history', 'on', 'off', 'unknown',
          'backup', 'wipe', 'restore', '30 s', 'minimal', 'signed', 'none', 'arm64',
          'Europe', 'America', 'Asia', 'Africa', 'Australia', 'Pacific', 'Atlantic', 'Antarctica', 'Arctic'}
-NOT_TEXT = {'—', '%4d-%2d-%2dT%2d:%2d:%2dZ', 'recovery-%s.png', r'\x89PNG\r\n\x1a\n', 'IHDR', 'IDAT', 'IEND', 'en_US', 'uk_UA', 'de_DE', 'fr_FR', 'pl_PL', 'es_ES', 'it_IT', 'pt_BR', 'nl_NL', 'cs_CZ', 'ro_RO', 'tr_TR', 'ru_RU', 'English', 'Deutsch', 'Français', 'Polski', 'Español', 'Italiano', 'Português', 'Nederlands', 'Čeština', 'Română', 'Türkçe', 'UTC%s', 'UTC%s / %s', 'GDM', 'SDDM', 'LightDM', 'Phrog', '%s  /  Recovery %s', 'Galaxy A22 5G', 'Catppuccin Mocha', 'Catppuccin Latte', 'Dracula', 'Nord', 'Tokyo Night', 'Gruvbox Dark', 'Gruvbox Light', 'Solarized Dark', 'Solarized Light', '%.1000s/A22xBackups', 'SUBSYSTEM=power_supply', 'Charging', 'Full', 'DEVPATH=', 'SUBSYSTEM=block', 'not attached', '(no result buffer)', 'Example external repository', 'ext4 microSD - illustrative preview', 'ABC', 'EN', 'UK',
+NOT_TEXT = {'Recovery Playback Volume', 'Headphone Jack', '—', '%4d-%2d-%2dT%2d:%2d:%2dZ', 'recovery-%s.png', r'\x89PNG\r\n\x1a\n', 'IHDR', 'IDAT', 'IEND', 'en_US', 'uk_UA', 'de_DE', 'fr_FR', 'pl_PL', 'es_ES', 'it_IT', 'pt_BR', 'nl_NL', 'cs_CZ', 'ro_RO', 'tr_TR', 'ru_RU', 'English', 'Deutsch', 'Français', 'Polski', 'Español', 'Italiano', 'Português', 'Nederlands', 'Čeština', 'Română', 'Türkçe', 'UTC%s', 'UTC%s / %s', 'GDM', 'SDDM', 'LightDM', 'Phrog', '%s  /  Recovery %s', 'Galaxy A22 5G', 'Catppuccin Mocha', 'Catppuccin Latte', 'Dracula', 'Nord', 'Tokyo Night', 'Gruvbox Dark', 'Gruvbox Light', 'Solarized Dark', 'Solarized Light', '%.1000s/A22xBackups', 'SUBSYSTEM=power_supply', 'Charging', 'Full', 'DEVPATH=', 'SUBSYSTEM=block', 'not attached', '(no result buffer)', 'Example external repository', 'ext4 microSD - illustrative preview', 'ABC', 'EN', 'UK',
             'Esc', 'Tab', 'PYTHONUNBUFFERED', 'INSTALL-STOCK-', 'partclone-ext4-v2+zstd', 'LUKS', 'Plasma', 'Xfce', 'UTC%c%d', 'UTC%c%d:%02d', 'TZ', 'UTC0',
             'UWHKVML', 'CPU', 'SoC', 'Gio', 'SM-A226B  /  Recovery 0.6', 'Mainline Recovery', 'Mainline Recovery', 'USB SSH', 'microSD', 'Android', 'Console', '%u Hz', '60 Hz', '90 Hz', 'Ctrl+C', 'Ctrl+D', 'GiB', 'KiB', 'MiB', 'TiB', 'GNOME', 'Phosh', 'Sxmo', 'Lomiri', 'Del', 'saved\\n', 'FILE TEST', 'PREVIEW', 'SHA-256'}
 # Messages from the backup backend that a person is likely to meet.
@@ -132,7 +134,7 @@ def wanted(value):
         return True
     if re.search(r'recovery-ui|/opt/|/run/|/sys/|/dev/|/proc/|\\"|^--|^/|^\.|=%|=\d|%s=|^%[a-z0-9]+$|\bjson\b|^\{', value):
         return False
-    if value in NOT_TEXT or re.search(r'%l|%zu|%[0-9]*l|^\\n|^%s[./-]|^FLASH-BOOT|^ /  skip|^ /  start|^line-%|%$', value):
+    if value in NOT_TEXT or re.search(r'%l|%zu|%[0-9]*l|^\\n|^%s[./-]|^FLASH-BOOT|^ /  skip|^ /  start|^line-%|%$|^-W|^picture[ -]|^PHT1$|^Exif', value):
         return False
     if re.fullmatch(r'[A-Z0-9_]+', value):
         return '_' not in value

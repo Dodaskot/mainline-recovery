@@ -26,7 +26,7 @@ static void bt_power(App*a,bool on){
     a->bt.power_wanted=on?2:1;a->bt.power_until=milliseconds()+6000;
 }
 static void bt_switch(App*a,int x,int y,bool on,int action,bool enabled){
-    Rect r={x,y,104,58};rounded(a,r,29,on?ORANGE:PANEL2);vector_circle(a,on?x+75:x+29,y+29,22,22,on?ui_theme->on_accent:MUTED);
+    Rect r={x,y,104,58};rounded(a,r,29,on?ORANGE:PANEL2);vector_circle(a,on?x+75:x+29,y+29,22,22,on?ON_ORANGE:MUTED);
     register_button(a,(Rect){x-20,y-20,144,98},action,enabled,0);
 }
 static int bt_row(App*a,int y,const BtDevice*d,int index,const char*status){

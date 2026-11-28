@@ -143,7 +143,7 @@ static void list_categories(App*a,int y){
     static const char*const names[]={"Linux","Android"};
     for(int k=0;k<2;k++){
         Rect r={28+k*340,y,324,64};bool on=a->list_category==k;rounded(a,r,32,on?ORANGE:PANEL);
-        raw_text(true);centered(a,r,1,on?ui_theme->on_accent:TEXT,names[k]);raw_text(false);register_button(a,r,A_LIST_CATEGORY+k,ui_free(a)&&!on,0);
+        raw_text(true);centered(a,r,1,on?ON_ORANGE:TEXT,names[k]);raw_text(false);register_button(a,r,A_LIST_CATEGORY+k,ui_free(a)&&!on,0);
     }
 }
 static void render_copies(App*a,int top){
