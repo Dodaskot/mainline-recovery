@@ -10109,6 +10109,7 @@ static int test_media_parts(void){
     a->mu.web.playing=false;a->media=a->mu.web;
     /* The player's own page acts on the player's file, whatever the card shows. */
     screen(a,PLAYER);render(a);assert(test_button(a,A_PL_PLAY)->enabled);
+    {char kept[sizeof(a->mu.local.title)];copy(kept,sizeof(kept),a->mu.local.title);a->mu.local.title[0]=0;render(a);copy(a->mu.local.title,sizeof(a->mu.local.title),kept);}
     /* a long queue is reached with a finger: the page scrolls (2026-11-27, on the phone) */
     assert(page_scrolls(a)&&page_max_scroll(a)>0);{int64_t before=a->page_scroll;uint64_t t=a->now+1000;
      pointer(a,true,360,700,t);pointer(a,true,360,600,t+30);pointer(a,true,360,420,t+60);pointer(a,false,360,420,t+90);

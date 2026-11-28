@@ -79,7 +79,8 @@ static void render_player(App*a){
         surface(a,(Rect){area.x+area.w-84,area.y+area.h-84,68,68},34,PANEL,A_PL_FULL);icon(a,ICON_EXPAND,area.x+area.w-70,area.y+area.h-70,40,TEXT);register_button(a,(Rect){area.x+area.w-90,area.y+area.h-90,80,80},A_PL_FULL,current&&a->mu.video,0);
         cy+=370;
     }
-    const char*title=current?a->mu.local.title:tr("Nothing plays");  /* tr() keeps raw text as it is */
+    /* a file only queued, never played yet, has no title of its own: its name (2026-11-27, on the phone: an empty line) */
+    const char*title=current?(a->mu.local.title[0]?a->mu.local.title:a->mu.queue[a->mu.at].name):tr("Nothing plays");  /* tr() keeps raw text as it is */
     raw_text(true);ellipsis(a,52,cy,616,2,TEXT,title);raw_text(false);
     char sub[160];snprintf(sub,sizeof(sub),"%s",current?(a->mu.local.subtitle[0]?a->mu.local.subtitle:tr("Local file")):tr("Add music or videos from Files"));
     raw_text(true);ellipsis(a,52,cy+62,616,0,MUTED,sub);raw_text(false);cy+=124;

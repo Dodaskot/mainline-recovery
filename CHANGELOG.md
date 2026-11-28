@@ -4,6 +4,26 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta36 (2026-11-28)
+
+Every item was checked on the developer's phone (A22 5G, JDI panel, Himax touch) with this build unless it says otherwise. Thank you, @erayrafet, for #18 and the diagnostic export that came with it.
+
+### Player, browser and Alpine's updates (#18)
+
+- **The player and the browser no longer break when Alpine updates its packages.** Both download their runtime from Alpine v3.24 after each restart. Alpine had replaced zstd-libs, glib, libexpat and libffi, and the recovery asked the new packages for the old library file names, so neither could be prepared ("Browser component did not contain a required file", in the tester's log). The exFAT card was not the cause. Every package is now checked against Alpine's signed index before the download and taken in the branch's current version when it changed (all parts of one source together: Chromium no longer mixes 156 with 158); a library keeps the file name the runtime expects, a renamed package is found by the libraries it provides, and a library a new version needs is added. Without the index, the pinned packages as before. Checked on a computer against the branch of 2026-11-27 (engine, the player's own layer and the small layer over the engine prepare completely; beta35's code fails on two of them as in the report) and on the phone with the layer this code prepared.
+- **Player:** MP3, FLAC, WAV, Opus, M4A and H.264 video play from exFAT, ext4 and FAT32, with long Unicode names and tags; a seek lands where it was asked (a video went back to the previous key frame and played its sound from there); the queue scrolls under a finger (Bluetooth's page too; that one checked on a computer only); a file only queued shows its name. Without internet the player says so in your language and starts by itself when a later try succeeds while it is open (before: unavailable until a restart).
+- **Diagnostics:** *Export diagnostics* carries the media service's log, the player's own log with the cause of a failure ("open: Invalid data found when processing input"), the Bluetooth daemons' logs with device addresses shortened, a snapshot of the media state, and the interface's player events (volume, file system and kind of file, never a file name).
+
+### Home
+
+- The phone's state on top (CPU load and clock, RAM in use, SoC temperature with Normal, Warm or Hot), read every two seconds while the page shows; the flashlight and About phone as round buttons and the build's tag by the date; Install Linux and Install Android with their mascots; Backup and Restore smaller, the icon beside the text; icons by the sections with *Manage systems* and *All tools*; the system that starts with a play sign; the tool tiles take the room that is left.
+- Card titles have one size in every theme and language (Ukrainian showed "Резервна копія" larger than the cards above it); long translations wrap instead of running out of their tiles; the Spanish *Storage* tile reads *Unidades*.
+
+### Not yet checked on a phone
+
+- Sound to Bluetooth headphones with this build; downloading the runtime over the phone's own Wi-Fi with this build (the phone had no internet; the same code downloaded and prepared it on a computer).
+- Chinese characters and emoji in file names show as "�": the interface's font has no such glyphs.
+
 ## 1.1.0 betas (beta2–beta25, 2026-11-19 … 2026-11-22)
 
 Test builds of the 1.1 line, not releases; each beta's own notes are on
