@@ -21,8 +21,21 @@ Every item was checked on the developer's phone (A22 5G, JDI panel, Himax touch)
 - **Home:** the install, backup, systems and tools groups each on one glass container with icons by their heads; the phone's state on top with large readings (CPU load and clock, RAM in use, SoC temperature with Normal, Warm or Hot); Install Linux with Linux's penguin in his own colours (a thin light contour on dark themes) and Install Android with its robot; Backup and Restore smaller; tool tiles 10 % lower. The page no longer scrolls: two systems at most, the others counted beside the head (*+1*, which opens Systems), and with an operation running the tiles give way so all stays on one screen.
 - Card titles have one size in every theme and language (Ukrainian showed "Резервна копія" larger than the cards above it); long translations wrap instead of running out of their tiles; the Spanish *Storage* tile reads *Unidades*.
 
+### Pictures, sign-ins and the look
+
+Built and tested on a computer; not yet on the phone (see below).
+
+- **Pictures:** a picture in Files opens in a viewer with the other pictures of its folder: it fits the screen, a double tap zooms in where it was tapped, a drag moves it or goes to the next one; buttons turn it, zoom, start a slideshow and show its details. JPEG, PNG, GIF, BMP, TGA, PSD and PNM open by themselves; WebP, HEIC (also the tiled ones phones save), AVIF and TIFF open with the player's parts, which need Wi-Fi once after a restart. A photo is shown upright as the camera recorded it (JPEG's EXIF, HEIC's rotation). The decoder runs in a separate process without network or root access.
+- **The player's photos:** a third tab, *Photos*, next to Music and Video: the chosen photo large, a slideshow, the list; *Add to the player* on a picture's page adds it.
+- **Music and videos** open in the player at a tap in Files; their page with *Add to queue* stays under the row's *...* button (now also while an operation runs).
+- **The browser keeps sign-ins** (YouTube, Google and others) across restarts: the cookies of sites you are signed in to are kept on the phone's own storage (cache, else userdata), never on a card, and given back to the browser before its first page. *Keep sign-ins* in the browser's settings is on by default; turning it off or *Clear browsing data* forgets them at once. Like Chromium's own files on this phone, they are stored without encryption.
+- **The accent as a gradient:** with graphic effects on, primary buttons, the chosen option of a list (animations, language, theme, storage), connected tiles of the quick settings and the current item of a queue take the gradient of About phone's card instead of a flat or dark accent; plain buttons are glass, icon squares glossy, the tiles inside a group lit from above, and *Balanced* shows the blur through its glass too. *Off* keeps the theme's own look; imported themes get a gradient from their own colours.
+- **Animations:** each choice shows what it does to a page in a picture of its own colour, and the chosen one plays once.
+- **Translations:** the Automount page, the sound and recents labels and the browser's settings (Spanish, French, Polish) were partly in English.
+
 ### Not yet checked on a phone
 
+- Everything under *Pictures, sign-ins and the look*: the viewer, the player's picture decoder (WebP, HEIC, AVIF, TIFF were decoded by the same code on a computer with FFmpeg 8), sign-ins after a restart (checked with Chromium on a computer), and the new look on the panel.
 - Sound to Bluetooth headphones with this build; downloading the runtime over the phone's own Wi-Fi with this build (the phone had no internet; the same code downloaded and prepared it on a computer).
 - Chinese characters and emoji in file names show as "�": the interface's font has no such glyphs.
 
