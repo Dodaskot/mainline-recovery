@@ -692,7 +692,9 @@ static int page_height_base(const App*a){if(a->screen==WEB_BROWSER)return 1318;i
 /* Above the tabs and an operation's indicator, where they show (shell_ui.h). */
 static int page_height(const App*a){int h=page_height_base(a),room=shell_bottom(a)-page_top(a);return a->screen!=WEB_BROWSER&&room<h?room:h;}
 static Rect page_viewport(const App*a){return(Rect){28,page_top(a),664,page_height(a)};}
-static bool page_scrolls(const App*a){return (a->screen==WEB_BROWSER&&(a->web_grid||a->web_page)&&!a->web_menu)||(a->screen==LIST&&a->list_category==1&&!a->install.pick_backup)||a->screen==ANDROID_MENU||a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_DETAIL||a->screen==ANDROID_MODULE_CONFIRM||a->screen==ROOT_PAGE||a->screen==SAMSUNG_REVIEW||a->screen==ANDROID_IMAGE||a->screen==THEME||a->screen==TERMINAL_THEME||a->screen==SYSTEM||a->screen==USB_FILES||a->screen==STORAGE||a->screen==SYSTEMS_CATALOG||a->screen==SYSTEMS_SEARCH||a->screen==SYSTEMS_TIMEZONE||a->screen==WIPE_VOLUMES||a->screen==AUTOMOUNT_SETTINGS;}
+static bool page_scrolls(const App*a){return (a->screen==WEB_BROWSER&&(a->web_grid||a->web_page)&&!a->web_menu)||(a->screen==LIST&&a->list_category==1&&!a->install.pick_backup)||a->screen==ANDROID_MENU||a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_DETAIL||a->screen==ANDROID_MODULE_CONFIRM||a->screen==ROOT_PAGE||a->screen==SAMSUNG_REVIEW||a->screen==ANDROID_IMAGE||a->screen==THEME||a->screen==TERMINAL_THEME||a->screen==SYSTEM||a->screen==USB_FILES||a->screen==STORAGE||a->screen==SYSTEMS_CATALOG||a->screen==SYSTEMS_SEARCH||a->screen==SYSTEMS_TIMEZONE||a->screen==WIPE_VOLUMES||a->screen==AUTOMOUNT_SETTINGS
+    /* the player's page and Bluetooth's (2026-11-27, on the phone: a queue of three songs went on below the panel and no finger could reach it) */
+    ||(a->screen==PLAYER&&!a->mu.output_sheet)||(a->screen==BT_PAGE&&!a->mu.device_sheet&&!a->bt.pairing_kind);}
 static int64_t page_max_scroll(const App*a){return a->page_content>page_height(a)?a->page_content-page_height(a):0;}
 /* The page measures itself when it is drawn (2026-11-11: a fixed sum left an empty stretch below
    the last card wherever the charging card was absent); the sum serves only before the first frame. */
@@ -10107,6 +10109,11 @@ static int test_media_parts(void){
     a->mu.web.playing=false;a->media=a->mu.web;
     /* The player's own page acts on the player's file, whatever the card shows. */
     screen(a,PLAYER);render(a);assert(test_button(a,A_PL_PLAY)->enabled);
+    /* a long queue is reached with a finger: the page scrolls (2026-11-27, on the phone) */
+    assert(page_scrolls(a)&&page_max_scroll(a)>0);{int64_t before=a->page_scroll;uint64_t t=a->now+1000;
+     pointer(a,true,360,700,t);pointer(a,true,360,600,t+30);pointer(a,true,360,420,t+60);pointer(a,false,360,420,t+90);
+     for(int k=0;k<200&&a->kinetic.active;k++){a->now=t+100+(uint64_t)k*16;tick_inertia(a,a->now);}
+     assert(a->page_scroll>before);a->page_scroll=0;}
     /* The output sheet closes by a touch above it, as the page's buttons are off under it. */
     action(a,A_PL_OUTPUT);render(a);assert(a->mu.output_sheet&&!test_button(a,A_PL_PLAY)->enabled&&test_button(a,A_PL_OUT_CLOSE)->enabled);
     action(a,A_PL_OUT_CLOSE);render(a);assert(!a->mu.output_sheet&&test_button(a,A_PL_PLAY)->enabled);

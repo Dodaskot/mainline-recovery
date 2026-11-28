@@ -23,6 +23,8 @@ BACKEND_TEXT = {# media_service.py: why the player and Bluetooth did not start (
                 'The player and Bluetooth download their parts once after each restart: connect to Wi-Fi',
                 'The parts of the player and Bluetooth could not be prepared. Export diagnostics and report it',
                 'Not enough free memory for the player and Bluetooth',
+                # filesystem.py: why a file's permissions cannot be changed on exFAT or FAT (2026-11-27, on the phone).
+                'This filesystem has no qualified POSIX permissions interface',
                 'BOOT holds no Linux kernel for this phone. Flash a Linux BOOT image first: Install, Flash a partition, boot',  # distro.py boot_identity (2026-11-11)
                 # android_gsi.py OLD_KERNEL_WARNING (2026-11-12).
                 "This is Android 15 or newer. Google's own builds need kernel 4.19 and restart for ever on this phone's Android kernel 4.14; ROMs made for older phones (Treble GSIs) start.",

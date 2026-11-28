@@ -7623,6 +7623,9 @@ msgstr "Ten plik nie jest obrazem recovery A22x"
 msgid "This file is not an Android boot image"
 msgstr "Ten plik nie jest obrazem rozruchowym Androida"
 
+msgid "This filesystem has no qualified POSIX permissions interface"
+msgstr "Ten system plików nie ma sprawdzonego interfejsu uprawnień POSIX"
+
 msgid "This filesystem is not offered for files"
 msgstr ""
 

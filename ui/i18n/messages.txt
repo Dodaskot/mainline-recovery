@@ -2538,6 +2538,7 @@ This file is not a vbmeta image
 This file is not a ZIP or a tar
 This file is not an A22x recovery image
 This file is not an Android boot image
+This filesystem has no qualified POSIX permissions interface
 This filesystem is not offered for files
 This firmware cannot be installed
 This firmware has no BOOT for this phone
