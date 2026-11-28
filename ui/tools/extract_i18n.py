@@ -76,6 +76,7 @@ BACKEND_TEXT = {# media_service.py: why the player and Bluetooth did not start (
                 'Unmount the volume before checking it', 'This recovery checks and repairs ext2, ext3 and ext4 only',
                 'The filesystem could not be resized', 'The filesystem size could not be read',
                 'Beaver', 'Warm wood and a quiet river',
+                'Glass of Windows 7 over a desktop of light',  # themes/aero.json's note (2026-11-28)
                 # distro.py: the catalog of the installer page and its downloads (2026-11-08).
                 'The image changed on its server. The catalog now lists the new version: start the installation again.',
                 'The server no longer offers this image. Choose another one.',

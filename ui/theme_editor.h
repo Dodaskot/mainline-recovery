@@ -55,7 +55,7 @@ static bool editor_begin(App*a){
     for(unsigned int i=0;i<theme_file_count;i++){
         const ThemeFile*file=&theme_files[i];
         if(t!=&file->theme)continue;
-        d->flags|=file->header.flags&(THEME_FLAG_LIGHT|THEME_FLAG_TERMINAL);
+        d->flags|=file->header.flags&(THEME_FLAG_LIGHT|THEME_FLAG_TERMINAL|THEME_FLAG_AERO);
         size_t prefix=strlen(theme_folders[1]);
         if(!strncmp(file->path,theme_folders[1],prefix)&&file->path[prefix]=='/'){
             copy(d->code,sizeof(d->code),file->header.code);copy(d->name,sizeof(d->name),file->header.name);

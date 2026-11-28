@@ -1098,6 +1098,12 @@ msgstr "Wynik backendu przekroczył ograniczony bufor."
 msgid "Background and text of the terminal."
 msgstr "Tło i tekst terminala."
 
+msgid "Background from a photo"
+msgstr "Tło ze zdjęcia"
+
+msgid "Background set"
+msgstr "Tło ustawione"
+
 msgid "Backup"
 msgstr "Kopia zapasowa"
 
@@ -2862,6 +2868,9 @@ msgstr "Git"
 msgid "GitHub"
 msgstr ""
 
+msgid "Glass of Windows 7 over a desktop of light"
+msgstr "Szkło Windows 7 nad pulpitem ze światła"
+
 msgid "Glass sample"
 msgstr "Próbka szkła"
 
@@ -4458,6 +4467,9 @@ msgstr "Otwarta"
 msgid "Open %s for writing"
 msgstr "Otwórz %s do zapisu"
 
+msgid "Open a photo and choose Set as background"
+msgstr "Otwórz zdjęcie i wybierz «Ustaw jako tło»"
+
 msgid "Open Android data"
 msgstr ""
 
@@ -4751,6 +4763,9 @@ msgstr "Powłoka dla telefonu"
 
 msgid "Phone speaker"
 msgstr "Głośnik telefonu"
+
+msgid "Photo"
+msgstr "zdjęcie"
 
 msgid "Photos"
 msgstr "Zdjęcia"
@@ -5808,6 +5823,9 @@ msgstr "Numer seryjny"
 msgid "SERVER HOST KEY FINGERPRINT"
 msgstr "ODCISK KLUCZA HOSTA"
 
+msgid "Set as background"
+msgstr "Ustaw jako tło"
+
 msgid "Set password"
 msgstr "Ustaw hasło"
 
@@ -5816,6 +5834,9 @@ msgstr "Konfigurowane podczas instalacji lub przy pierwszym uruchomieniu."
 
 msgid "Set, but the screen is not locked"
 msgstr "Ustawione, ale ekran nie jest blokowany"
+
+msgid "Setting the background..."
+msgstr "Ustawianie tła…"
 
 msgid "Setting up the new system"
 msgstr "Konfigurowanie nowego systemu"
@@ -6431,6 +6452,9 @@ msgstr "Backend nie zwrócił prawidłowego wyniku powodzenia."
 
 msgid "The backend reported success."
 msgstr "Backend zgłosił powodzenie."
+
+msgid "The background could not be set"
+msgstr "Nie udało się ustawić tła"
 
 msgid "The backup changed after it was checked"
 msgstr "Kopia zmieniła się po sprawdzeniu"
@@ -7986,6 +8010,9 @@ msgstr "Ten system zainstalowano dla innego jądra i oprogramowania układowego.
 msgid "This system's package manager is not known here: the packages were not installed."
 msgstr "Menedżer pakietów tego systemu nie jest tu znany: pakietów nie zainstalowano."
 
+msgid "This theme has the glass of Windows 7"
+msgstr "Ten motyw ma szkło jak w Windows 7"
+
 msgid "This update cannot keep the data"
 msgstr ""
 
@@ -8744,6 +8771,9 @@ msgstr "Twoje konta i ustawienia /home pozostają dostępne."
 
 msgid "Your own files and settings, without the system."
 msgstr "Twoje pliki i ustawienia, bez systemu."
+
+msgid "Your photo as the background"
+msgstr "Twoje zdjęcie jako tło"
 
 msgid "YouTube"
 msgstr ""

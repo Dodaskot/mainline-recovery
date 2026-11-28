@@ -1098,6 +1098,12 @@ msgstr "Die Backend-Ausgabe hat den begrenzten Ergebnispuffer überschritten."
 msgid "Background and text of the terminal."
 msgstr "Hintergrund und Text des Terminals."
 
+msgid "Background from a photo"
+msgstr "Hintergrund aus einem Foto"
+
+msgid "Background set"
+msgstr "Hintergrund festgelegt"
+
 msgid "Backup"
 msgstr "Sicherung"
 
@@ -2862,6 +2868,9 @@ msgstr "Git"
 msgid "GitHub"
 msgstr ""
 
+msgid "Glass of Windows 7 over a desktop of light"
+msgstr "Glas von Windows 7 über einem Desktop aus Licht"
+
 msgid "Glass sample"
 msgstr "Glasmuster"
 
@@ -4458,6 +4467,9 @@ msgstr "Offen"
 msgid "Open %s for writing"
 msgstr "%s zum Schreiben öffnen"
 
+msgid "Open a photo and choose Set as background"
+msgstr "Öffnen Sie ein Foto und wählen Sie »Als Hintergrund«"
+
 msgid "Open Android data"
 msgstr "Android-Daten öffnen"
 
@@ -4751,6 +4763,9 @@ msgstr "Telefon-Oberfläche"
 
 msgid "Phone speaker"
 msgstr "Telefonlautsprecher"
+
+msgid "Photo"
+msgstr "Foto"
 
 msgid "Photos"
 msgstr "Fotos"
@@ -5808,6 +5823,9 @@ msgstr "Seriennummer"
 msgid "SERVER HOST KEY FINGERPRINT"
 msgstr "FINGERABDRUCK DES HOST-SCHLÜSSELS"
 
+msgid "Set as background"
+msgstr "Als Hintergrund"
+
 msgid "Set password"
 msgstr "Passwort setzen"
 
@@ -5816,6 +5834,9 @@ msgstr "Eingerichtet während der Installation oder beim ersten Start."
 
 msgid "Set, but the screen is not locked"
 msgstr "Gesetzt, aber der Bildschirm wird nicht gesperrt"
+
+msgid "Setting the background..."
+msgstr "Hintergrund wird festgelegt…"
 
 msgid "Setting up the new system"
 msgstr "Neues System wird eingerichtet"
@@ -6431,6 +6452,9 @@ msgstr "Das Backend hat kein gültiges Erfolgsergebnis geliefert."
 
 msgid "The backend reported success."
 msgstr "Das Backend meldet Erfolg."
+
+msgid "The background could not be set"
+msgstr "Der Hintergrund konnte nicht festgelegt werden"
 
 msgid "The backup changed after it was checked"
 msgstr "Die Sicherung hat sich nach der Prüfung geändert"
@@ -7986,6 +8010,9 @@ msgstr "Dieses System wurde für einen anderen Kernel und andere Firmware einger
 msgid "This system's package manager is not known here: the packages were not installed."
 msgstr "Der Paketmanager dieses Systems ist hier nicht bekannt: Die Pakete wurden nicht installiert."
 
+msgid "This theme has the glass of Windows 7"
+msgstr "Dieses Thema hat das Glas von Windows 7"
+
 msgid "This update cannot keep the data"
 msgstr ""
 
@@ -8744,6 +8771,9 @@ msgstr "Ihre Konten und /home-Einstellungen bleiben verfügbar."
 
 msgid "Your own files and settings, without the system."
 msgstr "Deine eigenen Dateien und Einstellungen, ohne das System."
+
+msgid "Your photo as the background"
+msgstr "Ihr Foto als Hintergrund"
 
 msgid "YouTube"
 msgstr ""

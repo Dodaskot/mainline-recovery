@@ -1098,6 +1098,12 @@ msgstr "Вивід бекенда перевищив обмежений буфе
 msgid "Background and text of the terminal."
 msgstr "Тло й колір тексту термінала."
 
+msgid "Background from a photo"
+msgstr "Фон із фото"
+
+msgid "Background set"
+msgstr "Фон встановлено"
+
 msgid "Backup"
 msgstr "Резервна копія"
 
@@ -2862,6 +2868,9 @@ msgstr "Git"
 msgid "GitHub"
 msgstr ""
 
+msgid "Glass of Windows 7 over a desktop of light"
+msgstr "Скло Windows 7 над робочим столом зі світла"
+
 msgid "Glass sample"
 msgstr "Зразок скла"
 
@@ -4458,6 +4467,9 @@ msgstr "Відкрита"
 msgid "Open %s for writing"
 msgstr "Відкрити %s для запису"
 
+msgid "Open a photo and choose Set as background"
+msgstr "Відкрийте фото й натисніть «Зробити фоном»"
+
 msgid "Open Android data"
 msgstr "Відкрити дані Android"
 
@@ -4751,6 +4763,9 @@ msgstr "Оболонка для телефона"
 
 msgid "Phone speaker"
 msgstr "Динамік телефона"
+
+msgid "Photo"
+msgstr "фото"
 
 msgid "Photos"
 msgstr "Фото"
@@ -5808,6 +5823,9 @@ msgstr "Серійний номер"
 msgid "SERVER HOST KEY FINGERPRINT"
 msgstr "ВІДБИТОК КЛЮЧА ХОСТА"
 
+msgid "Set as background"
+msgstr "Зробити фоном"
+
 msgid "Set password"
 msgstr "Задати пароль"
 
@@ -5816,6 +5834,9 @@ msgstr "Налаштовується під час встановлення аб
 
 msgid "Set, but the screen is not locked"
 msgstr "Задано, але екран не блокується"
+
+msgid "Setting the background..."
+msgstr "Встановлюю фон…"
 
 msgid "Setting up the new system"
 msgstr "Налаштування нової системи"
@@ -6431,6 +6452,9 @@ msgstr "Бекенд не повернув дійсного результату
 
 msgid "The backend reported success."
 msgstr "Бекенд повідомив про успіх."
+
+msgid "The background could not be set"
+msgstr "Не вдалося встановити фон"
 
 msgid "The backup changed after it was checked"
 msgstr "Копія змінилася після перевірки"
@@ -7986,6 +8010,9 @@ msgstr "Цю систему встановлено для іншого ядра 
 msgid "This system's package manager is not known here: the packages were not installed."
 msgstr "Менеджер пакетів цієї системи тут невідомий: пакети не встановлено."
 
+msgid "This theme has the glass of Windows 7"
+msgstr "У цій темі скло як у Windows 7"
+
 msgid "This update cannot keep the data"
 msgstr ""
 
@@ -8744,6 +8771,9 @@ msgstr "Ваші облікові записи та налаштування /ho
 
 msgid "Your own files and settings, without the system."
 msgstr "Ваші файли й налаштування, без системи."
+
+msgid "Your photo as the background"
+msgstr "Ваше фото як фон"
 
 msgid "YouTube"
 msgstr ""

@@ -35,6 +35,9 @@ THUMB_WIDTH, THUMB_HEIGHT = 117, 261
 INSTALLED_LIMIT = 8
 BUNDLED = Path(os.environ.get('A22X_THEMES_BUNDLED', '/opt/a22x-recovery/themes'))
 FLAG_UI, FLAG_TERMINAL, FLAG_BENTO, FLAG_LIGHT = 1, 2, 4, 8
+# the glass of the maximum and balanced effects: the engine's liquid glass, or that of Windows 7's Aero (2026-11-28)
+FLAG_AERO = 16
+LOOKS = ('liquid', 'aero')
 COLORS = ('bg', 'panel', 'panel2', 'line', 'edge', 'text', 'muted', 'accent', 'container', 'container_edge', 'on_accent',
           'icon_fill', 'knob', 'green', 'red', 'blue', 'purple', 'danger', 'toast_fill', 'toast_text', 'shadow',
           'hero_top', 'hero_bottom', 'hero_text', 'hero_sub')
@@ -218,6 +221,9 @@ def compile_theme(data, fallback_code='', *, warnings=None):
         layout = source.get('layout', 'tiles')
         require(layout in ('tiles', 'list'), 'THEME_BAD_FORMAT', 'layout must be tiles or list')
         flags |= FLAG_BENTO if layout == 'tiles' else 0
+        look = source.get('look', 'liquid')
+        require(look in LOOKS, 'THEME_BAD_FORMAT', 'look must be liquid or aero')
+        flags |= FLAG_AERO if look == 'aero' else 0
         geometry = source.get('tile_style', {})
         require(isinstance(geometry, dict), 'THEME_BAD_FORMAT', 'tile_style must be an object')
         for field, maximum, shift in (('radius', 90, 16), ('icon_radius', 42, 23), ('border', 6, 29)):
@@ -379,6 +385,7 @@ def editor_theme(path, *, warnings):
         code = f'custom-{number}'
     draft = dict(format=1, code=code, name=name, colors=colors,
                  dark=not bool(flags & FLAG_LIGHT), layout='tiles' if flags & FLAG_BENTO else 'list',
+                 look='aero' if flags & FLAG_AERO else 'liquid',
                  glass=dict(surface_alpha=surface, edge_alpha=edge, shadow_strength=shadow, blur=(flags >> 8) & 127),
                  tile_style={field: encoded - 1 for field, encoded in
                              (('radius', (flags >> 16) & 127), ('icon_radius', (flags >> 23) & 63),

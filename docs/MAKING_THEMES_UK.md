@@ -113,4 +113,4 @@ tools/pack_theme.py deep-sea.json --image picture.png --output deep-sea.a22xthem
 ```
 
 `themes/beaver.json` — повний приклад з малюнком, а `themes/draw_beaver.py` його малює.
-`themes/aero.json` з `themes/draw_aero.py` — світла тема: небесно-блакитне скло над малюнком зі світла.
+`themes/aero.json` з `themes/draw_aero.py` — світла тема з `"look": "aero"`: панелі в ній — скло Windows 7 (розмите, глянцеве, з відблисками), див. [THEMES_API.md](../THEMES_API.md).

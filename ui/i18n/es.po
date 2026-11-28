@@ -1098,6 +1098,12 @@ msgstr "La salida del backend superó el búfer de resultados limitado."
 msgid "Background and text of the terminal."
 msgstr "Fondo y texto del terminal."
 
+msgid "Background from a photo"
+msgstr "Fondo desde una foto"
+
+msgid "Background set"
+msgstr "Fondo establecido"
+
 msgid "Backup"
 msgstr "Copia de seguridad"
 
@@ -2862,6 +2868,9 @@ msgstr "Git"
 msgid "GitHub"
 msgstr ""
 
+msgid "Glass of Windows 7 over a desktop of light"
+msgstr "Cristal de Windows 7 sobre un escritorio de luz"
+
 msgid "Glass sample"
 msgstr "Muestra de cristal"
 
@@ -4458,6 +4467,9 @@ msgstr "Abierta"
 msgid "Open %s for writing"
 msgstr "Abrir %s para escribir"
 
+msgid "Open a photo and choose Set as background"
+msgstr "Abra una foto y elija «Usar como fondo»"
+
 msgid "Open Android data"
 msgstr ""
 
@@ -4751,6 +4763,9 @@ msgstr "Interfaz para teléfono"
 
 msgid "Phone speaker"
 msgstr "Altavoz del teléfono"
+
+msgid "Photo"
+msgstr "foto"
 
 msgid "Photos"
 msgstr "Fotos"
@@ -5808,6 +5823,9 @@ msgstr "Número de serie"
 msgid "SERVER HOST KEY FINGERPRINT"
 msgstr "HUELLA DE LA CLAVE DE HOST"
 
+msgid "Set as background"
+msgstr "Usar como fondo"
+
 msgid "Set password"
 msgstr "Definir contraseña"
 
@@ -5816,6 +5834,9 @@ msgstr "Se configura durante la instalación o en el primer inicio."
 
 msgid "Set, but the screen is not locked"
 msgstr "Definida, pero la pantalla no se bloquea"
+
+msgid "Setting the background..."
+msgstr "Estableciendo el fondo…"
 
 msgid "Setting up the new system"
 msgstr "Configurando el sistema nuevo"
@@ -6431,6 +6452,9 @@ msgstr "El backend no devolvió un resultado correcto válido."
 
 msgid "The backend reported success."
 msgstr "El backend informó de éxito."
+
+msgid "The background could not be set"
+msgstr "No se pudo establecer el fondo"
 
 msgid "The backup changed after it was checked"
 msgstr "La copia cambió después de verificarse"
@@ -7986,6 +8010,9 @@ msgstr "Este sistema se instaló para otro kernel y otro firmware. Instálalo de
 msgid "This system's package manager is not known here: the packages were not installed."
 msgstr "El gestor de paquetes de este sistema no se conoce aquí: los paquetes no se instalaron."
 
+msgid "This theme has the glass of Windows 7"
+msgstr "Este tema tiene el cristal de Windows 7"
+
 msgid "This update cannot keep the data"
 msgstr ""
 
@@ -8744,6 +8771,9 @@ msgstr "Tus cuentas y ajustes de /home siguen disponibles."
 
 msgid "Your own files and settings, without the system."
 msgstr "Tus archivos y ajustes, sin el sistema."
+
+msgid "Your photo as the background"
+msgstr "Su foto como fondo"
 
 msgid "YouTube"
 msgstr ""

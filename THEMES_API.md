@@ -30,6 +30,7 @@ volume that keeps the settings, with a copy in RAM. The interface reads only the
 | `dark` | Picks the default status colors. Without it the background decides. |
 | `layout` | `tiles` for the large home page, `list` for the plain one. |
 | `glass` | Card opacity, edge opacity and shadow strength range from 0 to 255, with a minimum of 96 for `surface_alpha`. Optional `blur` (0–100, default 0) softens the wallpaper and leaves text sharp. |
+| `look` | `liquid` (default) or `aero`. With graphic effects on, `aero` draws the panels as the glass of Windows 7: the picture blurred under them, tinted with `panel` at `surface_alpha`, a gloss on their upper part, faint diagonal streaks of light, a dark outer and a light inner rim; buttons and chosen items are glossy, and titles get a soft white glow. |
 | `colors` | `bg`, `panel`, `text`, `muted`, `accent` and `on_accent` are required. Any other name from `COLORS` in `themes.py`, `tile_fill`, `tile_ink` (six colors each), `terminal_bg` and `terminal_fg` may be added; the rest is derived. |
 | `terminal` | Colors for the terminal. A file with only this section adds terminal colors and no theme. |
 | `image` | The background, at most 540 x 1204. It is stretched to the panel. |

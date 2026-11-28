@@ -363,6 +363,8 @@ Back to USB files
 Backend did not admit this operation.
 Backend output exceeded the bounded result buffer.
 Background and text of the terminal.
+Background from a photo
+Background set
 Backup
 backup
 BACKUP AND RESTORE
@@ -951,6 +953,7 @@ GHz
 Gib einen Namen bis 47 UTF-8-Bytes ein.
 Git
 GitHub
+Glass of Windows 7 over a desktop of light
 Glass sample
 Global
 GNOME locks its screen only when GDM signs in.
@@ -1483,6 +1486,7 @@ Only this choice is saved. The unlocked session ends when recovery restarts.
 Only this reviewed plan can be started.
 Open
 Open %s for writing
+Open a photo and choose Set as background
 Open Android data
 Open Android data and authenticate with its password. Use read and write access to change modules.
 Open as text
@@ -1581,6 +1585,7 @@ Phone memory
 Phone partitions
 Phone shell
 Phone speaker
+Photo
 Photos
 Photos (%d)
 photos,videos
@@ -1933,9 +1938,11 @@ SELECTED VOLUME
 September
 Serial number
 SERVER HOST KEY FINGERPRINT
+Set as background
 Set password
 Set up during the installation, or at the first start.
 Set, but the screen is not locked
+Setting the background...
 Setting up the new system
 SETTINGS
 Settings
@@ -2141,6 +2148,7 @@ The backend did not admit this operation.
 The backend did not report a successful result.
 The backend did not return a valid success result.
 The backend reported success.
+The background could not be set
 The backup changed after it was checked
 The backup changed during the restore
 The backup does not fit on this storage. Choose one with more free space
@@ -2659,6 +2667,7 @@ This system and this image are not a pair checked on this phone: install it with
 This system cannot read the saved password of this account. Choose New user with the same name and enter the password again.
 This system was set up for another kernel and firmware. Install it again, or remove it
 This system's package manager is not known here: the packages were not installed.
+This theme has the glass of Windows 7
 This update cannot keep the data
 This uses a normal unmount. Busy filesystems are refused. The backup destination stays mounted and userdata remains offline until you choose to mount it again in Files.
 This volume cannot be written
@@ -2912,6 +2921,7 @@ yes
 You can remove the USB stick now
 Your accounts and /home settings stay available.
 Your own files and settings, without the system.
+Your photo as the background
 YouTube
 ZIP with an installer
 Zoom

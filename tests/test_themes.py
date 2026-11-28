@@ -149,6 +149,17 @@ class Compile(unittest.TestCase):
 
 
 class Files(unittest.TestCase):
+    def test_the_look_of_windows_7_is_a_flag_kept_by_the_editor(self):
+        # 2026-11-28: "look": "aero" draws the panels as Windows 7's glass; anything else is refused
+        source = json.loads((ROOT / 'themes/aero.json').read_text())
+        self.assertEqual(source['look'], 'aero')
+        code, name, flags, data = themes.compile_theme(json.dumps(source).encode())
+        self.assertTrue(flags & themes.FLAG_AERO)
+        plain = dict(source, look='liquid')
+        self.assertFalse(themes.compile_theme(json.dumps(plain).encode())[2] & themes.FLAG_AERO)
+        with self.assertRaises(themes.ThemeError):
+            themes.compile_theme(json.dumps(dict(source, look='vista')).encode())
+
     def test_aero_is_a_theme_like_any_other(self):
         # 2026-11-28: a light theme with a picture drawn for it (themes/draw_aero.py); readable without a warning
         warnings = []

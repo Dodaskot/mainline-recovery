@@ -330,6 +330,11 @@ static void photo_from_player(App*a,const char*args,bool failed){
     fprintf(stderr,"[recovery-ui:photo] shown by the player %dx%d turn=%d in %llu ms\n",w,h,turn,(unsigned long long)(milliseconds()-a->ph.started));
 }
 
+/* The viewer is left: its decoder stopped (the player's photos keep theirs), its view forgotten. */
+static void photo_close(App*a){
+    a->ph.slideshow=a->ph.from_queue&&a->ph.slideshow;if(!a->ph.from_queue)photo_stop_decoder(a);
+    a->ph.zoom=1.f;a->ph.cx=a->ph.cy=-1.f;a->ph.info=false;free(a->ph.view);a->ph.view=NULL;
+}
 /* --- the view ---------------------------------------------------------------------------------------------- */
 static void photo_turned(const App*a,int*w,int*h){bool s=a->ph.rot&1;*w=s?a->ph.h:a->ph.w;*h=s?a->ph.w:a->ph.h;}
 /* The scale of the fitted picture in AREA (native pixels). */
@@ -468,13 +473,76 @@ static void render_photo_view(App*a){
         icon(a,ICON_QUEUE,cx-20,cy-20,40,it?TEXT:MUTED);register_button(a,r,A_PH_QUEUE,it!=NULL,0);}
     /* the details: a tap on the size */
     register_button(a,(Rect){top.x+100,top.y,top.w-240,top.h},A_PH_INFO,shown,0);
+    /* chosen from Theme, Background from a photo: the offer stands over the bar */
+    if(a->bg_pick&&!a->ph.info){Rect r={CW/2-230,CH-PHOTO_BAR_H-44-112,460,88};
+        button(a,r,a->job.pid&&a->job.kind==J_THEME_EDIT?"Setting the background...":"Set as background",A_PH_BACKGROUND,shown&&!a->job.pid,true,0);}
     if(a->ph.info&&shown&&it){
-        Rect card={16,CH-PHOTO_BAR_H-44-236,CW-32,220};rounded(a,card,36,PANEL);
+        Rect card={16,CH-PHOTO_BAR_H-44-336,CW-32,320};rounded(a,card,36,PANEL);
         char size[96],bytes[32];human_bytes((uint64_t)a->ph.bytes,bytes,sizeof(bytes));snprintf(size,sizeof(size),"%s  ·  %s",bytes,it->volume);
         raw_text(true);text(a,card.x+28,card.y+24,1,TEXT,it->name);text(a,card.x+28,card.y+80,0,MUTED,size);ellipsis(a,card.x+28,card.y+124,card.w-56,0,MUTED,it->path);raw_text(false);
         text(a,card.x+28,card.y+168,0,ORANGE,a->ph.rot?"Turned":"As taken");
+        button(a,(Rect){card.x+20,card.y+216,card.w-40,84},a->job.pid&&a->job.kind==J_THEME_EDIT?"Setting the background...":"Set as background",A_PH_BACKGROUND,!a->job.pid,false,0);
     }
     register_button(a,(Rect){0,0,CW,CH},A_PH_TAP,true,0);
+}
+/* --- the picture as a theme's background (2026-11-28, the owner: «add one's own background by choosing a photo») ---
+   The picture shown, turned as it is shown, cut to the screen's shape (its middle kept) and brought to the size of a
+   theme's picture by averaging. A veil of the theme's ground over it keeps the page's text readable: light over all
+   of it, deeper over the top, where the status row and the titles lie. */
+static uint8_t*photo_backdrop(const App*a,uint32_t veil){
+    int w,h;photo_turned(a,&w,&h);
+    if(!a->ph.pixels||w<2||h<2)return NULL;
+    const int W=(int)THEME_IMAGE_W,H=(int)THEME_IMAGE_H;
+    uint8_t*out=malloc((size_t)W*(size_t)H*3u);if(!out)return NULL;
+    float s=fmaxf((float)W/(float)w,(float)H/(float)h),ox=((float)w-(float)W/s)*.5f,oy=((float)h-(float)H/s)*.5f;
+    int vr=(int)(veil>>16&255u),vg=(int)(veil>>8&255u),vb=(int)(veil&255u);
+    for(int Y=0;Y<H;Y++){
+        int y0=(int)(oy+(float)Y/s),y1=(int)ceilf(oy+(float)(Y+1)/s);
+        if(y0<0)y0=0;
+        if(y1>h)y1=h;
+        if(y1<=y0)y1=y0+1;
+        int ystep=(y1-y0+3)/4;if(ystep<1)ystep=1;
+        float t=(float)Y/(float)H;int keep=256-(int)(70.f+(t<.2f?(1.f-t/.2f)*80.f:0.f));
+        for(int X=0;X<W;X++){
+            int x0=(int)(ox+(float)X/s),x1=(int)ceilf(ox+(float)(X+1)/s);
+            if(x0<0)x0=0;
+            if(x1>w)x1=w;
+            if(x1<=x0)x1=x0+1;
+            int xstep=(x1-x0+3)/4;if(xstep<1)xstep=1;
+            unsigned int r=0,g=0,b=0,n=0;
+            for(int y=y0;y<y1&&y<h;y+=ystep)for(int x=x0;x<x1&&x<w;x+=xstep){uint32_t c=photo_at(a,x,y);r+=c>>16&255u;g+=c>>8&255u;b+=c&255u;n++;}
+            if(!n)n=1;
+            uint8_t*o=out+((size_t)Y*(size_t)W+(size_t)X)*3u;
+            o[0]=(uint8_t)(((int)(r/n)*keep+vr*(256-keep))>>8);o[1]=(uint8_t)(((int)(g/n)*keep+vg*(256-keep))>>8);o[2]=(uint8_t)(((int)(b/n)*keep+vb*(256-keep))>>8);
+        }
+    }
+    return out;
+}
+/* The picture shown becomes the background: of the current theme when it is one's own (made or imported), else of a
+   copy of it named after it. Saved as the theme editor saves (themes.py save-editor); the theme is chosen when it is. */
+static bool photo_set_background(App*a){
+    const PhotoItem*it=photo_item(a);
+    if(!it||!a->ph.pixels||!a->ph.shown[0]||a->ph.loading[0]||a->job.pid||a->preview)return false;
+    if(!editor_begin(a))return false;
+    ThemeFileHeader*d=&a->editor;
+    uint8_t*picture=photo_backdrop(a,ui_theme->bg);
+    if(!picture)return false;
+    free(a->editor_pixels);a->editor_pixels=picture;d->image_w=THEME_IMAGE_W;d->image_h=THEME_IMAGE_H;
+    d->flags&=~THEME_BLUR_MASK;  /* the photo as it is */
+    if(!d->code[0]){
+        char name[sizeof(d->name)];snprintf(name,sizeof(name),"%s · %s",ui_theme->name,tr("Photo"));copy(d->name,sizeof(d->name),name);
+        copy(d->note,sizeof(d->note),tr("Your photo as the background"));
+    }
+    /* a theme of solid panels gets glass, so the photo shows through them */
+    if(d->surface_alpha>=250u)d->surface_alpha=200u;
+    if(d->edge_alpha>=250u)d->edge_alpha=150u;
+    a->theme_return=HOME;a->theme_photo=true;a->editor_confirm_contrast=true;
+    if(!private_workdir(a->workdir)||!editor_write(a)||!start_theme_job(a,J_THEME_EDIT)){
+        if(a->editor_file[0]){unlink(a->editor_file);a->editor_file[0]=0;}
+        a->theme_photo=false;return false;
+    }
+    fprintf(stderr,"[recovery-ui:photo] background from %dx%d theme=%s\n",a->ph.w,a->ph.h,d->code[0]?d->code:"-");
+    return true;
 }
 /* Fingers on the viewer: a tap shows or hides the bars, a double tap zooms, a drag moves or turns the page. */
 static bool photo_pointer(App*a,bool down,int x,int y,uint64_t now){
@@ -482,6 +550,8 @@ static bool photo_pointer(App*a,bool down,int x,int y,uint64_t now){
     if(down&&!a->pointer_down){
         /* the bars' own buttons first */
         if(a->ph.bars&&(y<150||y>CH-PHOTO_BAR_H-60))return false;
+        /* the offer of a background and the details' card take their own touches */
+        if(a->ph.bars&&(a->bg_pick||a->ph.info)&&y>CH-PHOTO_BAR_H-44-340)return false;
         a->pointer_down=true;a->pressed_action=A_PH_TAP;a->pressed_at=now;
         a->ph.drag_x=x;a->ph.drag_y=y;a->ph.drag_cx=a->ph.cx;a->ph.drag_cy=a->ph.cy;a->ph.dragging=a->ph.swiping=false;a->ph.down_at=now;return true;
     }
@@ -511,8 +581,8 @@ static bool photo_pointer(App*a,bool down,int x,int y,uint64_t now){
 static bool photo_action(App*a,int id){
     if(id==A_PH_TAP)return true;
     if(id==A_BACK&&a->screen==PHOTO_VIEW){id=A_PH_BACK;}
-    if(id==A_PH_BACK){a->ph.slideshow=a->ph.from_queue&&a->ph.slideshow;if(!a->ph.from_queue)photo_stop_decoder(a);
-        a->ph.zoom=1.f;a->ph.cx=a->ph.cy=-1.f;a->ph.info=false;free(a->ph.view);a->ph.view=NULL;screen(a,(enum Screen)a->ph.back);return true;}
+    if(id==A_PH_BACK){photo_close(a);screen(a,(enum Screen)a->ph.back);return true;}
+    if(id==A_PH_BACKGROUND){if(!photo_set_background(a))toast(a,"The background could not be set");a->dirty=true;return true;}
     if(id==A_PH_PREV){photo_go(a,-1);return true;}
     if(id==A_PH_NEXT){photo_go(a,1);return true;}
     if(id==A_PH_ROTATE){a->ph.rot=(a->ph.rot+1)&3;a->ph.zoom=1.f;a->ph.cx=a->ph.cy=-1.f;a->dirty=true;return true;}

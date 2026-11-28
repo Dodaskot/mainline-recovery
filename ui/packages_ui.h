@@ -106,7 +106,9 @@ static void render_systems_apps(App*a){
         if(picture>=0)canvas_rgba(a->pixels,b,nx(r.x+r.w/2)-APP_ICON_PX/2,nx(r.y+8),app_icon_rgba[picture],APP_ICON_PX,APP_ICON_PX);
         else icon(a,app_symbol(n),r.x+r.w/2-22,r.y+10,44,on_chosen(on,on?ORANGE:MUTED));
         /* The name sits centred under the icon; one too long for the tile is shortened. */
-        const char*label=tr(systems_app_labels[n]);uint32_t ink=on?ORANGE:TEXT;
+        /* on a chosen tile the accent's own ink: with the effects on the tile is the accent itself (2026-11-28: its name,
+           in the accent, could not be seen on it) */
+        const char*label=tr(systems_app_labels[n]);uint32_t ink=on_chosen(on,on?ORANGE:TEXT);
         raw_text(true);
         if(text_width(label,0)<=r.w-20)centered(a,(Rect){r.x+10,r.y+60,r.w-20,34},0,ink,label);
         else ellipsis(a,r.x+10,r.y+62,r.w-20,0,ink,label);

@@ -106,4 +106,4 @@ field sets how much of it shows through the cards:
 ```
 
 `themes/beaver.json` is a complete example with a picture, and `themes/draw_beaver.py` draws it.
-`themes/aero.json` with `themes/draw_aero.py` is a light one: sky-blue glass over a picture of light.
+`themes/aero.json` with `themes/draw_aero.py` is a light one with `"look": "aero"`: its panels are drawn as the glass of Windows 7 (blurred, glossy, streaked), see [THEMES_API.md](../THEMES_API.md).

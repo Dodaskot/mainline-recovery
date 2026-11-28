@@ -146,8 +146,8 @@ enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_
     A_TERMINAL=500,A_TERM_REFRESH,A_TERM_START,A_TERM_CLOSE,A_TERM_LIVE,A_TERM_TAB,A_TERM_ESCAPE,A_TERM_INTERRUPT,A_TERM_EOF,A_TERM_LEFT,A_TERM_UP,A_TERM_DOWN,A_TERM_RIGHT,
     A_SYSTEMS=600,A_SYS_REFRESH,A_SYS_FILES,A_SYS_IMPORT,A_SYS_USE_MANIFEST,A_SYS_CANCEL_PICK,A_SYS_PLAN_CONFIRM,A_SYS_PLAN_PREV,A_SYS_PLAN_NEXT,A_SYS_RESUME,A_SYS_ROLLBACK,A_SYS_RECOVER_CONFIRM,A_SYS_REMOVE,A_SYS_REMOVE_CONFIRM,A_SYS_SLOT=700,
     A_INSTALL=800,A_INSTALL_REFRESH,A_INSTALL_BOOT,A_INSTALL_STOCK,A_INSTALL_SOURCE,A_INSTALL_BACKUP,A_INSTALL_REVIEW,A_INSTALL_USE_SOURCE,A_INSTALL_CANCEL_PICK,A_INSTALL_PATH_PREV,A_INSTALL_PATH_NEXT,A_INSTALL_CONFIRM,A_INSTALL_FILES,A_INSTALL_RESULT_DONE,A_INSTALL_POWER,A_INSTALL_PENDING=900,
-    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_GLASS=5546,A_GLASS_RESET,A_GLASS_MOTION,A_GLASS_MIRROR,A_GLASS_DOWN=5550/*..5553*/,A_GLASS_UP=5554/*..5557*/,A_GLASS_STYLE=5558/*..5559*/,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_SETTINGS,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
-    A_PH_BACK=10400,A_PH_PREV,A_PH_NEXT,A_PH_ROTATE,A_PH_ZOOM,A_PH_INFO,A_PH_SLIDE,A_PH_QUEUE,A_PH_FULL,A_PH_TAB,A_PH_VIEW,A_PH_TAP,
+    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_PHOTO,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_GLASS=5546,A_GLASS_RESET,A_GLASS_MOTION,A_GLASS_MIRROR,A_GLASS_DOWN=5550/*..5553*/,A_GLASS_UP=5554/*..5557*/,A_GLASS_STYLE=5558/*..5559*/,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_SETTINGS,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
+    A_PH_BACK=10400,A_PH_PREV,A_PH_NEXT,A_PH_ROTATE,A_PH_ZOOM,A_PH_INFO,A_PH_SLIDE,A_PH_QUEUE,A_PH_FULL,A_PH_TAB,A_PH_VIEW,A_PH_TAP,A_PH_BACKGROUND,
     ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,ICON_IMAGE,ICON_ROTATE,ICON_ZOOM,
     A_WIFI=5700,A_WIFI_SCAN,A_WIFI_DISCONNECT,A_WIFI_HIDDEN,A_WIFI_FIELD_SSID,A_WIFI_FIELD_PASS,A_WIFI_PAGE_PREV,A_WIFI_PAGE_NEXT,A_WIFI_FORGET,A_WIFI_NET=5720,
     A_WEB_CATALOG=8400,A_WEB_ADDRESS,A_WEB_TYPE,A_WEB_HISTORY,A_WEB_RELOAD,A_WEB_CLEAR,A_WEB_FORWARD,
@@ -328,6 +328,8 @@ typedef struct {
     struct {enum Screen screen;char title[96];uint32_t*shot;} recents[8];int recent_count,recents_card,recents_x0,recents_y0,recents_dy;
     enum Screen recents_return;int64_t recents_scroll,recents_scroll0,recents_snap_from,recents_snap_to;uint64_t recents_at,recents_snap_at;bool recents_dragging,recents_sideways,recents_capturing,catalog_busy;char heading_title[96];
     uint64_t anim_demo_at;  /* the chosen animation's picture plays it once (render_animations) */
+    bool bg_pick;       /* a picture is being chosen as the theme's background: the viewer offers it (photo_ui.h) */
+    bool theme_photo;   /* the theme being saved has a picture chosen as its background */
     bool glass_motion;  /* the glass's light follows how the phone is held (motion_ui.h) */
     bool web_desktop,web_dark,web_keep,web_settings_dirty,web_kb_shown;pid_t signins_pid;uint64_t signins_at;bool signins_wanted,signins_told;int web_page,web_downloads,kb_offset;uint64_t web_menu_at,web_grid_at,web_kb_at,web_menu_out_at;int web_file_sheet;char web_done_name[256];bool web_snack_download,web_done_follow;uint32_t*web_menu_plain;
     struct WebFile {char name[256],where[48];uint64_t size;int64_t mtime;} web_files[64];int web_file_count;
@@ -922,6 +924,9 @@ static unsigned int luma(uint32_t c){return ((c>>16&255u)*299u+(c>>8&255u)*587u+
    A light theme gets white light on its glass; a dark one a faint white light and deep shadows. AMOLED's
    black stays black: without a backdrop the glass has no picture to frost. */
 static bool fx_light(void){return luma(BG)>140;}
+/* The glass of Windows 7's Aero (a theme's "look": "aero", 2026-11-28, the owner: «the Aero theme as like Windows 7
+   as can be»): with the effects on, in place of the liquid glass. */
+static bool fx_aero(void){return ui_theme->aero&&ui_effects!=FX_OFF;}
 /* The shadow under a floating shape R whose corners have RADIUS (points): around that very shape, in the theme's shadow
    colour and softer on a light theme (2026-11-28, the owner: on the light theme the bottom bar's ends looked crooked;
    its shadow was made for corners of 24 points under corners of 44, so the ends stood unshaded with a hard line
@@ -992,10 +997,155 @@ static void glass_detail_make(const uint32_t*frost){
         glass_detail[cy*GLASS_DW+cx]=any;
     }
 }
+/* Runs of pixels changed by a value for each pixel (2026-11-28: the light on the glass, worked out and laid pixel by
+   pixel, was a third of a frame of a page that scrolls). The arithmetic is canvas_blend's. On the phone eight pixels
+   at a time with NEON, each byte of a pixel as 16 bits (measured there: the compiler's own vector code for the plain
+   loops took 1.5 ns a pixel); the plain loops are the same arithmetic, for other machines and for a run's last
+   pixels. A22X_PLAIN_SPANS builds without NEON, to compare the two. */
+#if defined(__aarch64__)&&!defined(A22X_PLAIN_SPANS)
+#include <arm_neon.h>
+#define GLASS_NEON 1
+/* The eight values of V, each four times: one for every byte of its pixel. */
+static inline void glass_neon_spread(uint8x8_t v,uint8x16_t*first,uint8x16_t*second){
+    static const uint8_t index[32]={0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7};
+    uint8x16_t both=vcombine_u8(v,v);
+    *first=vqtbl1q_u8(both,vld1q_u8(index));*second=vqtbl1q_u8(both,vld1q_u8(index+16));
+}
+/* Four pixels UNDER with COLOR over them by the alpha of each byte: (color * over + under * rest) >> 8. */
+static inline uint32x4_t glass_neon_blend(uint32x4_t under,uint8x16_t color,uint8x16_t alpha){
+    uint8x16_t u=vreinterpretq_u8_u32(under);
+    uint16x8_t alo=vmovl_u8(vget_low_u8(alpha)),ahi=vmovl_u8(vget_high_u8(alpha));
+    uint16x8_t olo=vaddq_u16(alo,vshrq_n_u16(alo,7)),ohi=vaddq_u16(ahi,vshrq_n_u16(ahi,7));
+    uint16x8_t rlo=vsubq_u16(vdupq_n_u16(256),olo),rhi=vsubq_u16(vdupq_n_u16(256),ohi);
+    uint16x8_t slo=vaddq_u16(vmulq_u16(vmovl_u8(vget_low_u8(color)),olo),vmulq_u16(vmovl_u8(vget_low_u8(u)),rlo));
+    uint16x8_t shi=vaddq_u16(vmulq_u16(vmovl_u8(vget_high_u8(color)),ohi),vmulq_u16(vmovl_u8(vget_high_u8(u)),rhi));
+    uint8x16_t out=vcombine_u8(vshrn_n_u16(slo,8),vshrn_n_u16(shi,8));
+    return vandq_u32(vreinterpretq_u32_u8(out),vdupq_n_u32(0x00ffffffu));
+}
+#endif
+/* One colour over a run, by an alpha (0..255) for each pixel. */
+static inline void canvas_span_alpha(uint32_t*restrict row,const uint8_t*restrict alpha,int n,uint32_t color){
+    const uint32_t rb=color&0xff00ffu,g=color&0x00ff00u;int i=0;
+#ifdef GLASS_NEON
+    const uint8x16_t ink=vreinterpretq_u8_u32(vdupq_n_u32(color&0xffffffu));
+    for(;i+8<=n;i+=8){
+        uint8x16_t a0,a1;glass_neon_spread(vld1_u8(alpha+i),&a0,&a1);
+        vst1q_u32(row+i,glass_neon_blend(vld1q_u32(row+i),ink,a0));
+        vst1q_u32(row+i+4,glass_neon_blend(vld1q_u32(row+i+4),ink,a1));
+    }
+#endif
+    for(;i<n;i++){
+        uint32_t a=alpha[i],over=a+(a>>7),rest=256u-over,under=row[i];
+        row[i]=(((rb*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|(((g*over+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
+    }
+}
+/* A colour and an alpha for each pixel. */
+static inline void canvas_span_map(uint32_t*restrict row,const uint32_t*restrict color,const uint8_t*restrict alpha,int n){
+    int i=0;
+#ifdef GLASS_NEON
+    for(;i+8<=n;i+=8){
+        uint8x16_t a0,a1;glass_neon_spread(vld1_u8(alpha+i),&a0,&a1);
+        vst1q_u32(row+i,glass_neon_blend(vld1q_u32(row+i),vreinterpretq_u8_u32(vld1q_u32(color+i)),a0));
+        vst1q_u32(row+i+4,glass_neon_blend(vld1q_u32(row+i+4),vreinterpretq_u8_u32(vld1q_u32(color+i+4)),a1));
+    }
+#endif
+    for(;i<n;i++){
+        uint32_t a=alpha[i],over=a+(a>>7),rest=256u-over,under=row[i],c=color[i];
+        row[i]=((((c&0xff00ffu)*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|((((c&0x00ff00u)*over+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
+    }
+}
+/* White light added to each pixel, as much as ADD says for it, never past white. */
+static inline void canvas_span_add(uint32_t*restrict row,const uint8_t*restrict add,int n){
+    int i=0;
+#ifdef GLASS_NEON
+    const uint8x16_t colours=vreinterpretq_u8_u32(vdupq_n_u32(0x00ffffffu));
+    for(;i+8<=n;i+=8){
+        uint8x16_t a0,a1;glass_neon_spread(vld1_u8(add+i),&a0,&a1);
+        vst1q_u32(row+i,vreinterpretq_u32_u8(vandq_u8(vqaddq_u8(vreinterpretq_u8_u32(vld1q_u32(row+i)),a0),colours)));
+        vst1q_u32(row+i+4,vreinterpretq_u32_u8(vandq_u8(vqaddq_u8(vreinterpretq_u8_u32(vld1q_u32(row+i+4)),a1),colours)));
+    }
+#endif
+    for(;i<n;i++){
+        uint32_t c=row[i],v=add[i],rb=(c&0xff00ffu)+v*0x010001u,g=(c&0x00ff00u)+(v<<8);
+        rb|=((rb>>8)&0x010001u)*0xffu;g|=((g>>8)&0x000100u)*0xffu;
+        row[i]=(rb&0xff00ffu)|(g&0x00ff00u);
+    }
+}
+/* --- Windows 7's glass (fx_aero) -----------------------------------------------------------------------------
+   What lies behind a pane is the theme's picture blurred and tinted with the glass's colour (the theme's panel at its
+   surface_alpha), and over it the glass's reflection: faint streaks of light slanting across the screen, a few wide
+   and a few thin, as on the frames of Windows 7. They stand on the screen, not on the panes, and slide a little as
+   the phone is tilted (when the light follows the phone). All of it lies in the frost, made once for the theme; the
+   streaks again, from the blurred picture kept beside it, when they move (at most 25 times a second). */
+#define AERO_STREAK_FROM (-640)
+#define AERO_STREAK_N 4096
+static uint8_t aero_streak[AERO_STREAK_N];static bool aero_streak_made;
+static uint32_t*aero_base;static int aero_offset=-100000;static uint64_t aero_offset_at;
+static float aero_parallax(void);
+static void aero_streaks_make(void){
+    if(aero_streak_made)return;
+    aero_streak_made=true;
+    /* across the streaks, native pixels: (middle, half width, strength of 255) */
+    static const float bands[][3]={{150,170,20},{860,95,15},{1530,210,22},{2280,130,16},{2950,160,18},
+        {420,6,46},{455,3,30},{1150,7,42},{1890,5,44},{1916,2.5f,28},{2580,6,40},{3240,4,34}};
+    for(int i=0;i<AERO_STREAK_N;i++){
+        float s=(float)(i+AERO_STREAK_FROM),v=0.f;
+        for(size_t k=0;k<sizeof(bands)/sizeof(bands[0]);k++){float d=(s-bands[k][0])/bands[k][1];if(d>-1.f&&d<1.f){float q=1.f-d*d;v+=bands[k][2]*q*q;}}
+        aero_streak[i]=(uint8_t)(v>255.f?255.f:v+.5f);
+    }
+}
+#define AERO_CX .8192f   /* the streaks run across (cos 35 degrees, sin 35 degrees) */
+#define AERO_CY .5736f
+static const uint32_t*aero_frost(App*a){
+    if(!aero_base)aero_base=malloc((size_t)NW*NH*sizeof(uint32_t));
+    if(!aero_base)return NULL;
+    if(a->shell.glass_theme!=(const void*)ui_theme||a->shell.glass_mode!=ui_effects){
+        canvas_blur(aero_base,a->backdrop);
+        /* Windows 7's colorization of its glass, as its Personalization page and its compositor work it out
+           (reconstructed by ALTaleX from themecpl.dll, published with AeroThemePlasma; written here anew): the
+           colour's intensity (here the theme's surface_alpha, as the alpha byte of ColorizationColor) gives a
+           balance, and the balance three shares of the glass: of the blurred picture, of the colour, and of the
+           colour lit by the picture's own brightness (its afterglow). Windows 7's Sky, 0x6B74B8FC, gives 49, 8 and
+           43 of 100. */
+        unsigned int intensity=ui_theme->surface_alpha<255?ui_theme->surface_alpha:200u;
+        int balance=(int)(((float)intensity/255.f-.1f)/.75f*100.f+10.f),blur,color,glow;
+        if(balance<50){color=5;blur=100-balance;glow=95-blur;}
+        else if(balance>=95){glow=0;color=balance-25;blur=100-color;}
+        else{glow=95-balance;blur=50-((balance-50)>>1);color=100-glow-blur;}
+        if(blur<0)blur=0;
+        if(glow<0)glow=0;
+        uint32_t tint=PANEL;
+        float cr=(float)(tint>>16&255u),cg=(float)(tint>>8&255u),cb=(float)(tint&255u),fb=(float)blur/100.f,fc=(float)color/100.f,fg=(float)glow/100.f;
+        for(size_t n=0;n<(size_t)NW*NH;n++){
+            uint32_t c=aero_base[n];float r=(float)(c>>16&255u),g=(float)(c>>8&255u),b=(float)(c&255u);
+            float light=(r*.2126f+g*.7152f+b*.0722f)/255.f*fg;
+            float R=r*fb+cr*(fc+light),G=g*fb+cg*(fc+light),B=b*fb+cb*(fc+light);
+            aero_base[n]=(uint32_t)(R>255.f?255.f:R)<<16|(uint32_t)(G>255.f?255.f:G)<<8|(uint32_t)(B>255.f?255.f:B);
+        }
+        a->shell.glass_theme=ui_theme;a->shell.glass_mode=ui_effects;aero_offset=-100000;
+    }
+    int offset=(int)lroundf(aero_parallax());uint64_t now=milliseconds();
+    if(aero_offset==-100000||(abs(offset-aero_offset)>=2&&now-aero_offset_at>=40u)){
+        aero_streaks_make();
+        aero_offset=offset;aero_offset_at=now;
+        memcpy(a->shell.glass,aero_base,(size_t)NW*NH*sizeof(uint32_t));
+        /* one line of the streaks, read by each row from a little further along */
+        static uint8_t line[NW+NH+1024];int first=(int)floorf(((float)offset-400.f)/AERO_CX),count=NW+(int)ceilf((float)NH*AERO_CY/AERO_CX)+1000;
+        if(count>(int)sizeof(line))count=(int)sizeof(line);
+        for(int u=0;u<count;u++){int i=(int)lroundf((float)(first+u)*AERO_CX)-AERO_STREAK_FROM;line[u]=i>=0&&i<AERO_STREAK_N?aero_streak[i]:0;}
+        for(int y=0;y<NH;y++){
+            int k=(int)lroundf(((float)y*AERO_CY+(float)offset)/AERO_CX)-first;
+            if(k<0||k+NW>count)continue;
+            canvas_span_alpha(a->shell.glass+(size_t)y*NW,line+k,NW,0xffffffu);
+        }
+    }
+    return a->shell.glass;
+}
 static const uint32_t*fx_frost(App*a){
     if(!ui_theme->backdrop||!a->backdrop)return NULL;
     if(!a->shell.glass)a->shell.glass=malloc((size_t)NW*NH*sizeof(uint32_t));
     if(!a->shell.glass)return NULL;
+    if(fx_aero())return aero_frost(a);
     if(a->shell.glass_theme!=(const void*)ui_theme||a->shell.glass_mode!=ui_effects){
         if(ui_effects==FX_MAX){
             /* the maximum's clear glass: what lies behind is seen sharp, through the glass's colour, a little of the
@@ -1436,80 +1586,6 @@ static void glass_facing(const Liquid*L,float lx,float ly,float*dx,float*dy){
     float r=fminf(L->rad,fminf(L->hx,L->hy));
     float sx=fminf(fabsf(lx)/.35f,1.f)*(lx<0.f?-1.f:1.f),sy=fminf(fabsf(ly)/.35f,1.f)*(ly<0.f?-1.f:1.f);
     *dx=sx*(L->hx-r)+lx*r;*dy=sy*(L->hy-r)+ly*r;
-}
-/* Runs of pixels changed by a value for each pixel (2026-11-28: the light on the glass, worked out and laid pixel by
-   pixel, was a third of a frame of a page that scrolls). The arithmetic is canvas_blend's. On the phone eight pixels
-   at a time with NEON, each byte of a pixel as 16 bits (measured there: the compiler's own vector code for the plain
-   loops took 1.5 ns a pixel); the plain loops are the same arithmetic, for other machines and for a run's last
-   pixels. A22X_PLAIN_SPANS builds without NEON, to compare the two. */
-#if defined(__aarch64__)&&!defined(A22X_PLAIN_SPANS)
-#include <arm_neon.h>
-#define GLASS_NEON 1
-/* The eight values of V, each four times: one for every byte of its pixel. */
-static inline void glass_neon_spread(uint8x8_t v,uint8x16_t*first,uint8x16_t*second){
-    static const uint8_t index[32]={0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7};
-    uint8x16_t both=vcombine_u8(v,v);
-    *first=vqtbl1q_u8(both,vld1q_u8(index));*second=vqtbl1q_u8(both,vld1q_u8(index+16));
-}
-/* Four pixels UNDER with COLOR over them by the alpha of each byte: (color * over + under * rest) >> 8. */
-static inline uint32x4_t glass_neon_blend(uint32x4_t under,uint8x16_t color,uint8x16_t alpha){
-    uint8x16_t u=vreinterpretq_u8_u32(under);
-    uint16x8_t alo=vmovl_u8(vget_low_u8(alpha)),ahi=vmovl_u8(vget_high_u8(alpha));
-    uint16x8_t olo=vaddq_u16(alo,vshrq_n_u16(alo,7)),ohi=vaddq_u16(ahi,vshrq_n_u16(ahi,7));
-    uint16x8_t rlo=vsubq_u16(vdupq_n_u16(256),olo),rhi=vsubq_u16(vdupq_n_u16(256),ohi);
-    uint16x8_t slo=vaddq_u16(vmulq_u16(vmovl_u8(vget_low_u8(color)),olo),vmulq_u16(vmovl_u8(vget_low_u8(u)),rlo));
-    uint16x8_t shi=vaddq_u16(vmulq_u16(vmovl_u8(vget_high_u8(color)),ohi),vmulq_u16(vmovl_u8(vget_high_u8(u)),rhi));
-    uint8x16_t out=vcombine_u8(vshrn_n_u16(slo,8),vshrn_n_u16(shi,8));
-    return vandq_u32(vreinterpretq_u32_u8(out),vdupq_n_u32(0x00ffffffu));
-}
-#endif
-/* One colour over a run, by an alpha (0..255) for each pixel. */
-static inline void canvas_span_alpha(uint32_t*restrict row,const uint8_t*restrict alpha,int n,uint32_t color){
-    const uint32_t rb=color&0xff00ffu,g=color&0x00ff00u;int i=0;
-#ifdef GLASS_NEON
-    const uint8x16_t ink=vreinterpretq_u8_u32(vdupq_n_u32(color&0xffffffu));
-    for(;i+8<=n;i+=8){
-        uint8x16_t a0,a1;glass_neon_spread(vld1_u8(alpha+i),&a0,&a1);
-        vst1q_u32(row+i,glass_neon_blend(vld1q_u32(row+i),ink,a0));
-        vst1q_u32(row+i+4,glass_neon_blend(vld1q_u32(row+i+4),ink,a1));
-    }
-#endif
-    for(;i<n;i++){
-        uint32_t a=alpha[i],over=a+(a>>7),rest=256u-over,under=row[i];
-        row[i]=(((rb*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|(((g*over+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
-    }
-}
-/* A colour and an alpha for each pixel. */
-static inline void canvas_span_map(uint32_t*restrict row,const uint32_t*restrict color,const uint8_t*restrict alpha,int n){
-    int i=0;
-#ifdef GLASS_NEON
-    for(;i+8<=n;i+=8){
-        uint8x16_t a0,a1;glass_neon_spread(vld1_u8(alpha+i),&a0,&a1);
-        vst1q_u32(row+i,glass_neon_blend(vld1q_u32(row+i),vreinterpretq_u8_u32(vld1q_u32(color+i)),a0));
-        vst1q_u32(row+i+4,glass_neon_blend(vld1q_u32(row+i+4),vreinterpretq_u8_u32(vld1q_u32(color+i+4)),a1));
-    }
-#endif
-    for(;i<n;i++){
-        uint32_t a=alpha[i],over=a+(a>>7),rest=256u-over,under=row[i],c=color[i];
-        row[i]=((((c&0xff00ffu)*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|((((c&0x00ff00u)*over+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
-    }
-}
-/* White light added to each pixel, as much as ADD says for it, never past white. */
-static inline void canvas_span_add(uint32_t*restrict row,const uint8_t*restrict add,int n){
-    int i=0;
-#ifdef GLASS_NEON
-    const uint8x16_t colours=vreinterpretq_u8_u32(vdupq_n_u32(0x00ffffffu));
-    for(;i+8<=n;i+=8){
-        uint8x16_t a0,a1;glass_neon_spread(vld1_u8(add+i),&a0,&a1);
-        vst1q_u32(row+i,vreinterpretq_u32_u8(vandq_u8(vqaddq_u8(vreinterpretq_u8_u32(vld1q_u32(row+i)),a0),colours)));
-        vst1q_u32(row+i+4,vreinterpretq_u32_u8(vandq_u8(vqaddq_u8(vreinterpretq_u8_u32(vld1q_u32(row+i+4)),a1),colours)));
-    }
-#endif
-    for(;i<n;i++){
-        uint32_t c=row[i],v=add[i],rb=(c&0xff00ffu)+v*0x010001u,g=(c&0x00ff00u)+(v<<8);
-        rb|=((rb>>8)&0x010001u)*0xffu;g|=((g>>8)&0x000100u)*0xffu;
-        row[i]=(rb&0xff00ffu)|(g&0x00ff00u);
-    }
 }
 /* --- the room mirrored in the panes' flat faces (2026-11-28, the owner: «something like the reflection on the flat
    surface that Windows Aero had, but more realistic»; and, of a band that stood still across the whole screen: «the
@@ -2093,6 +2169,15 @@ static void glass_setting_set(int which,int value){
     /* the glass is lit by the new settings at once; how the phone is held turns them again (motion_ui.h) */
     glass_live_set(glass_light.azimuth,glass_light.height,glass_light.power);glass_live.stamp++;
 }
+/* How far the streaks of Windows 7's glass slide (native pixels) as the light is turned from the settings' by the
+   phone's tilt (aero_frost). */
+static float aero_parallax(void){
+    float daz=glass_live.azimuth-glass_light.azimuth;
+    while(daz>180.f)daz-=360.f;
+    while(daz<-180.f)daz+=360.f;
+    float o=daz*6.f+(glass_live.height-glass_light.height)*9.f;
+    return o<-360.f?-360.f:(o>360.f?360.f:o);
+}
 static void glass_style_set(int style){
     if(style<0||style>=GLASS_STYLE_COUNT||style==glass_light.style)return;
     glass_light.style=style;glass_light.version++;glass_live.stamp++;
@@ -2138,9 +2223,80 @@ static void fx_begin(App*a,Rect r){
     fx_pane_set=false;Rect o=fx_pane.r;
     fx_lay(a,&fx_pane,r.x>=o.x&&r.y>=o.y&&r.x+r.w<=o.x+o.w&&r.y+r.h<=o.y+o.h);
 }
+/* A two-part gloss: the upper half from T0 to T1, the lower from B0 to B1, as the buttons of Windows 7. */
+static uint32_t aero_far(uint32_t from,uint32_t middle){
+    uint32_t out=0;
+    for(int s=0;s<24;s+=8){int a=(int)(from>>s&255u),m=(int)(middle>>s&255u),v=2*m-a;out|=(uint32_t)(v<0?0:(v>255?255:v))<<s;}
+    return out;
+}
+static void aero_gloss_fill(App*a,Rect r,int radius,uint32_t t0,uint32_t t1,uint32_t b0,uint32_t b1,unsigned int alpha){
+    Bounds whole=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h),mid=(y0+y1)/2;float native=(float)radius*1.5f;
+    Bounds lower=whole,upper=whole;
+    if(lower.y0<mid)lower.y0=mid;
+    if(upper.y1>mid)upper.y1=mid;
+    /* each half's gradient over the whole height, so that it meets the middle at its own colour */
+    if(lower.y1>lower.y0)canvas_rounded(a->pixels,lower,x0,y0,x1,y1,native,aero_far(b1,b0),b1,alpha);
+    if(upper.y1>upper.y0)canvas_rounded(a->pixels,upper,x0,y0,x1,y1,native,t0,aero_far(t0,t1),alpha);
+}
+/* A pane as Windows 7 draws it (fx_aero). NESTED: a pane on a container's glass, light as the buttons and command
+   links of Windows 7, in its tile's tone (TINT_TOP to TINT_BOTTOM at TINT_ALPHA) when it has one; else a frame of
+   glass: its soft shadow, the frost (blurred, tinted, streaked), a gloss over its upper part, a dark outer rim and a
+   light inner one. What the pane holds is drawn over it, crisp: Windows 7's glass does not bend what lies on it. */
+static void aero_pane(App*a,Rect r,int radius,bool nested,uint32_t tint_top,uint32_t tint_bottom,unsigned int tint_alpha){
+    fx_over(a,r);
+    Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
+    bool light=fx_light(),max=ui_effects==FX_MAX;uint32_t white=0xffffffu;
+    if(!nested){
+        if(!a->clip_active&&r.h>=70)canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,light?ui_theme->shadow:0u,light?(max?70u:55u):(max?120u:90u));
+        const uint32_t*frost=fx_frost(a);
+        if(frost)frost_fill(a,r,radius,frost);
+        else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,PANEL,PANEL,ui_theme->surface_alpha<255?ui_theme->surface_alpha:220u);
+        if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
+        glass_sheen(a,r,radius,white,light?(max?95u:75u):(max?40u:30u));
+        glass_edge(a,r,radius,1,0,0x000000u,light?110u:150u,light?140u:170u);
+        glass_edge(a,r,radius,1,1,white,light?190u:90u,light?70u:30u);
+        return;
+    }
+    uint32_t t0=0xfdfeffu,t1=0xf0f6fcu,b0=0xdfeaf6u,b1=0xe9f1f9u;
+    if(!light){t0=mix_rgb(PANEL,white,70);t1=mix_rgb(PANEL,white,40);b0=PANEL;b1=mix_rgb(PANEL,white,22);}
+    if(tint_alpha){unsigned int k=tint_alpha>200u?200u:tint_alpha;
+        t0=mix_rgb(t0,mix_rgb(tint_top,white,150),k/2);t1=mix_rgb(t1,tint_top,k/2);b0=mix_rgb(b0,tint_bottom,k*2/3);b1=mix_rgb(b1,tint_bottom,k/2);}
+    aero_gloss_fill(a,r,radius,t0,t1,b0,b1,light?236u:222u);
+    glass_edge(a,r,radius,1,0,light?0x5d7f9fu:0x000000u,light?140u:150u,light?170u:170u);
+    glass_edge(a,r,radius,1,1,white,light?210u:70u,light?90u:20u);
+}
+/* A button of Windows 7 (PANEL2's buttons, with the effects on): light, its upper half glossier, a thin dark rim. */
+static void aero_button(App*a,Rect r,int radius){
+    bool light=fx_light();uint32_t white=0xffffffu;
+    if(light)aero_gloss_fill(a,r,radius,0xfafcfeu,0xedf2f8u,0xdbe5f0u,0xd1deebu,245u);
+    else aero_gloss_fill(a,r,radius,mix_rgb(PANEL2,white,60),mix_rgb(PANEL2,white,30),PANEL2,mix_rgb(PANEL2,0x000000u,30),240u);
+    glass_edge(a,r,radius,1,0,light?0x6f8296u:0x000000u,light?190u:170u,light?210u:170u);
+    glass_edge(a,r,radius,1,1,white,light?220u:60u,light?110u:20u);
+}
+/* The accent of Windows 7: a glossy blue (or the theme's accent), its upper half lighter with a crisp line at its
+   middle; SOFT: the light blue of a chosen item in Explorer. */
+static void aero_accent(App*a,Rect r,int radius,bool soft){
+    uint32_t A=ui_theme->accent,white=0xffffffu,black=0x000000u;
+    if(soft){aero_gloss_fill(a,r,radius,mix_rgb(A,white,236),mix_rgb(A,white,222),mix_rgb(A,white,200),mix_rgb(A,white,188),250u);
+        glass_edge(a,r,radius,1,0,mix_rgb(A,white,110),200u,220u);glass_edge(a,r,radius,1,1,white,200u,120u);return;}
+    if(ui_effects==FX_MAX&&!a->clip_active&&r.h>=40)canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,A,fx_light()?40u:60u);
+    aero_gloss_fill(a,r,radius,mix_rgb(A,white,120),mix_rgb(A,white,64),mix_rgb(A,black,22),mix_rgb(A,white,24),255u);
+    glass_edge(a,r,radius,1,0,mix_rgb(A,black,110),220u,240u);
+    glass_edge(a,r,radius,1,1,white,150u,50u);
+}
+/* Windows 7's glow behind text on glass: a soft white haze, so dark letters read on the picture (fx_aero, a light
+   theme). X, Y, W, H: the text's box, in points. */
+static void aero_glow(App*a,int x,int y,int w,int h){
+    if(!fx_aero()||!fx_light()||w<=0||h<=0)return;
+    int pad=h/3+6;Rect r={x-pad,y+2,w+2*pad,h-2};
+    Bounds b=canvas_bounds(a);float rad=(float)nx(r.h)*.5f;
+    canvas_shadow(a->pixels,b,nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),rad,0xffffffu,170u);
+    canvas_rounded(a->pixels,b,nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),rad,0xffffffu,0xffffffu,150u);
+}
 /* A pane of the maximum's glass (see above): R with RADIUS; NESTED: on a container's glass; its own colour TINT_TOP to
    TINT_BOTTOM at TINT_ALPHA over what it shows (0: clear). Its glass is laid when what it holds is drawn. */
 static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,uint32_t tint_bottom,unsigned int tint_alpha){
+    if(fx_aero()){aero_pane(a,r,radius,nested,tint_top,tint_bottom,tint_alpha);return;}
     fx_begin(a,r);
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
     bool light=fx_light();
@@ -2163,6 +2319,10 @@ static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,u
    as it was measured on the phone: no lens, its light drawn at once. */
 static void glass_surface(App*a,Rect r,int radius,bool nested){
     bool light=fx_light();uint32_t white=0xffffffu;
+    if(fx_aero()){
+        bool toned=nested&&fx_tone>=0&&fx_tone<6;uint32_t tone=toned?ui_theme->tile_fill[fx_tone]:0;
+        aero_pane(a,r,radius,nested,tone,tone,toned?150u:0u);return;
+    }
     if(ui_effects==FX_MAX){
         if(!nested){liquid_glass(a,r,radius,false,0,0,0);return;}
         if(fx_tone>=0&&fx_tone<6){uint32_t tone=ui_theme->tile_fill[fx_tone];
@@ -2204,6 +2364,7 @@ static uint32_t accent_ink(void){
 /* SOFT: the accent's container (a choice in a list, a badge, a disabled button): the gradient toward the panel,
    so the accent's own ink stays readable on it. */
 static void accent_fill(App*a,Rect r,int radius,bool soft){
+    if(fx_aero()){aero_accent(a,r,radius,soft);return;}
     uint32_t top,bottom,ink;accent_colors(&top,&bottom,&ink);(void)ink;
     bool light=fx_light(),max=ui_effects==FX_MAX;
     fx_over(a,r);
@@ -2237,6 +2398,7 @@ static uint32_t on_chosen_sub(bool chosen,uint32_t ink){
 }
 /* A plain button (the theme's second surface) as glass: translucent, lit along its top. */
 static void glass_button(App*a,Rect r,int radius){
+    if(fx_aero()){fx_over(a,r);aero_button(a,r,radius);return;}
     bool light=fx_light(),max=ui_effects==FX_MAX;Bounds b=canvas_bounds(a);
     int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
     uint32_t base=PANEL2;
@@ -2338,8 +2500,24 @@ static void draw_glyph(App*a,Bounds b,int pen,int y,int font,uint32_t color,uint
 }
 static int draw_codepoint(App*a,int x,int y,int font,uint32_t color,uint32_t cp){draw_glyph(a,canvas_bounds(a),nx(x)*64,nx(y),font,color,cp);return codepoint_width(cp,font);}
 static int text_width(const char *s,int font){s=tr(s);int w=0;while(*s)w+=codepoint_advance(utf8_next(&s),font);return(w*2+191)/192;}
+/* Text that lies on the theme's picture itself, not on a pane, gets Windows 7's glow behind it in the Aero look
+   (aero_glow): where its box shows the picture as the frame began with it. Set for each frame (render). */
+static bool aero_text_glow;
+static void text_glow(App*a,int x,int y,int font,const char*s){
+    if(!a->backdrop||!s[0])return;
+    int w=0;{const char*q=s;while(*q)w+=codepoint_advance(utf8_next(&q),font);}w=(w*2+191)/192;
+    int h=(int[]){28,36,46,64}[font],tries=0,hits=0;
+    for(int k=0;k<5;k++){
+        int px=nx(x+w*(2*k+1)/10),py=nx(y+h/2);
+        if(px<0||px>=NW||py<0||py>=NH)continue;
+        tries++;hits+=(a->pixels[(size_t)py*NW+(size_t)px]&0xffffffu)==(a->backdrop[(size_t)py*NW+(size_t)px]&0xffffffu);
+    }
+    if(tries&&hits*2>tries)aero_glow(a,x,y,w,h);
+}
 static void text(App *a,int x,int y,int font,uint32_t color,const char *s){
-    s=tr(s);Bounds b=canvas_bounds(a);int pen=nx(x)*64,top=nx(y);
+    s=tr(s);
+    if(aero_text_glow)text_glow(a,x,y,font,s);  /* (wrapped() calls text only to draw) */
+    Bounds b=canvas_bounds(a);int pen=nx(x)*64,top=nx(y);
     while(*s){uint32_t cp=utf8_next(&s);draw_glyph(a,b,pen,top,font,color,cp);pen+=codepoint_advance(cp,font);}
 }
 static void centered(App*a,Rect r,int font,uint32_t color,const char*s){text(a,r.x+(r.w-text_width(s,font))/2,r.y+(r.h-(int[]){24,31,40,59}[font])/2,font,color,s);}
@@ -2686,8 +2864,11 @@ static void bt_status(App*a,int brand_right){
 }
 static void heading(App*a,const char*title,const char*subtitle,bool back){
     if(title&&title[0])copy(a->heading_title,sizeof(a->heading_title),title);
+    char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));int clock_w=text_width(now,1);
+    /* Windows 7's glow behind the status row and the titles (aero_glow: only with that look) */
+    aero_glow(a,26,26,44+text_width("Mainline Recovery",0)+48,32);aero_glow(a,CW-32-clock_w-190,24,clock_w+190,40);
     icon(a,A_OS,30,28,30,ORANGE);text(a,70,32,0,MUTED,"Mainline Recovery");bt_status(a,70+text_width("Mainline Recovery",0));
-    char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));int clock_w=text_width(now,1);text(a,CW-32-clock_w,27,1,TEXT,now);
+    text(a,CW-32-clock_w,27,1,TEXT,now);
     int left=wifi_status(a,battery_status(a,CW-32-clock_w-20));
     if(!a->device||a->preview){const char*mode=a->preview?"PREVIEW":"FILE TEST";int mw=text_width(mode,0)+32,x=left-16-mw;rounded(a,(Rect){x,26,mw,38},19,PANEL2);centered(a,(Rect){x,26,mw,38},0,ORANGE,mode);}
     if(back){
@@ -3774,6 +3955,8 @@ static void render_theme(App*a){
     a->page_scroll=(int64_t)scroll_clamp((double)a->page_scroll,(double)page_max_scroll(a));int y=236-(int)a->page_scroll;
     a->clip_active=true;a->clip=page_viewport(a);
     button(a,(Rect){28,y,664,84},te_label("Edit current theme","Редагувати поточну тему","Aktuelles Thema bearbeiten"),A_THEME_EDIT,ui_free(a),false,0);y+=100;
+    /* one's own photo as the background (2026-11-28, the owner): chosen in Files, set from the viewer */
+    button(a,(Rect){28,y,664,84},"Background from a photo",A_THEME_PHOTO,ui_free(a),false,0);y+=100;
     for(unsigned int n=0;n<THEME_COUNT;n++){theme_card(a,&themes[n],NULL,notes[n],y,A_THEME_ITEM+(int)n);y+=226;}
     for(unsigned int n=0;n<theme_file_count;n++){
         const ThemeFile*f=&theme_files[n];if(!theme_file_ui(f))continue;
@@ -3848,7 +4031,7 @@ static void render_glass_settings(App*a){
     /* a sample: an icon and words under the glass, near its bevel */
     rounded(a,(Rect){28,y,664,132},30,PANEL);
     icon_chip(a,(Rect){46,y+26,80,80},24,ui_theme->tile_fill[0]);icon(a,ICON_THEME,66,y+46,40,ui_theme->tile_ink[0]);
-    text(a,146,y+26,1,TEXT,"Glass sample");ellipsis(a,146,y+74,520,0,MUTED,"Text and icons lie under the glass");
+    text(a,146,y+26,1,TEXT,"Glass sample");ellipsis(a,146,y+74,520,0,MUTED,ui_theme->aero?"This theme has the glass of Windows 7":"Text and icons lie under the glass");
     y+=148;
     /* the glass's style: realistic, or with the rainbow drawn wide */
     {static const char*const styles[GLASS_STYLE_COUNT]={"Realistic glass","Rainbow"};
@@ -5183,6 +5366,7 @@ static bool files_open_viewer(App*a,int index){
 static void glass_frame_begin(void);
 static void render(App*a){
     a->clip_active=false;a->button_count=0;a->kb_drawn=false;fx_discard();glass_frame_begin();
+    aero_text_glow=fx_aero()&&fx_light()&&ui_theme->backdrop&&a->backdrop;
     if(a->soft_blanked){memset(a->pixels,0,(size_t)NW*NH*sizeof(uint32_t));return;}
     a->web_pixels_stale=false;  /* the whole picture is drawn again (the browser's page included) */
     /* The shade: the page under it is its blurred picture; only the shade's own controls answer. */
@@ -5296,6 +5480,7 @@ static void android_secret_clear(App*a){
 static void android_cancel_schedule(App*a){if(a->android_pending&&!a->android_dispatching){a->android_cancel_requested=true;a->android_startup_stage=AS_IDLE;android_secret_clear(a);}}
 static void screen(App*a,enum Screen s){
     if(shell_hold_result(a,s))return;
+    if(s==HOME||s==TOOLS||s==OS_MENU||s==PLAYER)a->bg_pick=false;  /* the choice of a background ends where Files and the viewer end */
     if(a->screen==WEB_BROWSER&&s!=WEB_BROWSER)web_signins_leave(a);  /* the sign-ins of a browser left kept now */
     if(s!=a->screen)a->mu.output_sheet=false;  /* the sheet of where the sound goes belongs to the page it opened on */
     android_format_on_screen(a,s);
@@ -6598,6 +6783,7 @@ static void complete_sysinfo(App*a,const Json*j){
     }
     a->dirty=true;system_live(a,true);
 }
+static void photo_close(App*a);
 static bool start_theme_job(App*a,int kind){
     if(a->job.pid||a->preview)return false;
     char*args[16];int n=0;args[n++]=a->python;args[n++]="-B";args[n++]=(char*)themes_helper;
@@ -6617,9 +6803,11 @@ static bool start_theme_job(App*a,int kind){
 static void complete_theme_job(App*a,const Json*j,int kind,bool ok){
     if(kind==J_THEME_EDIT&&a->editor_file[0]){unlink(a->editor_file);a->editor_file[0]=0;}
     enum Screen back=a->theme_return;bool from_terminal=back==TERMINAL_THEME;a->theme_pick=HOME;
+    bool photo=kind==J_THEME_EDIT&&a->theme_photo;a->theme_photo=false;
     if(!ok){
         char code[128]="THEME_FAILED",message[512]="The theme helper did not return a valid result.";
         if(j){int error=json_get(j,0,"error");if(error>=0&&j->tokens[error].type==J_OBJECT){jstring(j,error,"code",code,sizeof(code));jstring(j,error,"message",message,sizeof(message));}}
+        if(photo){toast(a,"The background could not be set");a->dirty=true;return;}
         if(kind==J_THEME_EDIT){
             a->editor_confirm_contrast=!strcmp(code,"THEME_UNREADABLE");
             copy(a->editor_warning,sizeof(a->editor_warning),a->editor_confirm_contrast?
@@ -6630,6 +6818,7 @@ static void complete_theme_job(App*a,const Json*j,int kind,bool ok){
     }
     char saved[24]={0};
     bool low=kind==J_THEME_EDIT&&j&&json_bool(j,json_get(j,0,"low_contrast"),0);
+    if(photo)low=false;  /* the colours are the theme's in use: it is chosen as it was */
     if(low){
         jstring(j,0,"code",saved,sizeof(saved));
         if(!strcmp(ui_theme->code,saved))theme_apply(a,0);
@@ -6642,6 +6831,7 @@ static void complete_theme_job(App*a,const Json*j,int kind,bool ok){
     if(interface&&!from_terminal&&!low)(void)theme_select(a,code);
     if(terminal&&(from_terminal||!interface))(void)terminal_select(code);
     settings_changed(a);
+    if(photo){photo_close(a);a->bg_pick=false;toast(a,!kept?"Added until restart: no writable storage":"Background set");screen(a,HOME);return;}
     toast(a,!kept?"Added until restart: no writable storage":low?te_label("Saved to the theme list","Збережено в списку тем","In der Themenliste gespeichert"):(from_terminal&&!terminal?"This file has no terminal colors":(!interface?"Terminal colors added":"Theme added")));
     screen(a,!interface&&!from_terminal?TERMINAL_THEME:back);
 }
@@ -8156,6 +8346,10 @@ static void action_run(App*a,int id){
             memset(a->fs_prompt,0,sizeof(a->fs_prompt));a->prompt_cursor=0;a->fs_prompt_kind=0;
             screen(a,THEME_EDITOR);return;
         }
+    }
+    if(a->screen==THEME&&id==A_THEME_PHOTO){
+        a->bg_pick=true;toast(a,"Open a photo and choose Set as background");
+        a->volume_scroll=0;a->fs_inventory_destination=FILE_VOLUMES;a->fs_beside_busy=false;a->fs_status[0]=0;screen(a,FILE_VOLUMES);start_files_job(a,J_FS_INVENTORY);return;
     }
     if(a->screen==THEME&&id==A_THEME_EDIT){if(editor_begin(a))screen(a,THEME_EDITOR);else toast(a,"Out of memory");return;}
     if(a->screen==THEME_EDITOR){
@@ -12235,6 +12429,48 @@ static int test_glass_settings(void){
      free(rainbow);}
     free(first);ui_effects=saved;free(a->pixels);free(a);return 1;
 }
+/* Windows 7's glass (a theme's "look": "aero") and one's own photo as the background (2026-11-28). */
+static int test_aero_and_photo_background(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);unsigned int saved=ui_effects;const Theme*was=ui_theme;
+    /* a light theme with a picture, as Aero */
+    static Theme aero;aero=themes[1];aero.aero=true;aero.code="aero-test";ui_theme=&aero;theme_backdrop(a);
+    ui_effects=FX_OFF;assert(!fx_aero());ui_effects=FX_MAX;assert(fx_aero());
+    assert(preview(a,"home"));render(a);assert(!fx_pane_set);
+    /* the frost: the picture blurred and tinted, with streaks of light over it */
+    assert(aero_base&&a->shell.glass);
+    size_t lit=0;for(size_t n=0;n<(size_t)NW*NH;n+=7)lit+=a->shell.glass[n]!=aero_base[n];
+    assert(lit>(size_t)NW*NH/7/20);
+    /* tilted, they slide */
+    uint32_t*before=malloc((size_t)NW*NH*sizeof(uint32_t));assert(before);memcpy(before,a->shell.glass,(size_t)NW*NH*sizeof(uint32_t));
+    glass_live_set(glass_light.azimuth+15.f,glass_light.height,glass_light.power);aero_offset_at=0;
+    (void)fx_frost(a);assert(memcmp(before,a->shell.glass,(size_t)NW*NH*sizeof(uint32_t)));
+    glass_live_set(glass_light.azimuth,glass_light.height,glass_light.power);aero_offset_at=0;(void)fx_frost(a);
+    free(before);
+    /* the pages draw with it, in both modes that have glass */
+    static const char*const pages[]={"tools","file-browser","glass-settings","player-speaker"};
+    for(size_t k=0;k<sizeof(pages)/sizeof(pages[0]);k++){assert(preview(a,pages[k]));render(a);}
+    ui_effects=FX_BALANCED;assert(preview(a,"home"));render(a);
+    /* the two-part gloss meets the middle at its own colours */
+    assert(aero_far(0x000000u,0x404040u)==0x808080u&&aero_far(0xffffffu,0x404040u)==0x000000u);
+    ui_theme=was;theme_backdrop(a);ui_effects=saved;
+    /* a photo, wide: red on its left half, blue on its right; cut to the screen's shape, its middle kept */
+    a->ph.w=200;a->ph.h=100;a->ph.rot=0;a->ph.pixels=malloc((size_t)a->ph.w*(size_t)a->ph.h*4u);assert(a->ph.pixels);
+    for(int y=0;y<a->ph.h;y++)for(int x=0;x<a->ph.w;x++)a->ph.pixels[(size_t)y*(size_t)a->ph.w+(size_t)x]=x<100?0xff0000u:0x0000ffu;
+    uint8_t*picture=photo_backdrop(a,0x000000u);assert(picture);
+    {const uint8_t*left=picture+((size_t)900*THEME_IMAGE_W+60)*3u,*right=picture+((size_t)900*THEME_IMAGE_W+480)*3u,*top=picture+((size_t)4*THEME_IMAGE_W+60)*3u;
+     assert(left[0]>120&&left[2]<20&&right[2]>120&&right[0]<20);
+     assert(top[0]<left[0]-40);}  /* deeper veil where the titles lie */
+    free(picture);
+    /* turned a quarter: the halves lie top and bottom */
+    a->ph.rot=1;picture=photo_backdrop(a,0x000000u);assert(picture);
+    {const uint8_t*upper=picture+((size_t)400*THEME_IMAGE_W+270)*3u,*lower=picture+((size_t)1000*THEME_IMAGE_W+270)*3u;
+     assert((upper[0]>upper[2])!=(lower[0]>lower[2]));}
+    free(picture);free(a->ph.pixels);a->ph.pixels=NULL;a->ph.rot=0;
+    /* the way to it: Theme, Background from a photo, opens Files with the offer */
+    screen(a,THEME);render(a);assert(test_button(a,A_THEME_PHOTO));
+    a->bg_pick=false;a->bg_pick=true;screen(a,HOME);assert(!a->bg_pick);  /* left for another part: the offer ends */
+    free(a->pixels);free(a);return 1;
+}
 /* Google's apps chosen on an image's page: the same build's other entry (2026-11-21). */
 static int test_android_variants(void){
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);assert(preview(a,"android-image"));
@@ -12495,7 +12731,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_hidden_poll();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_hidden_poll();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;

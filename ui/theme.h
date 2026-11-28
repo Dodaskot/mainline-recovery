@@ -27,6 +27,7 @@ typedef struct {
     unsigned int surface_alpha,edge_alpha,shadow_strength,blur;
     unsigned int tile_style;
     bool bento;
+    bool aero;  /* glass as Windows 7's Aero: blurred, glossy, streaked (2026-11-28) */
 } Theme;
 
 #define THEME_COUNT 4

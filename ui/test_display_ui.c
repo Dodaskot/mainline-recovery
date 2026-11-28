@@ -696,8 +696,15 @@ int main(int argc,char**argv){
         for(int n=0;n<(int)theme_file_count;n++){const char*code=theme_files[n].header.code;if(!strcmp(code,"beaver"))beaver=n;else if(!strcmp(code,"sample"))sample=n;else if(!strcmp(code,"green-tty"))green=n;}
         DCHECK(beaver>=0&&sample>=0&&green>=0);
         DCHECK(theme_file_ui(&theme_files[beaver])&&theme_file_terminal(&theme_files[beaver])&&theme_files[beaver].thumb&&!theme_file_terminal(&theme_files[sample])&&!theme_files[sample].thumb&&!theme_file_ui(&theme_files[green]));
+        /* each found by scrolling the page: the buttons above the list change with the releases (2026-11-28: Background
+           from a photo) */
         a->page_scroll=0;screen(a,THEME);render(a);
-        DCHECK(test_button(a,A_THEME_ITEM+THEME_COUNT+beaver)&&test_button(a,A_THEME_ITEM+THEME_COUNT+sample)&&!test_button(a,A_THEME_ITEM+THEME_COUNT+green));
+        {bool seen_beaver=false,seen_sample=false,seen_green=false;
+         for(int k=0;k<40;k++){render(a);seen_beaver|=test_button(a,A_THEME_ITEM+THEME_COUNT+beaver)!=NULL;seen_sample|=test_button(a,A_THEME_ITEM+THEME_COUNT+sample)!=NULL;
+             seen_green|=test_button(a,A_THEME_ITEM+THEME_COUNT+green)!=NULL;if(a->page_scroll>=page_max_scroll(a))break;a->page_scroll+=120;}
+         DCHECK(seen_beaver&&seen_sample&&!seen_green);}
+        a->page_scroll=0;render(a);
+        while(!test_button(a,A_THEME_ITEM+THEME_COUNT+beaver)&&a->page_scroll<page_max_scroll(a)){a->page_scroll+=120;render(a);}
         /* A theme with a picture shows it. A bundled theme has nothing to remove. */
         action(a,A_THEME_ITEM+THEME_COUNT+beaver);DCHECK(ui_theme==&theme_files[beaver].theme&&a->theme_image&&a->backdrop&&ui_theme->bento);render(a);render(a);
         DCHECK(a->backdrop[(size_t)NW*2300+800]!=a->backdrop[(size_t)NW*200+800]);

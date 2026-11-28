@@ -54,7 +54,7 @@ static int shell_bottom(const App*a){
 static void shell_glass(App*a,Rect r,int radius){
     /* The floating bars are glass in every mode (they were before the effects); the maximum makes them the
        engine's frosted glass with its gloss and rims (2026-11-28). */
-    if(ui_effects==FX_MAX){bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=true;a->clip=(Rect){0,0,CW,CH};glass_surface(a,r,radius,false);a->clip_active=clip;a->clip=saved;return;}  /* clipped: the bar draws its own shadow */
+    if(ui_effects==FX_MAX||fx_aero()){bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=true;a->clip=(Rect){0,0,CW,CH};glass_surface(a,r,radius,false);a->clip_active=clip;a->clip=saved;return;}  /* clipped: the bar draws its own shadow */
     const uint32_t*frost=fx_frost(a);
     if(frost){frost_fill(a,r,radius,frost);veil(a,r,radius,PANEL,205);}
     else rounded(a,r,radius,PANEL);
@@ -432,7 +432,7 @@ static void card_back(App*a,Rect r,int radius,int action,const CardTone*t){
         tile_outline(a,r,radius,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);return;}
     /* coloured glass: the card's tone over what lies behind; in the maximum liquid glass, which enlarges what it holds */
     bool max=ui_effects==FX_MAX,light=fx_light();
-    if(max)liquid_glass(a,r,radius,true,t->top,t->bottom,light?176u:168u);
+    if(max||fx_aero())liquid_glass(a,r,radius,true,t->top,t->bottom,light?176u:168u);
     else{
         fx_over(a,r);
         canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,t->top,t->bottom,228u);
@@ -568,7 +568,7 @@ static void home_top(App*a,const char*date){
     /* "1.1.0-beta36": the part that changes between builds */
     if(a->sys_version[0]){char tag[24];const char*dash=strchr(a->sys_version,'-');copy(tag,sizeof(tag),dash?dash+1:a->sys_version);char*end=strchr(tag,'-');if(end)*end=0;
         int dw=text_width(date,0),tw=text_width(tag,0)+24,px=34+dw+14;
-        if(px+tw<x-12){Rect p={px,160,tw,32};veil(a,p,16,ORANGE,40);raw_text(true);centered(a,p,0,ORANGE,tag);raw_text(false);}}
+        if(px+tw<x-12){Rect p={px,160,tw,32};aero_glow(a,p.x+6,p.y,p.w-12,p.h);veil(a,p,16,ORANGE,40);raw_text(true);centered(a,p,0,ORANGE,tag);raw_text(false);}}
 }
 /* The two cards of installing: the icon, the system's mascot, the title over the note, and an arrow. */
 static void home_install_card(App*a,Rect r,int tone,int action,int glyph,bool android,const char*title,const char*note,bool raw_note,const TileText*l){
