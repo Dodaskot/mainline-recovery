@@ -179,6 +179,15 @@ class Files(unittest.TestCase):
         self.assertEqual(zlib.decompress(base64.b64decode(back['files']['data'])), bytes(range(16)))
         with self.assertRaises(themes.ThemeError):
             themes.compile_theme(json.dumps(dict(source, pictures={'browser': icon})).encode())
+        # the tray's and a slider's (2026-11-29): accepted, twelve in all, and no more than the interface takes
+        strip = dict(width=4, height=2, data=base64.b64encode(zlib.compress(bytes(32))).decode('ascii'))
+        more = dict(windows, **{name: strip for name in ('tray-network', 'tray-bluetooth', 'tray-volume', 'tray-battery',
+                                                          'tray-flag', 'trackbar-thumb', 'trackbar-track')})
+        code, name, flags, data = themes.compile_theme(json.dumps(dict(source, pictures=more)).encode())
+        self.assertEqual(set(themes.read_pictures(io.BytesIO(data[themes.HEADER.size:]))), set(more))
+        self.assertEqual(len(themes.PICTURE_NAMES), 12)
+        header = (Path(__file__).resolve().parents[1] / 'ui/theme_files.h').read_text()
+        self.assertIn('#define THEME_PICTURES_MAX 32u', header)
 
     def test_the_look_of_windows_7_is_a_flag(self):
         # 2026-11-28: "look": "aero" draws the panels as Windows 7's glass; anything else is refused. (The owner's
