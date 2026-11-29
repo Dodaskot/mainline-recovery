@@ -1357,17 +1357,23 @@ static GlassLight glass_light={315.f,45.f,1.f,.7f,1u,GLASS_REAL};
    tremble makes none anew; its direction costs no table at all (they are laid round the rim relative to it). */
 #define GLASS_HEIGHT_STEP 1.25f
 #define GLASS_POWER_STEPS 20.f
-static struct{float azimuth,height,power;unsigned int stamp;int height_step,power_step;}glass_live={315.f,45.f,1.f,1u,36,20};
+/* HEIGHT is in steps of GLASS_HEIGHT_STEP for the tables made from it (glass_physics, glass_bevel); HEIGHT_EXACT is where
+   the light really stands, for what is seen to move with it (the mirrored band, Windows 7's streaks), so the phone's
+   turn moves them smoothly and not in steps (2026-11-29, the owner's glass brief, priority 3). A change of less than
+   GLASS_LIVE_STILL of a degree in either is not news: the motion thread already publishes only a turn over 0.3 degree. */
+#define GLASS_LIVE_STILL .2f
+static struct{float azimuth,height,power;unsigned int stamp;int height_step,power_step;float height_exact;}glass_live={315.f,45.f,1.f,1u,36,20,45.f};
 static void glass_live_set(float azimuth,float height,float power){
     if(height<7.5f)height=7.5f;
     if(height>85.f)height=85.f;
     if(power<0.f)power=0.f;
     if(power>2.5f)power=2.5f;
     int hs=(int)lroundf(height/GLASS_HEIGHT_STEP),ps=(int)lroundf(power*GLASS_POWER_STEPS);
+    /* the azimuth is a direction round a circle: 359 and 1 are two degrees apart */
     float turn=fabsf(azimuth-glass_live.azimuth);if(turn>180.f)turn=360.f-turn;
-    if(hs==glass_live.height_step&&ps==glass_live.power_step&&turn<.5f)return;
+    if(hs==glass_live.height_step&&ps==glass_live.power_step&&turn<GLASS_LIVE_STILL&&fabsf(height-glass_live.height_exact)<GLASS_LIVE_STILL)return;
     glass_live.azimuth=azimuth;glass_live.height=(float)hs*GLASS_HEIGHT_STEP;glass_live.power=(float)ps/GLASS_POWER_STEPS;
-    glass_live.height_step=hs;glass_live.power_step=ps;glass_live.stamp++;
+    glass_live.height_exact=height;glass_live.height_step=hs;glass_live.power_step=ps;glass_live.stamp++;
 }
 static uint8_t glass_lobe[GLASS_SPEC_STEPS];
 static float glass_n[3];          /* the index of refraction for red, green and blue: what lies under the glass, bent */
@@ -1385,19 +1391,29 @@ static const float glass_wave_hue[GLASS_WAVES][3]={{.35f,0.f,.90f},{.05f,.15f,1.
 static float glass_wave_rgb[GLASS_WAVES][3];   /* the same, their sum white */
 static float glass_wave_t[GLASS_WAVES];        /* each wave's place in the spectrum by its index: about -0.4 red .. 0.6 violet */
 static float glass_wave_n[GLASS_WAVES];        /* each wave's index of refraction on the light's way through the bevel */
+/* What each depends on is made again only when that changes (2026-11-29, the owner's glass brief, priority 2): the glint's
+   lobe never (it is the same for every light), the glass's indices and the spectrum with the settings of the glass, the
+   light's height with its step; the light's power is the tables' (glass_bevel), not these. */
 static void glass_physics(void){
-    if(glass_ready_version==glass_light.version&&glass_ready_height==glass_live.height_step&&glass_ready_power==glass_live.power_step)return;
-    glass_ready_version=glass_light.version;glass_ready_height=glass_live.height_step;glass_ready_power=glass_live.power_step;
+    static bool lobe_made;static unsigned int material=~0u;
+    if(!lobe_made){
+        lobe_made=true;
+        /* the front glint's lobe: e = 1 - N.H, a glossy but not mirror-like surface */
+        for(int i=0;i<GLASS_SPEC_STEPS;i++)glass_lobe[i]=(uint8_t)(255.f*expf(-30.f*(float)i*.4f/(float)GLASS_SPEC_STEPS)+.5f);
+    }
+    if(glass_ready_height!=glass_live.height_step){
+        /* the light's height above the panel; where it stands (its direction) each pane sees for itself */
+        float el=glass_live.height*3.14159265f/180.f;
+        glass_up[0]=cosf(el);glass_up[1]=sinf(el);
+    }
+    glass_ready_height=glass_live.height_step;glass_ready_power=glass_live.power_step;
+    if(material==glass_light.version)return;
+    material=glass_light.version;glass_ready_version=glass_light.version;
     /* Cauchy from n_d and the Abbe number: n_F - n_C = (n_d - 1) / V */
     float abbe=90.f-82.f*glass_light.dispersion,nd=1.52f,dnfc=(nd-1.f)/abbe;
     float B=dnfc/(1.f/(.4861f*.4861f)-1.f/(.6563f*.6563f)),A=nd-B/(.5876f*.5876f);
     static const float lambda[3]={.610f,.550f,.465f};
     for(int c=0;c<3;c++)glass_n[c]=A+B/(lambda[c]*lambda[c]);
-    /* the light's height above the panel; where it stands (its direction) each pane sees for itself */
-    float el=glass_live.height*3.14159265f/180.f;
-    glass_up[0]=cosf(el);glass_up[1]=sinf(el);
-    /* the front glint's lobe: e = 1 - N.H, a glossy but not mirror-like surface */
-    for(int i=0;i<GLASS_SPEC_STEPS;i++)glass_lobe[i]=(uint8_t)(255.f*expf(-30.f*(float)i*.4f/(float)GLASS_SPEC_STEPS)+.5f);
     /* the spectrum: white as a sum; each wave's index by Cauchy's 1 / lambda^2, the ends drawn apart by the setting */
     {float sum[3]={0.f,0.f,0.f},lo=1.f/(glass_wave_um[GLASS_WAVES-1]*glass_wave_um[GLASS_WAVES-1]),hi=1.f/(glass_wave_um[0]*glass_wave_um[0]),mid=1.f/(.5876f*.5876f);
      for(int k=0;k<GLASS_WAVES;k++)for(int c=0;c<3;c++)sum[c]+=glass_wave_hue[k][c];
@@ -1750,7 +1766,7 @@ static bool glass_mirror(const Liquid*L,GlassMirror*m){
     float lx,ly;glass_toward(L,&lx,&ly);
     float share=.35f+.65f*(least-GLASS_MIRROR_LEAST)/160.f;if(share>1.f)share=1.f;
     m->ax=lx/L->hx;m->ay=ly/L->hy;
-    m->at=-L->cx*m->ax-L->cy*m->ay-(GLASS_MIRROR_AT+(45.f-glass_live.height)*GLASS_MIRROR_SLIDE);
+    m->at=-L->cx*m->ax-L->cy*m->ay-(GLASS_MIRROR_AT+(45.f-glass_live.height_exact)*GLASS_MIRROR_SLIDE);  /* where it really is: no steps */
     m->gain=(int)(share*256.f);
     return true;
 }
@@ -2269,7 +2285,7 @@ static float aero_parallax(void){
     float daz=glass_live.azimuth-glass_light.azimuth;
     while(daz>180.f)daz-=360.f;
     while(daz<-180.f)daz+=360.f;
-    float o=daz*6.f+(glass_live.height-glass_light.height)*9.f;
+    float o=daz*6.f+(glass_live.height_exact-glass_light.height)*9.f;
     return o<-360.f?-360.f:(o>360.f?360.f:o);
 }
 static void glass_style_set(int style){
@@ -12865,7 +12881,11 @@ static int test_glass_settings(void){
      motion_light(upright,0.f,45.f,&az,&el);assert(el<45.f-30.f&&el>45.f-MOTION_MOST_DEG);
      assert(motion_power(-1.f)==1.f&&motion_power(1.f)<motion_power(300.f)&&motion_power(300.f)<motion_power(20000.f)&&motion_power(1e6f)<=1.2501f&&motion_power(0.f)>=.8f);
      unsigned int stamp=glass_live.stamp;float az0=glass_live.azimuth,el0=glass_live.height,p0=glass_live.power;
-     glass_live_set(az0+.3f,el0+.4f,p0+.01f);assert(glass_live.stamp==stamp);   /* a tremble */
+     glass_live_set(az0+.1f,el0+.1f,p0+.01f);assert(glass_live.stamp==stamp);   /* a tremble */
+     /* a small turn is news, no longer kept back to a step (2026-11-29): the mirrored band follows the exact height */
+     glass_live_set(az0,el0+.4f,p0);assert(glass_live.stamp!=stamp&&fabsf(glass_live.height_exact-(el0+.4f))<.001f);
+     glass_live_set(359.95f,el0+.4f,p0);stamp=glass_live.stamp;glass_live_set(.05f,el0+.4f,p0);assert(glass_live.stamp==stamp);  /* round the circle: a tenth of a degree */
+     glass_live_set(az0,el0,p0);stamp=glass_live.stamp;
      glass_live_set(az0+4.f,el0,p0);assert(glass_live.stamp!=stamp&&glass_live.height_step==(int)lroundf(el0/GLASS_HEIGHT_STEP));
      stamp=glass_live.stamp;glass_live_set(az0+4.f,el0+6.f,p0);assert(glass_live.stamp!=stamp);
      assert(preview(a,"home"));render(a);  /* the panes with the light elsewhere: made, nothing pending */
