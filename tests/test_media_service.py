@@ -117,6 +117,47 @@ class SoundOutputTests(unittest.TestCase):
         self.assertEqual(policy.count('<allow'), 1)
 
 
+class HeadphoneVolumeTests(unittest.TestCase):
+    """#19 (2026-11-29): BlueALSA's own volume of the chosen headphones full and unmuted, the recovery's volume
+    before it the one that changes."""
+    ADDRESS = '00:11:22:33:44:55'
+
+    def pcm(self, volume, transport='A2DP-source', mode='sink', device='/org/bluez/hci0/dev_00_11_22_33_44_55'):
+        return {'Device': device, 'Transport': transport, 'Mode': mode, 'Volume': volume}
+
+    def test_only_the_playback_to_the_chosen_device_is_set(self):
+        sets = []
+
+        class Bus:
+            def set(self, *args):
+                sets.append(args)
+        bt = media_service.Bluetooth.__new__(media_service.Bluetooth)
+        bt.bus = Bus()
+        pcms = {'/a': self.pcm(0x2020), '/b': self.pcm(0x2020, transport='HFP-AG'), '/c': self.pcm(0x2020, mode='source'),
+                '/d': self.pcm(0x2020, device='/org/bluez/hci0/dev_00_11_22_33_44_66'), '/e': self.pcm(0x7f7f)}
+        with mock.patch.object(media_service, 'log'):
+            self.assertEqual(bt.full_volume(self.ADDRESS.lower(), pcms), 1)
+            self.assertEqual(bt.full_volume('', pcms), 0)
+        self.assertEqual(sets, [('org.bluealsa', '/a', 'org.bluealsa.PCM1', 'Volume', 'q', 0x7f7f)])
+
+    def test_the_volume_as_bluealsa_has_it(self):
+        self.assertEqual(media_service.full_volume_value(0x8080), ('q', 0x7f7f))  # muted
+        self.assertIsNone(media_service.full_volume_value(0x7f7f))
+        self.assertEqual(media_service.full_volume_value(b'\x10\x90'), ('ay', b'\x7f\x7f'))
+        self.assertIsNone(media_service.full_volume_value(b'\x7f\x7f'))
+        self.assertIsNone(media_service.full_volume_value(None))
+        self.assertIsNone(media_service.full_volume_value(True))
+
+    def test_a_new_pcm_of_the_chosen_device_gets_it(self):
+        bt = media_service.Bluetooth.__new__(media_service.Bluetooth)
+        message = mock.Mock(fields={'member': 'PCMAdded', 'path': '/org/bluealsa'},
+                            body=['/org/bluealsa/hci0/dev_00_11_22_33_44_55/a2dpsrc/sink', self.pcm(0)])
+        with mock.patch.object(media_service.sound, 'state', return_value={'bluetooth': self.ADDRESS}), \
+                mock.patch.object(bt, 'full_volume') as full:
+            bt.signal(message)
+        full.assert_called_once_with(self.ADDRESS, {message.body[0]: message.body[1]})
+
+
 class BluetoothTests(unittest.TestCase):
     def test_a_device_without_an_icon_is_known_by_its_profiles(self):
         """2026-11-22, live: Sennheiser MOMENTUM 4 gives BlueZ no Icon, only its UUIDs."""

@@ -149,6 +149,8 @@ enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_
     A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_PHOTO,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_GLASS=5546,A_GLASS_RESET,A_GLASS_MOTION,A_GLASS_MIRROR,A_GLASS_DOWN=5550/*..5553*/,A_GLASS_UP=5554/*..5557*/,A_GLASS_STYLE=5558/*..5559*/,A_W7_MIN=5560,A_W7_MAX,A_W7_CLOSE,A_W7_START,A_W7_TASK=5570/*..5573*/,A_W7_DESK=5575/*..5578*/,A_W7_MENU=5580/*..5596*/,A_W7_TRAY=5597,A_W7_SHOW_DESKTOP=5598,A_W7_COLOR=5660,A_W7_SWATCH=5661/*..5676*/,A_W7_INTENSITY=5677,A_W7_COLOR_SAVE,A_W7_COLOR_CANCEL,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_TERMINAL,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
     A_PH_BACK=10400,A_PH_PREV,A_PH_NEXT,A_PH_ROTATE,A_PH_ZOOM,A_PH_INFO,A_PH_SLIDE,A_PH_QUEUE,A_PH_FULL,A_PH_TAB,A_PH_VIEW,A_PH_TAP,A_PH_BACKGROUND,
     ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,ICON_IMAGE,ICON_ROTATE,ICON_ZOOM,
+    /* a theme may draw these as icons of their own (aero_ui.h); drawn otherwise as the icon each stands in for */
+    ICON_INSTALL_LINUX,ICON_INSTALL_ANDROID,ICON_LINUX_SYSTEM,ICON_DIAGNOSTICS,ICON_EFFECTS,ICON_TERM_COLORS,ICON_ANIMATION,ICON_INSTALL,
     A_WIFI=5700,A_WIFI_SCAN,A_WIFI_DISCONNECT,A_WIFI_HIDDEN,A_WIFI_FIELD_SSID,A_WIFI_FIELD_PASS,A_WIFI_PAGE_PREV,A_WIFI_PAGE_NEXT,A_WIFI_FORGET,A_WIFI_NET=5720,
     A_WEB_CATALOG=8400,A_WEB_ADDRESS,A_WEB_TYPE,A_WEB_HISTORY,A_WEB_RELOAD,A_WEB_CLEAR,A_WEB_FORWARD,
     A_HOME_THEME=5760,A_BROWSER,
@@ -2840,6 +2842,16 @@ static bool w7_icon_box(App*a,int id,Rect box,bool enabled);
 static void icon(App*a,int id,int x,int y,int size,uint32_t c){
     /* a theme's own picture of it (aero_ui.h, Windows 7's look): in its place */
     if(w7_icon(a,id,x,y,size,c!=MUTED))return;
+    /* the icons of a function of their own (2026-11-29, the owner: no icon twice in Windows 7's look), as before */
+    switch(id){
+    case ICON_INSTALL_LINUX:case ICON_LINUX_SYSTEM:case ICON_TERM_COLORS:id=ICON_LINUX;break;
+    case ICON_INSTALL_ANDROID:id=ICON_PHONE;break;
+    case ICON_DIAGNOSTICS:id=A_BACKUP;break;
+    case ICON_EFFECTS:id=ICON_THEME;break;
+    case ICON_ANIMATION:id=ICON_DISPLAY;break;
+    case ICON_INSTALL:id=A_RESTORE;break;
+    default:break;
+    }
     switch(id){
     case A_BACKUP:ICON_PATH(7,29,7,40,41,40,41,29);ICON_PATH(24,31,24,8);ICON_PATH(14,18,24,8,34,18);break;
     case A_RESTORE:ICON_PATH(7,29,7,40,41,40,41,29);ICON_PATH(24,8,24,31);ICON_PATH(14,21,24,31,34,21);break;
@@ -4050,10 +4062,10 @@ static void render_tools(App*a){
     text(a,40,y,0,ORANGE,"SETTINGS");y+=40;
     settings_row(a,y,ICON_LANGUAGE,"Language",language_names[ui_language],A_LANGUAGE,free_ui);y+=116;
     settings_row(a,y,ICON_THEME,"Theme",ui_theme->name,A_THEME,free_ui);y+=116;
-    settings_row(a,y,ICON_LINUX,"Terminal colors",ui_terminal->name,A_TERMINAL_THEME,free_ui);y+=116;
-    {static const char*const styles[ANIMATION_COUNT]={"Zoom","Zoom with blur","Slide","Fade","Blur dissolve","Off"};settings_row(a,y,ICON_DISPLAY,"Animations",styles[a->animation],A_ANIMATIONS,free_ui);y+=116;}
+    settings_row(a,y,ICON_TERM_COLORS,"Terminal colors",ui_terminal->name,A_TERMINAL_THEME,free_ui);y+=116;
+    {static const char*const styles[ANIMATION_COUNT]={"Zoom","Zoom with blur","Slide","Fade","Blur dissolve","Off"};settings_row(a,y,ICON_ANIMATION,"Animations",styles[a->animation],A_ANIMATIONS,free_ui);y+=116;}
     /* Graphic effects (2026-11-28, the owner): apart from the theme, taken at once and kept. */
-    rounded(a,(Rect){28,y,664,264},24,PANEL);icon_tile(a,ICON_THEME,46,y+16,56,ICON_FILL);text(a,120,y+26,1,TEXT,"Graphic effects");
+    rounded(a,(Rect){28,y,664,264},24,PANEL);icon_tile(a,ICON_EFFECTS,46,y+16,56,ICON_FILL);text(a,120,y+26,1,TEXT,"Graphic effects");
     {const char*modes[FX_COUNT]={"Off","Balanced","Maximum"};for(unsigned int n=0;n<FX_COUNT;n++)button(a,(Rect){46+(int)n*212,y+88,204,72},modes[n],A_EFFECTS+(int)n,true,ui_effects==n,0);}
     /* the light and the glass of the maximum (2026-11-28) */
     button(a,(Rect){46,y+172,628,72},"Light and glass",A_GLASS,true,false,0);
@@ -7902,8 +7914,11 @@ static bool files_action(App*a,int id){
 /* Something of the interface lies over the browser's page: its frames then go through the whole picture,
    never straight to the panel (2026-11-22, the owner's video: over a playing video the shade let the video
    through, flickering, the page's header became the shade's title, and the page came back in parts). */
+/* Something of the interface over the page, so its frames go through the interface; a sheet too (2026-11-29, a
+   tester's video, #19, and the owner: the sheet of where the sound goes flickered over a playing video, each of
+   its frames drawn over it). */
 static bool web_page_covered(const App*a){
-    return a->qs.visible||a->toast_until||pip_shown(a)||a->mu.full||a->bt.pairing_kind||task_shown(a)||a->kb_bubble_until||
+    return a->qs.visible||a->toast_until||pip_shown(a)||a->mu.full||a->bt.pairing_kind||task_shown(a)||a->kb_bubble_until||page_sheet_open(a)||
            (a->shot_flash&&a->now>=a->shot_flash&&a->now-a->shot_flash<SHOT_FLASH_MS);
 }
 /* A sheet of the page (where the sound goes, a device, mounting, where a file is, installing a file, a
@@ -10190,6 +10205,8 @@ static bool preview(App*a,const char*name){
         if(!strcmp(name,"shell-progress")){a->shell.collapsed=false;a->screen=PROGRESS;return true;}
         if(!strcmp(name,"shell-files-task")){a->screen=FILE_VOLUMES;a->shell.tab=TAB_FILES;return true;}
         /* Windows 7's desktop and its Start menu (the aero look; aero_ui.h) */
+        /* no navigation: the taskbar as thin as Windows 7's (2026-11-29) */
+        if(!strcmp(name,"shell-w7-thin"))a->nav_mode=NAV_OFF;
         /* Window Color, Ruby chosen (2026-11-29) */
         if(!strcmp(name,"shell-w7-color")){
             a->screen=WINDOW_COLOR;a->shell.tab=TAB_TOOLS;a->w7.on=true;memset(a->w7.state,0,sizeof(a->w7.state));a->w7.state[TAB_TOOLS]=W7_OPEN;
@@ -11407,6 +11424,7 @@ static int test_web_overlays(void){
     web_tabs_init(a);copy(a->web_url,sizeof(a->web_url),"https://example.org/");copy(a->web_tabs[0].url,sizeof(a->web_tabs[0].url),a->web_url);
     a->screen=WEB_BROWSER;a->web_visible=true;a->web_fw=NW;a->web_fh=WEB_H;a->web_frame_slot=-1;a->web_frame=calloc(WEB_SLOT_PIXELS,sizeof(uint32_t));assert(a->web_frame);
     render(a);assert(web_page_shown(a)&&web_page_direct(a)&&!web_page_covered(a));
+    a->mu.output_sheet=true;assert(web_page_covered(a));a->mu.output_sheet=false;  /* the sheet of the sound keeps the page's frames under it */
     toast(a,"Saved");assert(web_page_covered(a));a->toast_until=0;assert(!web_page_covered(a));tests++;
     a->job.pid=1;a->job.kind=J_BACKUP;a->shell.collapsed=true;render(a);assert(task_shown(a)&&web_page_covered(a));
     Button*open=test_button(a,A_JOB_OPEN);assert(open&&open->r.y>=WEB_TOP&&open->r.y<WEB_PAGE_BOTTOM);
@@ -12924,7 +12942,13 @@ static int test_w7_windows(void){
      action(a,A_W7_SHOW_DESKTOP);assert(!a->w7.desktop&&a->shell.tab==TAB_OVERVIEW&&a->w7.peek==0);
      a->now+=W7_OPEN_MS+20;render(a);render(a);assert(a->w7.framed);
      for(int i=0;i<W7_ICON_CELLS;i++)for(int j=i+1;j<W7_ICON_CELLS;j++)assert(w7_icon_ids[i]!=w7_icon_ids[j]);
-     assert(!w7_icon_box(a,ICON_WIFI,(Rect){0,0,40,40},true));}  /* a theme without "icons": the interface's own */
+     assert(!w7_icon_box(a,ICON_WIFI,(Rect){0,0,40,40},true));  /* a theme without "icons": the interface's own */
+     for(int i=0;i<W7_ICON_CELLS2;i++){int sheet=0;assert(w7_icon_cell(w7_icon_ids2[i],&sheet)==i&&sheet==1);}
+     /* no navigation: the taskbar as thin as Windows 7's, at the screen's edge; the window down to it */
+     unsigned int nav=a->nav_mode;a->nav_mode=NAV_OFF;render(a);
+     {Button*task=test_button(a,A_W7_TASK+TAB_OVERVIEW);assert(task&&task->r.h==W7_BAR_THIN&&task->r.y+task->r.h==CH&&tab_top(a)==CH-W7_BAR_THIN);
+      assert(w7_window(a,TAB_OVERVIEW).y+w7_window(a,TAB_OVERVIEW).h==CH-W7_BAR_THIN-10);}
+     a->nav_mode=nav;render(a);{Button*task=test_button(a,A_W7_TASK+TAB_OVERVIEW);assert(task&&task->r.h==TAB_HEIGHT);}}
     /* any other look: the tabs, nothing of Windows 7 */
     ui_theme=was;theme_backdrop(a);ui_effects=saved;screen(a,HOME);a->shell.tab=TAB_OVERVIEW;render(a);
     assert(!a->w7.on&&!a->w7.framed&&test_button(a,A_TAB+TAB_FILES)&&!test_button(a,A_W7_START));

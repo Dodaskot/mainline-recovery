@@ -64,7 +64,7 @@ static int w7_offset_y(const App*a){int t=a->shell.tab;return a->w7.max[t]?0:a->
 enum { W7_PIC_ORB, W7_PIC_WINDOW, W7_PIC_TRAY_NETWORK=W7_PIC_WINDOW+TAB_COUNT, W7_PIC_TRAY_BLUETOOTH, W7_PIC_TRAY_VOLUME,
        W7_PIC_TRAY_BATTERY, W7_PIC_TRAY_FLAG, W7_PIC_TRACKBAR_THUMB, W7_PIC_TRACKBAR_TRACK, W7_PIC_PALETTE,
        W7_PIC_CAPTION_MIN, W7_PIC_CAPTION_MAX, W7_PIC_CAPTION_CLOSE, W7_PIC_GLYPH_MIN, W7_PIC_GLYPH_MAX, W7_PIC_GLYPH_RESTORE,
-       W7_PIC_GLYPH_CLOSE, W7_PIC_TASKBAR_BUTTON, W7_PIC_SHOW_DESKTOP, W7_PIC_TRAY_ARROW, W7_PIC_ICONS, W7_PICS };
+       W7_PIC_GLYPH_CLOSE, W7_PIC_TASKBAR_BUTTON, W7_PIC_SHOW_DESKTOP, W7_PIC_TRAY_ARROW, W7_PIC_ICONS, W7_PIC_ICONS2, W7_PICS };
 /* the tray's (2026-11-29): "tray-network" frames side by side, not connected and then one to five bars; "tray-volume"
    muted and then four levels; "tray-battery" two rows, discharging (nine levels) over charging (eleven);
    "tray-bluetooth" and "tray-flag" one each. "trackbar-thumb": a slider's thumb, its five states one above the other
@@ -75,12 +75,12 @@ enum { W7_PIC_ORB, W7_PIC_WINDOW, W7_PIC_TRAY_NETWORK=W7_PIC_WINDOW+TAB_COUNT, W
    a half times the buttons' scale. "taskbar-button": a window's button on the taskbar, ten states one above the other
    as Windows 7's (running, hot, pressed, in use, in use hot, in use pressed, ...), a nine-slice with three-pixel
    edges; "show-desktop": the button at the tray's end, three states (normal, hot, pressed); "tray-arrow": the arrow
-   of the hidden icons, three states. "icons": the interface's icons (w7_icon_ids). */
+   of the hidden icons, three states. "icons": the interface's icons (w7_icon_ids); "icons-2", more (w7_icon_ids2). */
 static const char*const w7_picture_names[W7_PICS]={"orb","overview","systems","files","tools","tray-network","tray-bluetooth",
                                                    "tray-volume","tray-battery","tray-flag","trackbar-thumb","trackbar-track","palette",
                                                    "caption-min","caption-max","caption-close","glyph-min","glyph-max",
                                                    "glyph-restore","glyph-close","taskbar-button","show-desktop","tray-arrow",
-                                                   "icons"};
+                                                   "icons","icons-2"};
 static struct{uint8_t*rgba;int w,h;}w7_pics[W7_PICS];static const Theme*w7_pics_theme;static unsigned int w7_pics_generation;
 /* The interface's icons in the theme's "icons" (2026-11-29, the owner: «replace all the icons with Windows 7's»):
    square cells an eighth of its width, eight to a row, in this order; a cell left empty, or one past its end, keeps
@@ -95,7 +95,21 @@ static const int w7_icon_ids[W7_ICON_CELLS]={
     ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_CHECK,ICON_CPU,
     ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_IMAGE,ICON_ROTATE,ICON_ZOOM,ICON_SHIELD,ICON_INFO,
     ICON_ANDROID,ICON_OVERVIEW,ICON_PHONE_BT,ICON_WIFI,ICON_LOCK,ICON_THEME,ICON_USB,ICON_TUNE};
-static uint64_t w7_icon_mask;  /* the cells the theme's "icons" fills */
+/* "icons-2", made the same way: the icons of a function that had shared another's (2026-11-29, the owner: no icon
+   twice), each drawn otherwise as the one it stood in for (recovery_ui.c icon). */
+#define W7_ICON_CELLS2 8
+static const int w7_icon_ids2[W7_ICON_CELLS2]={ICON_INSTALL_LINUX,ICON_INSTALL_ANDROID,ICON_LINUX_SYSTEM,ICON_DIAGNOSTICS,
+    ICON_EFFECTS,ICON_TERM_COLORS,ICON_ANIMATION,ICON_INSTALL};
+static uint64_t w7_icon_mask,w7_icon_mask2;  /* the cells the theme's "icons" and "icons-2" fill */
+/* The cells of a picture of icons (square, an eighth of its width, eight to a row) that are not all transparent. */
+static uint64_t w7_cells_filled(const uint8_t*p,int pw,int ph,int cells){
+    uint64_t mask=0;int side=pw/8;
+    for(int k=0;p&&side>0&&k<cells&&k<64;k++){
+        int cx=(k%8)*side,cy=(k/8)*side;if(cy+side>ph)break;
+        for(int y=0;y<side&&!(mask>>k&1u);y++)for(int x=0;x<side;x++)if(p[((size_t)(cy+y)*(size_t)pw+(size_t)(cx+x))*4u+3u]){mask|=1ull<<k;break;}
+    }
+    return mask;
+}
 static const uint8_t*w7_theme_picture(int which,int*w,int*h){
     if(w7_pics_theme!=ui_theme||w7_pics_generation!=theme_files_generation){
         for(int k=0;k<W7_PICS;k++){free(w7_pics[k].rgba);w7_pics[k].rgba=NULL;}
@@ -104,13 +118,8 @@ static const uint8_t*w7_theme_picture(int which,int*w,int*h){
             for(int k=0;k<W7_PICS;k++)w7_pics[k].rgba=theme_file_picture(&theme_files[n],w7_picture_names[k],&w7_pics[k].w,&w7_pics[k].h);
             break;
         }
-        w7_icon_mask=0;
-        {const uint8_t*p=w7_pics[W7_PIC_ICONS].rgba;int pw=w7_pics[W7_PIC_ICONS].w,ph=w7_pics[W7_PIC_ICONS].h,side=pw/8;
-         for(int k=0;p&&side>0&&k<W7_ICON_CELLS;k++){
-            int cx=(k%8)*side,cy=(k/8)*side;if(cy+side>ph)break;
-            for(int y=0;y<side&&!(w7_icon_mask>>k&1u);y++)for(int x=0;x<side;x++)if(p[((size_t)(cy+y)*(size_t)pw+(size_t)(cx+x))*4u+3u]){w7_icon_mask|=1ull<<k;break;}
-         }
-        }
+        w7_icon_mask=w7_cells_filled(w7_pics[W7_PIC_ICONS].rgba,w7_pics[W7_PIC_ICONS].w,w7_pics[W7_PIC_ICONS].h,W7_ICON_CELLS);
+        w7_icon_mask2=w7_cells_filled(w7_pics[W7_PIC_ICONS2].rgba,w7_pics[W7_PIC_ICONS2].w,w7_pics[W7_PIC_ICONS2].h,W7_ICON_CELLS2);
     }
     if(which<0||which>=W7_PICS||!w7_pics[which].rgba)return NULL;
     *w=w7_pics[which].w;*h=w7_pics[which].h;return w7_pics[which].rgba;
@@ -275,11 +284,22 @@ static void w7_nine(App*a,const uint8_t*p,int pw,int fh,int frame,Rect r,int m){
 }
 /* Icon ID from the theme's "icons" filling BOX (points), faded when not ENABLED; false when the theme has none for it
    (and in any other look): the interface draws its own. */
-static bool w7_icon_box(App*a,int id,Rect box,bool enabled){
+/* Icon ID's cell, and in which of the two pictures (SHEET); -1 for one no theme draws. */
+static int w7_icon_cell(int id,int*sheet){
+    for(int n=0;n<W7_ICON_CELLS;n++)if(w7_icon_ids[n]==id){*sheet=0;return n;}
+    for(int n=0;n<W7_ICON_CELLS2;n++)if(w7_icon_ids2[n]==id){*sheet=1;return n;}
+    return -1;
+}
+/* Whether the theme draws icon ID (Windows 7's look). */
+static bool w7_icon_known(int id){
     if(!w7_on())return false;
-    int pw=0,ph=0,k=-1;const uint8_t*p=w7_theme_picture(W7_PIC_ICONS,&pw,&ph);if(!p||!w7_icon_mask)return false;
-    for(int n=0;n<W7_ICON_CELLS;n++)if(w7_icon_ids[n]==id){k=n;break;}
-    if(k<0||!(w7_icon_mask>>k&1u))return false;
+    int pw=0,ph=0,sheet=0,k=w7_icon_cell(id,&sheet);if(k<0)return false;
+    (void)w7_theme_picture(sheet?W7_PIC_ICONS2:W7_PIC_ICONS,&pw,&ph);  /* the theme's pictures read, their cells known */
+    return ((sheet?w7_icon_mask2:w7_icon_mask)>>k&1u)!=0;
+}
+static bool w7_icon_box(App*a,int id,Rect box,bool enabled){
+    if(!w7_icon_known(id))return false;
+    int pw=0,ph=0,sheet=0,k=w7_icon_cell(id,&sheet);const uint8_t*p=w7_theme_picture(sheet?W7_PIC_ICONS2:W7_PIC_ICONS,&pw,&ph);if(!p)return false;
     int side=pw/8;
     fx_over(a,box);
     w7_blit_alpha=enabled?255u:110u;
@@ -293,6 +313,10 @@ static bool w7_window_picture(App*a,int t,int cx,int cy,int size){
     if(!p||pw<1||ph<1)return false;
     w7_picture(a,p,pw,0,ph,cx,cy,nx(size));return true;
 }
+/* The taskbar's height for its windows (points): Windows 7's own with no navigation under it, else the tabs'. */
+static int w7_bar_h(const App*a){return a->nav_mode==NAV_OFF?W7_BAR_THIN:TAB_HEIGHT;}
+/* The Start button's middle: in the middle of the thin bar's glass, else where it was. */
+static int w7_orb_cy(const App*a){return a->nav_mode==NAV_OFF?tab_top(a)+(W7_BAR_THIN-6)/2:tab_top(a)+40;}
 static void w7_orb(App*a,int cx,int cy,int radius,bool down,bool lit){
     int pw,ph;const uint8_t*orb=w7_orb_picture(&pw,&ph);
     if(orb&&pw>0&&ph>=pw){
@@ -324,14 +348,15 @@ static void w7_taskbar(App*a){
     a->clip_active=clip;a->clip=saved;
     w7_bar_shade(a,b,y0,NH,true);
     /* the Start button */
-    Rect orb={0,top,W7_ORB_W,TAB_HEIGHT+6};
-    w7_orb(a,52,tab_top(a)+40,30,pressed(a,A_W7_START),w->start);
+    int bar_h=w7_bar_h(a);
+    Rect orb={0,top,W7_ORB_W,bar_h+6};
+    w7_orb(a,52,w7_orb_cy(a),30,pressed(a,A_W7_START),w->start);
     register_button(a,orb,A_W7_START,true,0);
     /* the windows: their icons only, side by side after the Start button, as Windows 7's taskbar has them (2026-11-29,
        the owner: 'the panel exactly like that') */
     int cw=W7_TASK_W;
     for(int t=0;t<TAB_COUNT;t++){
-        Rect cell={W7_ORB_W+t*cw,tab_top(a),cw,TAB_HEIGHT};int cx=cell.x+cw/2,cy=cell.y+TAB_HEIGHT/2-2;
+        Rect cell={W7_ORB_W+t*cw,tab_top(a),cw,bar_h};int cx=cell.x+cw/2,cy=cell.y+bar_h/2-2;
         bool active=!w->desktop&&a->shell.tab==t&&w->state[t]==W7_OPEN,running=w->state[t]!=W7_CLOSED,down=pressed(a,A_W7_TASK+t);
         Rect task={cell.x+5,cell.y+4,cw-10,cell.h-8};
         int bpw=0,bph=0;const uint8_t*button=w7_theme_picture(W7_PIC_TASKBAR_BUTTON,&bpw,&bph);
@@ -343,7 +368,9 @@ static void w7_taskbar(App*a){
             glass_edge(a,task,AERO_CORNER,2,0,0x000000u,active?120u:90u,active?140u:100u);
             glass_edge(a,task,AERO_CORNER,2,2,0xffffffu,active?160u:90u,active?90u:40u);
         }
-        if(!w7_window_picture(a,t,cx,cy,58))icon(a,tab_glyph[t],cx-24,cy-24,48,active?0xffffffu:0xd6e4f3u);
+        /* on the thin bar the icon keeps Windows 7's proportion to the bar (measured on its screenshots: 0.42 of it) */
+        int side=bar_h==W7_BAR_THIN?48:58;
+        if(!w7_window_picture(a,t,cx,cy,side))icon(a,tab_glyph[t],cx-side*24/58,cy-side*24/58,side*48/58,active?0xffffffu:0xd6e4f3u);
         register_button(a,cell,A_W7_TASK+t,true,0);button_glyph(a,A_W7_TASK+t,tab_glyph[t]);
     }
 }
@@ -637,7 +664,7 @@ static void w7_start_menu(App*a){
     centered(a,(Rect){off.x+1,off.y+1,off.w,off.h},0,0x000000u,"Shut down");centered(a,off,0,0xffffffu,"Shut down");
     register_button(a,off,A_W7_MENU+16,true,0);
     /* the Start button over it all, lit while the menu is open */
-    w7_orb(a,52,tab_top(a)+40,30,pressed(a,A_W7_START),true);
+    w7_orb(a,52,w7_orb_cy(a),30,pressed(a,A_W7_START),true);
     register_button(a,(Rect){0,bottom,W7_ORB_W,CH-bottom},A_W7_START,true,0);
 }
 
@@ -683,7 +710,7 @@ static void w7_close(App*a){
    desktop. Its page is kept. */
 static void w7_minimize(App*a){
     W7State*w=&a->w7;int t=a->shell.tab;
-    if(w7_snap(a)){int lane=CW-W7_ORB_W-8,cw=lane/TAB_COUNT;w->anim_tx=nx(W7_ORB_W+t*cw+cw/2);w->anim_ty=nx(tab_top(a)+TAB_HEIGHT/2);w7_anim(a,W7_ANIM_MIN);}
+    if(w7_snap(a)){int lane=CW-W7_ORB_W-8,cw=lane/TAB_COUNT;w->anim_tx=nx(W7_ORB_W+t*cw+cw/2);w->anim_ty=nx(tab_top(a)+w7_bar_h(a)/2);w7_anim(a,W7_ANIM_MIN);}
     w->state[t]=W7_MINIMIZED;w->start=false;
     int n=w7_next_open(a,t);
     if(n>=0)tab_go(a,n);else w->desktop=true;

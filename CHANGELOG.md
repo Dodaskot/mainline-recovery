@@ -6,6 +6,11 @@ day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## 1.1.0-beta41 (not released yet)
 
+### Fixed
+
+- **Sound to Bluetooth earbuds** (#19): BlueALSA's own volume of the chosen headphones is now set full and unmuted when they are chosen and whenever they connect; the recovery's volume before it (the keys, Quick Settings, the sliders) is the one that changes. Earbuds with AVRCP's absolute volume kept the level they came with, and the browser played to them without a sound. The diagnostics report BlueALSA's PCMs (their codec and volume, no device names).
+- **The sheet of where the sound goes no longer flickers** over a playing video in the browser (#19): the video's frames went to the screen under it and over it in turn.
+
 ### Windows 7's look (a theme with `"look": "aero"`)
 
 Every other theme is drawn as before, pixel for pixel (217 of 218 screens identical in Graphite and Daylight, Balanced and Maximum; the other one shows the time).
@@ -21,7 +26,9 @@ Every other theme is drawn as before, pixel for pixel (217 of 218 screens identi
 - **The tray keeps the camera's place empty:** its icons fill the bar from the right, and those that would reach the camera's notch go on at its left. **Show desktop** at its right end: a tap shows the desktop, another brings the window back.
 - **The maximize sign is hollow**, the button's glass in its middle (it was dark inside); restore's front window likewise.
 - **Icons of the theme's own:** a theme may bring a picture for each of the interface's icons (THEMES_API.md, `icons`); on a coloured tile, the picture takes the tile's place. Its own caption buttons, taskbar buttons, Show desktop and the hidden icons' arrow too.
-- A theme may bring pictures for all of it (THEMES_API.md: the tray's, the trackbar's, Window Color's swatches, the caption's, the taskbar's and the icons); at most 32 pictures in a theme.
+- **The taskbar as thin as Windows 7's** when the navigation is off: at the screen's edge, its buttons in Windows 7's proportions, the windows taller by as much.
+- **An icon of its own** for diagnostics, graphic effects, terminal colours, animations, installing Linux and Android, an installed Linux and "Install or change", where a theme draws them (`icons-2`); drawn as before otherwise. A card whose icon the theme draws shows no mascot beside it.
+- A theme may bring pictures for all of it (THEMES_API.md: the tray's, the trackbar's, Window Color's swatches, the caption's, the taskbar's and the icons); at most 32 pictures and 4 MiB of them in a theme.
 
 ## 1.1.0-beta40 (2026-11-29)
 

@@ -47,9 +47,9 @@ PICTURES_MAGIC = b'A22XPIC1'
 PICTURE_NAMES = ('orb', 'overview', 'systems', 'files', 'tools', 'tray-network', 'tray-bluetooth', 'tray-volume',
                  'tray-battery', 'tray-flag', 'trackbar-thumb', 'trackbar-track', 'palette',
                  'caption-min', 'caption-max', 'caption-close', 'glyph-min', 'glyph-max', 'glyph-restore', 'glyph-close',
-                 'taskbar-button', 'show-desktop', 'tray-arrow', 'icons')
+                 'taskbar-button', 'show-desktop', 'tray-arrow', 'icons', 'icons-2')
 PICTURE_SIDE = 512
-PICTURES_LIMIT = 2 * 1024 * 1024
+PICTURES_LIMIT = 4 * 1024 * 1024
 LOOKS = ('liquid', 'aero')
 COLORS = ('bg', 'panel', 'panel2', 'line', 'edge', 'text', 'muted', 'accent', 'container', 'container_edge', 'on_accent',
           'icon_fill', 'knob', 'green', 'red', 'blue', 'purple', 'danger', 'toast_fill', 'toast_text', 'shadow',

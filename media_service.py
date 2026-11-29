@@ -68,6 +68,10 @@ BROWSER_SOUND_POLICY = """<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS 
 </busconfig>
 """
 BLUEZ = 'org.bluez'
+BLUEALSA = 'org.bluealsa'
+# org.bluealsa.PCM1's Volume, full and unmuted: 127 a channel, its top bit (128) the mute; bluez-alsa 4 has it as
+# one uint16 (left in the high byte), later ones as a byte a channel
+FULL_LEVEL = 127
 INSMOD = ['/bin/busybox', 'insmod']
 AGENT = '/a22x/agent'
 KINDS = {'audio-headphones': 'audio', 'audio-headset': 'audio', 'audio-card': 'audio', 'audio-speakers': 'audio',
@@ -129,6 +133,28 @@ def limit_le_phy(index=0):
         return 'phy configuration: %s' % error
     finally:
         s.close()
+
+
+def a2dp_playback(properties, address):
+    """Whether a BlueALSA PCM (its properties) is the A2DP playback to the device ADDRESS: its Device is BlueZ's
+    path of the device, its Transport A2DP's (the phone is the source), its Mode "sink" (it is played into)."""
+    device = str(properties.get('Device', ''))
+    return (bool(address) and device.endswith('/dev_' + address.upper().replace(':', '_'))
+            and str(properties.get('Transport', '')).startswith('A2DP') and properties.get('Mode') == 'sink')
+
+
+def full_volume_value(volume):
+    """BlueALSA's volume as it has it (one uint16 or a byte a channel), full and unmuted: the value to set and
+    its signature; None when it is already so, or of a kind not known."""
+    if isinstance(volume, bool):
+        return None
+    if isinstance(volume, int):
+        full = FULL_LEVEL << 8 | FULL_LEVEL
+        return None if volume == full else ('q', full)
+    if isinstance(volume, (bytes, bytearray, list, tuple)) and len(volume):
+        full = bytes([FULL_LEVEL] * len(volume))
+        return None if bytes(volume) == full else ('ay', full)
+    return None
 
 
 def device_kind(properties):
@@ -357,6 +383,7 @@ class Bluetooth:
         self.bus = dbus_min.Bus(str(sock))
         self.bus.handlers[AGENT] = self.agent_call
         self.bus.match("type='signal',sender='org.bluez'")
+        self.bus.match("type='signal',sender='org.bluealsa',interface='org.bluealsa.Manager1',member='PCMAdded'")
         for _ in range(50):
             try:
                 objects = self.bus.call(BLUEZ, '/', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects')[0]
@@ -389,8 +416,42 @@ class Bluetooth:
         if 'org.bluez.Battery1' in interfaces:
             self.batteries[path] = interfaces['org.bluez.Battery1'].get('Percentage', -1)
 
+    def full_volume(self, address, pcms=None):
+        """BlueALSA's own volume of the A2DP playback to ADDRESS, full and unmuted: the recovery's volume before
+        it (sound.py, its softvol) is the one the keys and the sliders change. Headphones with AVRCP's absolute
+        volume take BlueALSA's for theirs, and kept the level they came with, down to silence (a tester's
+        earbuds, #19, 2026-11-29: the browser played to them, BlueALSA had them, nothing was heard)."""
+        if not address:
+            return 0
+        if pcms is None:
+            try:
+                pcms = self.bus.call(BLUEALSA, '/org/bluealsa', 'org.bluealsa.Manager1', 'GetPCMs')[0]
+            except dbus_min.DBusError:
+                return 0
+        done = 0
+        for path, properties in pcms.items():
+            value = full_volume_value(properties.get('Volume')) if a2dp_playback(properties, address) else None
+            if value:
+                try:
+                    self.bus.set(BLUEALSA, path, 'org.bluealsa.PCM1', 'Volume', value[0], value[1])
+                    done += 1
+                except dbus_min.DBusError as error:
+                    log('bluealsa volume:', error)
+        if done:
+            log('bluealsa: the headphones\' own volume set full')
+        return done
+
     def signal(self, message):
         member, path = message.fields.get('member'), message.fields.get('path', '')
+        if member == 'PCMAdded':
+            # BlueALSA's PCM of a device just connected: the one chosen for the sound gets its full volume
+            try:
+                address = sound.state().get('bluetooth')
+            except (OSError, ValueError):
+                address = None
+            if address and len(message.body) >= 2:
+                self.full_volume(address, {message.body[0]: message.body[1]})
+            return
         if member == 'InterfacesAdded':
             self.added(message.body[0], message.body[1])
         elif member == 'InterfacesRemoved':
@@ -703,6 +764,8 @@ class Service:
                 address = str(request.get('bluetooth') or '').upper() or None
                 sound.select_output(address)
                 sound.save(bluetooth=address)
+                if address and self.bt:
+                    self.bt.full_volume(address)
         except (ValueError, KeyError, RuntimeError, dbus_min.DBusError, OSError) as error:
             self.tell({'event': 'error', 'message': str(error)})
 
@@ -836,6 +899,21 @@ def diagnostics():
         out['sound_output'] = 'bluetooth' if sound.state().get('bluetooth') else 'phone'
     except (OSError, ValueError, AttributeError):
         pass
+    # BlueALSA's PCMs, without their devices: what plays where, its codec, its own volume (#19, 2026-11-29)
+    sock = RUN / 'run/dbus/system_bus_socket'
+    if sock.exists():
+        try:
+            bus = dbus_min.Bus(str(sock), timeout=2.0)
+            try:
+                pcms = bus.call(BLUEALSA, '/org/bluealsa', 'org.bluealsa.Manager1', 'GetPCMs')[0]
+            finally:
+                bus.sock.close()
+            out['bluealsa_pcms'] = [{key: (value.hex() if isinstance(value, (bytes, bytearray)) else value)
+                                     for key, value in properties.items()
+                                     if key in ('Transport', 'Mode', 'Running', 'Codec', 'Volume', 'SoftVolume', 'Sampling', 'Rate', 'Channels', 'Delay')}
+                                    for properties in pcms.values()]
+        except (OSError, dbus_min.DBusError, IndexError, AttributeError) as error:
+            out['bluealsa_pcms'] = 'unavailable: ' + type(error).__name__
     out['bluetooth_modules'] = module_folder() is not None
     out['bluetooth_adapter'] = Path('/sys/class/bluetooth/hci0').exists()
     return out

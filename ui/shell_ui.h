@@ -22,7 +22,11 @@
 #define OVERVIEW_RUN_MS 20000u
 
 /* With the three buttons at the bottom (Navigation: Buttons) the tabs stand above them. */
-static int tab_top(const App*a){return a->nav_mode==NAV_BUTTONS?1418:TAB_TOP;}
+#define W7_BAR_THIN 80     /* Windows 7's taskbar with no navigation under it (points) */
+static bool w7_on(void);
+/* With no navigation in Windows 7's look its taskbar is as thin as Windows 7's own, at the screen's edge
+   (2026-11-29, the owner: «make the bottom bar thinner when the navigation is off, as Windows 7's»). */
+static int tab_top(const App*a){return a->nav_mode==NAV_BUTTONS?1418:(a->nav_mode==NAV_OFF&&w7_on()?CH-W7_BAR_THIN:TAB_TOP);}
 static const char*const tab_label[TAB_COUNT]={"Overview","Systems","Files","Tools"};
 static const int tab_glyph[TAB_COUNT]={ICON_OVERVIEW,A_OS,A_FILES,ICON_TUNE};
 static enum Screen tab_root(int t){static const enum Screen roots[TAB_COUNT]={HOME,OS_MENU,FILE_VOLUMES,TOOLS};return roots[t<0||t>=TAB_COUNT?0:t];}
@@ -352,13 +356,13 @@ static int render_installed_list(App*a,int y,int max_rows,bool aside){
         int i=order[k];bool last=!aside&&n==rows-1&&s->linux_count-k>1;char title[120],badge[32];
         if(last)snprintf(title,sizeof(title),T("+%d more"),s->linux_total-k);else copy(title,sizeof(title),s->linux_names[i]);
         copy(badge,sizeof(badge),s->linux_active[i]&&!last?tr("Starts"):"");
-        list_row(a,y,n,rows,ICON_LINUX,3,title,last?"":tr("Linux on userdata"),badge,A_HOME_SYSTEM+1,free_ui,true);
+        list_row(a,y,n,rows,ICON_LINUX_SYSTEM,3,title,last?"":tr("Linux on userdata"),badge,A_HOME_SYSTEM+1,free_ui,true);
     }
     /* Linux in BOOT while userdata is not mounted: its systems cannot be listed, but one is there
        (2026-11-22, live: the page said "No system installed" right after Fedora was installed). */
     if(!n&&!strcmp(s->boot_kind,"linux")){
         raw_text(true);char badge[32];copy(badge,sizeof(badge),tr("Starts"));raw_text(false);
-        list_row(a,y,0,1,ICON_LINUX,3,"Linux",tr("In BOOT; mount userdata to see its systems"),badge,A_HOME_SYSTEM+1,free_ui,true);n++;
+        list_row(a,y,0,1,ICON_LINUX_SYSTEM,3,"Linux",tr("In BOOT; mount userdata to see its systems"),badge,A_HOME_SYSTEM+1,free_ui,true);n++;
     }
     if(!n)list_row(a,y,0,1,A_OS,-1,"No system installed","Install Android or Linux",NULL,A_OS,free_ui,false);
     return rows*LIST_ROW;
@@ -593,12 +597,15 @@ static void home_top(App*a,const char*date){
         if(px+tw<x-12){Rect p={px,160,tw,32};aero_glow(a,p.x+6,p.y,p.w-12,p.h);veil(a,p,16,ORANGE,40);raw_text(true);centered(a,p,0,ORANGE,tag);raw_text(false);}}
 }
 /* The two cards of installing: the icon, the system's mascot, the title over the note, and an arrow. */
+static bool w7_icon_known(int id);
 static void home_install_card(App*a,Rect r,int tone,int action,int glyph,bool android,const char*title,const char*note,bool raw_note,const TileText*l){
     CardTone t=card_tone(tone);int radius=theme_style_value(ui_theme->tile_style,16,127,30);
     card_back(a,r,radius,action,&t);
     if(!w7_icon_box(a,glyph,(Rect){r.x+20,r.y+18,l->box,l->box},true)){gradient(a,(Rect){r.x+20,r.y+18,l->box,l->box},l->box*3/10,t.tile,t.tile);int g=l->box*5/8;icon(a,glyph,r.x+20+(l->box-g)/2,r.y+18+(l->box-g)/2,g,t.glyph);}
-    /* the mascot keeps to the icon's band, clear of a title as long as the card is wide */
-    if(android){int s=l->box+4;mascot_android(a,r.x+r.w-s-22,r.y+16,s,t.tinted?mix_rgb(t.ink,t.top,40):ORANGE,t.top);}
+    /* the mascot keeps to the icon's band, clear of a title as long as the card is wide; none beside a theme's own
+       icon of the card (Windows 7's look: one picture a card, 2026-11-29) */
+    if(w7_icon_known(glyph)){}
+    else if(android){int s=l->box+4;mascot_android(a,r.x+r.w-s-22,r.y+16,s,t.tinted?mix_rgb(t.ink,t.top,40):ORANGE,t.top);}
     else{bool light=fx_light();int w=TUX_W*2/3;
         mascot_tux(a,r.x+r.w-w-22,r.y+8,mix_rgb(0xffffffu,t.top,90),!light);}  /* the contour a little of the card's tone */
     tile_text(a,r,l,TEXT,t.tinted?mix_rgb(TEXT,t.top,40):MUTED,title,note,raw_note);
@@ -663,9 +670,9 @@ static void render_home_shell(App*a){
     int y=view.y+6-(int)a->home_scroll;
     if(stats){home_stats_card(a,y);y+=HOME_STATS_H+gap;}
     int h=HOME_HEAD+install_h+HOME_GROUP_PAD;
-    home_group(a,y,h,A_RESTORE,"INSTALL OR CHANGE",NULL,0);fx_nested=true;
-    home_install_card(a,(Rect){28,y+HOME_HEAD,HOME_CARD_W,install_h},0,A_SYSTEMS,ICON_LINUX,false,titles[0],notes[0],raws[0],&cards);
-    home_install_card(a,(Rect){368,y+HOME_HEAD,HOME_CARD_W,install_h},3,A_ANDROID,ICON_PHONE,true,titles[1],notes[1],raws[1],&cards);
+    home_group(a,y,h,ICON_INSTALL,"INSTALL OR CHANGE",NULL,0);fx_nested=true;
+    home_install_card(a,(Rect){28,y+HOME_HEAD,HOME_CARD_W,install_h},0,A_SYSTEMS,ICON_INSTALL_LINUX,false,titles[0],notes[0],raws[0],&cards);
+    home_install_card(a,(Rect){368,y+HOME_HEAD,HOME_CARD_W,install_h},3,A_ANDROID,ICON_INSTALL_ANDROID,true,titles[1],notes[1],raws[1],&cards);
     fx_nested=false;y+=h+gap;
     h=HOME_HEAD+HOME_PAIR_H+HOME_GROUP_PAD;
     home_group(a,y,h,ICON_SHIELD,"BACKUP AND RESTORE",NULL,0);fx_nested=true;
@@ -714,7 +721,7 @@ static void render_home_shell(App*a){
 /* --- the Tools tab: its utilities above the settings ------------------------------------------------------- */
 static int render_tools_utilities(App*a,int y,bool free_ui){
     text(a,40,y,0,ORANGE,"UTILITIES");y+=40;
-    static const int glyphs[8]={ICON_LINUX,ICON_WIFI,ICON_BROWSER,ICON_USB,A_STORAGE,A_POWER,A_BACKUP,ICON_BLUETOOTH};
+    static const int glyphs[8]={ICON_LINUX,ICON_WIFI,ICON_BROWSER,ICON_USB,A_STORAGE,A_POWER,ICON_DIAGNOSTICS,ICON_BLUETOOTH};
     static const int actions[8]={A_TERMINAL,A_WIFI,A_HOME_CATALOG,A_USB_FILES,A_STORAGE,A_POWER,A_TOOLS_EXPORT,A_BLUETOOTH};
     static const char*const labels[8]={"Terminal","Wi-Fi","Browser","USB files","Storage","Power","Diagnostics","Bluetooth"};
     bool compact=home_tools_compact(labels,8,154);
