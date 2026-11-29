@@ -9491,7 +9491,7 @@ static bool nav_gesture(App*a,bool down,int x,int y,uint64_t now){
         return true;
     }
     if(!down||a->pointer_down||a->nav_mode!=NAV_GESTURES||!nav_open(a))return false;
-    bool bottom=y>=(tab_bar_shown(a)?TAB_TOP+TAB_HEIGHT+2:NAV_BOTTOM),edge=(x<=NAV_EDGE||x>=CW-NAV_EDGE)&&y>=170&&y<NAV_BOTTOM;if(!bottom&&!edge)return false;
+    bool bottom=y>=(tab_bar_shown(a)?(tab_own(a)&&tab_top(a)+tab_height(a)>TAB_TOP+TAB_HEIGHT?tab_top(a)+tab_height(a):TAB_TOP+TAB_HEIGHT)+2:NAV_BOTTOM),edge=(x<=NAV_EDGE||x>=CW-NAV_EDGE)&&y>=170&&y<NAV_BOTTOM;if(!bottom&&!edge)return false;
     stop_inertia(a,"gesture");a->gesture=bottom?GESTURE_BOTTOM:GESTURE_BACK;a->gesture_x0=a->gesture_x=x;a->gesture_y0=a->gesture_y=a->gesture_anchor_y=y;a->gesture_still_at=now;a->gesture_ready=a->gesture_terminal=false;
     a->pointer_down=true;a->pressed_action=0;a->dirty=true;return true;
 }

@@ -26,7 +26,17 @@
 static bool w7_on(void);
 /* With no navigation in Windows 7's look its taskbar is as thin as Windows 7's own, at the screen's edge
    (2026-11-29, the owner: «make the bottom bar thinner when the navigation is off, as Windows 7's»). */
-static int tab_top(const App*a){return a->nav_mode==NAV_BUTTONS?1418:(a->nav_mode==NAV_OFF&&w7_on()?CH-W7_BAR_THIN:TAB_TOP);}
+/* The bar of tabs where a theme's reference has it (2026-11-30: Aurora's is higher and taller, AMOLED's larger; measured
+   in the glass artifacts' match/GEOMETRY.uk.md). NULL: the common place. */
+typedef struct{int x,y,w,h;}TabBox;
+static const TabBox*tab_own(const App*a){
+    static const TabBox aurora={15,1419,687,103},amoled={17,1443,687,101};
+    if(a->nav_mode==NAV_BUTTONS||fx_aero())return NULL;
+    if(ui_effects==FX_MAX&&!strcmp(ui_theme->code,"aurora"))return &aurora;
+    return !strcmp(ui_theme->code,"amoled")?&amoled:NULL;
+}
+static int tab_top(const App*a){const TabBox*own=tab_own(a);return a->nav_mode==NAV_BUTTONS?1418:(a->nav_mode==NAV_OFF&&w7_on()?CH-W7_BAR_THIN:(own?own->y:TAB_TOP));}
+static int tab_height(const App*a){const TabBox*own=tab_own(a);return own?own->h:TAB_HEIGHT;}
 static const char*const tab_label[TAB_COUNT]={"Overview","Systems","Files","Tools"};
 static const int tab_glyph[TAB_COUNT]={ICON_OVERVIEW,A_OS,A_FILES,ICON_TUNE};
 static enum Screen tab_root(int t){static const enum Screen roots[TAB_COUNT]={HOME,OS_MENU,FILE_VOLUMES,TOOLS};return roots[t<0||t>=TAB_COUNT?0:t];}
@@ -74,17 +84,17 @@ static bool tab_bar_shown_for_nav(const App*a){return tab_bar_shown(a);}
 static void render_tab_bar(App*a){
     if(!tab_bar_shown(a))return;
     if(fx_aero()&&fx_light()){w7_taskbar(a);return;}  /* Windows 7's taskbar (aero_ui.h) */
-    Rect bar={20,tab_top(a),680,TAB_HEIGHT};
+    const TabBox*own=tab_own(a);Rect bar={own?own->x:20,tab_top(a),own?own->w:680,tab_height(a)};
     float_shadow(a,bar,44,90);
     shell_glass(a,bar,44);
-    int w=bar.w/TAB_COUNT;
+    int w=bar.w/TAB_COUNT,down=(bar.h-TAB_HEIGHT)/2;   /* what a taller bar holds stays in its middle */
     for(int t=0;t<TAB_COUNT;t++){
         Rect cell={bar.x+t*w,bar.y,w,bar.h};bool on=t==a->shell.tab;int cx=cell.x+w/2;
-        Rect pill={cx-38,cell.y+12,76,42};
+        Rect pill={cx-38,cell.y+12+down,76,42};
         if(on)rounded(a,pill,21,ORANGE_DARK);
         if(pressed(a,A_TAB+t))veil(a,pill,21,TEXT,36);
-        icon(a,tab_glyph[t],cx-17,cell.y+16,34,on?ORANGE:MUTED);
-        centered(a,(Rect){cell.x+4,cell.y+60,w-8,30},0,on?TEXT:MUTED,tab_label[t]);
+        icon(a,tab_glyph[t],cx-17,cell.y+16+down,34,on?ORANGE:MUTED);
+        centered(a,(Rect){cell.x+4,cell.y+60+down,w-8,30},0,on?TEXT:MUTED,tab_label[t]);
         register_button(a,cell,A_TAB+t,true,0);button_glyph(a,A_TAB+t,tab_glyph[t]);
     }
 }
