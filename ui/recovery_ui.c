@@ -383,7 +383,7 @@ typedef struct {
     FlashMember flash_members[FLASH_MEMBERS_MAX];unsigned int flash_member_count;bool flash_members_installer,flash_members_rom;char flash_member[200];
     FlashTarget flash_targets[FLASH_TARGETS];unsigned int flash_target_count,vibration,haptic_active;int flash_selected,haptic_fd,haptic_id,utc_offset,clock_minute;uint64_t flash_bytes,settings_changed_at,hold_felt_at;
     char flash_helper[PATH_LEN],flash_volume[96],flash_volume_token[80],flash_path[PATH_LEN],flash_name[256],flash_kind[96],flash_contents[256],flash_sha[80],flash_identity[80],flash_rollback[96],flash_warnings[512],flash_reason[256],flash_label[24],flash_checksum[96];
-    unsigned int screen_timeout_index,display_wanted_percent,display_live_percent,brightness_max;int brightness_fd,display_drag_x;uint64_t last_activity,display_live_at,display_commit_at;
+    unsigned int screen_timeout_index,display_wanted_percent,display_live_percent,brightness_max;int brightness_fd,display_drag_x;uint64_t last_activity,display_live_at,display_commit_at,glass_light_at;float glass_render_ewma;
     bool display_input_blocked,display_uncertain,display_power_down,display_brightness_drag,display_request_accepted,display_expected_blank;
     unsigned int display_percent,display_last_percent,display_preview_percent,display_requested_percent;
     uint64_t display_raw,display_max,display_requested_raw,display_actual_raw,display_expected_raw,display_power_at;
@@ -9716,6 +9716,17 @@ static bool terminal_needs_service(const App*a){
     return terminal_session_open(a)&&a->terminal_available&&!a->terminal_paused&&
            (!strcmp(a->terminal_state,"active")||!strcmp(a->terminal_state,"exited"));
 }
+/* The glass's light moving with the phone (2026-11-29, the owner's glass brief, priority 1): while it changed within the
+   last GLASS_MOVING_MS the frames come as often as the display and the measured cost of such frames allow (1.2 times
+   their moving average, so a frame that costs more than a period is not asked for every period); once it rests, the
+   frugal pace again and no frame without a change. */
+#define GLASS_MOVING_MS 200
+static bool glass_light_moving(const App*a){return a->glass_light_at&&a->now>=a->glass_light_at&&a->now-a->glass_light_at<GLASS_MOVING_MS;}
+static unsigned int glass_light_frame_ms(const App*a,bool drm){
+    unsigned int base=drm?1u:(a->display_hz==90?11u:16u),cost=(unsigned int)(a->glass_render_ewma*1.2f+.5f);
+    if(cost>70u)cost=70u;
+    return cost>base?cost:base;
+}
 static int loop_poll_timeout(const App*a,bool dark,bool soft_presented,uint64_t last_frame,bool drm){
     bool hidden=dark||a->soft_blanked;
     if(a->soft_blanked&&!dark&&!soft_presented)return 1; /* paint black once */
@@ -9731,6 +9742,7 @@ static int loop_poll_timeout(const App*a,bool dark,bool soft_presented,uint64_t 
                 (a->screen==ANIMATIONS&&a->anim_demo_at&&a->now>=a->anim_demo_at&&a->now-a->anim_demo_at<ANIMATION_DEMO_MS)||
                 (a->dirty&&a->job.pid&&job_long(a->job.kind))||web_frame_wanted(a);
     unsigned int frame=moving?(drm?1u:(a->display_hz==90?11u:16u)):70u;
+    if(!moving&&a->dirty&&glass_light_moving(a)){moving=true;frame=glass_light_frame_ms(a,drm);}
     return moving?(a->now-last_frame>=frame?1:(int)(frame-(a->now-last_frame))):40;
 }
 /* A screenshot chord takes the volume key for itself: its repeat stops and the step it made is taken back
@@ -11674,6 +11686,23 @@ static int test_shade_over_video(void){
 
 /* #21 (2026-11-29, a tester's video): the Quick Settings slider jumped back to the old brightness at each release and
    forward again, and the helper started at a release could write its value over the next drag. */
+/* The glass's light moving (2026-11-29, the owner's glass brief, priority 1): frames as often as the display and their
+   measured cost allow while it moves, the frugal pace once it rests, and no frame at all without a change. */
+static int test_glass_pacing(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);int tests=0;
+    a->now=1000;a->glass_light_at=0;assert(!glass_light_moving(a));
+    a->glass_light_at=900;assert(glass_light_moving(a));a->now=1300;assert(!glass_light_moving(a));tests++;
+    a->display_hz=60;a->glass_render_ewma=5.f;assert(glass_light_frame_ms(a,false)==16);
+    a->glass_render_ewma=20.f;assert(glass_light_frame_ms(a,false)==24);
+    a->glass_render_ewma=100.f;assert(glass_light_frame_ms(a,false)==70);
+    a->display_hz=90;a->glass_render_ewma=5.f;assert(glass_light_frame_ms(a,false)==11);assert(glass_light_frame_ms(a,true)==6);tests++;
+    /* the loop's wait: the next frame at its pace while the light moves and the page waits for it; 40 ms otherwise */
+    a->display_hz=60;a->glass_render_ewma=5.f;a->now=2000;a->glass_light_at=1990;a->dirty=true;
+    assert(loop_poll_timeout(a,false,false,1995,false)==11);
+    a->dirty=false;assert(loop_poll_timeout(a,false,false,1995,false)==40);
+    a->dirty=true;a->now=2500;assert(loop_poll_timeout(a,false,false,1995,false)==40);tests++;
+    free(a->pixels);free(a);return tests;
+}
 static int test_brightness_release(void){
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);a->inventory_ok=true;a->now=60000;int tests=0;
     a->display_light_known=a->display_brightness_supported=a->display_blank_known=true;a->display_percent=40;
@@ -13295,7 +13324,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_glass_pacing();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;
@@ -13661,7 +13690,7 @@ static void sample_system(App*a){
 }
 static void usage(FILE*f){fputs("A22x native recovery UI\n  --device | --fixture-root DIR\n  --repository DIR (repeat up to 6) --backend FILE --python FILE\n  --workdir PRIVATE_DIR --fb /dev/fb0 --input /dev/input/eventN\n  --storage-helper FILE (device mode; Python helper inventory|mount|umount)\n  --filesystem-helper FILE (mount/browser/editor backend)\n  --management-helper FILE (USB SSH status and diagnostic export)\n  --display-helper FILE (reported panel refresh status and 60/90 Hz selection)\n  --usb-files-helper FILE (explicit mounted-volume MTP sharing)\n  --terminal-helper FILE (explicit local PTY shell)\n  --distro-helper FILE (reviewed ARM64 bundle install and system switch)\n  --install-helper FILE (reviewed BOOT / fixed stock image installer)\n  --profile-render (log aggregate kinetic frame costs)\n  --allow-power-actions (exit 200=system, 201=off, 202=recovery, 203=Download)\n  --preview home|backup|plan|device-restore|restore|storage|system|files|file-browser|file-editor|file-confirm|file-locked|file-info|file-symlink|file-permissions|power|download-confirm|tools|tools-export|display|display-unavailable|file-scroll|volume-scroll|editor-scroll|text-scroll|linux-prepare|linux-plan|linux-space-blocked|linux-wipe|linux-restore|usb-files|usb-active|usb-unavailable|terminal|terminal-unicode|terminal-scroll|terminal-ready|terminal-close|systems|systems-scroll|systems-unmounted|systems-pending|systems-import|systems-switch|systems-resume|systems-manifest\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n",f);}
 int main(int argc,char**argv){
-    App*a=calloc(1,sizeof(*a));if(!a)return 1;initialize(a);bool benchmark=false;const char*preview_name=NULL,*render_path=NULL,*workflow_name=NULL,*boot_theme=NULL,*splash_pictures=NULL;
+    App*a=calloc(1,sizeof(*a));if(!a)return 1;initialize(a);bool benchmark=false,benchmark_motion=false;const char*preview_name=NULL,*render_path=NULL,*workflow_name=NULL,*boot_theme=NULL,*splash_pictures=NULL;
     for(int n=1;n<argc;n++){
         const char*arg=argv[n];if(!strcmp(arg,"--self-test")){free(a->pixels);free(a);return self_test();}
         if(!strcmp(arg,"--help")){usage(stdout);free(a->pixels);free(a);return 0;}
@@ -13669,7 +13698,7 @@ int main(int argc,char**argv){
         if(n+1>=argc){usage(stderr);return 2;}const char*v=argv[++n];
         if(!strcmp(arg,"--fixture-root"))copy(a->fixture,sizeof(a->fixture),v);else if(!strcmp(arg,"--backend"))copy(a->backend,sizeof(a->backend),v);else if(!strcmp(arg,"--python"))copy(a->python,sizeof(a->python),v);else if(!strcmp(arg,"--workdir"))copy(a->workdir,sizeof(a->workdir),v);else if(!strcmp(arg,"--storage-helper"))copy(a->storage_helper,sizeof(a->storage_helper),v);else if(!strcmp(arg,"--filesystem-helper"))copy(a->filesystem_helper,sizeof(a->filesystem_helper),v);else if(!strcmp(arg,"--management-helper"))copy(a->management_helper,sizeof(a->management_helper),v);else if(!strcmp(arg,"--display-helper"))copy(a->display_helper,sizeof(a->display_helper),v);else if(!strcmp(arg,"--usb-files-helper"))copy(a->usb_helper,sizeof(a->usb_helper),v);else if(!strcmp(arg,"--terminal-helper"))copy(a->terminal_helper,sizeof(a->terminal_helper),v);else if(!strcmp(arg,"--distro-helper"))copy(a->distro_helper,sizeof(a->distro_helper),v);else if(!strcmp(arg,"--install-helper"))copy(a->install_helper,sizeof(a->install_helper),v);else if(!strcmp(arg,"--fb"))copy(a->fb_path,sizeof(a->fb_path),v);else if(!strcmp(arg,"--input"))copy(a->input_path,sizeof(a->input_path),v);
         else if(!strcmp(arg,"--repository")){if(a->repository_count>=6){fprintf(stderr,"Too many repositories\n");return 2;}copy(a->repositories[a->repository_count++],PATH_LEN,v);}
-        else if(!strcmp(arg,"--benchmark"))benchmark=!strcmp(v,"1");
+        else if(!strcmp(arg,"--benchmark")){benchmark=!strcmp(v,"1")||!strcmp(v,"motion");benchmark_motion=!strcmp(v,"motion");}
         else if(!strcmp(arg,"--theme"))(void)theme_select(a,v);
         else if(!strcmp(arg,"--effects")){for(unsigned int n=0;n<FX_COUNT;n++)if(!strcmp(v,effects_codes[n]))ui_effects=n;}
         /* --glass AZIMUTH,HEIGHT,POWER,RAINBOW[,STYLE]: the light and the glass, as the settings keep them (STYLE: 0 realistic, 1 rainbow) */
@@ -13698,7 +13727,24 @@ int main(int argc,char**argv){
     }
     if(preview_name&&!render_path&&benchmark){
         if(!preview(a,preview_name))return 2;
-        render(a);uint64_t started=milliseconds();for(int n=0;n<60;n++){a->dirty=true;render(a);}printf("{\"preview\":\"%s\",\"theme\":\"%s\",\"render_ms\":%.1f}\n",preview_name,ui_theme->code,(double)(milliseconds()-started)/60.0);return 0;
+        render(a);
+        if(benchmark_motion){
+            /* --benchmark motion (2026-11-29, the owner's glass brief): the light moved every frame as a tilted phone moves it
+               (the azimuth swinging 40 degrees either way, the height 30 to 60), each frame timed: mean, p50, p95, p99, max */
+            enum{FRAMES=240};static double ms[FRAMES];
+            for(int n=0;n<FRAMES;n++){
+                float t=(float)n/(float)FRAMES*6.2831853f;
+                glass_live_set(glass_light.azimuth+40.f*sinf(t),45.f+15.f*sinf(t*2.f),glass_light.power);
+                a->dirty=true;struct timespec s0,s1;clock_gettime(CLOCK_MONOTONIC,&s0);render(a);clock_gettime(CLOCK_MONOTONIC,&s1);
+                ms[n]=(double)(s1.tv_sec-s0.tv_sec)*1e3+(double)(s1.tv_nsec-s0.tv_nsec)/1e6;
+            }
+            double sum=0;for(int n=0;n<FRAMES;n++)sum+=ms[n];
+            for(int i=1;i<FRAMES;i++){double v=ms[i];int j=i-1;while(j>=0&&ms[j]>v){ms[j+1]=ms[j];j--;}ms[j+1]=v;}
+            printf("{\"preview\":\"%s\",\"theme\":\"%s\",\"effects\":%u,\"frames\":%d,\"mean_ms\":%.2f,\"p50_ms\":%.2f,\"p95_ms\":%.2f,\"p99_ms\":%.2f,\"max_ms\":%.2f,\"light_steps\":%u}\n",
+                   preview_name,ui_theme->code,ui_effects,FRAMES,sum/FRAMES,ms[FRAMES/2],ms[FRAMES*95/100],ms[FRAMES*99/100],ms[FRAMES-1],glass_live.stamp);
+            return 0;
+        }
+        uint64_t started=milliseconds();for(int n=0;n<60;n++){a->dirty=true;render(a);}printf("{\"preview\":\"%s\",\"theme\":\"%s\",\"render_ms\":%.1f}\n",preview_name,ui_theme->code,(double)(milliseconds()-started)/60.0);return 0;
     }
     if(preview_name){if(!render_path||!preview(a,preview_name)){usage(stderr);return 2;}render(a);int rc=write_ppm(a,render_path)?0:1;free(a->pixels);free(a);return rc;}
     if(a->device==!!a->fixture[0]){fprintf(stderr,"Select exactly one device or fixture environment.\n");return 2;}
@@ -13811,13 +13857,19 @@ int main(int argc,char**argv){
         /* Under something of the interface the ring turns in the whole picture, not on its own rows. */
         if(web_ring_due(a)&&web_page_covered(a))a->dirty=true;
         bool progress_frame=loop_progress_due(a,last_frame);
-        frame_ms=web_frame||a->pointer_down||(a->qs.visible&&a->qs.settle_at)||sound_animating(a)||web_animating(a)||recents_animating(a)||a->kinetic.active||a->tr.active||a->tr.armed||(a->screen==FILE_PROMPT&&secret_animating(a))||(a->dirty&&a->job.pid&&job_long(a->job.kind))?(display.drm>0?1u:(a->display_hz==90?11u:16u)):70u;
+        frame_ms=web_frame||a->pointer_down||(a->qs.visible&&a->qs.settle_at)||sound_animating(a)||web_animating(a)||recents_animating(a)||a->kinetic.active||a->tr.active||a->tr.armed||(a->screen==FILE_PROMPT&&secret_animating(a))||(a->dirty&&a->job.pid&&job_long(a->job.kind))?(display.drm>0?1u:(a->display_hz==90?11u:16u)):
+                 (glass_light_moving(a)?glass_light_frame_ms(a,display.drm>0):70u);
         if((a->dirty||web_frame||progress_frame)&&loop_can_present(a,soft_presented)&&a->now-last_frame>=frame_ms){
             bool fp_enabled=frame_pacing_live.enabled;
             uint64_t fp_before=fp_enabled?frame_pacing_clock_ns():0;
             uint64_t before=milliseconds();
             bool page_only=web_frame&&!a->dirty&&!progress_frame&&!a->mouse_shown&&!a->tr.armed&&!a->tr.active&&!a->gesture&&!a->nav_settle_end&&!sound_overlay_active(a)&&web_page_direct(a)&&!web_page_covered(a);
+            bool light_frame=glass_light_moving(a);struct timespec r0;if(light_frame)clock_gettime(CLOCK_MONOTONIC,&r0);
             if(!page_only){if(a->tr.armed)transition_start(a);if(!a->tr.active||!transition_frame(a,milliseconds()))render(a);}
+            /* what a frame with the light moving costs, for the pace of the next ones */
+            if(light_frame&&!page_only){struct timespec r1;clock_gettime(CLOCK_MONOTONIC,&r1);
+                float cost=(float)(r1.tv_sec-r0.tv_sec)*1e3f+(float)(r1.tv_nsec-r0.tv_nsec)/1e6f;
+                a->glass_render_ewma=a->glass_render_ewma>0.f?a->glass_render_ewma*.8f+cost*.2f:cost;}
             uint64_t fp_render_done=fp_enabled?frame_pacing_clock_ns():0;
             frame_pacing_live.current_wait_us=0;
             if(!(page_only?present_web_slot(a,&display):present_async(a,&display))){fprintf(stderr,"[recovery-ui] native frame allocation or projection failed\n");a->exit_code=1;break;}
