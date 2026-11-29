@@ -41,8 +41,11 @@ static void player_controls(App*a,int y,int size,bool small){
     const MediaCard*m=&a->mu.local;int gap=small?120:136,c=360;
     if(!small){surface(a,(Rect){c-2*gap-38,y+(size-76)/2,76,76},24,chosen_fill(a->mu.shuffle,PANEL2),A_PL_SHUFFLE);icon(a,ICON_SHUFFLE,c-2*gap-20,y+(size-76)/2+18,40,on_chosen(a->mu.shuffle,a->mu.shuffle?ORANGE:TEXT));register_button(a,(Rect){c-2*gap-44,y,88,size},A_PL_SHUFFLE,true,0);}
     surface(a,(Rect){c-gap-38,y+(size-76)/2,76,76},24,PANEL2,A_PL_PREV);icon(a,ICON_PREV,c-gap-20,y+(size-76)/2+18,40,TEXT);register_button(a,(Rect){c-gap-44,y,88,size},A_PL_PREV,true,0);
-    gradient(a,(Rect){c-size/2,y,size,size},size/2,ORANGE,ORANGE);if(pressed(a,A_PL_PLAY))veil(a,(Rect){c-size/2,y,size,size},size/2,0xffffffu,30);
-    icon(a,m->playing?ICON_PAUSE:ICON_PLAY,c-size/4,y+size/4,size/2,ON_ORANGE);register_button(a,(Rect){c-size/2,y,size,size},A_PL_PLAY,a->mu.count>0,0);
+    if(fx_aero()&&fx_light()){bool down=pressed(a,A_PL_PLAY);
+        /* Windows Media Player's round Play, a sphere of blue glass */
+        aero_sphere(a,c,y+size/2,size/2,m->playing?ICON_PAUSE:ICON_PLAY,size/2,down?0x7cc0ffu:0x4f9ee8u,down?0x1258b8u:0x0e4a9cu,0x8fd0ffu,down?140u:70u);}
+    else{gradient(a,(Rect){c-size/2,y,size,size},size/2,ORANGE,ORANGE);if(pressed(a,A_PL_PLAY))veil(a,(Rect){c-size/2,y,size,size},size/2,0xffffffu,30);
+    icon(a,m->playing?ICON_PAUSE:ICON_PLAY,c-size/4,y+size/4,size/2,ON_ORANGE);}register_button(a,(Rect){c-size/2,y,size,size},A_PL_PLAY,a->mu.count>0,0);
     surface(a,(Rect){c+gap-38,y+(size-76)/2,76,76},24,PANEL2,A_PL_NEXT);icon(a,ICON_NEXT,c+gap-20,y+(size-76)/2+18,40,TEXT);register_button(a,(Rect){c+gap-44,y,88,size},A_PL_NEXT,true,0);
     if(!small){surface(a,(Rect){c+2*gap-38,y+(size-76)/2,76,76},24,chosen_fill(a->mu.repeat,PANEL2),A_PL_REPEAT);icon(a,ICON_REPEAT,c+2*gap-20,y+(size-76)/2+18,40,on_chosen(a->mu.repeat,a->mu.repeat?ORANGE:TEXT));register_button(a,(Rect){c+2*gap-44,y,88,size},A_PL_REPEAT,true,0);}
 }
@@ -78,8 +81,11 @@ static void render_player(App*a){
     /* Music and video, as two tabs of one queue; photos, a third (2026-11-28, the owner). */
     rounded(a,(Rect){28,184,664,72},36,PANEL);
     static const char*const tabs[3]={"Music","Video","Photos"};
-    for(int t=0;t<3;t++){Rect r={34+t*218,190,216,60};if(a->mu.tab==t)rounded(a,r,30,ORANGE);else if(pressed(a,t<2?A_PL_TAB+t:A_PH_TAB))veil(a,r,30,TEXT,24);
-        centered(a,r,1,a->mu.tab==t?ON_ORANGE:TEXT,tabs[t]);register_button(a,r,t<2?A_PL_TAB+t:A_PH_TAB,true,0);}
+    bool seven=fx_aero()&&fx_light();  /* Windows 7: the tab in use as its default button, the others plain */
+    for(int t=0;t<3;t++){Rect r={34+t*218,190,216,60};bool down=pressed(a,t<2?A_PL_TAB+t:A_PH_TAB);
+        if(seven){if(a->mu.tab==t)aero_button_blue(a,r,30,down);else if(down)aero_select(a,r,30,true);}
+        else if(a->mu.tab==t)rounded(a,r,30,ORANGE);else if(down)veil(a,r,30,TEXT,24);
+        centered(a,r,1,a->mu.tab==t&&!seven?ON_ORANGE:TEXT,tabs[t]);register_button(a,r,t<2?A_PL_TAB+t:A_PH_TAB,true,0);}
     int y=PLAYER_TOP;
     if(a->mu.tab==2){render_player_photos(a,y);return;}
     /* the service's progress: at its first start, and when it starts again after a failure */

@@ -149,24 +149,19 @@ class Compile(unittest.TestCase):
 
 
 class Files(unittest.TestCase):
-    def test_the_look_of_windows_7_is_a_flag_kept_by_the_editor(self):
-        # 2026-11-28: "look": "aero" draws the panels as Windows 7's glass; anything else is refused
-        source = json.loads((ROOT / 'themes/aero.json').read_text())
-        self.assertEqual(source['look'], 'aero')
-        code, name, flags, data = themes.compile_theme(json.dumps(source).encode())
+    def test_the_look_of_windows_7_is_a_flag(self):
+        # 2026-11-28: "look": "aero" draws the panels as Windows 7's glass; anything else is refused. (The owner's
+        # own Aero theme is private, not in the repository.)
+        source = dict(format=1, code='seven', name='Seven', dark=False, look='aero',
+                      colors=dict(bg='#8fbbe8', panel='#a9d2fb', text='#0a1626', muted='#2f4762', accent='#0b4592', on_accent='#ffffff'))
+        warnings = []
+        code, name, flags, data = themes.compile_theme(json.dumps(source).encode(), warnings=warnings)
         self.assertTrue(flags & themes.FLAG_AERO)
-        plain = dict(source, look='liquid')
-        self.assertFalse(themes.compile_theme(json.dumps(plain).encode())[2] & themes.FLAG_AERO)
+        self.assertEqual(warnings, [])
+        self.assertFalse(themes.compile_theme(json.dumps(dict(source, look='liquid')).encode())[2] & themes.FLAG_AERO)
+        self.assertFalse(themes.compile_theme(json.dumps({k: v for k, v in source.items() if k != 'look'}).encode())[2] & themes.FLAG_AERO)
         with self.assertRaises(themes.ThemeError):
             themes.compile_theme(json.dumps(dict(source, look='vista')).encode())
-
-    def test_aero_is_a_theme_like_any_other(self):
-        # 2026-11-28: a light theme with a picture drawn for it (themes/draw_aero.py); readable without a warning
-        warnings = []
-        code, name, flags, data = themes.compile_theme((ROOT / 'themes/aero.a22xtheme').read_bytes(), warnings=warnings)
-        self.assertEqual((code, name, warnings), ('aero', 'Aero', []))
-        self.assertEqual(json.loads((ROOT / 'themes/aero.a22xtheme').read_text())['colors'],
-                         json.loads((ROOT / 'themes/aero.json').read_text())['colors'])
 
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix='a22x-themes-', dir=os.environ.get('TMPDIR')))

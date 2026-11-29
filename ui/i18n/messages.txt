@@ -953,7 +953,6 @@ GHz
 Gib einen Namen bis 47 UTF-8-Bytes ein.
 Git
 GitHub
-Glass of Windows 7 over a desktop of light
 Glass sample
 Global
 GNOME locks its screen only when GDM signs in.

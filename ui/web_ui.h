@@ -906,18 +906,18 @@ static void render_web_settings(App*a){
     y+=468;
     rounded(a,(Rect){28,y,664,120},24,PANEL);text(a,52,y+20,1,TEXT,"Desktop site");
     ellipsis(a,52,y+66,460,0,MUTED,"Pages as on a computer");
-    {Rect sw={572,y+34,96,52};rounded(a,sw,26,a->web_desktop?ORANGE:LINE);vector_circle(a,a->web_desktop?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);
+    {Rect sw={572,y+34,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,a->web_desktop);else{rounded(a,sw,26,a->web_desktop?ORANGE:LINE);vector_circle(a,a->web_desktop?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
      register_button(a,(Rect){28,y,664,120},A_WEB_DESKTOP,true,0);}
     y+=140;
     rounded(a,(Rect){28,y,664,120},24,PANEL);text(a,52,y+20,1,TEXT,"Dark sites");
     ellipsis(a,52,y+66,460,0,MUTED,"Their dark version; others darkened");
-    {Rect sw={572,y+34,96,52};rounded(a,sw,26,a->web_dark?ORANGE:LINE);vector_circle(a,a->web_dark?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);
+    {Rect sw={572,y+34,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,a->web_dark);else{rounded(a,sw,26,a->web_dark?ORANGE:LINE);vector_circle(a,a->web_dark?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
      register_button(a,(Rect){28,y,664,120},A_WEB_DARK,true,0);}
     y+=140;
     /* Sign-ins kept after a restart (2026-11-28, the owner: the login to YouTube and Google should stay). */
     rounded(a,(Rect){28,y,664,120},24,PANEL);text(a,52,y+20,1,TEXT,"Keep sign-ins");
     ellipsis(a,52,y+66,460,0,MUTED,"Stay signed in after a restart");
-    {Rect sw={572,y+34,96,52};rounded(a,sw,26,a->web_keep?ORANGE:LINE);vector_circle(a,a->web_keep?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);
+    {Rect sw={572,y+34,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,a->web_keep);else{rounded(a,sw,26,a->web_keep?ORANGE:LINE);vector_circle(a,a->web_keep?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
      register_button(a,(Rect){28,y,664,120},A_WEB_KEEP,true,0);}
     y+=140;
     button(a,(Rect){28,y,664,84},"Clear browsing data",A_WEB_CLEAR_DATA,true,false,0);y+=100;

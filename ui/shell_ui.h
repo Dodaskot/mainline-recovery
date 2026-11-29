@@ -63,8 +63,45 @@ static void shell_glass(App*a,Rect r,int radius){
 }
 
 /* --- the tabs ----------------------------------------------------------------------------------------------------- */
+/* The tabs as Windows 7's taskbar (fx_aero): the width of the screen and down to its edge, glass darker than the
+   frames, a dark line and a light one on its top, the tab in use as the task button of a running program (a light
+   glossy box in a light rim), white names, and the first tab's icon on the orb. */
+static void aero_taskbar(App*a){
+    int top=tab_top(a)-6,bottom=CH;  /* to the screen's edge, as Windows 7's; the buttons of the navigation lie on it */
+    Rect bar={0,top,CW,bottom-top};Bounds b=canvas_bounds(a);int x0=0,y0=nx(top),x1=NW,y1=nx(bottom);
+    fx_over(a,bar);
+    canvas_shadow(a->pixels,b,x0,y0,x1,y1,0,0x000000u,70u);
+    const uint32_t*frost=fx_frost(a);
+    bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=true;a->clip=(Rect){0,0,CW,CH};
+    if(frost)frost_fill(a,bar,0,frost);
+    a->clip_active=clip;a->clip=saved;
+    canvas_rounded(a->pixels,b,x0,y0,x1,y1,0,0x0b1a2eu,0x000000u,150);
+    canvas_rounded(a->pixels,b,x0,y0,x1,y0+(y1-y0)*45/100,0,0xffffffu,0xffffffu,26);
+    canvas_rect(a->pixels,b,x0,y0,x1,y0+2,0x000000u,170);
+    canvas_rect(a->pixels,b,x0,y0+2,x1,y0+4,0xffffffu,80);
+    Rect lane={20,tab_top(a),680,TAB_HEIGHT};int w=lane.w/TAB_COUNT;
+    for(int t=0;t<TAB_COUNT;t++){
+        Rect cell={lane.x+t*w,lane.y,w,lane.h};bool on=t==a->shell.tab,down=pressed(a,A_TAB+t);int cx=cell.x+w/2;
+        Rect task={cell.x+8,cell.y+4,w-16,cell.h-8};
+        if(on||down){
+            canvas_rounded(a->pixels,b,nx(task.x),nx(task.y),nx(task.x+task.w),nx(task.y+task.h),(float)AERO_CORNER*1.5f,0xffffffu,0xc8dcf0u,down?92:64);
+            canvas_rounded(a->pixels,b,nx(task.x),nx(task.y),nx(task.x+task.w),nx(task.y)+(nx(task.y+task.h)-nx(task.y))*45/100,(float)AERO_CORNER*1.5f,0xffffffu,0xffffffu,down?60:40);
+            glass_edge(a,task,AERO_CORNER,2,0,0x000000u,120u,140u);
+            glass_edge(a,task,AERO_CORNER,2,2,0xffffffu,160u,90u);
+        }
+        if(t==0)aero_sphere(a,cx,cell.y+33,25,tab_glyph[t],30,down?0x4aa3ffu:0x2f7fd8u,down?0x0d3d86u:0x072a63u,0x6fc3ffu,down?150u:(on?110u:60u));
+        else icon(a,tab_glyph[t],cx-17,cell.y+16,34,on?0xffffffu:0xd6e4f3u);
+        Rect label={cell.x+4,cell.y+60,w-8,30};
+        centered(a,(Rect){label.x+1,label.y+2,label.w,label.h},0,0x000000u,tab_label[t]);
+        centered(a,label,0,on?0xffffffu:0xe3eefau,tab_label[t]);
+        register_button(a,cell,A_TAB+t,true,0);button_glyph(a,A_TAB+t,tab_glyph[t]);
+    }
+}
+static bool aero_taskbar_shown(const App*a){return tab_bar_shown(a)&&a->nav_mode!=NAV_BUTTONS;}
+static bool tab_bar_shown_for_nav(const App*a){return tab_bar_shown(a);}
 static void render_tab_bar(App*a){
     if(!tab_bar_shown(a))return;
+    if(fx_aero()&&fx_light()){aero_taskbar(a);return;}
     Rect bar={20,tab_top(a),680,TAB_HEIGHT};
     float_shadow(a,bar,44,90);
     shell_glass(a,bar,44);
@@ -444,6 +481,12 @@ static void card_back(App*a,Rect r,int radius,int action,const CardTone*t){
 /* A section's head: its icon and name, and on the right where it leads (ACTION). */
 static void home_section(App*a,int y,int glyph,const char*title,const char*link,int action){
     icon(a,glyph,34,y-4,30,ORANGE);text(a,74,y,0,ORANGE,title);
+    if(fx_aero()&&fx_light()){
+        /* Explorer's group header: a light line after the title, fading toward the right */
+        int from=74+text_width(title,0)+16,to=link?692-text_width(tr(link),0)-56-16:668;
+        Bounds b=canvas_bounds(a);int x0=nx(from),x1=nx(to),ly=nx(y+15);
+        for(int x=x0;x<x1;x++){unsigned int k=(unsigned int)(255-(x-x0)*200/(x1-x0>1?x1-x0:1));canvas_rect(a->pixels,b,x,ly,x+1,ly+2,0xb7cbe3u,k);}
+    }
     if(!link)return;
     raw_text(false);const char*shown=tr(link);int w=text_width(shown,0)+56;Rect r={692-w,y-14,w,52};
     if(pressed(a,action))veil(a,r,26,TEXT,30);
@@ -515,6 +558,15 @@ static const char*home_gib(void){const char*code=language_codes[ui_language<LANG
 static void home_meter(App*a,int x,int y,int w,int percent,uint32_t color){
     if(percent<0)percent=0;
     if(percent>100)percent=100;
+    if(fx_aero()&&fx_light()){
+        /* Windows 7's progress bar: a grey gutter, the green of its fill (sampled from its picture), each in two parts */
+        Rect g={x,y-2,w,12};aero_gloss_fill(a,g,3,500,0xfbfbfbu,0xdededeu,0xbebebeu,0xdededeu,255u);glass_edge(a,g,3,1,0,0xb2b2b2u,255u,255u);
+        int k=(w-4)*percent/100;
+        if(k>0){Rect f={x+2,y,k<4?4:k,8};
+            bool green=color!=RED;  /* Windows 7's green; red stays red (a load too high) */uint32_t t0=green?0xccffccu:mix_rgb(color,0xffffffu,170),t1=green?0xa1efafu:mix_rgb(color,0xffffffu,110),b0=green?0x06b424u:color,b1=green?0x1bdf32u:mix_rgb(color,0xffffffu,40);
+            aero_gloss_fill(a,f,2,500,t0,t1,b0,b1,255u);}
+        return;
+    }
     rounded(a,(Rect){x,y,w,8},4,ui_theme->bento||ui_effects!=FX_OFF?mix_rgb(PANEL,TEXT,40):PANEL2);
     int k=w*percent/100;if(k>0)rounded(a,(Rect){x,y,k<8?8:k,8},4,color);
 }

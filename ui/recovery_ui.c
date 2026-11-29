@@ -880,16 +880,18 @@ static void backdrop_again(App*a,Rect r){fx_flush(a);
     else canvas_rect(a->pixels,canvas_bounds(a),x0,y0,x1,y1,BG,255);
 }
 /* A colour exactly as it is, never the accent's gradient: the theme editor's samples (2026-11-28). */
-static void flat_fill(App*a,Rect r,int radius,uint32_t color){fx_over(a,r);canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,color,color,255);}
+static int aero_corner(int radius);
+static void flat_fill(App*a,Rect r,int radius,uint32_t color){radius=aero_corner(radius);fx_over(a,r);canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,color,color,255);}
 static void accent_fill(App*a,Rect r,int radius,bool soft);
 static void gradient(App*a,Rect r,int radius,uint32_t top,uint32_t bottom){
+    radius=aero_corner(radius);
     /* A flat fill of the accent or its container is the accent's gradient with the effects on (2026-11-28). */
     if(top==bottom&&ui_effects!=FX_OFF&&r.w>=24&&r.h>=24&&(top==ORANGE||top==ORANGE_DARK)){accent_fill(a,r,radius,top!=ORANGE);return;}
     fx_over(a,r);
     canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,top,bottom,255);
 }
 /* An overlay over most of the page comes after the glass of what it covers. */
-static void veil(App*a,Rect r,int radius,uint32_t color,unsigned int alpha){if(r.w*r.h>=CW*CH/2)fx_flush(a);else fx_over(a,r);canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,color,color,alpha);}
+static void veil(App*a,Rect r,int radius,uint32_t color,unsigned int alpha){radius=aero_corner(radius);if(r.w*r.h>=CW*CH/2)fx_flush(a);else fx_over(a,r);canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,color,color,alpha);}
 /* Surfaces carry a one-pixel lighter edge, so cards read as raised on the dark page. */
 /* Surfaces carry a one-pixel lighter edge, so cards read as raised on the page. On a
  * backdrop they turn to glass: the soft gradient behind already looks blurred. */
@@ -901,6 +903,7 @@ static int rim_inset(float radius,int row){
 }
 static void tile_outline(App*a,Rect r,int radius,int width,uint32_t ink,unsigned alpha){
     if(!width||!alpha)return;
+    radius=aero_corner(radius);
     Bounds b=canvas_bounds(a);int l=nx(r.x),t=nx(r.y),w=nx(r.x+r.w)-l,h=nx(r.y+r.h)-t;
     float rad=fminf(radius*1.5f,fminf(w,h)*.5f);
     for(int y=0;y<h;y++){
@@ -927,11 +930,17 @@ static bool fx_light(void){return luma(BG)>140;}
 /* The glass of Windows 7's Aero (a theme's "look": "aero", 2026-11-28, the owner: «the Aero theme as like Windows 7
    as can be»): with the effects on, in place of the liquid glass. */
 static bool fx_aero(void){return ui_theme->aero&&ui_effects!=FX_OFF;}
+/* Windows 7 has no pills: its windows and buttons have small round corners. In that look every shape's corner is
+   at most AERO_CORNER points (12 pixels of the panel), the same for a pane, a button and what lies on them, so a
+   press or a choice laid over a shape keeps its outline. */
+#define AERO_CORNER 8
+static int aero_corner(int radius){return fx_aero()&&radius>AERO_CORNER?AERO_CORNER:radius;}
 /* The shadow under a floating shape R whose corners have RADIUS (points): around that very shape, in the theme's shadow
    colour and softer on a light theme (2026-11-28, the owner: on the light theme the bottom bar's ends looked crooked;
    its shadow was made for corners of 24 points under corners of 44, so the ends stood unshaded with a hard line
    around them. Other floating shapes had the same mismatch). */
 static void float_shadow(App*a,Rect r,int radius,unsigned int strength){
+    radius=aero_corner(radius);
     fx_over(a,(Rect){r.x-radius,r.y-radius,r.w+2*radius,r.h+2*radius});  /* it falls over what lies under the shape */
     bool light=fx_light();int m=r.w<r.h?r.w:r.h;if(radius>m/2)radius=m/2;
     canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,light?ui_theme->shadow:0u,light?strength*2u/3u:strength);
@@ -1077,25 +1086,35 @@ static inline void canvas_span_add(uint32_t*restrict row,const uint8_t*restrict 
    and a few thin, as on the frames of Windows 7. They stand on the screen, not on the panes, and slide a little as
    the phone is tilted (when the light follows the phone). All of it lies in the frost, made once for the theme; the
    streaks again, from the blurred picture kept beside it, when they move (at most 25 times a second). */
-#define AERO_STREAK_FROM (-640)
+#define AERO_STREAK_FROM (-1900)
 #define AERO_STREAK_N 4096
 static uint8_t aero_streak[AERO_STREAK_N];static bool aero_streak_made;
 static uint32_t*aero_base;static int aero_offset=-100000;static uint64_t aero_offset_at;
 static float aero_parallax(void);
+/* The streaks across (native pixels): broad soft bands of light with dark gaps between them, a few with a thin bright
+   edge, as Windows 7's reflection shows them (measured on AeroThemePlasma's screenshot of its glass: bands some 5 %
+   of the screen's width apart, leaning back at 60 degrees). Made once, the same on every phone. */
 static void aero_streaks_make(void){
     if(aero_streak_made)return;
     aero_streak_made=true;
-    /* across the streaks, native pixels: (middle, half width, strength of 255) */
-    static const float bands[][3]={{150,170,20},{860,95,15},{1530,210,22},{2280,130,16},{2950,160,18},
-        {420,6,46},{455,3,30},{1150,7,42},{1890,5,44},{1916,2.5f,28},{2580,6,40},{3240,4,34}};
-    for(int i=0;i<AERO_STREAK_N;i++){
-        float s=(float)(i+AERO_STREAK_FROM),v=0.f;
-        for(size_t k=0;k<sizeof(bands)/sizeof(bands[0]);k++){float d=(s-bands[k][0])/bands[k][1];if(d>-1.f&&d<1.f){float q=1.f-d*d;v+=bands[k][2]*q*q;}}
-        aero_streak[i]=(uint8_t)(v>255.f?255.f:v+.5f);
+    float v[AERO_STREAK_N];for(int i=0;i<AERO_STREAK_N;i++)v[i]=0.f;
+    uint32_t seed=0x7a3e11u;
+#define AERO_RAND(lo,hi) ((seed=seed*1664525u+1013904223u),(float)(lo)+(float)((hi)-(lo))*(float)(seed>>8)/16777216.f)
+    for(float at=(float)AERO_STREAK_FROM+60.f;at<(float)(AERO_STREAK_FROM+AERO_STREAK_N)-60.f;){
+        float half=AERO_RAND(18,46),soft=AERO_RAND(10,22),strength=AERO_RAND(9,21),edge=AERO_RAND(0,1);
+        for(int i=0;i<AERO_STREAK_N;i++){
+            float d=fabsf((float)(i+AERO_STREAK_FROM)-at)-half;
+            if(d<soft){float k=d<=-soft?1.f:.5f-.5f*sinf(d/soft*1.5707963f);v[i]+=strength*k;}
+            /* a thin bright line along the band's upper edge */
+            if(edge>.55f){float e=fabsf((float)(i+AERO_STREAK_FROM)-(at-half));if(e<2.5f)v[i]+=12.f*(1.f-e/2.5f);}
+        }
+        at+=2.f*half+AERO_RAND(40,150);
     }
+#undef AERO_RAND
+    for(int i=0;i<AERO_STREAK_N;i++)aero_streak[i]=(uint8_t)(v[i]>255.f?255.f:v[i]+.5f);
 }
-#define AERO_CX .8192f   /* the streaks run across (cos 35 degrees, sin 35 degrees) */
-#define AERO_CY .5736f
+#define AERO_CX .8660f   /* across the streaks: (cos 30 degrees, -sin 30 degrees); they run down to the right, as "\\" */
+#define AERO_CY (-.5f)
 static const uint32_t*aero_frost(App*a){
     if(!aero_base)aero_base=malloc((size_t)NW*NH*sizeof(uint32_t));
     if(!aero_base)return NULL;
@@ -1129,12 +1148,15 @@ static const uint32_t*aero_frost(App*a){
         aero_streaks_make();
         aero_offset=offset;aero_offset_at=now;
         memcpy(a->shell.glass,aero_base,(size_t)NW*NH*sizeof(uint32_t));
-        /* one line of the streaks, read by each row from a little further along */
-        static uint8_t line[NW+NH+1024];int first=(int)floorf(((float)offset-400.f)/AERO_CX),count=NW+(int)ceilf((float)NH*AERO_CY/AERO_CX)+1000;
+        /* one line of the streaks, from the least T on the screen on: the pixel x of row y lies at
+           T = x * CX + y * CY + offset, entry (y * CY + offset - least) / CX + x of the line */
+        static uint8_t line[NW+NH+1024];
+        float least=(AERO_CY<0.f?(float)NH*AERO_CY:0.f)+(float)offset-4.f;
+        int count=NW+(int)ceilf((float)NH*fabsf(AERO_CY)/AERO_CX)+16;
         if(count>(int)sizeof(line))count=(int)sizeof(line);
-        for(int u=0;u<count;u++){int i=(int)lroundf((float)(first+u)*AERO_CX)-AERO_STREAK_FROM;line[u]=i>=0&&i<AERO_STREAK_N?aero_streak[i]:0;}
+        for(int u=0;u<count;u++){int i=(int)lroundf(least+(float)u*AERO_CX)-AERO_STREAK_FROM;line[u]=i>=0&&i<AERO_STREAK_N?aero_streak[i]:0;}
         for(int y=0;y<NH;y++){
-            int k=(int)lroundf(((float)y*AERO_CY+(float)offset)/AERO_CX)-first;
+            int k=(int)lroundf(((float)y*AERO_CY+(float)offset-least)/AERO_CX);
             if(k<0||k+NW>count)continue;
             canvas_span_alpha(a->shell.glass+(size_t)y*NW,line+k,NW,0xffffffu);
         }
@@ -2223,75 +2245,202 @@ static void fx_begin(App*a,Rect r){
     fx_pane_set=false;Rect o=fx_pane.r;
     fx_lay(a,&fx_pane,r.x>=o.x&&r.y>=o.y&&r.x+r.w<=o.x+o.w&&r.y+r.h<=o.y+o.h);
 }
-/* A two-part gloss: the upper half from T0 to T1, the lower from B0 to B1, as the buttons of Windows 7. */
-static uint32_t aero_far(uint32_t from,uint32_t middle){
-    uint32_t out=0;
-    for(int s=0;s<24;s+=8){int a=(int)(from>>s&255u),m=(int)(middle>>s&255u),v=2*m-a;out|=(uint32_t)(v<0?0:(v>255?255:v))<<s;}
+/* A two-part gloss as the buttons of Windows 7: down to SPLIT (of 1000 of the height) from T0 to T1, below it from B0
+   to B1, with a crisp line between. */
+static uint32_t aero_far(uint32_t from,uint32_t middle,int part){
+    /* the colour at the far end of a gradient that is FROM at 0 and MIDDLE at PART of 1000 */
+    uint32_t out=0;if(part<1)part=1;
+    for(int s=0;s<24;s+=8){int a=(int)(from>>s&255u),m=(int)(middle>>s&255u),v=a+(m-a)*1000/part;out|=(uint32_t)(v<0?0:(v>255?255:v))<<s;}
     return out;
 }
-static void aero_gloss_fill(App*a,Rect r,int radius,uint32_t t0,uint32_t t1,uint32_t b0,uint32_t b1,unsigned int alpha){
-    Bounds whole=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h),mid=(y0+y1)/2;float native=(float)radius*1.5f;
+static void aero_gloss_fill(App*a,Rect r,int radius,int split,uint32_t t0,uint32_t t1,uint32_t b0,uint32_t b1,unsigned int alpha){
+    Bounds whole=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h),mid=y0+(y1-y0)*split/1000;float native=(float)radius*1.5f;
     Bounds lower=whole,upper=whole;
     if(lower.y0<mid)lower.y0=mid;
     if(upper.y1>mid)upper.y1=mid;
-    /* each half's gradient over the whole height, so that it meets the middle at its own colour */
-    if(lower.y1>lower.y0)canvas_rounded(a->pixels,lower,x0,y0,x1,y1,native,aero_far(b1,b0),b1,alpha);
-    if(upper.y1>upper.y0)canvas_rounded(a->pixels,upper,x0,y0,x1,y1,native,t0,aero_far(t0,t1),alpha);
+    /* each part's gradient spread over the whole height, so that it has its own colours at its own ends */
+    if(lower.y1>lower.y0)canvas_rounded(a->pixels,lower,x0,y0,x1,y1,native,aero_far(b1,b0,1000-split),b1,alpha);
+    if(upper.y1>upper.y0)canvas_rounded(a->pixels,upper,x0,y0,x1,y1,native,t0,aero_far(t0,t1,split),alpha);
 }
-/* A pane as Windows 7 draws it (fx_aero). NESTED: a pane on a container's glass, light as the buttons and command
-   links of Windows 7, in its tile's tone (TINT_TOP to TINT_BOTTOM at TINT_ALPHA) when it has one; else a frame of
-   glass: its soft shadow, the frost (blurred, tinted, streaked), a gloss over its upper part, a dark outer rim and a
-   light inner one. What the pane holds is drawn over it, crisp: Windows 7's glass does not bend what lies on it. */
+/* The rims of Windows 7's buttons and frames: OUTER, a line on the edge, and INNER, a lighter one inside it (TOP and
+   BOTTOM: its alpha at those edges). Two pixels of the panel each: one of Windows 7's, on this screen. */
+static void aero_rims(App*a,Rect r,int radius,uint32_t outer,unsigned int outer_alpha,uint32_t inner,unsigned int top,unsigned int bottom){
+    glass_edge(a,r,radius,2,0,outer,outer_alpha,outer_alpha);
+    if(top||bottom)glass_edge(a,r,radius,2,2,inner,top,bottom);
+}
+/* A pane as Windows 7 draws a window (fx_aero, 2026-11-29, the owner: «a straight copy of Windows 7 by its look,
+   the buttons and icons where they are»). Not NESTED: a frame of glass AERO_FRAME points wide (its soft shadow, the
+   frost: blurred, coloured as Windows 7 colours its glass, with its streaks; a dark rim and a light one inside it),
+   and inside the frame the window's white client area, its edge a thin dark line. NESTED: an item on that white, as
+   Explorer shows its items: white, only a faint outline (a finger has no hover to find it by); chosen or pressed it
+   takes Explorer's blue (aero_select). A dark theme keeps glass: Windows 7 had no dark windows. */
+#define AERO_FRAME 5
 static void aero_pane(App*a,Rect r,int radius,bool nested,uint32_t tint_top,uint32_t tint_bottom,unsigned int tint_alpha){
+    radius=aero_corner(radius);
     fx_over(a,r);
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
     bool light=fx_light(),max=ui_effects==FX_MAX;uint32_t white=0xffffffu;
     if(!nested){
-        if(!a->clip_active&&r.h>=70)canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,light?ui_theme->shadow:0u,light?(max?70u:55u):(max?120u:90u));
+        if(!a->clip_active&&r.h>=70)canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,light?ui_theme->shadow:0u,light?(max?80u:60u):(max?120u:90u));
         const uint32_t*frost=fx_frost(a);
         if(frost)frost_fill(a,r,radius,frost);
         else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,PANEL,PANEL,ui_theme->surface_alpha<255?ui_theme->surface_alpha:220u);
         if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
-        glass_sheen(a,r,radius,white,light?(max?95u:75u):(max?40u:30u));
-        glass_edge(a,r,radius,1,0,0x000000u,light?110u:150u,light?140u:170u);
-        glass_edge(a,r,radius,1,1,white,light?190u:90u,light?70u:30u);
+        glass_sheen(a,r,radius,white,light?(max?50u:40u):(max?30u:24u));
+        aero_rims(a,r,radius,0x000000u,light?120u:160u,white,light?170u:90u,light?80u:30u);
+        if(!light||r.w<=4*AERO_FRAME||r.h<=4*AERO_FRAME)return;
+        int frame=r.h<130?3:AERO_FRAME;  /* a row's frame thinner: a list of rows is not a pile of frames */
+        Rect c={r.x+frame,r.y+frame,r.w-2*frame,r.h-2*frame};int cr=radius-frame<2?2:radius-frame;
+        glass_edge(a,(Rect){c.x-1,c.y-1,c.w+2,c.h+2},cr+1,2,0,white,150u,110u);   /* the frame's light inner line */
+        canvas_rounded(a->pixels,b,nx(c.x),nx(c.y),nx(c.x+c.w),nx(c.y+c.h),(float)cr*1.5f,0xffffffu,0xffffffu,252);
+        glass_edge(a,c,cr,2,0,0x6d7d91u,200u,200u);                                   /* the client area's edge */
         return;
     }
-    uint32_t t0=0xfdfeffu,t1=0xf0f6fcu,b0=0xdfeaf6u,b1=0xe9f1f9u;
-    if(!light){t0=mix_rgb(PANEL,white,70);t1=mix_rgb(PANEL,white,40);b0=PANEL;b1=mix_rgb(PANEL,white,22);}
-    if(tint_alpha){unsigned int k=tint_alpha>200u?200u:tint_alpha;
-        t0=mix_rgb(t0,mix_rgb(tint_top,white,150),k/2);t1=mix_rgb(t1,tint_top,k/2);b0=mix_rgb(b0,tint_bottom,k*2/3);b1=mix_rgb(b1,tint_bottom,k/2);}
-    aero_gloss_fill(a,r,radius,t0,t1,b0,b1,light?236u:222u);
-    glass_edge(a,r,radius,1,0,light?0x5d7f9fu:0x000000u,light?140u:150u,light?170u:170u);
-    glass_edge(a,r,radius,1,1,white,light?210u:70u,light?90u:20u);
+    if(!light){
+        uint32_t t0=mix_rgb(PANEL,white,70),t1=mix_rgb(PANEL,white,44),b0=PANEL,b1=mix_rgb(PANEL,white,22);
+        if(tint_alpha){unsigned int k=tint_alpha>200u?200u:tint_alpha;t1=mix_rgb(t1,tint_top,k/2);b0=mix_rgb(b0,tint_bottom,k/2);}
+        aero_gloss_fill(a,r,radius,450,t0,t1,b0,b1,226u);aero_rims(a,r,radius,0x000000u,150u,white,70u,20u);return;
+    }
+    (void)tint_top;(void)tint_bottom;(void)tint_alpha;  /* Windows 7's items have no colour of their own */
+    canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,0xffffffu,0xffffffu,255);
+    glass_edge(a,r,radius,2,0,0xd9e2ecu,255u,255u);
 }
-/* A button of Windows 7 (PANEL2's buttons, with the effects on): light, its upper half glossier, a thin dark rim. */
-static void aero_button(App*a,Rect r,int radius){
+/* A button of Windows 7 (PANEL2's buttons, with the effects on), as its picture has it (sampled from the theme
+   AeroThemePlasma ports, Windows 7's own): from #f2f2f2 to #ebebeb down to 45 % of it, from #dddddd to #cfcfcf
+   below, a rim of #707070 and a light one inside it. DOWN: pressed, the blue of a pressed button. */
+static void aero_button(App*a,Rect r,int radius,bool down){
+    radius=aero_corner(radius);
     bool light=fx_light();uint32_t white=0xffffffu;
-    if(light)aero_gloss_fill(a,r,radius,0xfafcfeu,0xedf2f8u,0xdbe5f0u,0xd1deebu,245u);
-    else aero_gloss_fill(a,r,radius,mix_rgb(PANEL2,white,60),mix_rgb(PANEL2,white,30),PANEL2,mix_rgb(PANEL2,0x000000u,30),240u);
-    glass_edge(a,r,radius,1,0,light?0x6f8296u:0x000000u,light?190u:170u,light?210u:170u);
-    glass_edge(a,r,radius,1,1,white,light?220u:60u,light?110u:20u);
+    if(!light){aero_gloss_fill(a,r,radius,450,mix_rgb(PANEL2,white,down?90:60),mix_rgb(PANEL2,white,down?60:30),PANEL2,mix_rgb(PANEL2,0x000000u,30),240u);
+        aero_rims(a,r,radius,0x000000u,170u,white,60u,20u);return;}
+    if(down){aero_gloss_fill(a,r,radius,500,0xe5f4fcu,0xc4e5f6u,0x98d1efu,0x68b3dbu,255u);
+        aero_rims(a,r,radius,0x2c628bu,255u,0x9eb0bau,200u,60u);return;}
+    aero_gloss_fill(a,r,radius,450,0xf2f2f2u,0xebebebu,0xddddddu,0xcfcfcfu,255u);
+    aero_rims(a,r,radius,0x707070u,255u,0xfcfcfcu,230u,150u);
 }
-/* The accent of Windows 7: a glossy blue (or the theme's accent), its upper half lighter with a crisp line at its
-   middle; SOFT: the light blue of a chosen item in Explorer. */
+/* Windows 7's default button, or one that stays pressed: the light blue of a button under the pointer (#e8f6fd to
+   #d9f0fc, #bee6fd to #a7d9f5, a rim of #3c7fb1); DOWN: the deeper blue of a pressed one. */
+static void aero_button_blue(App*a,Rect r,int radius,bool down){
+    radius=aero_corner(radius);
+    if(down){aero_gloss_fill(a,r,radius,500,0xe5f4fcu,0xc4e5f6u,0x98d1efu,0x68b3dbu,255u);aero_rims(a,r,radius,0x2c628bu,255u,0x9eb0bau,200u,60u);return;}
+    aero_gloss_fill(a,r,radius,450,0xe8f6fdu,0xd9f0fcu,0xbee6fdu,0xa7d9f5u,255u);
+    aero_rims(a,r,radius,0x3c7fb1u,255u,0xfafdfeu,230u,150u);
+}
+/* A button of Windows 7 that cannot be pressed: flat, its rim pale. */
+static void aero_button_off(App*a,Rect r,int radius){
+    radius=aero_corner(radius);
+    if(!fx_light()){aero_gloss_fill(a,r,radius,450,PANEL,PANEL,PANEL,PANEL,200u);aero_rims(a,r,radius,0x000000u,110u,0xffffffu,0u,0u);return;}
+    aero_gloss_fill(a,r,radius,450,0xf4f4f4u,0xf4f4f4u,0xf4f4f4u,0xf4f4f4u,250u);
+    aero_rims(a,r,radius,0xadb2b5u,255u,0xfcfcfcu,160u,160u);
+}
+/* The accent with Windows 7's look. SOFT: a chosen item as Explorer shows it, light blue (#d4effe to #b9d7fe at 70 %)
+   in a blue rim; HOT: the lighter blue an item shows under the finger. Else the glossy blue of a primary button: the
+   theme's accent, its upper 45 % a little lighter, a dark rim. */
+static void aero_select(App*a,Rect r,int radius,bool hot){
+    radius=aero_corner(radius);fx_over(a,r);
+    if(hot){aero_gloss_fill(a,r,radius,1000,0xe8f6ffu,0xc9e6ffu,0xc9e6ffu,0xc9e6ffu,120u);aero_rims(a,r,radius,0xb8d6fbu,230u,0xffffffu,120u,60u);return;}
+    aero_gloss_fill(a,r,radius,1000,0xd4effeu,0xb9d7feu,0xb9d7feu,0xb9d7feu,190u);
+    aero_rims(a,r,radius,0x84acddu,255u,0xffffffu,150u,90u);
+}
 static void aero_accent(App*a,Rect r,int radius,bool soft){
+    radius=aero_corner(radius);
+    if(soft&&fx_light()){aero_select(a,r,radius,false);return;}
     uint32_t A=ui_theme->accent,white=0xffffffu,black=0x000000u;
-    if(soft){aero_gloss_fill(a,r,radius,mix_rgb(A,white,236),mix_rgb(A,white,222),mix_rgb(A,white,200),mix_rgb(A,white,188),250u);
-        glass_edge(a,r,radius,1,0,mix_rgb(A,white,110),200u,220u);glass_edge(a,r,radius,1,1,white,200u,120u);return;}
-    if(ui_effects==FX_MAX&&!a->clip_active&&r.h>=40)canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,A,fx_light()?40u:60u);
-    aero_gloss_fill(a,r,radius,mix_rgb(A,white,120),mix_rgb(A,white,64),mix_rgb(A,black,22),mix_rgb(A,white,24),255u);
-    glass_edge(a,r,radius,1,0,mix_rgb(A,black,110),220u,240u);
-    glass_edge(a,r,radius,1,1,white,150u,50u);
+    if(soft){aero_gloss_fill(a,r,radius,450,mix_rgb(A,white,120),mix_rgb(A,white,90),mix_rgb(A,white,60),mix_rgb(A,white,70),230u);
+        aero_rims(a,r,radius,mix_rgb(A,black,80),200u,white,90u,30u);return;}
+    if(fx_light()){
+        /* a button of Windows 7 held down: what is on, chosen or primary (sampled: #e5f4fc to #c4e5f6, #98d1ef to
+           #68b3db, a rim of #2c628b); its ink is the text's (accent_colors) */
+        aero_gloss_fill(a,r,radius,500,0xe5f4fcu,0xc4e5f6u,0x98d1efu,0x68b3dbu,255u);
+        aero_rims(a,r,radius,0x2c628bu,255u,0x9eb0bau,200u,60u);return;
+    }
+    if(ui_effects==FX_MAX&&!a->clip_active&&r.h>=40)canvas_shadow(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,A,60u);
+    aero_gloss_fill(a,r,radius,450,mix_rgb(A,white,78),mix_rgb(A,white,50),mix_rgb(A,black,12),mix_rgb(A,white,26),255u);
+    aero_rims(a,r,radius,mix_rgb(A,black,120),255u,white,120u,40u);
 }
-/* Windows 7's glow behind text on glass: a soft white haze, so dark letters read on the picture (fx_aero, a light
-   theme). X, Y, W, H: the text's box, in points. */
+static void vector_line(App*a,int x0,int y0,int x1,int y1,int width,uint32_t color);
+static void icon(App*a,int id,int x,int y,int size,uint32_t c);
+/* A switch as Windows 7 would have it: a check box (13 by 13 pixels in Windows 7; here the switch's height), at the
+   middle of the switch's place, so the row's touch is the same. Its colours from Windows 7's own picture: a rim of
+   #8e8f8f, a light ring, a box whose rim is #aeb3b9 and whose inside runs from #cbcfd5 to #f4f4f4, and the tick
+   #455a92. */
+static void aero_checkbox(App*a,Rect sw,bool on){
+    int side=sw.h<40?sw.h:44;Rect r={sw.x+(sw.w-side)/2,sw.y+(sw.h-side)/2,side,side};
+    fx_over(a,r);Bounds b=canvas_bounds(a);
+    canvas_rounded(a->pixels,b,nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),2.f,0xf4f4f4u,0xf4f4f4u,255);
+    glass_edge(a,r,1,2,0,0x8e8f8fu,255u,255u);
+    int in=side*2/13;Rect box={r.x+in,r.y+in,r.w-2*in,r.h-2*in};
+    canvas_rounded(a->pixels,b,nx(box.x),nx(box.y),nx(box.x+box.w),nx(box.y+box.h),1.f,0xcbcfd5u,0xf2f2f3u,255);
+    glass_edge(a,box,1,2,0,0xaeb3b9u,255u,140u);
+    if(on){int x=box.x,y=box.y,w=box.w,h=box.h,lw=side/9<3?3:side/9;
+        vector_line(a,x+w*18/100,y+h*52/100,x+w*42/100,y+h*78/100,lw,0x455a92u);
+        vector_line(a,x+w*42/100,y+h*78/100,x+w*86/100,y+h*14/100,lw,0x455a92u);}
+}
+/* A choice's round button. With Windows 7's look, Windows 7's: a grey ring, a light inside from #b3b8bd to #f4f4f4,
+   and, chosen, its blue drop (from its own picture: #0f83c7 at the middle, light above, dark rim). */
+static uint32_t on_chosen(bool chosen,uint32_t ink);
+static void vector_circle(App*a,int cx,int cy,int radius,int width,uint32_t color);
+static void ui_radio(App*a,int cx,int cy,bool selected){
+    if(!(fx_aero()&&fx_light())){vector_circle(a,cx,cy,17,4,on_chosen(selected,selected?ORANGE:MUTED));if(selected)vector_circle(a,cx,cy,8,8,on_chosen(selected,ORANGE));return;}
+    Bounds b=canvas_bounds(a);int R=18,x0=nx(cx-R),y0=nx(cy-R),x1=nx(cx+R),y1=nx(cy+R);float rad=(float)(x1-x0)*.5f;
+    fx_over(a,(Rect){cx-R,cy-R,2*R,2*R});
+    canvas_rounded(a->pixels,b,x0,y0,x1,y1,rad,0x8e8f8fu,0x8e8f8fu,255);
+    int k=nx(2);canvas_rounded(a->pixels,b,x0+k,y0+k,x1-k,y1-k,rad-(float)k,0xf2f2f2u,0xf4f4f4u,255);
+    k=nx(5);canvas_rounded(a->pixels,b,x0+k,y0+k,x1-k,y1-k,rad-(float)k,0xb5babfu,0xf0f0f0u,255);
+    if(!selected)return;
+    k=nx(8);canvas_rounded(a->pixels,b,x0+k,y0+k,x1-k,y1-k,rad-(float)k,0x183348u,0x1e3f57u,255);
+    k=nx(9);canvas_rounded(a->pixels,b,x0+k,y0+k,x1-k,y1-k,rad-(float)k,0x69c2d4u,0x0b82c7u,255);
+    canvas_rounded(a->pixels,b,x0+nx(11),y0+nx(10),x1-nx(14),y0+nx(17),(float)nx(3),0xffffffu,0xc7ebfdu,170);
+}
+/* A sphere of glass as Windows 7's (the orb of its taskbar, the round Back of Explorer): TOP to BOTTOM, light from
+   below and a sheen over its upper half, a dark rim, the GLYPH on it in white; GLOW: its light on what lies around. */
+static void aero_sphere(App*a,int cx,int cy,int radius,int glyph,int glyph_size,uint32_t top,uint32_t bottom,uint32_t glow,unsigned int glow_strength){
+    Bounds b=canvas_bounds(a);int x0=nx(cx-radius),y0=nx(cy-radius),x1=nx(cx+radius),y1=nx(cy+radius);float rad=(float)(x1-x0)*.5f;
+    fx_over(a,(Rect){cx-2*radius,cy-2*radius,4*radius,4*radius});
+    if(glow_strength)canvas_disc_shadow(a->pixels,b,(x0+x1)/2,(y0+y1)/2,rad,rad*.55f,0,glow,glow_strength);
+    canvas_rounded(a->pixels,b,x0,y0,x1,y1,rad,top,bottom,255);
+    canvas_rounded(a->pixels,b,x0+(x1-x0)/5,y0+(y1-y0)/2,x1-(x1-x0)/5,y1-(y1-y0)/14,rad*.6f,mix_rgb(bottom,top,120),0x9fe0ffu,90);
+    canvas_rounded(a->pixels,b,x0+(x1-x0)/8,y0+(y1-y0)/24,x1-(x1-x0)/8,y0+(y1-y0)*11/20,rad*.8f,0xffffffu,mix_rgb(top,0xffffffu,150),150);
+    Rect r={cx-radius,cy-radius,2*radius,2*radius};
+    glass_edge(a,r,radius,2,0,mix_rgb(bottom,0x000000u,140),230u,240u);
+    glass_edge(a,r,radius,1,2,0xffffffu,120u,40u);
+    icon(a,glyph,cx-glyph_size/2,cy-glyph_size/2,glyph_size,0xffffffu);
+}
+/* Windows 7's glow behind text on glass: a soft white cloud around the letters, so that dark text reads on any
+   picture (fx_aero, a light theme). X, Y, W, H: the text's box, in points. Its alpha is full over the middle of the
+   text and falls away smoothly past its ends and edges, with no outline: a capsule's distance, eased. */
 static void aero_glow(App*a,int x,int y,int w,int h){
     if(!fx_aero()||!fx_light()||w<=0||h<=0)return;
-    int pad=h/3+6;Rect r={x-pad,y+2,w+2*pad,h-2};
-    Bounds b=canvas_bounds(a);float rad=(float)nx(r.h)*.5f;
-    canvas_shadow(a->pixels,b,nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),rad,0xffffffu,170u);
-    canvas_rounded(a->pixels,b,nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),rad,0xffffffu,0xffffffu,150u);
+    fx_over(a,(Rect){x-h,y-h/2,w+2*h,2*h});
+    Bounds b=canvas_bounds(a);
+    float top=(float)nx(y)+(float)nx(h)*.18f,bottom=(float)nx(y+h)-(float)nx(h)*.12f,cy=(top+bottom)*.5f,rad=(bottom-top)*.5f;
+    float left=(float)nx(x)+rad*.6f,right=(float)nx(x+w)-rad*.6f;if(right<left)left=right=(left+right)*.5f;
+    float reach=rad*1.15f+6.f,inner=rad*.35f;
+    int X0=(int)floorf(left-rad-reach),X1=(int)ceilf(right+rad+reach),Y0=(int)floorf(cy-rad-reach),Y1=(int)ceilf(cy+rad+reach);
+    if(X0<b.x0)X0=b.x0;
+    if(X1>b.x1)X1=b.x1;
+    if(Y0<b.y0)Y0=b.y0;
+    if(Y1>b.y1)Y1=b.y1;
+    const float strength=205.f;
+    for(int py=Y0;py<Y1;py++){
+        uint32_t*row=a->pixels+(size_t)py*NW;float dy=fabsf((float)py+.5f-cy);
+        /* the middle of the row, where the nearest point of the capsule's spine is right above or below */
+        float d=dy-rad;
+        int mid0=(int)ceilf(left),mid1=(int)floorf(right);
+        float t=(d+inner)/(reach+inner);unsigned int alpha=t<=0.f?(unsigned int)strength:(t>=1.f?0u:(unsigned int)(strength*(1.f-t)*(1.f-t)*(1.f+2.f*t)+.5f));
+        if(alpha&&mid1>mid0){int l=mid0<X0?X0:mid0,r=mid1>X1?X1:mid1;if(r>l)canvas_span(row,l,r,0xffffffu,alpha);}
+        /* the two round ends */
+        for(int side=0;side<2;side++){
+            int from=side?(mid1>X0?mid1:X0):X0,to=side?X1:(mid0<X1?mid0:X1);
+            float ex=side?right:left;
+            for(int px=from;px<to;px++){
+                float dx=(float)px+.5f-ex,e=sqrtf(dx*dx+dy*dy)-rad,s=(e+inner)/(reach+inner);
+                if(s>=1.f)continue;
+                unsigned int k=s<=0.f?(unsigned int)strength:(unsigned int)(strength*(1.f-s)*(1.f-s)*(1.f+2.f*s)+.5f);
+                if(k)row[px]=canvas_blend(row[px],0xffffffu,k);
+            }
+        }
+    }
 }
 /* A pane of the maximum's glass (see above): R with RADIUS; NESTED: on a container's glass; its own colour TINT_TOP to
    TINT_BOTTOM at TINT_ALPHA over what it shows (0: clear). Its glass is laid when what it holds is drawn. */
@@ -2350,7 +2499,11 @@ static void glass_surface(App*a,Rect r,int radius,bool nested){
 /* --- the accent as glass (2026-11-28, the owner: «this gradient», About phone's card, «for every other button lit
    with the accent; and no dark accent anywhere: the gradient instead») ------------------------------------------
    The built-in themes name their gradient; an imported one gets it from its accent and its hero colours. */
+static bool fx_aero(void);
+static bool fx_light(void);
 static void accent_colors(uint32_t*top,uint32_t*bottom,uint32_t*ink){
+    /* Windows 7's look: what is on, chosen or primary is a button held down, light blue, with dark text */
+    if(fx_aero()&&fx_light()){*top=0xd7eef9u;*bottom=0x86c5e7u;*ink=TEXT;return;}
     if(ui_theme->grad_top||ui_theme->grad_bottom){*top=ui_theme->grad_top;*bottom=ui_theme->grad_bottom;*ink=ui_theme->grad_text;return;}
     uint32_t accent=ui_theme->accent,deep=ui_theme->hero_bottom;
     *top=mix_rgb(accent,ui_theme->hero_top,110);
@@ -2389,8 +2542,12 @@ static void icon_chip(App*a,Rect r,int radius,uint32_t fill){
 }
 /* A choice that is chosen (an option of a list, a tile that is on): the accent's gradient with the effects on, as
    About phone's card (2026-11-28, the owner), and its container without; what is drawn on it takes its ink. */
-static bool chosen_lit(bool chosen){return chosen&&ui_effects!=FX_OFF;}
-static uint32_t chosen_fill(bool chosen,uint32_t other){return chosen?(ui_effects!=FX_OFF?ORANGE:ORANGE_DARK):other;}
+/* With Windows 7's look a chosen item is Explorer's light blue selection, and keeps its own ink. */
+static bool fx_light(void);
+static bool fx_aero(void);
+static bool chosen_lit(bool chosen){return chosen&&ui_effects!=FX_OFF&&!(fx_aero()&&fx_light());}
+static bool fx_aero(void);
+static uint32_t chosen_fill(bool chosen,uint32_t other){return chosen?(ui_effects!=FX_OFF&&!(fx_aero()&&fx_light())?ORANGE:ORANGE_DARK):other;}
 static uint32_t on_chosen(bool chosen,uint32_t ink){return chosen_lit(chosen)?ON_ORANGE:ink;}
 static uint32_t on_chosen_sub(bool chosen,uint32_t ink){
     if(!chosen_lit(chosen))return ink;
@@ -2398,7 +2555,7 @@ static uint32_t on_chosen_sub(bool chosen,uint32_t ink){
 }
 /* A plain button (the theme's second surface) as glass: translucent, lit along its top. */
 static void glass_button(App*a,Rect r,int radius){
-    if(fx_aero()){fx_over(a,r);aero_button(a,r,radius);return;}
+    if(fx_aero()){fx_over(a,r);aero_button(a,r,radius,false);return;}
     bool light=fx_light(),max=ui_effects==FX_MAX;Bounds b=canvas_bounds(a);
     int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
     uint32_t base=PANEL2;
@@ -2416,6 +2573,7 @@ static void glass_panel(App*a,Rect r,int radius,uint32_t fill,uint32_t rim,unsig
     canvas_rounded(a->pixels,b,l+2,t+2,l+w-2,t+h-2,fmaxf(0,rad-2),fill,fill,opacity);
 }
 static void rounded(App *a,Rect r,int radius,uint32_t color){
+    radius=aero_corner(radius);
     /* Panels big enough to be glass go to the engine; a thin track or a pill stays a plain shape. */
     if(color==PANEL&&ui_effects!=FX_OFF&&r.w>=40&&r.h>=40){glass_surface(a,r,radius,fx_nested);return;}
     /* the accent and its container as their gradient, a plain button as glass (2026-11-28, the owner) */
@@ -2745,6 +2903,7 @@ static unsigned int press_level(const App*a,unsigned int full){
 }
 static void surface(App*a,Rect r,int radius,uint32_t color,int action){
     rounded(a,r,radius,color);
+    if(pressed(a,action)&&fx_aero()&&fx_light()&&color!=ORANGE&&color!=ORANGE_DARK){aero_select(a,r,radius,true);return;}
     if(pressed(a,action)){veil(a,r,radius,0xffffffu,press_level(a,ui_effects==FX_MAX?22u:16u));
         if(ui_effects==FX_MAX)tile_outline(a,r,radius,2,ORANGE,press_level(a,170u));}
 }
@@ -2773,14 +2932,18 @@ static void button(App*a,Rect r,const char*label,int action,bool enabled,bool pr
     int hold=hold_time(asked);  /* drawn with the hold it registers (register_button shortens ASKED itself) */
     uint32_t bg=enabled?(primary?ORANGE:PANEL2):(primary?ORANGE_DARK:PANEL),fg=enabled?(primary?ON_ORANGE:TEXT):(primary?TEXT:MUTED);
     int radius=r.w<120?14:(r.h/2>44?44:r.h/2);bool down=enabled&&pressed(a,action);if(down&&ui_theme->bento)radius=radius*3/5; /* The shape answers the touch. */
-    rounded(a,r,radius,bg);
-    if(down)veil(a,r,radius,primary?0u:0xffffffu,24);
+    /* Windows 7's buttons (a light theme with its look): grey; the primary one, or a chosen one of a row, light blue as
+       Windows 7 shows its default and its pressed buttons, with dark text; pressed, a deeper blue */
+    bool seven=fx_aero()&&fx_light();
+    if(seven){fx_over(a,r);if(!enabled)aero_button_off(a,r,radius);else if(primary)aero_button_blue(a,r,radius,down);else aero_button(a,r,radius,down);fg=enabled?TEXT:MUTED;}
+    else rounded(a,r,radius,bg);
+    if(down&&!seven)veil(a,r,radius,primary?0u:0xffffffu,24);
     if(hold&&down){
         /* A hold fills the button from the left, so progress reads without a separate bar. */
         uint64_t elapsed=a->now-a->pressed_at;int fill=(int)((elapsed>=(uint64_t)hold?(uint64_t)hold:elapsed)*(uint64_t)r.w/(uint64_t)hold);
         bool clipped=a->clip_active;Rect saved=a->clip,part={r.x,r.y,fill,r.h};
         if(clipped){int right=part.x+part.w<saved.x+saved.w?part.x+part.w:saved.x+saved.w,bottom=part.y+part.h<saved.y+saved.h?part.y+part.h:saved.y+saved.h;part.x=part.x>saved.x?part.x:saved.x;part.y=part.y>saved.y?part.y:saved.y;part.w=right-part.x;part.h=bottom-part.y;}
-        if(part.w>0&&part.h>0){a->clip_active=true;a->clip=part;veil(a,r,radius,primary?ON_ORANGE:ORANGE,primary?70:110);a->clip_active=clipped;a->clip=saved;}
+        if(part.w>0&&part.h>0){a->clip_active=true;a->clip=part;veil(a,r,radius,primary&&!seven?ON_ORANGE:ORANGE,primary&&!seven?70:110);a->clip_active=clipped;a->clip=saved;}
     }
     int cx=r.x+r.w/2,cy=r.y+r.h/2;
     if(!strcmp(label,"↑")||!strcmp(label,"↓")){int direction=!strcmp(label,"↑")?-1:1;
@@ -2874,7 +3037,12 @@ static void heading(App*a,const char*title,const char*subtitle,bool back){
     if(back){
         /* Beside an operation too: Back leaves the page, the operation goes on (2026-11-22, the owner). */
         bool enabled=(ui_free(a)||lock_prompting(a)||(terminal_screen(a)&&terminal_background_job(a->job.kind))||(a->job.pid&&!terminal_job(a->job.kind)&&!terminal_screen(a)))&&(!terminal_screen(a)||a->terminal_expected!=2);
-        vector_circle(a,54,126,32,32,pressed(a,A_BACK)?LINE:PANEL2);icon(a,ICON_BACK,36,108,36,TEXT);register_button(a,(Rect){16,84,76,84},A_BACK,enabled,0);
+        if(fx_aero()&&fx_light()){bool down=pressed(a,A_BACK);
+            /* Explorer's Back: a blue sphere with a white arrow, grey when there is nowhere to go back to */
+            if(enabled)aero_sphere(a,54,126,30,ICON_BACK,32,down?0x7cc0ffu:0x4f9ee8u,down?0x1258b8u:0x0e4a9cu,0x8fd0ffu,down?120u:0u);
+            else aero_sphere(a,54,126,30,ICON_BACK,32,0xdfe3e8u,0x9aa5b3u,0,0u);}
+        else{vector_circle(a,54,126,32,32,pressed(a,A_BACK)?LINE:PANEL2);icon(a,ICON_BACK,36,108,36,TEXT);}
+        register_button(a,(Rect){16,84,76,84},A_BACK,enabled,0);
     }
     int title_x=back?102:32;text(a,title_x,text_width(title,3)<=CW-title_x-28?91:100,text_width(title,3)<=CW-title_x-28?3:2,TEXT,title);
     if(subtitle)wrapped(a,back?104:34,164,CW-(back?134:66),0,MUTED,subtitle,2);
@@ -3675,7 +3843,7 @@ static void render_storage(App*a){
         if(ready){human_bytes(probe->free,b,sizeof(b));snprintf(msg,sizeof(msg),T("%s available"),b);if(a->repository_fs[i][0]){append(msg,sizeof(msg),"  /  ");append(msg,sizeof(msg),a->repository_fs[i]);}}else copy(msg,sizeof(msg),a->preview?"Example external repository":"Not mounted or not available");
         ellipsis(a,r.x+100,y+58,480,0,on_chosen_sub(selected,MUTED),msg);
         if(usb&&repository_shown_needs_setup(a,i))ellipsis(a,r.x+100,y+90,480,0,on_chosen(selected,ORANGE),"Tap to use for backups");else{raw_text(true);ellipsis(a,r.x+100,y+90,480,0,on_chosen_sub(selected,MUTED),a->repositories[i]);raw_text(false);}
-        vector_circle(a,646,y+50,17,4,on_chosen(selected,selected?ORANGE:MUTED));if(selected)vector_circle(a,646,y+50,8,8,on_chosen(selected,ORANGE));
+        ui_radio(a,646,y+50,selected);
         register_button(a,(Rect){r.x,y,r.w,126},A_STORE+i,ui_free(a),0);
         if(usb&&!card_part)button(a,(Rect){r.x+20,y+128,300,62},"Remove safely",A_USB_EJECT,ui_free(a),false,0);
         else if(!card_part&&a->storage_helper[0])button(a,(Rect){r.x+20,y+128,300,62},a->storage_mounted?"Unmount":"Mount",a->storage_mounted?A_UMOUNT:A_MOUNT,ui_free(a)&&(a->storage_mounted||!a->storage_unusable),false,0);
@@ -3947,7 +4115,7 @@ static void theme_card(App*a,const Theme*t,const ThemeFile*f,const char*note,int
         veil(a,(Rect){x+10,top+118,80,20},8,t->panel,220);gradient(a,(Rect){x+10,top+146,80,16},8,t->accent,t->accent);
     }
     int room=f?356:440;ellipsis(a,r.x+144,r.y+60,room,2,on_chosen(selected,TEXT),t->name);ellipsis(a,r.x+144,r.y+116,room,0,on_chosen_sub(selected,MUTED),note);
-    vector_circle(a,644,r.y+105,17,4,on_chosen(selected,selected?ORANGE:MUTED));if(selected)vector_circle(a,644,r.y+105,8,8,on_chosen(selected,ORANGE));register_button(a,r,action,ui_free(a),0);
+    ui_radio(a,644,r.y+105,selected);register_button(a,r,action,ui_free(a),0);
 }
 static void render_theme(App*a){
     static const char*const notes[THEME_COUNT]={"Dark and calm, the classic look","Light glass on a soft gradient","Dark glass with northern lights","Pure black: dark pixels stay off"};
@@ -4063,7 +4231,7 @@ static void render_glass_settings(App*a){
      icon_tile(a,ICON_IMAGE,46,y+30,64,ICON_FILL);
      ellipsis(a,130,y+20,420,1,TEXT,"Reflection on the glass");
      ellipsis(a,130,y+68,420,0,MUTED,"A window's light mirrored in each pane");
-     Rect sw={572,y+36,96,52};rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);
+     Rect sw={572,y+36,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,on);else{rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
      register_button(a,r,A_GLASS_MIRROR,true,0);
      y+=136;}
     /* the light follows the phone: the accelerometer turns it, the light sensor sets its strength (motion_ui.h) */
@@ -4071,7 +4239,7 @@ static void render_glass_settings(App*a){
      icon_tile(a,ICON_PHONE,46,y+30,64,ICON_FILL);
      ellipsis(a,130,y+20,420,1,sensor?TEXT:MUTED,"Light follows the phone");
      ellipsis(a,130,y+68,420,0,MUTED,sensor?"Tilt the phone: the light turns":"No motion sensor found");
-     Rect sw={572,y+36,96,52};rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);
+     Rect sw={572,y+36,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,on);else{rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
      register_button(a,r,A_GLASS_MOTION,sensor,0);
      y+=136;}
     bool changed=!a->glass_motion||!glass_mirror_wanted||glass_light.style!=GLASS_REAL;for(int k=0;k<GLASS_SETTING_COUNT;k++)changed|=glass_setting(k)!=glass_ranges[k].initial;
@@ -4088,7 +4256,7 @@ static void render_animations(App*a){
         Rect r={28,232+n*176,664,160};bool selected=(int)a->animation==n;int action=A_ANIMATION_ITEM+n;surface(a,r,26,chosen_fill(selected,PANEL),action);
         animation_glyph(a,(Rect){r.x+22,r.y+26,108,108},n,selected);
         text(a,r.x+152,r.y+24,1,on_chosen(selected,TEXT),names[n]);text_block_spaced(a,r.x+152,r.y+74,440,0,28,on_chosen_sub(selected,MUTED),notes[n],2,0,true);
-        vector_circle(a,644,r.y+80,17,4,on_chosen(selected,selected?ORANGE:MUTED));if(selected)vector_circle(a,644,r.y+80,8,8,on_chosen(selected,ORANGE));register_button(a,r,action,ui_free(a),0);
+        ui_radio(a,644,r.y+80,selected);register_button(a,r,action,ui_free(a),0);
     }
     text_tile(a,1300,0,MUTED,"A new theme always spreads as a circle, unless animations are off.",2);
 }
@@ -4149,7 +4317,7 @@ static void render_language(App*a){
     heading(a,"Language",NULL,true);
     for(unsigned int n=0;n<LANGUAGE_COUNT;n++){
         Rect r={28,214+(int)n*112,664,100};int action=A_LANGUAGE_ITEM+(int)n;bool selected=n==ui_language;surface(a,r,24,chosen_fill(selected,PANEL),action);
-        raw_text(true);text(a,56,r.y+30,1,on_chosen(selected,TEXT),language_names[n]);raw_text(false);vector_circle(a,644,r.y+50,17,4,on_chosen(selected,selected?ORANGE:MUTED));if(selected)vector_circle(a,644,r.y+50,8,8,on_chosen(selected,ORANGE));register_button(a,r,action,ui_free(a),0);
+        raw_text(true);text(a,56,r.y+30,1,on_chosen(selected,TEXT),language_names[n]);raw_text(false);ui_radio(a,644,r.y+50,selected);register_button(a,r,action,ui_free(a),0);
     }
 }
 
@@ -4321,7 +4489,17 @@ static void volume_scroll_to(App*a,int64_t value){a->volume_scroll=(int64_t)scro
 static void scroll_indicator(App*a,Rect track,int64_t offset,int64_t total,uint32_t color){
     int64_t maximum=total-track.h;if(maximum<=0)return;
     int thumb=(int)((int64_t)track.h*track.h/total);if(thumb<28)thumb=28;
-    int y=track.y+(int)(offset*(track.h-thumb)/maximum);rounded(a,(Rect){track.x,y,track.w,thumb},3,color);
+    int y=track.y+(int)(offset*(track.h-thumb)/maximum);
+    if(fx_aero()&&fx_light()){
+        /* Windows 7's scroll box: light grey, lighter on its left, a grey rim, three grip lines at its middle */
+        Rect r={track.x-4,y,track.w+7,thumb};Bounds b=canvas_bounds(a);fx_over(a,r);
+        canvas_rounded(a->pixels,b,nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),3.f,0xf1f1f1u,0xe2e2e2u,255);
+        canvas_rounded(a->pixels,b,nx(r.x)+2,nx(r.y)+2,nx(r.x)+(nx(r.x+r.w)-nx(r.x))/2,nx(r.y+r.h)-2,2.f,0xfbfbfbu,0xf1f1f1u,200);
+        glass_edge(a,r,2,2,0,0x979797u,255u,255u);
+        int cy=y+thumb/2;if(thumb>=40)for(int k=-1;k<=1;k++){canvas_rect(a->pixels,b,nx(r.x+3),nx(cy+k*4),nx(r.x+r.w-3),nx(cy+k*4)+2,0xb9b9b9u,255);canvas_rect(a->pixels,b,nx(r.x+3),nx(cy+k*4)+2,nx(r.x+r.w-3),nx(cy+k*4)+3,0xfcfcfcu,255);}
+        (void)color;return;
+    }
+    rounded(a,(Rect){track.x,y,track.w,thumb},3,color);
 }
 enum VolumeKind { V_FILESYSTEM,V_SD,V_LOCKED,V_IMAGE,V_RAW,V_UNSUPPORTED };
 static enum VolumeKind volume_kind(const FileVolume*v){
@@ -5263,7 +5441,14 @@ static void render_toast(App*a){
     int width=text_width(a->toast,0)+96;if(width>CW-40)width=CW-40;int x=(CW-width)/2;
     /* above the tabs and an operation's indicator, where they show (shell_ui.h) */
     int top=shell_bottom(a)<1484?shell_bottom(a)-76:1420;
-    Rect r={x,top,width,68};canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),51.f,TOAST_FILL,TOAST_FILL,255);
+    Rect r={x,top,width,68};
+    if(fx_aero()&&fx_light()){
+        /* Windows 7's tooltip: from white to #e4e5f0, a rim of #767676, its text #575757 */
+        Bounds b=canvas_bounds(a);canvas_shadow(a->pixels,b,nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),4.5f,0x000000u,60u);
+        canvas_rounded(a->pixels,b,nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),4.5f,0xffffffu,0xe4e5f0u,255);glass_edge(a,r,3,2,0,0x767676u,255u,255u);
+        icon(a,a->toast_icon,x+22,top+16,36,ORANGE);ellipsis(a,x+68,top+22,width-90,0,0x575757u,a->toast);return;
+    }
+    canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),51.f,TOAST_FILL,TOAST_FILL,255);
     icon(a,a->toast_icon,x+22,top+16,36,ORANGE);ellipsis(a,x+68,top+22,width-90,0,TOAST_TEXT,a->toast);
 }
 /* /init and the main interface use the same renderer and saved theme. */
@@ -5316,19 +5501,24 @@ static int nav_settling(const App*a){
     if(a->now>=a->nav_settle_end)return 0;
     float left=(float)(a->nav_settle_end-a->now)/(float)NAV_SETTLE_MS;return (int)((float)a->nav_settle_amount*left*left*left+.5f);
 }
+static bool aero_taskbar_shown(const App*a);
+static bool tab_bar_shown_for_nav(const App*a);
 static void render_nav(App*a){
     if(!nav_open(a))return;
     if(a->nav_mode==NAV_BUTTONS){
         static const int actions[3]={A_NAV_BACK,A_NAV_HOME,A_NAV_TERMINAL},columns[3]={150,360,570};bool back=nav_back_action(a)!=0;
         for(int n=0;n<3;n++){
-            Rect r={columns[n]-90,1520,180,76};bool enabled=n!=0||back;uint32_t ink=enabled?TEXT:MUTED;if(pressed(a,actions[n]))veil(a,r,38,TEXT,30);
+            /* over Windows 7's taskbar (it reaches the edge in that look) the buttons are white, as its text */
+            bool bar=fx_aero()&&fx_light()&&tab_bar_shown_for_nav(a);
+            Rect r={columns[n]-90,1520,180,76};bool enabled=n!=0||back;uint32_t ink=bar?(enabled?0xffffffu:0x9fb3c8u):(enabled?TEXT:MUTED);if(pressed(a,actions[n]))veil(a,r,38,bar?0xffffffu:TEXT,bar?60:30);
             if(n==0)icon(a,ICON_BACK,columns[n]-22,1536,44,ink);else if(n==1)vector_circle(a,columns[n],1558,17,4,ink);else{int sx=columns[n]-16,sy=1542;vector_line(a,sx,sy,sx+32,sy,4,ink);vector_line(a,sx+32,sy,sx+32,sy+32,4,ink);vector_line(a,sx+32,sy+32,sx,sy+32,4,ink);vector_line(a,sx,sy+32,sx,sy,4,ink);}
             register_button(a,r,actions[n],enabled,0);
         }
     }else if(a->nav_mode==NAV_GESTURES){
         int kind=a->gesture?a->gesture:a->nav_settle_kind,amount=a->gesture?nav_amount(a):nav_settling(a);
         int lift=kind==GESTURE_BOTTOM?amount:0,width=NAV_BAR_WIDTH+lift*NAV_BAR_GROW/NAV_LIFT_LIMIT;
-        veil(a,(Rect){CW/2-width/2,1572-lift,width,11},6,TEXT,a->gesture_ready?230:150);
+        /* over Windows 7's taskbar the bar is white, as its text */
+        veil(a,(Rect){CW/2-width/2,1572-lift,width,11},6,fx_aero()&&fx_light()&&aero_taskbar_shown(a)?0xffffffu:TEXT,a->gesture_ready?230:150);
         if(a->gesture_terminal){gradient(a,(Rect){CW/2-44,1440-lift,88,88},44,ORANGE,ORANGE);{int sx=CW/2-17,sy=1467-lift;vector_line(a,sx,sy,sx+34,sy,5,ON_ORANGE);vector_line(a,sx+34,sy,sx+34,sy+34,5,ON_ORANGE);vector_line(a,sx+34,sy+34,sx,sy+34,5,ON_ORANGE);vector_line(a,sx,sy+34,sx,sy,5,ON_ORANGE);}}
         if(kind==GESTURE_BACK&&amount>0){
             /* It comes out from behind the edge. */
@@ -12451,7 +12641,7 @@ static int test_aero_and_photo_background(void){
     for(size_t k=0;k<sizeof(pages)/sizeof(pages[0]);k++){assert(preview(a,pages[k]));render(a);}
     ui_effects=FX_BALANCED;assert(preview(a,"home"));render(a);
     /* the two-part gloss meets the middle at its own colours */
-    assert(aero_far(0x000000u,0x404040u)==0x808080u&&aero_far(0xffffffu,0x404040u)==0x000000u);
+    assert(aero_far(0x000000u,0x404040u,500)==0x808080u&&aero_far(0xffffffu,0x404040u,500)==0x000000u&&aero_far(0x000000u,0x404040u,250)==0xffffffu);
     ui_theme=was;theme_backdrop(a);ui_effects=saved;
     /* a photo, wide: red on its left half, blue on its right; cut to the screen's shape, its middle kept */
     a->ph.w=200;a->ph.h=100;a->ph.rot=0;a->ph.pixels=malloc((size_t)a->ph.w*(size_t)a->ph.h*4u);assert(a->ph.pixels);

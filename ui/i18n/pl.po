@@ -2868,9 +2868,6 @@ msgstr "Git"
 msgid "GitHub"
 msgstr ""
 
-msgid "Glass of Windows 7 over a desktop of light"
-msgstr "Szkło Windows 7 nad pulpitem ze światła"
-
 msgid "Glass sample"
 msgstr "Próbka szkła"
 
