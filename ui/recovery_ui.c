@@ -1074,6 +1074,50 @@ static inline void canvas_span_alpha(uint32_t*restrict row,const uint8_t*restric
         row[i]=(((rb*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|(((g*over+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
     }
 }
+/* A button's contact shadow (2026-11-29, the owner: «convex, with shadows, higher»): the box (L, T, R, B) moved by
+   (DX, DY), as soft as BLUR native pixels, STRENGTH of 255 where whole, kept out of the box itself (corner radius RAD;
+   a glass button shows no shadow inside itself). Separable, a profile across times one down: a soft rounded box for a
+   blur about as wide as the corners. A button's shadow touches a fifth of the pixels canvas_shadow's does (its tables
+   are cut for a card's 72-pixel spread: a page of buttons cast with it cost a sixth of a frame). */
+static unsigned int drop_profile(int d,int blur){
+    /* D native pixels outside the shadow's edge (negative: inside): whole at -BLUR, none at +BLUR, smooth between */
+    if(d<=-blur)return 255u;
+    if(d>=blur)return 0u;
+    float s=((float)d+(float)blur)/(2.f*(float)blur);return (unsigned int)(255.f*(1.f-s*s*(3.f-2.f*s))+.5f);
+}
+static void canvas_drop_shadow(uint32_t*pixels,Bounds b,int l,int t,int r,int bt,float rad,int dx,int dy,int blur,uint32_t color,unsigned int strength){
+    if(blur<2)blur=2;
+    if(blur>64)blur=64;
+    int sl=l+dx,st=t+dy,sr=r+dx,sb=bt+dy,x0=sl-blur,x1=sr+blur,y0=st-blur,y1=sb+blur;
+    if(x0<b.x0)x0=b.x0;
+    if(x1>b.x1)x1=b.x1;
+    if(y0<b.y0)y0=b.y0;
+    if(y1>b.y1)y1=b.y1;
+    if(x1<=x0||y1<=y0)return;
+    /* the profile across at full STRENGTH, once; a row whose profile down is whole lays it as it is */
+    static uint8_t across[NW],much[NW];
+    for(int x=x0;x<x1;x++){int d=sl-x>x-(sr-1)?sl-x:x-(sr-1);across[x]=(uint8_t)(drop_profile(d,blur)*strength/255u);}
+    /* what is under a twentieth of the shadow's strength is not laid: the faint halo on the light's side */
+    while(x0<x1&&across[x0]*20u<strength)x0++;
+    while(x1>x0&&across[x1-1]*20u<strength)x1--;
+    for(int y=y0;y<y1;y++){
+        int d=st-y>y-(sb-1)?st-y:y-(sb-1);unsigned int down=drop_profile(d,blur);
+        if(down<13u)continue;
+        int parts[2][2]={{x0,x1},{x1,x1}};
+        if(y>=t&&y<bt){
+            /* the caster's own row: its inside keeps clear */
+            float fy=(float)y+.5f,cy=fy<(float)t+rad?(float)t+rad-fy:(fy>(float)bt-rad?fy-((float)bt-rad):0.f);
+            int inset=cy>0.f?(int)ceilf(rad-sqrtf(fmaxf(0.f,rad*rad-cy*cy))):0,kl=l+inset,kr=r-inset;
+            parts[0][1]=kl<x0?x0:(kl>x1?x1:kl);parts[1][0]=kr<x0?x0:(kr>x1?x1:kr);
+        }
+        uint32_t*row=pixels+(size_t)y*NW;
+        for(int p=0;p<2;p++){int a0=parts[p][0],a1=parts[p][1];
+            if(a1<=a0)continue;
+            if(down==255u){canvas_span_alpha(row+a0,across+a0,a1-a0,color);continue;}
+            for(int x=a0;x<a1;x++)much[x]=(uint8_t)((across[x]*(down+1u))>>8);
+            canvas_span_alpha(row+a0,much+a0,a1-a0,color);}
+    }
+}
 /* A colour and an alpha for each pixel. */
 static inline void canvas_span_map(uint32_t*restrict row,const uint32_t*restrict color,const uint8_t*restrict alpha,int n){
     int i=0;
@@ -1323,8 +1367,9 @@ static void liquid_row(const Liquid*L,int y,int*l,int*r){
    opposite side. All of it is in tables: per depth for the four straight edges, per depth and direction for the
    corners (their pixels' depth and direction are themselves a table, per corner radius and bevel), per pixel only the
    glint's fall-off near the point it gathers at. */
-#define GLASS_BEVEL .17f   /* a thicker rim (2026-11-29, the owner's glass brief): .14 before */
-#define GLASS_BEVEL_MAX 28
+#define GLASS_BEVEL .17f   /* a pane's bevel, of its smaller side (.14 until 2026-11-29: a thicker rim) */
+#define GLASS_BEVEL_BUTTON .24f  /* a button's (2026-11-29, the owner: «the buttons must be convex»): GlassLook */
+#define GLASS_BEVEL_MAX 40
 #define GLASS_TILT 1.6f
 #define GLASS_THICK .22f
 #define GLASS_SQUEEZE .6f
@@ -1601,6 +1646,14 @@ static const GlassBevel*glass_bevel(int B,bool light){
         for(int c=0;c<3;c++)g->ishift[c][d]=(int)(g->shift[c][d]+.5f);
         float sa=sinf(alpha),ca=cosf(alpha);
         for(int k=0;k<GLASS_RING;k++)g->ring[k][d]=glass_light.style==GLASS_REAL?glass_shade_real(&real,ring_cos[k],ring_sin[k],sa,ca,(float)d+.5f,q,light):glass_shade(ring_cos[k],ring_sin[k],sa,ca,light);
+        /* convex (2026-11-29, the owner: «the buttons must be convex, with shadows, higher»): the bevel lit as a rounded
+           surface is lit, by how much more or less its normal faces the light than the flat does (N.L less the flat's):
+           the side turned to the light lighter across the whole bevel, the far side and the sides darker toward the edge */
+        for(int k=0;k<GLASS_RING;k++){
+            float lam=ring_cos[k]*sa*glass_up[0]+(ca-1.f)*glass_up[1];
+            float v=(lam>0.f?lam*(light?190.f:160.f):lam*(light?60.f:95.f))*glass_live.power;
+            int dif=g->ring[k][d].dif+(int)lroundf(v);g->ring[k][d].dif=dif<-255?-255:(dif>255?255:dif);
+        }
         for(int k=0;k<GLASS_DIRS;k++){
             float th=((float)k+.5f)*1.5707963f/(float)GLASS_DIRS,cx_=cosf(th),cy_=sinf(th);
             for(int c=0;c<3;c++){float s=g->shift[c][d];g->cdx[c][d][k]=(int8_t)(s*cx_+.5f);g->cdy[c][d][k]=(int8_t)(s*cy_+.5f);}
@@ -2120,9 +2173,9 @@ static inline void glass_job_row(const GlassJob*j,GlassPass*S,int y){
    tile's coloured glass gives it the tile's colour; 0: the glass's own warm white); MOST, its bevel's widest (a
    group's container keeps to one restrained border, the volume is its buttons'); KF, KB, of 256: how much of the
    glint from the front and of the light through the glass it shows. */
-typedef struct{uint32_t glow;int most;unsigned int kf,kb;}GlassLook;
+typedef struct{uint32_t glow;int most;unsigned int kf,kb;float bevel;}GlassLook;  /* BEVEL: of the smaller side */
 static int glass_width(const Liquid*L,const GlassLook*look){
-    int w=L->x1-L->x0,h=L->y1-L->y0,m=w<h?w:h,B=(int)((float)m*GLASS_BEVEL+.5f),most=look->most<GLASS_BEVEL_MAX?look->most:GLASS_BEVEL_MAX;
+    int w=L->x1-L->x0,h=L->y1-L->y0,m=w<h?w:h,B=(int)((float)m*look->bevel+.5f),most=look->most<GLASS_BEVEL_MAX?look->most:GLASS_BEVEL_MAX;
     return B>most?most:B;
 }
 static void glass_lens(App*a,const Liquid*L,float zoom,bool light,const GlassBase*base,bool mirrors,const GlassLook*look){
@@ -2267,7 +2320,7 @@ static void glass_lay(App*a,const Liquid*L,float zoom,bool light,const GlassBase
     GlassKept*slot=NULL,*spare=NULL;
     for(int k=0;k<GLASS_KEPT;k++){GlassKept*g=&glass_kept[k];
         if(!g->used){if(!spare)spare=g;continue;}
-        if(g->px0==L->x0&&g->py0==L->y0&&g->px1==L->x1&&g->py1==L->y1&&g->xa==xa&&g->ya==ya&&g->xb==xb&&g->yb==yb&&g->B==B&&g->zoom==zoom&&g->light==light&&g->version==glass_live.stamp&&g->look.glow==look->glow&&g->look.most==look->most&&g->look.kf==look->kf&&g->look.kb==look->kb){slot=g;break;}}
+        if(g->px0==L->x0&&g->py0==L->y0&&g->px1==L->x1&&g->py1==L->y1&&g->xa==xa&&g->ya==ya&&g->xb==xb&&g->yb==yb&&g->B==B&&g->zoom==zoom&&g->light==light&&g->version==glass_live.stamp&&g->look.glow==look->glow&&g->look.most==look->most&&g->look.kf==look->kf&&g->look.kb==look->kb&&g->look.bevel==look->bevel){slot=g;break;}}
     if(!slot){
         /* seen for the first time here: made, and remembered without its pixels (it may be passing by) */
         glass_lens(a,L,zoom,light,base,mirrors,look);
@@ -2351,16 +2404,16 @@ static void fx_lay(App*a,const FxPane*p,bool container){
     Liquid L;liquid_setup(&L,x0,y0,x1,y1,(float)p->radius*1.5f);
     /* enlarged as much as keeps what it holds inside it: what lies near its edge moves 10 pixels at most */
     float zoom=1.f;
-    if(!container){float half=fmaxf(L.hx,L.hy),bevel=fminf(fminf(L.hx,L.hy)*2.f*GLASS_BEVEL,(float)GLASS_BEVEL_MAX),room=half-bevel-10.f;
+    if(!container&&!p->nested){float half=fmaxf(L.hx,L.hy),bevel=fminf(fminf(L.hx,L.hy)*2.f*GLASS_BEVEL,28.f),room=half-bevel-10.f;
         zoom=LIQUID_ZOOM;if(room>1.f&&1.f+10.f/room<zoom)zoom=1.f+10.f/room;}
     /* what the pane showed before its content: the frost under its own colour (a plain ground has nothing to bend) */
     GlassBase base={p->frosted?fx_frost(a):NULL,p->tint_top,p->tint_bottom,p->tint_alpha};
     /* the look (2026-11-29, the owner's glass brief): a group's container one restrained border, its light half; a
        button on it the volume: a compact brighter glint and, in coloured glass, the light through it in its colour,
        gathered on the rim turned from the light (light themes: lighter, so it reads as light and not as a stain) */
-    GlassLook look={0u,GLASS_BEVEL_MAX,256u,256u};
+    GlassLook look={0u,28,256u,256u,GLASS_BEVEL};
     if(container){look.most=12;look.kf=look.kb=128u;}
-    else if(p->nested){look.kf=320u;look.kb=p->glow?560u:384u;if(p->glow)look.glow=mix_rgb(p->glow,white,light?110u:40u);}
+    else if(p->nested){look.kf=320u;look.kb=p->glow?560u:384u;look.bevel=GLASS_BEVEL_BUTTON;look.most=GLASS_BEVEL_MAX;if(p->glow)look.glow=mix_rgb(p->glow,white,light?110u:40u);}
     glass_lay(a,&L,zoom,light,base.frost?&base:NULL,!container,&look);
     /* the edge's thin light; on a light ground a button's glass is drawn round by a faint darker line outside it, as
        a thick glass's edge shows against a light ground (2026-11-29, the owner's glass brief) */
@@ -2618,13 +2671,16 @@ static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,u
     /* A button on a container's glass rests on it: its soft contact shadow, cast away from the light (2026-11-29, the
        owner's glass brief: the shadow, the rim's light and the glints turn together), a little inside its own edge so it
        shows below and beside it; the hitbox is the pane's alone. */
-    if(nested&&!a->clip_active&&r.h>=70){
-        float az=glass_live.azimuth*3.14159265f/180.f,reach=(float)(y1-y0)*.11f;if(reach>18.f)reach=18.f;
-        int dx=(int)lroundf(-sinf(az)*reach),dy=(int)lroundf(cosf(az)*reach),in=(int)(reach*.3f),keep[4]={x0,y0,x1,y1};
+    if(nested&&r.h>=70){  /* on a page that scrolls too (2026-11-29: kept to unclipped pages, the home page's buttons had none); the clip bounds it */
+        /* how high the button stands over what it lies on (LIFT, native pixels; the owner, 2026-11-29: «higher»), and so
+           how far its shadow falls: the lower the light, the longer */
+        float az=glass_live.azimuth*3.14159265f/180.f,el=glass_live.height_exact*3.14159265f/180.f,lift=(float)(y1-y0)*.13f;if(lift>24.f)lift=24.f;
+        float reach=lift*cosf(el)/fmaxf(sinf(el),.25f);reach=reach<3.f?3.f:(reach>40.f?40.f:reach);
+        int dx=(int)lroundf(-sinf(az)*reach),dy=(int)lroundf(cosf(az)*reach),blur=(int)(8.f+reach*.65f);
         /* on a light ground coloured glass's shadow takes its colour, the light through it (a dark ground keeps it
            dark: no wide neon glow, the brief) */
         uint32_t glow=fx_glow?fx_glow:(fx_tone>=0&&fx_tone<6?ui_theme->tile_ink[fx_tone]:0u),shade=light?(glow?mix_rgb(ui_theme->shadow,glow,150u):ui_theme->shadow):0u;
-        canvas_shadow_keep(a->pixels,b,x0+in+dx,y0+in+dy,x1-in+dx,y1-in+dy,native,shade,light?110u:120u,keep,native);
+        canvas_drop_shadow(a->pixels,b,x0+2,y0+2,x1-2,y1-2,native,dx,dy,blur,shade,light?120u:160u);
     }
     /* On a container's glass a pane is its own colour alone: the container's picture already lies there (laying the
        frost again cost a millisecond of the home page's frame on the phone, 2026-11-28). A theme with a plain ground
@@ -2634,7 +2690,13 @@ static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,u
     else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,mix_rgb(BG,PANEL,225),mix_rgb(BG,PANEL,225),255);
     if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
     uint32_t glow=fx_glow?fx_glow:(nested&&fx_tone>=0&&fx_tone<6?ui_theme->tile_ink[fx_tone]:0u);
-    fx_pane=(FxPane){r,radius,nested,a->clip_active,a->clip,glass!=NULL,tint_top,tint_bottom,tint_alpha,glow,0u,0u,0u};fx_pane_set=true;
+    FxPane pane=(FxPane){r,radius,nested,a->clip_active,a->clip,glass!=NULL,tint_top,tint_bottom,tint_alpha,glow,0u,0u,0u};
+    /* A button's glass is laid at once, before what it holds: its text and icons lie on its front surface, sharp, neither
+       enlarged by the lens nor crossed by its rim's light (2026-11-29, the owner's glass brief: «text and icons have a
+       separate readable front surface»; with the convex rim a tile's label was crossed by its caustic). A pane that is
+       no button keeps what it holds under its glass, laid when the next pane begins (fx_begin). */
+    if(nested){fx_lay(a,&pane,false);return;}
+    fx_pane=pane;fx_pane_set=true;
 }
 /* A panel of glass. NESTED: a layer on a container's glass (a tile in a group). The maximum's is liquid glass: clear
    or, as a layer, a little lighter or in its tile's tone. The balanced one is the glass of this morning (2026-11-28),
