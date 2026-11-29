@@ -26,6 +26,7 @@ enum { W7_ANIM_NONE, W7_ANIM_OPEN, W7_ANIM_CLOSE, W7_ANIM_MIN };
 #define W7_MIN_MS 260u
 #define W7_MENU_ITEMS 17
 #define W7_ORB_W 100        /* the Start button's part of the taskbar */
+#define W7_TASK_W 116       /* a window's button on the taskbar: its icon, no name */
 
 static bool w7_on(void){return fx_aero()&&fx_light();}
 static bool w7_desktop_shown(const App*a){return a->w7.on&&a->w7.desktop&&!a->locked;}
@@ -50,6 +51,10 @@ static Rect w7_window(const App*a,int t){
     if(a->w7.max[t])return (Rect){0,66,CW,bottom-66};
     return (Rect){6,W7_TOP,CW-12,bottom-W7_TOP};
 }
+#define W7_SCALE_MIN .5f
+#define W7_GRIP 64  /* the size grip's square for a finger, at a restored window's lower right corner (points) */
+/* A restored window's size, as its grip left it (1: as it opens); a maximized one is whole. */
+static float w7_scale(const App*a){int t=a->shell.tab;float s=a->w7.scale[t];return a->w7.max[t]||s<=0.f||s>1.f?1.f:s;}
 static int w7_offset_x(const App*a){int t=a->shell.tab;return a->w7.max[t]?0:a->w7.dx[t];}
 static int w7_offset_y(const App*a){int t=a->shell.tab;return a->w7.max[t]?0:a->w7.dy[t];}
 /* Where the caption buttons begin (points), for a title to keep clear of them. */
@@ -118,8 +123,14 @@ static void w7_window_draw(App*a,int client_top){
    button, its three states one above the other (normal, lit, pressed); "overview", "systems", "files" and "tools",
    the icons of the four windows on the taskbar, the desktop and the Start menu (2026-11-29, the owner: Windows 7's
    own icons in a theme of one's own). Without one, the interface's glyph. */
-enum { W7_PIC_ORB, W7_PIC_WINDOW, W7_PICS=W7_PIC_WINDOW+TAB_COUNT };
-static const char*const w7_picture_names[W7_PICS]={"orb","overview","systems","files","tools"};
+enum { W7_PIC_ORB, W7_PIC_WINDOW, W7_PIC_TRAY_NETWORK=W7_PIC_WINDOW+TAB_COUNT, W7_PIC_TRAY_BLUETOOTH, W7_PIC_TRAY_VOLUME,
+       W7_PIC_TRAY_BATTERY, W7_PIC_TRAY_FLAG, W7_PIC_TRACKBAR_THUMB, W7_PIC_TRACKBAR_TRACK, W7_PICS };
+/* the tray's (2026-11-29): "tray-network" frames side by side, not connected and then one to five bars; "tray-volume"
+   muted and then four levels; "tray-battery" two rows, discharging (nine levels) over charging (eleven);
+   "tray-bluetooth" and "tray-flag" one each. "trackbar-thumb": a slider's thumb, its five states one above the other
+   (normal, hot, pressed, focused, disabled); "trackbar-track": its channel, a nine-slice with one-pixel edges. */
+static const char*const w7_picture_names[W7_PICS]={"orb","overview","systems","files","tools","tray-network","tray-bluetooth",
+                                                   "tray-volume","tray-battery","tray-flag","trackbar-thumb","trackbar-track"};
 static struct{uint8_t*rgba;int w,h;}w7_pics[W7_PICS];static const Theme*w7_pics_theme;static unsigned int w7_pics_generation;
 static const uint8_t*w7_theme_picture(int which,int*w,int*h){
     if(w7_pics_theme!=ui_theme||w7_pics_generation!=theme_files_generation){
@@ -134,21 +145,20 @@ static const uint8_t*w7_theme_picture(int which,int*w,int*h){
     *w=w7_pics[which].w;*h=w7_pics[which].h;return w7_pics[which].rgba;
 }
 static const uint8_t*w7_orb_picture(int*w,int*h){return w7_theme_picture(W7_PIC_ORB,w,h);}
-/* Part [FY, FY+FH) of a picture RGBA (PW wide), SIZE native pixels square about (CX, CY) in points, smoothly scaled. */
-static void w7_picture(App*a,const uint8_t*rgba,int pw,int fy,int fh,int cx,int cy,int size){
-    Bounds b=canvas_bounds(a);int x0=nx(cx)-size/2,y0=nx(cy)-size/2;
-    fx_over(a,(Rect){cx-size/3-2,cy-size/3-2,size*2/3+4,size*2/3+4});
-    float sx=(float)pw/(float)size,sy=(float)fh/(float)size;
-    for(int y=0;y<size;y++){
+/* Part (SX, SY, SW, SH) of a picture RGBA (PW wide) into the native rectangle (X0, Y0, W, H), smoothly scaled. */
+static void w7_blit_part(App*a,const uint8_t*rgba,int pw,int sx0,int sy0,int sw,int sh,int x0,int y0,int w,int h){
+    Bounds b=canvas_bounds(a);if(w<1||h<1||sw<1||sh<1)return;
+    float sx=(float)sw/(float)w,sy=(float)sh/(float)h;
+    for(int y=0;y<h;y++){
         int py=y0+y;if(py<b.y0||py>=b.y1)continue;
         float v=((float)y+.5f)*sy-.5f;int iy=(int)floorf(v);float ty=v-(float)iy;
-        int r0=iy<0?0:(iy>=fh?fh-1:iy),r1=iy+1<0?0:(iy+1>=fh?fh-1:iy+1);
-        const uint8_t*row0=rgba+((size_t)(fy+r0)*(size_t)pw)*4u,*row1=rgba+((size_t)(fy+r1)*(size_t)pw)*4u;
+        int r0=iy<0?0:(iy>=sh?sh-1:iy),r1=iy+1<0?0:(iy+1>=sh?sh-1:iy+1);
+        const uint8_t*row0=rgba+((size_t)(sy0+r0)*(size_t)pw+(size_t)sx0)*4u,*row1=rgba+((size_t)(sy0+r1)*(size_t)pw+(size_t)sx0)*4u;
         uint32_t*out=a->pixels+(size_t)py*NW;
-        for(int x=0;x<size;x++){
+        for(int x=0;x<w;x++){
             int px=x0+x;if(px<b.x0||px>=b.x1)continue;
             float u=((float)x+.5f)*sx-.5f;int ix=(int)floorf(u);float tx=u-(float)ix;
-            int c0=ix<0?0:(ix>=pw?pw-1:ix),c1=ix+1<0?0:(ix+1>=pw?pw-1:ix+1);
+            int c0=ix<0?0:(ix>=sw?sw-1:ix),c1=ix+1<0?0:(ix+1>=sw?sw-1:ix+1);
             const uint8_t*p00=row0+c0*4,*p01=row0+c1*4,*p10=row1+c0*4,*p11=row1+c1*4;
             float w00=(1.f-tx)*(1.f-ty)*(float)p00[3],w01=tx*(1.f-ty)*(float)p01[3],w10=(1.f-tx)*ty*(float)p10[3],w11=tx*ty*(float)p11[3],al=w00+w01+w10+w11;
             if(al<1.f)continue;
@@ -159,6 +169,19 @@ static void w7_picture(App*a,const uint8_t*rgba,int pw,int fy,int fh,int cx,int 
             out[px]=alpha>=255u?c:canvas_blend(out[px],c,alpha);
         }
     }
+}
+/* Part [FY, FY+FH) of a picture RGBA (PW wide), SIZE native pixels square about (CX, CY) in points, smoothly scaled. */
+static void w7_picture(App*a,const uint8_t*rgba,int pw,int fy,int fh,int cx,int cy,int size){
+    fx_over(a,(Rect){cx-size/3-2,cy-size/3-2,size*2/3+4,size*2/3+4});
+    w7_blit_part(a,rgba,pw,0,fy,pw,fh,nx(cx)-size/2,nx(cy)-size/2,size,size);
+}
+/* Frame (COL, ROW) of a picture of square frames ROWS high, SIZE points square about (CX, CY); false without one. */
+static bool w7_frame(App*a,int which,int col,int row,int rows,int cx,int cy,int size){
+    int pw=0,ph=0;const uint8_t*p=w7_theme_picture(which,&pw,&ph);
+    if(!p||rows<1||ph<rows)return false;
+    int side=ph/rows;if(side<1||(col+1)*side>pw||row>=rows)return false;
+    fx_over(a,(Rect){cx-size/2-2,cy-size/2-2,size+4,size+4});
+    w7_blit_part(a,p,pw,col*side,row*side,side,side,nx(cx)-nx(size)/2,nx(cy)-nx(size)/2,nx(size),nx(size));return true;
 }
 /* Window T's icon from the theme, SIZE points square about (CX, CY); false when the theme has none. */
 static bool w7_window_picture(App*a,int t,int cx,int cy,int size){
@@ -194,10 +217,11 @@ static void w7_taskbar(App*a){
     Rect orb={0,top,W7_ORB_W,TAB_HEIGHT+6};
     w7_orb(a,52,tab_top(a)+40,30,pressed(a,A_W7_START),w->start);
     register_button(a,orb,A_W7_START,true,0);
-    /* the windows */
-    int lane=CW-W7_ORB_W-8,cw=lane/TAB_COUNT;
+    /* the windows: their icons only, side by side after the Start button, as Windows 7's taskbar has them (2026-11-29,
+       the owner: "the panel exactly like that") */
+    int cw=W7_TASK_W;
     for(int t=0;t<TAB_COUNT;t++){
-        Rect cell={W7_ORB_W+t*cw,tab_top(a),cw,TAB_HEIGHT};int cx=cell.x+cw/2;
+        Rect cell={W7_ORB_W+t*cw,tab_top(a),cw,TAB_HEIGHT};int cx=cell.x+cw/2,cy=cell.y+TAB_HEIGHT/2-2;
         bool active=!w->desktop&&a->shell.tab==t&&w->state[t]==W7_OPEN,running=w->state[t]!=W7_CLOSED,down=pressed(a,A_W7_TASK+t);
         Rect task={cell.x+5,cell.y+4,cw-10,cell.h-8};
         if(active||running||down){
@@ -207,20 +231,126 @@ static void w7_taskbar(App*a){
             glass_edge(a,task,AERO_CORNER,2,0,0x000000u,active?120u:90u,active?140u:100u);
             glass_edge(a,task,AERO_CORNER,2,2,0xffffffu,active?160u:90u,active?90u:40u);
         }
-        if(!w7_window_picture(a,t,cx,cell.y+33,42))icon(a,tab_glyph[t],cx-17,cell.y+16,34,active?0xffffffu:0xd6e4f3u);
-        Rect label={cell.x+4,cell.y+60,cw-8,30};
-        centered(a,(Rect){label.x+1,label.y+2,label.w,label.h},0,0x000000u,tab_label[t]);
-        centered(a,label,0,active?0xffffffu:0xe3eefau,tab_label[t]);
+        if(!w7_window_picture(a,t,cx,cy,58))icon(a,tab_glyph[t],cx-24,cy-24,48,active?0xffffffu:0xd6e4f3u);
         register_button(a,cell,A_W7_TASK+t,true,0);button_glyph(a,A_W7_TASK+t,tab_glyph[t]);
     }
+}
+
+/* --- a slider ------------------------------------------------------------------------------------------------- */
+/* Windows 7's trackbar (2026-11-29, the owner: "the sliders as Windows has them"): a thin sunken channel and its
+   thumb that points down, the theme's "trackbar-track" and "trackbar-thumb" when it brings them, drawn alike when not;
+   larger than Windows' for a finger. False outside the Windows 7 look: the slider is drawn as before. */
+#define W7_THUMB_W 30
+#define W7_THUMB_H 52
+static bool w7_trackbar(App*a,int x0,int x1,int y,int knob,bool enabled,bool down){
+    if(!w7_on())return false;
+    Bounds b=canvas_bounds(a);int pw=0,ph=0;
+    /* the channel */
+    {int cx0=nx(x0),cx1=nx(x1),cy0=nx(y-5),cy1=nx(y+5);const uint8_t*p=w7_theme_picture(W7_PIC_TRACKBAR_TRACK,&pw,&ph);
+     if(p&&pw>=3&&ph>=3){
+         /* nine-slice: one-pixel edges kept, the middle stretched */
+         int e=nx(1)>1?nx(1):1;
+         w7_blit_part(a,p,pw,0,0,1,1,cx0,cy0,e,e);w7_blit_part(a,p,pw,pw-1,0,1,1,cx1-e,cy0,e,e);
+         w7_blit_part(a,p,pw,0,ph-1,1,1,cx0,cy1-e,e,e);w7_blit_part(a,p,pw,pw-1,ph-1,1,1,cx1-e,cy1-e,e,e);
+         w7_blit_part(a,p,pw,1,0,pw-2,1,cx0+e,cy0,cx1-cx0-2*e,e);w7_blit_part(a,p,pw,1,ph-1,pw-2,1,cx0+e,cy1-e,cx1-cx0-2*e,e);
+         w7_blit_part(a,p,pw,0,1,1,ph-2,cx0,cy0+e,e,cy1-cy0-2*e);w7_blit_part(a,p,pw,pw-1,1,1,ph-2,cx1-e,cy0+e,e,cy1-cy0-2*e);
+         w7_blit_part(a,p,pw,1,1,pw-2,ph-2,cx0+e,cy0+e,cx1-cx0-2*e,cy1-cy0-2*e);
+     }else{
+         canvas_rounded(a->pixels,b,cx0,cy0,cx1,cy1,2.f,0xb6bcc6u,0xb6bcc6u,255);
+         canvas_rounded(a->pixels,b,cx0+2,cy0+2,cx1-2,cy1-2,1.f,0xe7eaeeu,0xf6f7f9u,255);
+     }}
+    /* the thumb: its state normal, pressed or disabled */
+    int frame=!enabled?4:(down?2:0);
+    const uint8_t*p=w7_theme_picture(W7_PIC_TRACKBAR_THUMB,&pw,&ph);
+    int tx=nx(knob)-nx(W7_THUMB_W)/2,ty=nx(y)-nx(W7_THUMB_H)*42/100;
+    if(p&&pw>0&&ph>=5){int fh=ph/5;fx_over(a,(Rect){knob-W7_THUMB_W/2-2,y-W7_THUMB_H/2-2,W7_THUMB_W+4,W7_THUMB_H+8});
+        w7_blit_part(a,p,pw,0,frame*fh,pw,fh,tx,ty,nx(W7_THUMB_W),nx(W7_THUMB_H));}
+    else{
+        int w=nx(W7_THUMB_W),h=nx(W7_THUMB_H),body=h*62/100;
+        uint32_t top=down?0xb9e2f8u:0xf6f6f6u,bottom=down?0x6cb5e3u:0xdcdcdcu,edge=down?0x2c628bu:0x707070u;
+        if(!enabled){top=bottom=0xf4f4f4u;edge=0xb5b5b5u;}
+        canvas_rounded(a->pixels,b,tx,ty,tx+w,ty+body,3.f,edge,edge,255);
+        canvas_rounded(a->pixels,b,tx+2,ty+2,tx+w-2,ty+body,2.f,top,bottom,255);
+        const float tip[6]={(float)tx,(float)(ty+body-1),(float)(tx+w),(float)(ty+body-1),(float)(tx+w/2),(float)(ty+h)};
+        canvas_triangle(a->pixels,b,tip,.8f,edge);
+        const float in[6]={(float)(tx+3),(float)(ty+body-2),(float)(tx+w-3),(float)(ty+body-2),(float)(tx+w/2),(float)(ty+h-4)};
+        canvas_triangle(a->pixels,b,in,.8f,bottom);
+    }
+    return true;
+}
+
+/* --- the notification area, at the top ------------------------------------------------------------------------- */
+/* Windows 7's tray at the top of the screen, where the phone's status row was (2026-11-29, the owner: "the data on
+   the right, Wi-Fi, the Bluetooth icon, the battery, the time and the date, at the top, instead of what is there";
+   no name of the recovery). The taskbar's dark glass across the width; from the right: the clock over the date,
+   the battery, the volume, the network, Bluetooth when it is on, the Action Center's flag and the arrow of the
+   hidden icons. A tap on it opens Quick Settings. Each icon is the theme's picture when it brings one. */
+#define W7_TRAY_H 64
+static void w7_tray_text(App*a,int x,int y,const char*s){
+    raw_text(true);text(a,x+1,y+1,0,0x000000u,s);text(a,x,y,0,0xffffffu,s);raw_text(false);
+}
+static void w7_tray(App*a){
+    Rect bar={0,0,CW,W7_TRAY_H};Bounds b=canvas_bounds(a);int y1=nx(W7_TRAY_H);
+    bool glow=aero_text_glow;aero_text_glow=false;
+    fx_over(a,bar);
+    const uint32_t*frost=fx_frost(a);
+    bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=false;
+    if(frost)frost_fill(a,bar,0,frost);
+    canvas_rounded(a->pixels,b,0,0,NW,y1,0,0x0b1a2eu,0x000000u,150);
+    canvas_rounded(a->pixels,b,0,0,NW,y1*45/100,0,0xffffffu,0xffffffu,26);
+    canvas_rect(a->pixels,b,0,y1-4,NW,y1-2,0xffffffu,70);
+    canvas_rect(a->pixels,b,0,y1-2,NW,y1,0x000000u,170);
+    /* the clock: the time over the date, as Windows 7 has them */
+    time_t value=a->preview?(time_t)1793990700:time(NULL);struct tm t;recovery_time(a,value,&t);
+    char now[16],date[24];snprintf(now,sizeof(now),"%02d:%02d",t.tm_hour,t.tm_min);
+    if(ui_language)snprintf(date,sizeof(date),"%02d.%02d.%04d",t.tm_mday,t.tm_mon+1,t.tm_year+1900);
+    else snprintf(date,sizeof(date),"%d/%d/%04d",t.tm_mon+1,t.tm_mday,t.tm_year+1900);
+    raw_text(true);int tw=text_width(now,0),dw=text_width(date,0);raw_text(false);
+    int cw=(tw>dw?tw:dw)+16,cx=CW-8-cw/2;
+    w7_tray_text(a,cx-tw/2,2,now);w7_tray_text(a,cx-dw/2,30,date);
+    /* the icons, right to left */
+    int x=CW-8-cw-10,cy=W7_TRAY_H/2,size=30,step=40;
+    if(a->battery[0]){
+        int level=a->battery_percent<0?0:(a->battery_percent>100?100:a->battery_percent);
+        bool shown=a->battery_charging?w7_frame(a,W7_PIC_TRAY_BATTERY,(level*10+50)/100,1,2,x-size/2,cy,size+6)
+                                       :w7_frame(a,W7_PIC_TRAY_BATTERY,(level*8+50)/100,0,2,x-size/2,cy,size+6);
+        if(!shown){
+            int x0=nx(x-size+2),x1=nx(x-6),yt=nx(cy-9),yb=nx(cy+9),fill=(x1-x0-6)*level/100;
+            canvas_rounded(a->pixels,b,x0,yt,x1,yb,3.f,0xffffffu,0xffffffu,230);canvas_rounded(a->pixels,b,x0+3,yt+3,x1-3,yb-3,2.f,0x0b1a2eu,0x0b1a2eu,255);
+            if(fill>0)canvas_rect(a->pixels,b,x0+3,yt+3,x0+3+fill,yb-3,a->battery_charging?0x7ee06cu:0xffffffu,255);
+            canvas_rect(a->pixels,b,x1,nx(cy-4),x1+nx(3),nx(cy+4),0xffffffu,230);
+        }
+        x-=step;
+    }
+    if(a->sound_available){
+        int v=a->sound_volume,frame=v<=0?0:(v<25?1:(v<50?2:(v<75?3:4)));
+        if(!w7_frame(a,W7_PIC_TRAY_VOLUME,frame,0,1,x-size/2,cy,size+4))icon(a,v<=0?ICON_MUTE:ICON_SPEAKER,x-size,cy-size/2,size,0xffffffu);
+        x-=step;
+    }
+    {unsigned int bars=0;for(unsigned int n=0;n<a->wifi_count;n++)if(a->wifi_nets[n].connected)bars=a->wifi_nets[n].bars;
+     if(a->wifi_connected&&!bars)bars=3;
+     int frame=a->wifi_connected?1+(int)(bars>4?4:bars):0;
+     if(!w7_frame(a,W7_PIC_TRAY_NETWORK,frame,0,1,x-size/2,cy,size+4))icon(a,ICON_WIFI,x-size,cy-size/2,size,a->wifi_connected?0xffffffu:0x8a9bb0u);
+     x-=step;}
+    {bool powered=a->bt.known&&a->bt.available&&a->bt.powered;
+     if(powered){if(!w7_frame(a,W7_PIC_TRAY_BLUETOOTH,0,0,1,x-size/2,cy,size+2))icon(a,ICON_BLUETOOTH,x-size,cy-size/2,size,0xffffffu);x-=step;}}
+    if(w7_frame(a,W7_PIC_TRAY_FLAG,0,0,1,x-size/2,cy,size))x-=step;
+    /* the arrow of the hidden icons */
+    {float ax=(float)nx(x-size/2),ay=(float)nx(cy),s=(float)nx(7);const float up[6]={ax-s,ay+s*.5f,ax+s,ay+s*.5f,ax,ay-s*.6f};canvas_triangle(a->pixels,b,up,.8f,0xffffffu);}
+    int left=x-size-6;
+    register_button(a,(Rect){left,0,CW-left,W7_TRAY_H},A_W7_TRAY,true,0);
+    if(!a->device||a->preview){const char*mode=a->preview?"PREVIEW":"FILE TEST";raw_text(true);w7_tray_text(a,16,16,mode);raw_text(false);}
+    a->clip_active=clip;a->clip=saved;aero_text_glow=glow;
 }
 
 /* --- the desktop ----------------------------------------------------------------------------------------------- */
 static void status_row(App*a);
 /* No window: the theme's picture, its status row, and an icon for each window at its left, as Windows 7's desktop
    has them, a white name under each with a dark shadow. */
-static void w7_desktop(App*a){
-    status_row(a);
+static void w7_desktop_icons(App*a,bool interactive);
+static void w7_desktop(App*a){status_row(a);w7_desktop_icons(a,true);}
+/* The icons alone, answering a finger (the desktop) or not (behind the windows' switching, 2026-11-29). */
+static void w7_desktop_icons(App*a,bool interactive){
     Bounds b=canvas_bounds(a);
     for(int t=0;t<TAB_COUNT;t++){
         Rect cell={14,92+t*176,152,160};int cx=cell.x+cell.w/2;bool down=pressed(a,A_W7_DESK+t);
@@ -233,12 +363,32 @@ static void w7_desktop(App*a){
             aero_rims(a,tile,8,0x5f7e9eu,220u,0xffffffu,220u,120u);
             icon(a,tab_glyph[t],cx-24,tile.y+18,48,ORANGE);
         }
-        Rect label={cell.x,cell.y+104,cell.w,36};
+        /* white names with a dark shadow, no glow of the glass (2026-11-29, the owner: "no white aura") */
+        Rect label={cell.x,cell.y+104,cell.w,36};bool glow=aero_text_glow;aero_text_glow=false;
         centered(a,(Rect){label.x+2,label.y+2,label.w,label.h},0,0x000000u,tab_label[t]);
         centered(a,(Rect){label.x+1,label.y+1,label.w,label.h},0,0x000000u,tab_label[t]);
-        centered(a,label,0,0xffffffu,tab_label[t]);
-        register_button(a,cell,A_W7_DESK+t,true,0);
+        centered(a,label,0,0xffffffu,tab_label[t]);aero_text_glow=glow;
+        if(interactive)register_button(a,cell,A_W7_DESK+t,true,0);
     }
+}
+
+/* A window's card when the windows are switched: a small window of glass around its picture, its title on the glass
+   (2026-11-29, the owner). */
+static void w7_card_frame(App*a,Rect r,const char*title){
+    Rect f={r.x-12,r.y-52,r.w+24,r.h+64};Bounds b=canvas_bounds(a);
+    canvas_shadow(a->pixels,b,nx(f.x),nx(f.y),nx(f.x+f.w),nx(f.y+f.h),18.f,0x000000u,120u);
+    fx_over(a,f);
+    const uint32_t*frost=fx_frost(a);
+    bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=false;
+    if(frost)frost_fill(a,f,AERO_CORNER,frost);
+    else canvas_rounded(a->pixels,b,nx(f.x),nx(f.y),nx(f.x+f.w),nx(f.y+f.h),(float)AERO_CORNER*1.5f,PANEL,PANEL,230);
+    a->clip_active=clip;a->clip=saved;
+    glass_sheen(a,(Rect){f.x,f.y,f.w,52},AERO_CORNER,0xffffffu,46u);
+    aero_rims(a,f,AERO_CORNER,0x000000u,150u,0xffffffu,170u,70u);
+    glass_edge(a,(Rect){r.x-1,r.y-1,r.w+2,r.h+2},1,2,0,0x828790u,255u,255u);
+    bool glow=aero_text_glow;aero_text_glow=false;
+    raw_text(true);aero_glow(a,f.x+18,f.y+10,text_width(title,0)+8,34);ellipsis(a,f.x+22,f.y+12,f.w-44,0,0x000000u,title);raw_text(false);
+    aero_text_glow=glow;
 }
 
 /* --- the Start menu ------------------------------------------------------------------------------------------- */
@@ -370,6 +520,7 @@ static void w7_menu_item(App*a,int n){
 static bool w7_action(App*a,int id){
     W7State*w=&a->w7;if(!w->on)return false;
     if(id==A_W7_START){w->start=!w->start;a->dirty=true;return true;}
+    if(id==A_W7_TRAY){w->start=false;qs_open(a,false);a->dirty=true;return true;}
     if(id>=A_W7_TASK&&id<A_W7_TASK+TAB_COUNT){int t=id-A_W7_TASK;w->start=false;
         if(!w->desktop&&a->shell.tab==t&&w->state[t]==W7_OPEN){w7_minimize(a);return true;}
         w7_open(a,t,w->state[t]!=W7_OPEN||w->desktop||a->shell.tab!=t);return true;}
@@ -385,7 +536,7 @@ static bool w7_action(App*a,int id){
 
 /* --- a finger on the window's glass --------------------------------------------------------------------------- */
 static void w7_clamp(App*a,int*dx,int*dy){
-    Rect r=w7_window(a,a->shell.tab);
+    Rect r=w7_window(a,a->shell.tab);float s=w7_scale(a);r.w=(int)((float)r.w*s);r.h=(int)((float)r.h*s);
     int minx=-(r.x+r.w-160),maxx=CW-160-r.x,miny=66-r.y-4,maxy=tab_top(a)-80-r.y;
     if(*dx<minx)*dx=minx;
     if(*dx>maxx)*dx=maxx;
@@ -397,6 +548,19 @@ static void w7_clamp(App*a,int*dx,int*dy){
 static bool w7_pointer(App*a,bool down,int x,int y,uint64_t now){
     W7State*w=&a->w7;if(!w->on)return false;
     int t=a->shell.tab;
+    /* the size grip held: the window grows or shrinks from its top-left corner (2026-11-29, the owner: windows that
+       can be made smaller) */
+    if(w->resizing){
+        if(down){
+            Rect r={w->win.x,w->win.y,w->win.w,w->win.h};
+            float sx=w->resize_s0+(float)(x-w->resize_x)/(float)r.w,sy=w->resize_s0+(float)(y-w->resize_y)/(float)r.h,s=sx>sy?sx:sy;
+            if(s<W7_SCALE_MIN)s=W7_SCALE_MIN;
+            if(s>1.f)s=1.f;
+            if(s!=w->scale[t]){w->scale[t]=s;int dx=w->dx[t],dy=w->dy[t];w7_clamp(a,&dx,&dy);w->dx[t]=dx;w->dy[t]=dy;a->dirty=true;}
+            return true;
+        }
+        w->resizing=false;a->pointer_down=false;a->dirty=true;return true;
+    }
     if(w->dragging){
         if(down){
             int ndx=w->drag_dx+(x-w->drag_x),ndy=w->drag_dy+(y-w->drag_y);
@@ -412,8 +576,11 @@ static bool w7_pointer(App*a,bool down,int x,int y,uint64_t now){
         a->dirty=true;return true;
     }
     if(!down||a->pointer_down||!w->framed||w->desktop||w->start)return false;
-    Rect r={w->win.x,w->win.y,w->win.w,w->win.h};int ox=w7_offset_x(a),oy=w7_offset_y(a);
-    if(!(x>=r.x+ox&&x<r.x+r.w+ox&&y>=r.y+oy&&y<w->client_top+oy))return false;
+    Rect r={w->win.x,w->win.y,w->win.w,w->win.h};int ox=w7_offset_x(a),oy=w7_offset_y(a);float s=w7_scale(a);
+    int vw=(int)((float)r.w*s),vh=(int)((float)r.h*s),cap=(int)((float)(w->client_top-r.y)*s);
+    if(!w->max[t]&&x>=r.x+ox+vw-W7_GRIP&&x<r.x+ox+vw+16&&y>=r.y+oy+vh-W7_GRIP&&y<r.y+oy+vh+16){
+        w->resizing=true;w->resize_x=x;w->resize_y=y;w->resize_s0=s;a->pointer_down=true;a->pressed_action=0;return true;}
+    if(!(x>=r.x+ox&&x<r.x+ox+vw&&y>=r.y+oy&&y<r.y+oy+cap))return false;
     if(button_at(a,x,y)>=0)return false;
     w->dragging=true;w->drag_moved=false;w->drag_x=x;w->drag_y=y;w->drag_dx=w->dx[t];w->drag_dy=w->dy[t];
     a->pointer_down=true;a->pressed_action=0;
@@ -421,6 +588,32 @@ static bool w7_pointer(App*a,bool down,int x,int y,uint64_t now){
 }
 
 /* --- putting the frame together --------------------------------------------------------------------------------- */
+/* SRC (SW by SH) into the native rectangle (DX0, DY0, DW, DH), each pixel the average of what it covers: a smaller
+   window's text stays even (2026-11-29). */
+static void w7_blit_area(App*a,const uint32_t*src,int sw,int sh,int dx0,int dy0,int dw,int dh){
+    if(dw<1||dh<1||sw<1||sh<1)return;
+    for(int y=0;y<dh;y++){
+        int py=dy0+y;if(py<0||py>=NH)continue;
+        int sy0=(int)((int64_t)y*sh/dh),sy1=(int)((int64_t)(y+1)*sh/dh);if(sy1<=sy0)sy1=sy0+1;if(sy1>sh)sy1=sh;
+        uint32_t*row=a->pixels+(size_t)py*NW;
+        for(int x=0;x<dw;x++){
+            int px=dx0+x;if(px<0||px>=NW)continue;
+            int sx0=(int)((int64_t)x*sw/dw),sx1=(int)((int64_t)(x+1)*sw/dw);if(sx1<=sx0)sx1=sx0+1;if(sx1>sw)sx1=sw;
+            unsigned int r=0,g=0,b=0,n=0;
+            for(int yy=sy0;yy<sy1;yy++){const uint32_t*s=src+(size_t)yy*(size_t)sw;for(int xx=sx0;xx<sx1;xx++){uint32_t c=s[xx];r+=c>>16&255u;g+=c>>8&255u;b+=c&255u;n++;}}
+            row[px]=(r/n)<<16|(g/n)<<8|(b/n);
+        }
+    }
+}
+/* Windows 7's size grip: dots in a triangle at the lower right corner, ending at (X1, Y1) native. */
+static void w7_size_grip(App*a,int x1,int y1){
+    Bounds b=canvas_bounds(a);int d=nx(3),step=nx(7);
+    for(int row=0;row<4;row++)for(int k=0;k<=row;k++){
+        int x=x1-nx(10)-k*step,y=y1-nx(10)-(3-row)*step;
+        canvas_rect(a->pixels,b,x+1,y+1,x+1+d,y+1+d,0xffffffu,230);
+        canvas_rect(a->pixels,b,x,y,x+d,y+d,0x7a8aa0u,255);
+    }
+}
 /* SRC (W by H native pixels) drawn SCALE times its size about (CX, CY), at ALPHA. */
 static void w7_blit_scaled(App*a,const uint32_t*src,int sw,int sh,float cx,float cy,float scale,unsigned int alpha){
     if(scale<.02f||!alpha)return;
@@ -451,7 +644,8 @@ static void w7_compose(App*a){
         if(p>=1.f){if(!opening)w->anim=W7_ANIM_NONE;}
         a->dirty=true;
     }
-    if(w->framed&&(ox||oy||opening)&&w7_buffer(&w->scratch)){
+    float sc=w7_scale(a);bool scaled=w->framed&&sc<1.f;
+    if(w->framed&&(ox||oy||opening||scaled)&&w7_buffer(&w->scratch)){
         Rect r={w->win.x,w->win.y,w->win.w,w->win.h};int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);
         if(x0<0)x0=0;
         if(y1>NH)y1=NH;
@@ -463,15 +657,24 @@ static void w7_compose(App*a){
                 if(ui_theme->backdrop&&a->backdrop)memcpy(row+x0,a->backdrop+(size_t)y*NW+(size_t)x0,(size_t)sw*4u);
                 else for(int x=x0;x<x1;x++)row[x]=BG;}
             int nx0=x0+nx(ox),ny0=y0+nx(oy);
+            /* a smaller window: the desktop's icons show around it, as Windows 7's (2026-11-29) */
+            if(scaled)w7_desktop_icons(a,false);
             if(opening){
-                float s=.92f+.08f*e;unsigned int al=(unsigned int)(255.f*e);
-                if(e>=1.f){w->anim=W7_ANIM_NONE;s=1.f;al=255;}
-                w7_blit_scaled(a,w->scratch,sw,sh,(float)nx0+(float)sw*.5f,(float)ny0+(float)sh*.5f,s,al);
+                float s=(.92f+.08f*e)*sc;unsigned int al=(unsigned int)(255.f*e);
+                if(e>=1.f){w->anim=W7_ANIM_NONE;s=sc;al=255;}
+                w7_blit_scaled(a,w->scratch,sw,sh,(float)nx0+(float)sw*sc*.5f,(float)ny0+(float)sh*sc*.5f,s,al);
+            }else if(scaled){
+                int dw=(int)((float)sw*sc),dh=(int)((float)sh*sc);
+                canvas_shadow(a->pixels,canvas_bounds(a),nx0,ny0,nx0+dw,ny0+dh,(float)AERO_CORNER*1.5f,0x000000u,110u);
+                w7_blit_area(a,w->scratch,sw,sh,nx0,ny0,dw,dh);
+                w7_size_grip(a,nx0+dw,ny0+dh);
             }else{
                 canvas_shadow(a->pixels,canvas_bounds(a),nx0,ny0,nx0+sw,ny0+sh,(float)AERO_CORNER*1.5f,0x000000u,110u);
                 w7_blit_scaled(a,w->scratch,sw,sh,(float)nx0+(float)sw*.5f,(float)ny0+(float)sh*.5f,1.f,255);
             }
-            if(ox||oy)for(int i=w->shift_from;i<a->button_count;i++){Rect*q=&a->buttons[i].r;if(q->y>=r.y-2&&q->y<r.y+r.h){q->x+=ox;q->y+=oy;}}
+            for(int i=w->shift_from;i<a->button_count;i++){Rect*q=&a->buttons[i].r;if(q->y>=r.y-2&&q->y<r.y+r.h){
+                if(scaled){q->x=r.x+ox+(int)((float)(q->x-r.x)*sc);q->y=r.y+oy+(int)((float)(q->y-r.y)*sc);q->w=(int)((float)q->w*sc);q->h=(int)((float)q->h*sc);}
+                else{q->x+=ox;q->y+=oy;}}}
         }
     }
     (void)t;

@@ -87,9 +87,10 @@ static void qs_status_line(App*a){
 }
 static void qs_slider(App*a,Rect card,unsigned int percent,bool usable,int action){
     int track=card.y+card.h-44,knob=76+(int)(percent>100?100:percent)*568/100;
+    if(!w7_trackbar(a,76,644,track+8,knob,usable,false)){
     rounded(a,(Rect){76,track,568,16},8,PANEL2);
     if(usable&&knob>84)rounded(a,(Rect){76,track,knob-76,16},8,ORANGE);
-    if(usable){vector_circle(a,knob,track+8,18,18,ORANGE);vector_circle(a,knob,track+8,13,13,ui_theme->knob);}
+    if(usable){vector_circle(a,knob,track+8,18,18,ORANGE);vector_circle(a,knob,track+8,13,13,ui_theme->knob);}}
     register_button(a,(Rect){52,track-36,616,88},action,usable,0);
 }
 /* LEVEL 0 off, 1 on but joined to nothing, 2 connected: "on" and "connected" looked the same (2026-11-22,

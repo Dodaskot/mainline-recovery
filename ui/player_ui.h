@@ -120,7 +120,7 @@ static void render_player(App*a){
        the player's own gain only where there is no sound card's */
     {int vol=a->sound_available?a->sound_volume:(a->mu.volume?a->mu.volume:80);
      Rect v={48,cy,624,92};rounded(a,v,26,PANEL2);icon(a,vol==0?ICON_MUTE:ICON_SPEAKER,68,cy+24,44,TEXT);text(a,128,cy+28,0,TEXT,sound_volume_label());char p[12];snprintf(p,sizeof(p),"%d%%",vol);text(a,652-text_width(p,0),cy+28,0,MUTED,p);
-     int x0=332,x1=560,k=x0+(x1-x0)*vol/100;rounded(a,(Rect){x0,cy+40,x1-x0,10},5,PANEL);rounded(a,(Rect){x0,cy+40,k-x0,10},5,ORANGE);vector_circle(a,k,cy+45,13,13,ORANGE);
+     int x0=332,x1=560,k=x0+(x1-x0)*vol/100;if(!w7_trackbar(a,x0,x1,cy+45,k,true,false)){rounded(a,(Rect){x0,cy+40,x1-x0,10},5,PANEL);rounded(a,(Rect){x0,cy+40,k-x0,10},5,ORANGE);vector_circle(a,k,cy+45,13,13,ORANGE);}
      register_button(a,(Rect){x0-20,cy,x1-x0+40,92},A_PL_VOLUME,true,0);a->mu.drag_dy=x0;a->mu.drag_dx=x1;}
     cy+=108;
     {Rect o={48,cy,624,96};surface(a,o,26,PANEL2,A_PL_OUTPUT);bool bt=media_output_bt(a->mu.output);

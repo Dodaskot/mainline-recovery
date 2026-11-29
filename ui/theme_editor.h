@@ -150,8 +150,8 @@ static const char*editor_layout_label(const ThemeFileHeader*d){
     return d->flags&THEME_FLAG_BENTO?te_label("Layout: tiles","Макет: плитки","Layout: Kacheln"):te_label("Layout: list","Макет: список","Layout: Liste");
 }
 static void editor_slider(App*a,Rect r,const char*label,int value,int maximum){
-    ellipsis(a,40,r.y+20,263,0,TEXT,label);gradient(a,(Rect){r.x,r.y+26,r.w,10},5,EDGE,EDGE);
-    int x=r.x+(r.w-1)*value/maximum;vector_circle(a,x,r.y+31,14,14,ORANGE);
+    ellipsis(a,40,r.y+20,263,0,TEXT,label);if(!w7_on())gradient(a,(Rect){r.x,r.y+26,r.w,10},5,EDGE,EDGE);
+    int x=r.x+(r.w-1)*value/maximum;if(!w7_trackbar(a,r.x,r.x+r.w,r.y+31,x,true,false))vector_circle(a,x,r.y+31,14,14,ORANGE);
 }
 static void editor_tile_preview(App*a,const ThemeFileHeader*d,Rect r,int tone,int glyph,const char*label){
     int corner=editor_style(d,0),badge=editor_style(d,1),rim=editor_style(d,2);

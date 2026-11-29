@@ -146,7 +146,7 @@ enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_
     A_TERMINAL=500,A_TERM_REFRESH,A_TERM_START,A_TERM_CLOSE,A_TERM_LIVE,A_TERM_TAB,A_TERM_ESCAPE,A_TERM_INTERRUPT,A_TERM_EOF,A_TERM_LEFT,A_TERM_UP,A_TERM_DOWN,A_TERM_RIGHT,
     A_SYSTEMS=600,A_SYS_REFRESH,A_SYS_FILES,A_SYS_IMPORT,A_SYS_USE_MANIFEST,A_SYS_CANCEL_PICK,A_SYS_PLAN_CONFIRM,A_SYS_PLAN_PREV,A_SYS_PLAN_NEXT,A_SYS_RESUME,A_SYS_ROLLBACK,A_SYS_RECOVER_CONFIRM,A_SYS_REMOVE,A_SYS_REMOVE_CONFIRM,A_SYS_SLOT=700,
     A_INSTALL=800,A_INSTALL_REFRESH,A_INSTALL_BOOT,A_INSTALL_STOCK,A_INSTALL_SOURCE,A_INSTALL_BACKUP,A_INSTALL_REVIEW,A_INSTALL_USE_SOURCE,A_INSTALL_CANCEL_PICK,A_INSTALL_PATH_PREV,A_INSTALL_PATH_NEXT,A_INSTALL_CONFIRM,A_INSTALL_FILES,A_INSTALL_RESULT_DONE,A_INSTALL_POWER,A_INSTALL_PENDING=900,
-    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_PHOTO,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_GLASS=5546,A_GLASS_RESET,A_GLASS_MOTION,A_GLASS_MIRROR,A_GLASS_DOWN=5550/*..5553*/,A_GLASS_UP=5554/*..5557*/,A_GLASS_STYLE=5558/*..5559*/,A_W7_MIN=5560,A_W7_MAX,A_W7_CLOSE,A_W7_START,A_W7_TASK=5570/*..5573*/,A_W7_DESK=5575/*..5578*/,A_W7_MENU=5580/*..5596*/,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_TERMINAL,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
+    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_PHOTO,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_GLASS=5546,A_GLASS_RESET,A_GLASS_MOTION,A_GLASS_MIRROR,A_GLASS_DOWN=5550/*..5553*/,A_GLASS_UP=5554/*..5557*/,A_GLASS_STYLE=5558/*..5559*/,A_W7_MIN=5560,A_W7_MAX,A_W7_CLOSE,A_W7_START,A_W7_TASK=5570/*..5573*/,A_W7_DESK=5575/*..5578*/,A_W7_MENU=5580/*..5596*/,A_W7_TRAY=5597,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_TERMINAL,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
     A_PH_BACK=10400,A_PH_PREV,A_PH_NEXT,A_PH_ROTATE,A_PH_ZOOM,A_PH_INFO,A_PH_SLIDE,A_PH_QUEUE,A_PH_FULL,A_PH_TAB,A_PH_VIEW,A_PH_TAP,A_PH_BACKGROUND,
     ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,ICON_IMAGE,ICON_ROTATE,ICON_ZOOM,
     A_WIFI=5700,A_WIFI_SCAN,A_WIFI_DISCONNECT,A_WIFI_HIDDEN,A_WIFI_FIELD_SSID,A_WIFI_FIELD_PASS,A_WIFI_PAGE_PREV,A_WIFI_PAGE_NEXT,A_WIFI_FORGET,A_WIFI_NET=5720,
@@ -3049,7 +3049,12 @@ static void bt_status(App*a,int brand_right){
     if(!powered)vector_line(a,x+4,y+4,x+size-4,y+size-4,3,MUTED);
 }
 /* The status row at the top of every page: the recovery's name, Bluetooth, the clock, the battery, Wi-Fi. */
+static bool w7_on(void);
+static void w7_tray(App*a);
+static bool w7_trackbar(App*a,int x0,int x1,int y,int knob,bool enabled,bool down);
 static void status_row(App*a){
+    /* Windows 7's look: the notification area of its taskbar, at the top (2026-11-29, the owner) */
+    if(w7_on()){w7_tray(a);return;}
     char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));int clock_w=text_width(now,1);
     /* Windows 7's glow behind the status row and the titles (aero_glow: only with that look) */
     aero_glow(a,26,26,44+text_width("Mainline Recovery",0)+48,32);aero_glow(a,CW-32-clock_w-190,24,clock_w+190,40);
@@ -3267,12 +3272,13 @@ static int torch_slider(App*a,int y){
     int track=y,knob=a->torch_bar_drag?(a->torch_drag_x<76?76:(a->torch_drag_x>644?644:a->torch_drag_x)):
              76+(a->torch_max>1?(int)((a->torch_level-1)*568u/(a->torch_max-1)):0);
     uint32_t ink=a->torch_on?ORANGE:ORANGE_DARK;
+    if(!w7_trackbar(a,76,644,track,knob,true,a->torch_bar_drag)){
     rounded(a,(Rect){76,track-8,568,16},8,PANEL2);
     if(knob>=92)rounded(a,(Rect){76,track-8,knob-76,16},8,ink);
     if(a->torch_bar_drag)veil(a,(Rect){knob-40,track-40,80,80},40,ORANGE,50);
     int thumb=a->torch_bar_drag?24:20;
     vector_circle(a,knob,track,thumb,thumb,ink);
-    vector_circle(a,knob,track,thumb-5,thumb-5,ui_theme->knob);
+    vector_circle(a,knob,track,thumb-5,thumb-5,ui_theme->knob);}
     a->torch_bar_rect=(Rect){52,track-40,616,80};
     /* With the keys there is no finger to place: the slider is one step brighter (A_TORCH_BAR). */
     register_button(a,a->torch_bar_rect,A_TORCH_BAR,true,0);
@@ -4418,12 +4424,13 @@ static void render_display(App*a){
     text(a,668-text_width(light,1),940,1,light_ready?TEXT:MUTED,light);
     /* While dragging the handle stays under the finger, not on the nearest percent. */
     int knob=a->display_brightness_drag?(a->display_drag_x<76?76:(a->display_drag_x>644?644:a->display_drag_x)):76+(int)((percent?percent-1:0)*568u/99u);
+    if(!w7_trackbar(a,76,644,1064,knob,light_ready,a->display_brightness_drag)){
     rounded(a,(Rect){76,1056,568,16},8,PANEL2);
     if(light_ready&&knob>=92)rounded(a,(Rect){76,1056,knob-76,16},8,ORANGE);
     if(a->display_brightness_drag)veil(a,(Rect){knob-40,1024,80,80},40,ORANGE,50);
     int thumb=a->display_brightness_drag?24:20;
     vector_circle(a,knob,1064,thumb,thumb,light_ready?ORANGE:MUTED);
-    vector_circle(a,knob,1064,thumb-5,thumb-5,ui_theme->knob);
+    vector_circle(a,knob,1064,thumb-5,thumb-5,ui_theme->knob);}
     if(a->button_count<MAX_BUTTONS)a->buttons[a->button_count++]=(Button){display_slider_rect(),A_DISPLAY_BRIGHTNESS,0,display_slider_usable(a),0};
     text(a,52,1126,0,MUTED,"1%");text(a,590,1126,0,MUTED,"100%");
     const char*light_note=a->display_brightness_drag?"Adjusting brightness.":(a->display_light_note[0]?a->display_light_note:"Short press Power to turn the screen off or on.");
@@ -5568,6 +5575,7 @@ static void screen(App*,enum Screen);
 static void terminal_leave(App*a);
 static void render_player_outputs(App*a);
 #include "web_ui.h"
+static void w7_desktop_icons(App*a,bool interactive);static void w7_card_frame(App*a,Rect r,const char*title);
 #include "recents_ui.h"
 static void render_player(App*a);static void render_bluetooth(App*a);static void render_photo_view(App*a);static void qs_close(App*a);static void tap_action(App*a,int id);
 static void cancel_pointer(App*a);static enum Screen nav_page(const App*a);static void haptic(App*a,unsigned int factor);
@@ -10157,12 +10165,22 @@ static bool preview(App*a,const char*name){
         if(!strcmp(name,"shell-progress")){a->shell.collapsed=false;a->screen=PROGRESS;return true;}
         if(!strcmp(name,"shell-files-task")){a->screen=FILE_VOLUMES;a->shell.tab=TAB_FILES;return true;}
         /* Windows 7's desktop and its Start menu (the aero look; aero_ui.h) */
+        /* a window made smaller by its size grip (2026-11-29) */
+        if(!strcmp(name,"shell-w7-small")){
+            a->screen=SYSTEMS;a->shell.tab=TAB_SYSTEMS;a->w7.on=true;memset(a->w7.state,0,sizeof(a->w7.state));a->w7.state[TAB_SYSTEMS]=W7_OPEN;
+            a->w7.scale[TAB_SYSTEMS]=.72f;a->w7.dx[TAB_SYSTEMS]=150;a->w7.dy[TAB_SYSTEMS]=60;return true;}
         if(!strcmp(name,"shell-w7-desktop")||!strcmp(name,"shell-w7-start")||!strcmp(name,"shell-w7-moved")){
             a->screen=!strcmp(name,"shell-w7-moved")?TOOLS:HOME;a->shell.tab=!strcmp(name,"shell-w7-moved")?TAB_TOOLS:TAB_OVERVIEW;
             a->w7.on=true;memset(a->w7.state,0,sizeof(a->w7.state));a->w7.state[TAB_FILES]=W7_MINIMIZED;a->w7.state[a->shell.tab]=W7_OPEN;
             a->w7.desktop=!strcmp(name,"shell-w7-desktop");a->w7.start=!strcmp(name,"shell-w7-start");
             if(!strcmp(name,"shell-w7-moved")){a->w7.dx[TAB_TOOLS]=60;a->w7.dy[TAB_TOOLS]=120;}
             return true;}
+        /* the windows' switching over the desktop (2026-11-29) */
+        if(!strcmp(name,"shell-w7-recents")){
+            a->w7.on=true;memset(a->w7.state,0,sizeof(a->w7.state));a->w7.state[TAB_OVERVIEW]=W7_OPEN;a->shell.tab=TAB_OVERVIEW;
+            static const char*const titles[3]={"Systems","Files","Tools"};static const enum Screen pages[3]={SYSTEMS,FILE_VOLUMES,TOOLS};
+            a->recent_count=3;for(int n=0;n<3;n++){copy(a->recents[n].title,sizeof(a->recents[n].title),tr(titles[n]));a->recents[n].screen=pages[n];}
+            a->screen=RECENTS;return true;}
         if(!strcmp(name,"shell-tools")){screen(a,TOOLS);return true;}
         a->screen=HOME;return true;
     }
@@ -12839,6 +12857,16 @@ static int test_w7_windows(void){
     render(a);back=test_button(a,A_BACK);assert(back&&back->r.x==bx+60&&back->r.y==by+120);
     pointer(a,true,460,300,t0+600);pointer(a,false,460,300,t0+640);pointer(a,true,460,300,t0+800);pointer(a,false,460,300,t0+840);
     assert(a->w7.max[TAB_TOOLS]&&a->w7.dx[TAB_TOOLS]==0);render(a);
+    /* restored and made smaller by its grip (2026-11-29): its buttons as small and where it is drawn; the grip, held at
+       the lower right corner, grows it again, never past its own size nor under half of it */
+    a->w7.max[TAB_TOOLS]=false;a->w7.scale[TAB_TOOLS]=.6f;render(a);
+    {Button*close=test_button(a,A_W7_CLOSE);Rect r=w7_window(a,TAB_TOOLS);assert(close&&close->r.x+close->r.w<=r.x+(int)((float)r.w*.6f)+2&&close->r.w<60);
+     int gx=r.x+(int)((float)r.w*.6f)-12,gy=r.y+(int)((float)r.h*.6f)-12;uint64_t t1=a->now+5000;
+     pointer(a,true,gx,gy,t1);assert(a->w7.resizing);pointer(a,true,gx+120,gy+120,t1+40);pointer(a,false,gx+120,gy+120,t1+80);
+     assert(!a->w7.resizing&&a->w7.scale[TAB_TOOLS]>.6f&&a->w7.scale[TAB_TOOLS]<=1.f);
+     pointer(a,true,r.x+(int)((float)r.w*a->w7.scale[TAB_TOOLS])-12,r.y+(int)((float)r.h*a->w7.scale[TAB_TOOLS])-12,t1+200);
+     pointer(a,true,r.x+10,r.y+10,t1+240);pointer(a,false,r.x+10,r.y+10,t1+280);assert(a->w7.scale[TAB_TOOLS]==W7_SCALE_MIN);
+     a->w7.scale[TAB_TOOLS]=0;render(a);}
     /* any other look: the tabs, nothing of Windows 7 */
     ui_theme=was;theme_backdrop(a);ui_effects=saved;screen(a,HOME);a->shell.tab=TAB_OVERVIEW;render(a);
     assert(!a->w7.on&&!a->w7.framed&&test_button(a,A_TAB+TAB_FILES)&&!test_button(a,A_W7_START));

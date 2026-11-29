@@ -176,6 +176,8 @@ typedef struct {
     bool max[TAB_COUNT];              /* maximized */
     int dx[TAB_COUNT], dy[TAB_COUNT]; /* a restored window moved by a finger (points) */
     bool dragging, drag_moved; int drag_x, drag_y, drag_dx, drag_dy; uint64_t title_tap;
+    float scale[TAB_COUNT];  /* a restored window made smaller by its size grip (0: whole), 2026-11-29 */
+    bool resizing; int resize_x, resize_y; float resize_s0;
     int anim; uint64_t anim_at;       /* W7_ANIM_*: a window opening, closing, minimized */
     uint32_t *snap; int snap_x, snap_y, snap_w, snap_h, anim_tx, anim_ty;  /* the closing window's picture */
     uint32_t *scratch;

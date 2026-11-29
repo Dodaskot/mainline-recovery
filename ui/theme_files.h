@@ -22,7 +22,7 @@
 #define THEME_FLAG_LIGHT 8u
 #define THEME_FLAG_AERO 16u   /* "look": "aero": glass as Windows 7's (recovery_ui.c aero_pane) */
 #define THEME_FLAG_PICTURES 32u  /* the theme's own pictures after its backdrop (themes.py pictures_block) */
-#define THEME_PICTURES_MAX 8u
+#define THEME_PICTURES_MAX 32u  /* the Start button, four windows' icons, the tray's and a slider's (2026-11-29) */
 #define THEME_PICTURE_SIDE 512u
 #define THEME_PICTURES_LIMIT (2u*1024u*1024u)
 #define THEME_STYLE_MASK UINT32_C(0xffff0000)

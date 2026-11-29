@@ -130,12 +130,21 @@ static void recents_go(App*a,int index){
 }
 
 static void render_recents(App*a){
-    if(a->menu_backdrop){fx_discard();memcpy(a->pixels,a->menu_backdrop,(size_t)NW*NH*sizeof(uint32_t));}
-    heading(a,"",NULL,false);
-    if(!a->recent_count){centered(a,(Rect){0,700,CW,60},1,TEXT,"No recent screens");return;}
+    /* Windows 7's look: the desktop and its icons behind the windows, no window under them (2026-11-29, the owner:
+       "no other window behind, only the background with the icons") */
+    bool seven=w7_on();
+    if(seven){w7_desktop_icons(a,false);status_row(a);}
+    else{if(a->menu_backdrop){fx_discard();memcpy(a->pixels,a->menu_backdrop,(size_t)NW*NH*sizeof(uint32_t));}heading(a,"",NULL,false);}
+    if(!a->recent_count){centered(a,(Rect){0,700,CW,60},1,seven?0xffffffu:TEXT,"No recent screens");return;}
     for(int n=0;n<a->recent_count;n++){
         Rect r=recents_card(a,n);
         if(r.x+r.w<0||r.x>CW)continue;
+        if(seven){
+            w7_card_frame(a,r,a->recents[n].title);
+            if(a->recents[n].shot){bool clipped=a->clip_active;a->clip_active=false;web_blit_smooth(a,a->recents[n].shot,RECENT_W,RECENT_H,r,4);a->clip_active=clipped;}
+            else rounded(a,r,4,0xffffffu);
+            register_button(a,r,A_RECENT+n,true,0);continue;
+        }
         int cx=r.x+30,cy=r.y-44;
         vector_circle(a,cx,cy,22,44,ORANGE);
         char letter[5]={0};size_t len=1;const char*t=a->recents[n].title;while(t[len]&&((unsigned char)t[len]&0xc0)==0x80)len++;memcpy(letter,t,len<4?len:4);

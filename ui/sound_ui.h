@@ -244,12 +244,13 @@ static int render_sound_card(App*a,int y,bool free_ui){
     char level[16];if(ready)snprintf(level,sizeof(level),"%d%%",percent);else copy(level,sizeof(level),"—");
     text(a,668-text_width(level,1),y+14,1,ready?TEXT:MUTED,level);
     int track=y+128,knob=a->sound_bar_drag?(a->sound_drag_x<76?76:(a->sound_drag_x>644?644:a->sound_drag_x)):76+percent*568/100;
+    if(!w7_trackbar(a,76,644,track,knob,ready,a->sound_bar_drag)){
     rounded(a,(Rect){76,track-8,568,16},8,PANEL2);
     if(ready&&knob>=92)rounded(a,(Rect){76,track-8,knob-76,16},8,ORANGE);
     if(a->sound_bar_drag)veil(a,(Rect){knob-40,track-40,80,80},40,ORANGE,50);
     int thumb=a->sound_bar_drag?24:20;
     vector_circle(a,knob,track,thumb,thumb,ready?ORANGE:MUTED);
-    vector_circle(a,knob,track,thumb-5,thumb-5,ui_theme->knob);
+    vector_circle(a,knob,track,thumb-5,thumb-5,ui_theme->knob);}
     text(a,52,y+164,0,MUTED,"0%");text(a,668-text_width("100%",0),y+164,0,MUTED,"100%");
     a->sound_bar_rect=(Rect){52,y+80,616,100};
     return 224;
