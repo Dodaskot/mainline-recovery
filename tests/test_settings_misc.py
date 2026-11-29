@@ -36,6 +36,22 @@ class Context:
         self.formatted.append(label)
 
 
+class WindowColor(unittest.TestCase):
+    """Windows 7's look: the glass's colour and intensity chosen in Window Color (2026-11-29)."""
+
+    def test_values(self):
+        self.assertEqual((settings.DEFAULTS['aero_color'], settings.DEFAULTS['aero_intensity']), ('', 0))
+        self.assertIn('aero_color', settings.TEXT_KEYS)
+        for good in ('', 'ce0f0f', '74b8fc'):
+            self.assertTrue(settings.valid('aero_color', good), good)
+        for bad in ('CE0F0F', '#ce0f0f', 'ce0f0', 'ce0f0f0', 'red'):
+            self.assertFalse(settings.valid('aero_color', bad), bad)
+        for good in ('0', '26', '217', '255'):
+            self.assertTrue(settings.valid('aero_intensity', good), good)
+        for bad in ('-1', '256', 'x'):
+            self.assertFalse(settings.valid('aero_intensity', bad), bad)
+
+
 class Misc(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix='a22x-smisc-', dir=os.environ.get('TMPDIR')))

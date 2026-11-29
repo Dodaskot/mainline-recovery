@@ -185,7 +185,8 @@ class Files(unittest.TestCase):
                                                           'tray-flag', 'trackbar-thumb', 'trackbar-track')})
         code, name, flags, data = themes.compile_theme(json.dumps(dict(source, pictures=more)).encode())
         self.assertEqual(set(themes.read_pictures(io.BytesIO(data[themes.HEADER.size:]))), set(more))
-        self.assertEqual(len(themes.PICTURE_NAMES), 12)
+        self.assertEqual(len(themes.PICTURE_NAMES), 13)
+        self.assertIn('palette', themes.PICTURE_NAMES)  # Window Color's swatches (2026-11-29)
         header = (Path(__file__).resolve().parents[1] / 'ui/theme_files.h').read_text()
         self.assertIn('#define THEME_PICTURES_MAX 32u', header)
 

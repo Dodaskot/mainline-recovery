@@ -1182,6 +1182,9 @@ msgstr "Налаштування Bluetooth"
 msgid "Blur dissolve"
 msgstr "Розмиття"
 
+msgid "Blush"
+msgstr "Рум'янець"
+
 msgid "Board revision"
 msgstr "Ревізія плати"
 
@@ -1422,6 +1425,9 @@ msgstr "Змінити лише цей запис, якщо він досі зб
 msgid "Change password"
 msgstr "Змінити пароль"
 
+msgid "Change the color of your window borders, Start menu, and taskbar"
+msgstr "Змініть колір меж вікон, меню «Пуск» і панелі завдань"
+
 msgid "Changed:"
 msgstr "Змінено:"
 
@@ -1559,6 +1565,9 @@ msgstr "Чип"
 
 msgid "Chip made"
 msgstr "Дата випуску чипа"
+
+msgid "Chocolate"
+msgstr "Шоколад"
 
 msgid "Choose a filesystem. Android may ask you to verify its password."
 msgstr "Виберіть файлову систему. Може знадобитися підтвердити пароль Android."
@@ -1754,6 +1763,9 @@ msgstr "Кодова назва"
 
 msgid "Collapse"
 msgstr "Згорнути"
+
+msgid "Color intensity:"
+msgstr "Інтенсивність кольору:"
 
 msgid "Colors removed"
 msgstr "Кольори вилучено"
@@ -2847,6 +2859,12 @@ msgstr "З КАТАЛОГУ"
 msgid "From the internet"
 msgstr "З інтернету"
 
+msgid "Frost"
+msgstr "Іній"
+
+msgid "Fuchsia"
+msgstr "Фуксія"
+
 msgid "Full"
 msgstr "Заряджено"
 
@@ -3528,6 +3546,12 @@ msgstr "За 30 днів"
 msgid "Last 7 days"
 msgstr "За 7 днів"
 
+msgid "Lavender"
+msgstr "Лаванда"
+
+msgid "Leaf"
+msgstr "Листя"
+
 msgid "Leave the password empty for an open network."
 msgstr "Для відкритої мережі залиште пароль порожнім."
 
@@ -3569,6 +3593,9 @@ msgstr "Висота світла"
 
 msgid "Light strength"
 msgstr "Сила світла"
+
+msgid "Lime"
+msgstr "Лайм"
 
 msgid "LINK TEXT"
 msgstr "ТЕКСТ ПОСИЛАННЯ"
@@ -4911,6 +4938,9 @@ msgstr "захищено: торкніться, щоб відкрити"
 msgid "Published: %s"
 msgstr "Опубліковано: %s"
 
+msgid "Pumpkin"
+msgstr "Гарбуз"
+
 msgid "Pure black: dark pixels stay off"
 msgstr "Чисто чорна: темні пікселі не світяться"
 
@@ -5559,6 +5589,9 @@ msgstr "Root на цьому Samsung потребує vbmeta з вимкнено
 msgid "Root on this Samsung needs verification off in vbmeta, and Android's data erased once, as the Magisk app does for Samsung. Later Magisk updates need no reset."
 msgstr "Root на цьому Samsung потребує вимкненої перевірки у vbmeta та одноразового стирання даних Android, як це робить застосунок Magisk для Samsung. Подальші оновлення Magisk скидання не потребують."
 
+msgid "Ruby"
+msgstr "Рубін"
+
 msgid "Run commands directly on this phone."
 msgstr "Виконуйте команди прямо на телефоні."
 
@@ -5624,6 +5657,9 @@ msgstr "Зберегти знімок системи"
 
 msgid "Save Android partitions to an SD card or a USB stick: a factory reset of Android erases userdata"
 msgstr "Зберігайте розділи Android на SD-картку або флешку: скидання Android до заводських налаштувань очищає userdata"
+
+msgid "Save changes"
+msgstr "Зберегти зміни"
 
 msgid "Save downloads to"
 msgstr "Куди зберігати завантаження"
@@ -5774,6 +5810,9 @@ msgstr "SD-карта, потім USB-накопичувач"
 
 msgid "SD free: %s   /   reserve: %s"
 msgstr "Вільно на SD: %s   /   резерв: %s"
+
+msgid "Sea"
+msgstr "Море"
 
 msgid "Search"
 msgstr "Шукати"
@@ -5969,6 +6008,12 @@ msgstr "розмір невідомий"
 
 msgid "Size, largest first"
 msgstr "Розмір, спершу більші"
+
+msgid "Sky"
+msgstr "Небо"
+
+msgid "Slate"
+msgstr "Шифер"
 
 msgid "Slide"
 msgstr "Ковзання"
@@ -6174,6 +6219,9 @@ msgstr "Знос пам'яті"
 msgid "Strong"
 msgstr "Сильна"
 
+msgid "Sun"
+msgstr "Сонце"
+
 msgid "Sunday"
 msgstr "Неділя"
 
@@ -6329,6 +6377,9 @@ msgstr "Бекенд не надав шляхів цілей."
 
 msgid "Targets to replace"
 msgstr "Цілі для заміни"
+
+msgid "Taupe"
+msgstr "Сіро-коричневий"
 
 msgid "Telegram"
 msgstr "Telegram"
@@ -8163,6 +8214,9 @@ msgstr "Вимкнення"
 msgid "Turning on Wi-Fi..."
 msgstr "Увімкнення Wi-Fi..."
 
+msgid "Twilight"
+msgstr "Сутінки"
+
 msgid "Two files bring the same partition. Keep one firmware in the folder."
 msgstr "Два файли містять той самий розділ. Залиште в теці одну прошивку."
 
@@ -8577,6 +8631,9 @@ msgstr "Тут з’являються відео, додані з «Файлі�
 msgid "View"
 msgstr "Переглянути"
 
+msgid "Violet"
+msgstr "Фіалка"
+
 msgid "VISIBLE NETWORKS"
 msgstr "ВИДИМІ МЕРЕЖІ"
 
@@ -8702,6 +8759,12 @@ msgstr ""
 
 msgid "WILL BE ERASED"
 msgstr "БУДЕ ВИДАЛЕНО"
+
+msgid "Window Color"
+msgstr "Колір вікна"
+
+msgid "Window color saved"
+msgstr "Колір вікна збережено"
 
 msgid "Wipe"
 msgstr "Очищення"

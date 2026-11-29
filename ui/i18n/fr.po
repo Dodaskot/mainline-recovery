@@ -1182,6 +1182,9 @@ msgstr "Paramètres Bluetooth"
 msgid "Blur dissolve"
 msgstr "Fondu flou"
 
+msgid "Blush"
+msgstr "Rose"
+
 msgid "Board revision"
 msgstr "Révision de la carte"
 
@@ -1422,6 +1425,9 @@ msgstr "Ne modifiez que cette entrée précise si elle correspond encore à la v
 msgid "Change password"
 msgstr "Changer le mot de passe"
 
+msgid "Change the color of your window borders, Start menu, and taskbar"
+msgstr "Modifiez la couleur des bordures de fenêtres, du menu Démarrer et de la barre des tâches"
+
 msgid "Changed:"
 msgstr "Modifié :"
 
@@ -1559,6 +1565,9 @@ msgstr "Puce"
 
 msgid "Chip made"
 msgstr "Puce fabriquée"
+
+msgid "Chocolate"
+msgstr "Chocolat"
 
 msgid "Choose a filesystem. Android may ask you to verify its password."
 msgstr ""
@@ -1754,6 +1763,9 @@ msgstr "Nom de code"
 
 msgid "Collapse"
 msgstr "Réduire"
+
+msgid "Color intensity:"
+msgstr "Intensité de la couleur :"
 
 msgid "Colors removed"
 msgstr "Couleurs supprimées"
@@ -2847,6 +2859,12 @@ msgstr "DEPUIS LE CATALOGUE"
 msgid "From the internet"
 msgstr "Depuis Internet"
 
+msgid "Frost"
+msgstr "Givre"
+
+msgid "Fuchsia"
+msgstr "Fuchsia"
+
 msgid "Full"
 msgstr "Pleine"
 
@@ -3528,6 +3546,12 @@ msgstr ""
 msgid "Last 7 days"
 msgstr ""
 
+msgid "Lavender"
+msgstr "Lavande"
+
+msgid "Leaf"
+msgstr "Feuille"
+
 msgid "Leave the password empty for an open network."
 msgstr "Laissez le mot de passe vide pour un réseau ouvert."
 
@@ -3569,6 +3593,9 @@ msgstr "Hauteur de la lumière"
 
 msgid "Light strength"
 msgstr "Intensité de la lumière"
+
+msgid "Lime"
+msgstr "Citron vert"
 
 msgid "LINK TEXT"
 msgstr "TEXTE DU LIEN"
@@ -4911,6 +4938,9 @@ msgstr "protégée : touchez pour ouvrir"
 msgid "Published: %s"
 msgstr "Publié : %s"
 
+msgid "Pumpkin"
+msgstr "Citrouille"
+
 msgid "Pure black: dark pixels stay off"
 msgstr "Noir pur : les pixels sombres restent éteints"
 
@@ -5559,6 +5589,9 @@ msgstr "Le root sur ce Samsung nécessite vbmeta avec la vérification désactiv
 msgid "Root on this Samsung needs verification off in vbmeta, and Android's data erased once, as the Magisk app does for Samsung. Later Magisk updates need no reset."
 msgstr "Le root sur ce Samsung nécessite la vérification désactivée dans vbmeta et l’effacement unique des données Android, comme le fait l’app Magisk pour Samsung. Les mises à jour ultérieures de Magisk ne demandent pas de réinitialisation."
 
+msgid "Ruby"
+msgstr "Rubis"
+
 msgid "Run commands directly on this phone."
 msgstr "Exécutez des commandes sur ce téléphone."
 
@@ -5624,6 +5657,9 @@ msgstr "Enregistrer un instantané"
 
 msgid "Save Android partitions to an SD card or a USB stick: a factory reset of Android erases userdata"
 msgstr "Enregistrez les partitions Android sur une carte SD ou une clé USB : une réinitialisation d’usine d’Android efface userdata"
+
+msgid "Save changes"
+msgstr "Enregistrer les modifications"
 
 msgid "Save downloads to"
 msgstr "Enregistrer les téléchargements sur"
@@ -5774,6 +5810,9 @@ msgstr "Carte SD, sinon clé USB"
 
 msgid "SD free: %s   /   reserve: %s"
 msgstr "SD libre : %s   /   réserve : %s"
+
+msgid "Sea"
+msgstr "Mer"
 
 msgid "Search"
 msgstr "Rechercher"
@@ -5969,6 +6008,12 @@ msgstr "taille inconnue"
 
 msgid "Size, largest first"
 msgstr "Taille, plus grands d'abord"
+
+msgid "Sky"
+msgstr "Ciel"
+
+msgid "Slate"
+msgstr "Ardoise"
 
 msgid "Slide"
 msgstr "Glissement"
@@ -6174,6 +6219,9 @@ msgstr "Usure du stockage"
 msgid "Strong"
 msgstr "Forte"
 
+msgid "Sun"
+msgstr "Soleil"
+
 msgid "Sunday"
 msgstr "dimanche"
 
@@ -6329,6 +6377,9 @@ msgstr "Le backend n'a pas fourni les chemins cibles."
 
 msgid "Targets to replace"
 msgstr "Cibles à remplacer"
+
+msgid "Taupe"
+msgstr "Taupe"
 
 msgid "Telegram"
 msgstr "Telegram"
@@ -8163,6 +8214,9 @@ msgstr "Extinction"
 msgid "Turning on Wi-Fi..."
 msgstr "Activation du Wi-Fi..."
 
+msgid "Twilight"
+msgstr "Crépuscule"
+
 msgid "Two files bring the same partition. Keep one firmware in the folder."
 msgstr "Deux fichiers apportent la même partition. Gardez un seul firmware dans le dossier."
 
@@ -8577,6 +8631,9 @@ msgstr "Les vidéos ajoutées depuis Fichiers apparaissent ici."
 msgid "View"
 msgstr "Voir"
 
+msgid "Violet"
+msgstr "Violet"
+
 msgid "VISIBLE NETWORKS"
 msgstr "RÉSEAUX VISIBLES"
 
@@ -8702,6 +8759,12 @@ msgstr ""
 
 msgid "WILL BE ERASED"
 msgstr "SERA EFFACÉ"
+
+msgid "Window Color"
+msgstr "Couleur de la fenêtre"
+
+msgid "Window color saved"
+msgstr "Couleur de la fenêtre enregistrée"
 
 msgid "Wipe"
 msgstr "Effacer"

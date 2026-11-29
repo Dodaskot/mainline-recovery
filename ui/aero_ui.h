@@ -124,13 +124,13 @@ static void w7_window_draw(App*a,int client_top){
    the icons of the four windows on the taskbar, the desktop and the Start menu (2026-11-29, the owner: Windows 7's
    own icons in a theme of one's own). Without one, the interface's glyph. */
 enum { W7_PIC_ORB, W7_PIC_WINDOW, W7_PIC_TRAY_NETWORK=W7_PIC_WINDOW+TAB_COUNT, W7_PIC_TRAY_BLUETOOTH, W7_PIC_TRAY_VOLUME,
-       W7_PIC_TRAY_BATTERY, W7_PIC_TRAY_FLAG, W7_PIC_TRACKBAR_THUMB, W7_PIC_TRACKBAR_TRACK, W7_PICS };
+       W7_PIC_TRAY_BATTERY, W7_PIC_TRAY_FLAG, W7_PIC_TRACKBAR_THUMB, W7_PIC_TRACKBAR_TRACK, W7_PIC_PALETTE, W7_PICS };
 /* the tray's (2026-11-29): "tray-network" frames side by side, not connected and then one to five bars; "tray-volume"
    muted and then four levels; "tray-battery" two rows, discharging (nine levels) over charging (eleven);
    "tray-bluetooth" and "tray-flag" one each. "trackbar-thumb": a slider's thumb, its five states one above the other
    (normal, hot, pressed, focused, disabled); "trackbar-track": its channel, a nine-slice with one-pixel edges. */
 static const char*const w7_picture_names[W7_PICS]={"orb","overview","systems","files","tools","tray-network","tray-bluetooth",
-                                                   "tray-volume","tray-battery","tray-flag","trackbar-thumb","trackbar-track"};
+                                                   "tray-volume","tray-battery","tray-flag","trackbar-thumb","trackbar-track","palette"};
 static struct{uint8_t*rgba;int w,h;}w7_pics[W7_PICS];static const Theme*w7_pics_theme;static unsigned int w7_pics_generation;
 static const uint8_t*w7_theme_picture(int which,int*w,int*h){
     if(w7_pics_theme!=ui_theme||w7_pics_generation!=theme_files_generation){
@@ -218,7 +218,7 @@ static void w7_taskbar(App*a){
     w7_orb(a,52,tab_top(a)+40,30,pressed(a,A_W7_START),w->start);
     register_button(a,orb,A_W7_START,true,0);
     /* the windows: their icons only, side by side after the Start button, as Windows 7's taskbar has them (2026-11-29,
-       the owner: "the panel exactly like that") */
+       the owner: 'the panel exactly like that') */
     int cw=W7_TASK_W;
     for(int t=0;t<TAB_COUNT;t++){
         Rect cell={W7_ORB_W+t*cw,tab_top(a),cw,TAB_HEIGHT};int cx=cell.x+cw/2,cy=cell.y+TAB_HEIGHT/2-2;
@@ -237,7 +237,7 @@ static void w7_taskbar(App*a){
 }
 
 /* --- a slider ------------------------------------------------------------------------------------------------- */
-/* Windows 7's trackbar (2026-11-29, the owner: "the sliders as Windows has them"): a thin sunken channel and its
+/* Windows 7's trackbar (2026-11-29, the owner: 'the sliders as Windows has them'): a thin sunken channel and its
    thumb that points down, the theme's "trackbar-track" and "trackbar-thumb" when it brings them, drawn alike when not;
    larger than Windows' for a finger. False outside the Windows 7 look: the slider is drawn as before. */
 #define W7_THUMB_W 30
@@ -363,7 +363,7 @@ static void w7_desktop_icons(App*a,bool interactive){
             aero_rims(a,tile,8,0x5f7e9eu,220u,0xffffffu,220u,120u);
             icon(a,tab_glyph[t],cx-24,tile.y+18,48,ORANGE);
         }
-        /* white names with a dark shadow, no glow of the glass (2026-11-29, the owner: "no white aura") */
+        /* white names with a dark shadow, no glow of the glass (2026-11-29, the owner: 'no white aura') */
         Rect label={cell.x,cell.y+104,cell.w,36};bool glow=aero_text_glow;aero_text_glow=false;
         centered(a,(Rect){label.x+2,label.y+2,label.w,label.h},0,0x000000u,tab_label[t]);
         centered(a,(Rect){label.x+1,label.y+1,label.w,label.h},0,0x000000u,tab_label[t]);
@@ -389,6 +389,62 @@ static void w7_card_frame(App*a,Rect r,const char*title){
     bool glow=aero_text_glow;aero_text_glow=false;
     raw_text(true);aero_glow(a,f.x+18,f.y+10,text_width(title,0)+8,34);ellipsis(a,f.x+22,f.y+12,f.w-44,0,0x000000u,title);raw_text(false);
     aero_text_glow=glow;
+}
+
+/* --- Window Color ----------------------------------------------------------------------------------------------- */
+/* Windows 7's sixteen colours of the glass (2026-11-29, the owner: 'the Aero palettes as Windows has them'), read from
+   its own swatches (themecpl.dll's bitmaps, the colour layer of each); Sky's intensity is aero.theme's ColorizationColor
+   (0x6B74B8FC), the others' the alpha of their swatch. A theme may bring the swatches' picture "palette" (sixteen
+   squares, four by four). */
+static const struct{const char*name;uint32_t rgb;unsigned char intensity;}w7_palette[16]={
+    {"Sky",0x74b8fcu,0x6b},{"Twilight",0x0046adu,0xa7},{"Sea",0x32cdcdu,0xcc},{"Leaf",0x14a600u,0xa5},
+    {"Lime",0x97d937u,0xc2},{"Sun",0xfadc0eu,0x7f},{"Pumpkin",0xff9c00u,0xa7},{"Ruby",0xce0f0fu,0xbe},
+    {"Fuchsia",0xff0099u,0x7f},{"Blush",0xfcc7f8u,0xbe},{"Violet",0x6e3ba1u,0xa5},{"Lavender",0x8d5a94u,0x59},
+    {"Taupe",0x98844cu,0x7f},{"Chocolate",0x4f1b1bu,0xa7},{"Slate",0x555555u,0x7f},{"Frost",0xdededeu,0xb7}};
+#define W7_INTENSITY_MIN 26   /* Windows 7's slider: about 10 % to 85 % */
+#define W7_INTENSITY_MAX 217
+/* The choice begins as the glass is now: the saved colour, or the theme's own. */
+static void w7_color_begin(App*a){
+    W7State*w=&a->w7;uint32_t tint=PANEL;unsigned int intensity=ui_theme->surface_alpha<255?ui_theme->surface_alpha:200u;
+    w->pal_open=false;aero_glass_color(a,&tint,&intensity);
+    w->pal_rgb=tint;w->pal_intensity=(int)intensity;w->pal_pick=-1;
+    for(int n=0;n<16;n++)if(w7_palette[n].rgb==tint)w->pal_pick=n;
+    w->pal_open=true;w->pal_drag=false;
+}
+static void w7_color_open(App*a){a->page_scroll=0;screen(a,WINDOW_COLOR);w7_color_begin(a);}
+static void w7_color_intensity_at(App*a,Rect r,int x){
+    int x0=r.x+24,x1=r.x+r.w-24;if(x1<=x0)return;
+    int v=W7_INTENSITY_MIN+(x-x0)*(W7_INTENSITY_MAX-W7_INTENSITY_MIN)/(x1-x0);
+    if(v<W7_INTENSITY_MIN)v=W7_INTENSITY_MIN;
+    if(v>W7_INTENSITY_MAX)v=W7_INTENSITY_MAX;
+    if(v!=a->w7.pal_intensity){a->w7.pal_intensity=v;a->dirty=true;}
+}
+static void render_w7_color(App*a){
+    W7State*w=&a->w7;if(!w->pal_open)w7_color_begin(a);
+    heading(a,"Window Color","Change the color of your window borders, Start menu, and taskbar",true);
+    int y=254;Bounds b=canvas_bounds(a);int pw=0,ph=0;const uint8_t*swatches=w7_theme_picture(W7_PIC_PALETTE,&pw,&ph);
+    for(int n=0;n<16;n++){
+        Rect cell={28+(n%4)*166,y+(n/4)*178,160,172};int cx=cell.x+cell.w/2,cy=cell.y+66;bool chosen=w->pal_pick==n,down=pressed(a,A_W7_SWATCH+n);
+        if(chosen||down)aero_select(a,(Rect){cell.x+6,cell.y,cell.w-12,cell.h-4},4,down);
+        if(swatches&&pw>=4&&ph>=4){int side=pw/4;w7_blit_part(a,swatches,pw,(n%4)*side,(n/4)*side,side,side,nx(cx-54),nx(cy-54),nx(108),nx(108));}
+        else{
+            canvas_rounded(a->pixels,b,nx(cx-50),nx(cy-50),nx(cx+50),nx(cy+50),9.f,0x7f8a96u,0x7f8a96u,255);
+            canvas_rounded(a->pixels,b,nx(cx-48),nx(cy-48),nx(cx+48),nx(cy+48),7.f,w7_palette[n].rgb,w7_palette[n].rgb,255);
+            canvas_rounded(a->pixels,b,nx(cx-48),nx(cy-48),nx(cx+48),nx(cy-4),7.f,0xffffffu,0xffffffu,70);
+        }
+        centered(a,(Rect){cell.x,cell.y+128,cell.w,36},0,TEXT,w7_palette[n].name);
+        register_button(a,cell,A_W7_SWATCH+n,true,0);
+    }
+    y+=4*178+20;
+    text(a,40,y,0,TEXT,"Color intensity:");
+    int x0=60,x1=660,knob=x0+(w->pal_intensity-W7_INTENSITY_MIN)*(x1-x0)/(W7_INTENSITY_MAX-W7_INTENSITY_MIN);
+    if(knob<x0)knob=x0;
+    if(knob>x1)knob=x1;
+    w7_trackbar(a,x0,x1,y+76,knob,true,w->pal_drag);
+    register_button(a,(Rect){x0-24,y+34,x1-x0+48,84},A_W7_INTENSITY,true,0);
+    y+=150;
+    button(a,(Rect){256,y,260,72},"Save changes",A_W7_COLOR_SAVE,true,true,0);
+    button(a,(Rect){528,y,164,72},"Cancel",A_W7_COLOR_CANCEL,true,false,0);
 }
 
 /* --- the Start menu ------------------------------------------------------------------------------------------- */
@@ -521,6 +577,13 @@ static bool w7_action(App*a,int id){
     W7State*w=&a->w7;if(!w->on)return false;
     if(id==A_W7_START){w->start=!w->start;a->dirty=true;return true;}
     if(id==A_W7_TRAY){w->start=false;qs_open(a,false);a->dirty=true;return true;}
+    if(id==A_W7_COLOR){w->start=false;w7_color_open(a);return true;}
+    if(id>=A_W7_SWATCH&&id<A_W7_SWATCH+16){int n=id-A_W7_SWATCH;w->pal_pick=n;w->pal_rgb=w7_palette[n].rgb;w->pal_intensity=w7_palette[n].intensity;a->dirty=true;return true;}
+    if(id==A_W7_INTENSITY)return true;  /* the finger's place sets it (w7_pointer) */
+    if(id==A_W7_COLOR_SAVE&&w->pal_open){
+        snprintf(a->aero_color,sizeof(a->aero_color),"%06x",(unsigned int)(w->pal_rgb&0xffffffu));a->aero_intensity=w->pal_intensity;
+        w->pal_open=false;settings_changed(a);toast(a,"Window color saved");screen(a,THEME);return true;}
+    if(id==A_W7_COLOR_CANCEL){w->pal_open=false;screen(a,THEME);return true;}
     if(id>=A_W7_TASK&&id<A_W7_TASK+TAB_COUNT){int t=id-A_W7_TASK;w->start=false;
         if(!w->desktop&&a->shell.tab==t&&w->state[t]==W7_OPEN){w7_minimize(a);return true;}
         w7_open(a,t,w->state[t]!=W7_OPEN||w->desktop||a->shell.tab!=t);return true;}
@@ -548,6 +611,16 @@ static void w7_clamp(App*a,int*dx,int*dy){
 static bool w7_pointer(App*a,bool down,int x,int y,uint64_t now){
     W7State*w=&a->w7;if(!w->on)return false;
     int t=a->shell.tab;
+    /* Window Color's intensity: the finger's place on the slider, while it is held */
+    if(a->screen==WINDOW_COLOR&&w->pal_open){
+        if(w->pal_drag){
+            for(int i=0;i<a->button_count;i++)if(a->buttons[i].action==A_W7_INTENSITY){w7_color_intensity_at(a,a->buttons[i].r,x);break;}
+            if(!down){w->pal_drag=false;a->pointer_down=false;a->dirty=true;}
+            return true;
+        }
+        if(down&&!a->pointer_down){int i=button_at(a,x,y);
+            if(i>=0&&a->buttons[i].action==A_W7_INTENSITY){w->pal_drag=true;a->pointer_down=true;a->pressed_action=0;w7_color_intensity_at(a,a->buttons[i].r,x);return true;}}
+    }
     /* the size grip held: the window grows or shrinks from its top-left corner (2026-11-29, the owner: windows that
        can be made smaller) */
     if(w->resizing){

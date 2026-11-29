@@ -4,6 +4,21 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta41 (not released yet)
+
+### Windows 7's look (a theme with `"look": "aero"`)
+
+Every other theme is drawn as before, pixel for pixel (217 of 218 screens identical in Graphite and Daylight, Balanced and Maximum; the other one shows the time).
+
+- **The notification area at the top**, where the status row was: the taskbar's dark glass, the clock over the date, the battery, the volume, the network, Bluetooth when it is on, the Action Center's flag and the arrow of the hidden icons; a tap opens Quick Settings. No name of the recovery there.
+- **The taskbar** shows its windows as icons only, side by side after the Start button.
+- **The desktop's names** are white with a dark shadow, without the glass's glow.
+- **Switching windows** shows the desktop and its icons behind the windows' cards, each a small window of glass with its title; no window under them.
+- **Sliders** are Windows 7's trackbar: a thin channel and the thumb that points down, larger for a finger.
+- **Smaller windows:** a restored window has Windows 7's size grip at its lower right corner; held and moved, the window is made smaller (to half) or larger again, its buttons with it, and the desktop shows around it.
+- **Window Color** (Theme → Window Color): Windows 7's sixteen colours of the glass, Sky to Frost, with their intensity; the glass takes the colour as soon as it is chosen, and keeps it when it is saved.
+- A theme may bring pictures for all of it (THEMES_API.md: the tray's, the trackbar's and Window Color's swatches); at most 32 pictures in a theme.
+
 ## 1.1.0-beta40 (2026-11-29)
 
 ### Fixes from testing

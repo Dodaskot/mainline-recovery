@@ -165,6 +165,7 @@ typedef struct {
     uint32_t *glass;                /* the theme's backdrop, frosted once, behind the floating bars */
     const void *glass_theme;
     unsigned int glass_mode;        /* the effects mode its frost was made for (recovery_ui.c fx_frost) */
+    uint32_t glass_tint; unsigned int glass_intensity;  /* and the colour it was made with (Window Color) */
     HomeStats stats;
 } ShellState;
 /* Windows 7's desktop for the "aero" look (aero_ui.h). */
@@ -178,6 +179,7 @@ typedef struct {
     bool dragging, drag_moved; int drag_x, drag_y, drag_dx, drag_dy; uint64_t title_tap;
     float scale[TAB_COUNT];  /* a restored window made smaller by its size grip (0: whole), 2026-11-29 */
     bool resizing; int resize_x, resize_y; float resize_s0;
+    bool pal_open, pal_drag; int pal_pick, pal_intensity; uint32_t pal_rgb;  /* Window Color, as chosen there (2026-11-29) */
     int anim; uint64_t anim_at;       /* W7_ANIM_*: a window opening, closing, minimized */
     uint32_t *snap; int snap_x, snap_y, snap_w, snap_h, anim_tx, anim_ty;  /* the closing window's picture */
     uint32_t *scratch;

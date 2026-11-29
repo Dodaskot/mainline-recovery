@@ -131,7 +131,7 @@ static void recents_go(App*a,int index){
 
 static void render_recents(App*a){
     /* Windows 7's look: the desktop and its icons behind the windows, no window under them (2026-11-29, the owner:
-       "no other window behind, only the background with the icons") */
+       'no other window behind, only the background with the icons') */
     bool seven=w7_on();
     if(seven){w7_desktop_icons(a,false);status_row(a);}
     else{if(a->menu_backdrop){fx_discard();memcpy(a->pixels,a->menu_backdrop,(size_t)NW*NH*sizeof(uint32_t));}heading(a,"",NULL,false);}

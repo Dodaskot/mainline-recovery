@@ -391,6 +391,7 @@ Beside the installed systems: they and /home stay.
 Bluetooth
 Bluetooth settings
 Blur dissolve
+Blush
 Board revision
 BOOT
 Boot + used ext4 blocks\nSave the Linux kernel and root filesystem offline.
@@ -471,6 +472,7 @@ Change
 Change choices
 Change only this exact entry if it still matches the version you inspected. This action is not recursive.
 Change password
+Change the color of your window borders, Start menu, and taskbar
 Changed:
 Changes only this entry. No recursive mode changes.
 Changes only this entry. The kernel may clear setuid, setgid or file capabilities when ownership changes.
@@ -517,6 +519,7 @@ Checking...
 Checkpoint space: %s
 Chip
 Chip made
+Chocolate
 Choose a filesystem. Android may ask you to verify its password.
 Choose a folder inside %s
 Choose a mounted volume again.
@@ -582,6 +585,7 @@ Close the terminal
 Close whatever is using the stick and try again.
 Code name
 Collapse
+Color intensity:
 Colors removed
 Comes with this recovery: nothing is downloaded
 Command running / it continues after you exit
@@ -946,6 +950,8 @@ From a theme file
 From the Android app
 FROM THE CATALOG
 From the internet
+Frost
+Fuchsia
 Full
 GB
 Gemeinsame Dateien
@@ -1173,6 +1179,8 @@ Large files, read by Android and computers
 Largest first
 Last 30 days
 Last 7 days
+Lavender
+Leaf
 Leave the password empty for an open network.
 Leave without saving these edits?
 Leaving the button cancels the hold.
@@ -1187,6 +1195,7 @@ Light follows the phone
 Light glass on a soft gradient
 Light height
 Light strength
+Lime
 LINK TEXT
 Links only
 Linux
@@ -1634,6 +1643,7 @@ Protect copies with a password
 Protected with the password of copies: it gets the name .enc and opens in Files with that password, or with openssl on a computer (see the README).
 protected: tap to open
 Published: %s
+Pumpkin
 Pure black: dark pixels stay off
 Putting the old content back
 Queue (%d)
@@ -1850,6 +1860,7 @@ Root installed
 Root on this Samsung needs vbmeta with verification off, flashed in Download mode: prepare it first
 Root on this Samsung needs vbmeta with verification off. The bootloader locks vbmeta while the phone runs: prepare it here, flash it in Download mode (Heimdall or Odin), then come back.
 Root on this Samsung needs verification off in vbmeta, and Android's data erased once, as the Magisk app does for Samsung. Later Magisk updates need no reset.
+Ruby
 Run commands directly on this phone.
 Run in the terminal
 Run its installer
@@ -1872,6 +1883,7 @@ Samsung, GSI or a ROM
 Saturday
 Save a system snapshot
 Save Android partitions to an SD card or a USB stick: a factory reset of Android erases userdata
+Save changes
 Save downloads to
 Save it, install another, bring the data back
 Save or discard edits before changing storage mounts.
@@ -1922,6 +1934,7 @@ SD card and Android data
 SD card and USB drives
 SD card, then a USB drive
 SD free: %s   /   reserve: %s
+Sea
 Search
 Search and filters
 Search or type an address
@@ -1987,6 +2000,8 @@ Size available during verification
 size in manifest
 size unknown
 Size, largest first
+Sky
+Slate
 Slide
 Software
 Sort by
@@ -2055,6 +2070,7 @@ Storage is in use
 Storage size
 Storage wear
 Strong
+Sun
 Sunday
 super has no room for this system image.
 super is laid out for this ROM first: 
@@ -2107,6 +2123,7 @@ Tap to use for backups
 Target build
 Target paths were not provided by the backend.
 Targets to replace
+Taupe
 Telegram
 Temperature
 Terminal
@@ -2718,6 +2735,7 @@ Turn the phone off
 Turned
 Turning off
 Turning on Wi-Fi...
+Twilight
 Two files bring the same partition. Keep one firmware in the folder.
 TWRP- / OrangeFox-Sicherung prüfen
 Type
@@ -2856,6 +2874,7 @@ Video player
 video=
 Videos you add from Files show here.
 View
+Violet
 VISIBLE NETWORKS
 Visible networks. Recovery stays connected until it restarts.
 Voltage
@@ -2898,6 +2917,8 @@ Wi-Fi: %s  /  script: %s
 width=
 Wikipedia
 WILL BE ERASED
+Window Color
+Window color saved
 Wipe
 wipe
 Wipe cache
