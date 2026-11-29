@@ -248,37 +248,71 @@ def bind_render_node(root, node):
 SOUND_SELECT = Path('/run/a22x-recovery/sound/output')
 SWITCH_PLUGIN = Path(__file__).with_name('alsa')/'libasound_module_pcm_a22x_switch.so'
 MEDIA_RUN = Path('/run/a22x-recovery/media')
-BLUEALSA_PLUGIN = MEDIA_RUN/'root/usr/lib/alsa-lib/libasound_module_pcm_bluealsa.so'
+# The media service's RAM: a browser started before it binds the folders it fills later (2026-11-29, #19).
+MEDIA_RUN_OPTIONS = 'size=48m,mode=0700'
+MEDIA_SHARED = ('dbus', 'alsa')
+
+
+def media_mounted(path=MEDIA_RUN, mountinfo='/proc/self/mountinfo'):
+    try:
+        return any(line.split()[4] == str(path) for line in Path(mountinfo).read_text().splitlines())
+    except OSError:
+        return False
+
+
+def prepare_media_folders():
+    """MEDIA_RUN/run/dbus and MEDIA_RUN/run/alsa, made now if the media service has not started yet: on its RAM as the
+    service makes it (media_service.prepare_root keeps a RAM that is there). Called in the recovery's own namespace,
+    before the browser's is made: that RAM is then the same in both, so what the service puts there later (BlueALSA's
+    plugin, share_alsa_plugin; the bus's socket) shows in a browser that started first. None when they cannot be made."""
+    try:
+        if not media_mounted():
+            MEDIA_RUN.mkdir(mode=0o700, parents=True, exist_ok=True)
+            mount('-t', 'tmpfs', '-o', MEDIA_RUN_OPTIONS, 'tmpfs', MEDIA_RUN)
+        folders = []
+        for name in MEDIA_SHARED:
+            folder = MEDIA_RUN/'run'/name
+            folder.mkdir(mode=0o755, parents=True, exist_ok=True)
+            folder.chmod(0o755)
+            folders.append(folder)
+        return folders
+    except (OSError, subprocess.CalledProcessError):
+        return None
 
 
 def bind_sound_output(root, home):
-    """The switch's plugin (from the image) and BlueALSA's (from the media runtime) copied into the
-    browser's /tmp/a22x-sound, root's and read only for the browser; the file naming the output as
-    ~/.a22x-output, read only; and the media runtime's system bus at /run/dbus, where BlueALSA's plugin
-    asks for the headphones' stream (the bus lets the browser's user speak to BlueALSA only,
-    media_service). Anything missing leaves the sound on the phone (the switch's fallback)."""
+    """The switch's plugin (from the image) copied into the browser's /tmp/a22x-sound, root's and read only for the
+    browser; the file naming the output as ~/.a22x-output, read only; and the media service's /run/dbus and /run/alsa,
+    bound at /run/dbus and /run/alsa whether it runs yet or not: there BlueALSA's plugin (sound.py's pcm_type) asks the
+    bus for the headphones' stream (the bus lets the browser's user speak to BlueALSA only, media_service). Before
+    2026-11-29 both were taken only if the service ran already, and a browser opened before Bluetooth stayed on the
+    phone's speaker (a tester and the owner, #19). Anything missing leaves the sound on the phone (the switch's
+    fallback)."""
     plugins = root/'tmp/a22x-sound'
     plugins.mkdir(mode=0o755)
     plugins.chmod(0o755)
-    for source in (SWITCH_PLUGIN, BLUEALSA_PLUGIN):
-        try:
-            if source.is_file() and source.stat().st_size <= 4 << 20:
-                copy = plugins/source.name
-                copy.write_bytes(source.read_bytes())
-                copy.chmod(0o644)
-        except OSError:
-            pass
+    try:
+        if SWITCH_PLUGIN.is_file() and SWITCH_PLUGIN.stat().st_size <= 4 << 20:
+            copy = plugins/SWITCH_PLUGIN.name
+            copy.write_bytes(SWITCH_PLUGIN.read_bytes())
+            copy.chmod(0o644)
+    except OSError:
+        pass
     if SOUND_SELECT.is_file():
         select = home/'.a22x-output'
         select.touch(0o644)
         mount('--bind', SOUND_SELECT, select)
         mount('-o', 'remount,bind,ro,nosuid,nodev,noexec', select)
-    bus = MEDIA_RUN/'run/dbus'
-    if (bus/'system_bus_socket').exists() and (root/'run').is_dir():
+    folders = [MEDIA_RUN/'run'/name for name in MEDIA_SHARED] if media_mounted() else []
+    folders = [folder for folder in folders if folder.is_dir()]
+    if folders and (root/'run').is_dir():
         mount('-t', 'tmpfs', '-o', 'size=64k,mode=755,nosuid,nodev,noexec', 'tmpfs', root/'run')
-        (root/'run/dbus').mkdir(mode=0o755)
-        mount('--bind', bus, root/'run/dbus')
-        mount('-o', 'remount,bind,ro,nosuid,nodev,noexec', root/'run/dbus')
+        for folder in folders:
+            (root/'run'/folder.name).mkdir(mode=0o755)
+            mount('--bind', folder, root/'run'/folder.name)
+            # the plugin is mapped to run: /run/alsa without noexec (2026-11-29, on the owner's phone: dlopen said
+            # "Operation not permitted" and the sound stayed on the speaker); the bus's folder keeps it
+            mount('-o', 'remount,bind,ro,nosuid,nodev' + ('' if folder.name == 'alsa' else ',noexec'), root/'run'/folder.name)
 
 
 def bind_sound(root, home):
@@ -518,6 +552,8 @@ def run(ram_only=False, frames=False):
                     os.fchown(destfd,UID,UID)
                     # In the recovery's own namespaces: the step that moves finished downloads to a card.
                     ended = start_delivery(destfd)
+                    # Bluetooth's folders, in the recovery's namespace before the browser's is made (#19)
+                    prepare_media_folders()
                     os.unshare(os.CLONE_NEWNS|os.CLONE_NEWIPC)
                     mount('--make-rprivate','/')
                     detach_cards()

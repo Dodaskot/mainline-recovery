@@ -211,6 +211,24 @@ def layers():
     return [web_cache.ensure(manifest=FULL_MANIFEST, label='Player and Bluetooth', over=())]
 
 
+def share_alsa_plugin():
+    """BlueALSA's ALSA plugin, copied where a browser started before this service finds it (2026-11-29, a tester and the
+    owner, #19: the browser opened before Bluetooth played to the speaker, its sandbox made without the plugin and the
+    bus). web_launch binds RUN/run/alsa and RUN/run/dbus into every browser at its start, empty or not."""
+    source = ROOT / 'usr/lib/alsa-lib/libasound_module_pcm_bluealsa.so'
+    folder = RUN / 'run/alsa'
+    folder.mkdir(mode=0o755, parents=True, exist_ok=True)
+    folder.chmod(0o755)
+    if not source.is_file():
+        return False
+    target = folder / source.name
+    temporary = folder / (source.name + '.new')
+    temporary.write_bytes(source.read_bytes())
+    temporary.chmod(0o644)
+    temporary.replace(target)
+    return True
+
+
 def prepare_root():
     """ROOT: the engine and the media layer under a RAM layer, with the system's /proc, /sys and /dev."""
     if mounted(ROOT):
@@ -614,6 +632,7 @@ class Service:
         # web_cache tells its progress on fd 0, the browser's control socket; here it goes to the interface.
         web_cache.notify = lambda message: (log(message), self.tell({'event': 'progress', 'message': message}))
         prepare_root()
+        share_alsa_plugin()
         self.pairings = restore_pairings()
         (RUN / 'run/dbus/system_bus_socket').unlink(missing_ok=True)  # of a service that stopped hard
         dbus = start(['/usr/bin/dbus-daemon', '--system', '--nofork', '--nopidfile'])

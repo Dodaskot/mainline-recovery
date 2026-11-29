@@ -4,6 +4,12 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta40 (2026-11-29)
+
+### Fixes from testing
+
+- **The browser plays to Bluetooth headphones (#19).** Found on the owner's phone: a browser opened before Bluetooth made its sandbox without BlueALSA's plugin and the bus, and stayed on the phone's speaker for good; with them, the plugin could not be loaded from a folder mounted *noexec*. Now every browser gets the Bluetooth service's bus and plugin folders at its start, made empty if the service has not started yet (the service fills them when it does), and the plugin's folder is mounted read-only but loadable. Checked on the owner's phone: the headphones' stream opens in the browser's sandbox as its user.
+
 ## 1.1.0-beta39 (2026-11-29)
 
 ### Fixes from testing

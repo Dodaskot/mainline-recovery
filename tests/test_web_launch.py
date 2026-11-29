@@ -53,6 +53,54 @@ class FakePin:
         self.rechecked = True
 
 
+class BluetoothFolders(unittest.TestCase):
+    """#19 (2026-11-29): a browser opened before Bluetooth played to the speaker; the media service's bus and plugin
+    folders are made before the browser's namespace and bound into it whether the service runs or not."""
+
+    def test_folders_are_made_on_the_media_ram_and_bound_empty(self):
+        with tempfile.TemporaryDirectory() as folder:
+            media = Path(folder, 'media')
+            mounts = []
+            def fake_mount(*args, keep=()):
+                mounts.append(tuple(map(str, args)))
+            with patch.object(web_launch, 'MEDIA_RUN', media), patch.object(web_launch, 'mount', fake_mount), \
+                    patch.object(web_launch, 'media_mounted', lambda *a, **k: any(m[:2] == ('-t', 'tmpfs') for m in mounts)):
+                made = web_launch.prepare_media_folders()
+                self.assertEqual([str(f) for f in made], [str(media / 'run/dbus'), str(media / 'run/alsa')])
+                self.assertEqual(mounts[0], ('-t', 'tmpfs', '-o', web_launch.MEDIA_RUN_OPTIONS, 'tmpfs', str(media)))
+                for f in made:
+                    self.assertEqual(f.stat().st_mode & 0o777, 0o755)
+                # the browser's root: /run a small RAM, /run/dbus and /run/alsa the media service's, read only
+                root, home = Path(folder, 'root'), Path(folder, 'home')
+                (root / 'run').mkdir(parents=True); (root / 'tmp').mkdir(); home.mkdir()
+                with patch.object(web_launch, 'SOUND_SELECT', Path(folder, 'absent')):
+                    web_launch.bind_sound_output(root, home)
+                binds = [m for m in mounts if m[0] == '--bind']
+                self.assertEqual(binds, [('--bind', str(media / 'run/dbus'), str(root / 'run/dbus')),
+                                         ('--bind', str(media / 'run/alsa'), str(root / 'run/alsa'))])
+                # the bus read only and noexec; the plugin's folder read only but mapped to run (dlopen, #19)
+                self.assertIn(('-o', 'remount,bind,ro,nosuid,nodev,noexec', str(root / 'run/dbus')), mounts)
+                self.assertIn(('-o', 'remount,bind,ro,nosuid,nodev', str(root / 'run/alsa')), mounts)
+                self.assertFalse((root / 'tmp/a22x-sound/libasound_module_pcm_bluealsa.so').exists())
+
+    def test_the_media_ram_is_not_mounted_twice(self):
+        with tempfile.TemporaryDirectory() as folder:
+            media = Path(folder, 'media')
+            mounts = []
+            with patch.object(web_launch, 'MEDIA_RUN', media), patch.object(web_launch, 'mount', lambda *a, **k: mounts.append(a)), \
+                    patch.object(web_launch, 'media_mounted', lambda *a, **k: True):
+                self.assertEqual(len(web_launch.prepare_media_folders()), 2)
+            self.assertEqual(mounts, [])
+
+    def test_mountinfo_is_read_for_the_media_ram(self):
+        with tempfile.TemporaryDirectory() as folder:
+            info = Path(folder, 'mountinfo')
+            info.write_text('36 25 0:31 / /run/a22x-recovery/media rw,relatime shared:1 - tmpfs tmpfs rw\n')
+            self.assertTrue(web_launch.media_mounted(Path('/run/a22x-recovery/media'), str(info)))
+            self.assertFalse(web_launch.media_mounted(Path('/run/a22x-recovery/other'), str(info)))
+            self.assertFalse(web_launch.media_mounted(Path('/x'), str(Path(folder, 'missing'))))
+
+
 class LoadPackage(unittest.TestCase):
     def test_verified_copy_is_sealed(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -70,6 +70,27 @@ class LayerTests(unittest.TestCase):
         self.assertNotIn('media_full_packages.json', self.ensured)
 
 
+class SharedPluginTests(unittest.TestCase):
+    """#19 (2026-11-29): BlueALSA's plugin where a browser started first finds it (web_launch binds RUN/run/alsa)."""
+
+    def test_the_plugin_is_copied_readable_and_replaced_whole(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run, root = Path(folder, 'run'), Path(folder, 'root')
+            source = root / 'usr/lib/alsa-lib/libasound_module_pcm_bluealsa.so'
+            with mock.patch.object(media_service, 'RUN', run), mock.patch.object(media_service, 'ROOT', root):
+                self.assertFalse(media_service.share_alsa_plugin())           # no runtime yet: the folder only
+                self.assertEqual((run / 'run/alsa').stat().st_mode & 0o777, 0o755)
+                source.parent.mkdir(parents=True)
+                source.write_bytes(b'plugin one')
+                self.assertTrue(media_service.share_alsa_plugin())
+                shared = run / 'run/alsa' / source.name
+                self.assertEqual((shared.read_bytes(), shared.stat().st_mode & 0o777), (b'plugin one', 0o644))
+                source.write_bytes(b'plugin two')
+                self.assertTrue(media_service.share_alsa_plugin())
+                self.assertEqual(shared.read_bytes(), b'plugin two')
+                self.assertEqual(sorted(p.name for p in (run / 'run/alsa').iterdir()), [source.name])
+
+
 class SoundOutputTests(unittest.TestCase):
     """2026-11-22: the interface tells where the browser's sound goes; the service writes sound.py's file."""
     def test_the_chosen_device_and_the_phone_reach_the_file(self):

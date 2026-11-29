@@ -51,6 +51,9 @@ SELECT = Path('/run/a22x-recovery/sound/output')
 SWITCH_PLUGIN = HERE / 'alsa' / 'libasound_module_pcm_a22x_switch.so'
 # The folder in the browser's sandbox that web_launch fills with the plugins, and the bound file.
 BROWSER_PLUGINS = '/tmp/a22x-sound'
+# BlueALSA's plugin in the browser: the media service's copy (share_alsa_plugin), in a folder web_launch binds at
+# every start, there or not yet, so a browser opened before Bluetooth finds it when it comes (2026-11-29, #19).
+BROWSER_BLUEALSA = '/run/alsa'
 BROWSER_SELECT = '/tmp/home/.a22x-output'
 ADDRESS = re.compile(r'[0-9A-F]{2}(:[0-9A-F]{2}){5}')
 CONTROL = '/dev/snd/controlC0'
@@ -287,7 +290,7 @@ def asoundrc(output, switch=False):
     lib "{BROWSER_PLUGINS}/libasound_module_pcm_a22x_switch.so"
 }}
 pcm_type.bluealsa {{
-    lib "{BROWSER_PLUGINS}/libasound_module_pcm_bluealsa.so"
+    lib "{BROWSER_BLUEALSA}/libasound_module_pcm_bluealsa.so"
 }}
 pcm.!default {{
     type a22x_switch

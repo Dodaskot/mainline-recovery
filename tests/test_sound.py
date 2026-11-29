@@ -28,6 +28,14 @@ class FakeCard:
 
 
 class SoundTests(unittest.TestCase):
+    def test_the_browsers_bluealsa_plugin_is_the_media_services_shared_copy(self):
+        # #19 (2026-11-29): the plugin comes from /run/alsa, bound at every browser start, so a browser opened before
+        # Bluetooth finds it when the service starts
+        text = sound.asoundrc('speaker', switch=True)
+        self.assertIn(f'lib "{sound.BROWSER_BLUEALSA}/libasound_module_pcm_bluealsa.so"', text)
+        self.assertEqual(sound.BROWSER_BLUEALSA, '/run/alsa')
+        self.assertNotIn(f'{sound.BROWSER_PLUGINS}/libasound_module_pcm_bluealsa.so', text)
+
     def test_the_players_headphones_follow_the_recoverys_volume(self):
         # #19 (2026-11-29): the player played to BlueALSA directly, past the softvol the volume keys move; its own copy
         # now has a22x_bt, the same softvol and control over BlueALSA, with the plugin of its own runtime
@@ -115,7 +123,7 @@ class SoundTests(unittest.TestCase):
         self.assertIn('select "%s"' % sound.BROWSER_SELECT, text)
         self.assertIn('fallback "a22x_phone"', text)
         self.assertIn('lib "%s/libasound_module_pcm_a22x_switch.so"' % sound.BROWSER_PLUGINS, text)
-        self.assertIn('lib "%s/libasound_module_pcm_bluealsa.so"' % sound.BROWSER_PLUGINS, text)
+        self.assertIn('lib "%s/libasound_module_pcm_bluealsa.so"' % sound.BROWSER_BLUEALSA, text)  # #19: the shared copy
         self.assertIn('pcm.a22x_bt', text)
         self.assertIn('type bluealsa', text)
         self.assertEqual(text.count('name "%s"' % sound.VOLUME), 2)  # one volume for both outputs
