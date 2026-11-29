@@ -141,11 +141,14 @@ typedef struct{
     GgGLuint frame,under,back,back_fbo,frame_fbo,scan_tex,scan_fbo,vao,vbo;GgEGLImage scan_image;
     GgGLuint prog_copy,prog_shadow,prog_glass,prog_root;
     GgGLint u_light[3],u_power[3],u_spread[3];
-    GgGLint u_env0[3],u_env1[3],u_mat0[3],u_mat1[3],u_eta[2],u_shadow;
+    GgGLint u_env0[3],u_env1[3],u_mat0[3],u_mat1[3],u_mat2[3],u_eta[2],u_shadow;
     char renderer[96],version[64],error[160];
     int roots,buttons;            /* the vertex buffer holds the roots, then the buttons */
 }Gg;
 
+/* The panes' vertex attributes: box, clip, prm, tint, glow, and (body, band, rim, hot). */
+#define GG_ATTRS 6u
+static const size_t gg_attr_offset[GG_ATTRS]={0,16,32,48,64,80};
 static bool gg_load(Gg*g){
     g->egl_lib=dlopen("libEGL.so.1",RTLD_NOW|RTLD_LOCAL);g->gl_lib=dlopen("libGLESv2.so.2",RTLD_NOW|RTLD_LOCAL);
     if(!g->egl_lib||!g->gl_lib){snprintf(g->error,sizeof(g->error),"no EGL/GLES library: %s",dlerror());return false;}
@@ -159,27 +162,25 @@ static bool gg_load(Gg*g){
     return true;
 }
 
-/* One quad a pane (instanced); for a shadow (SPREAD 1) its box widened by as far as the shadow reaches. The pane's data go
-   on flat, and what is the same all over its flat middle is worked out here, once a pane and not once a pixel: the
-   glass there is UNDER * FLAT_A + FLAT_B (its colour's absorption over its whole thickness, the room and the light
-   mirrored by a level face). */
+/* One quad a pane (instanced); for a shadow (SPREAD 1) four strips round it, as far as the shadow reaches. The pane's data
+   go on flat, and what is the same all over its flat middle is worked out here, once a pane and not once a pixel: the
+   glass there is UNDER * FLAT_A + FLAT_B (what its colour absorbs over its thickness, its own colour, the room
+   mirrored by a level face); the wide highlight is added per pixel. */
 static const char*GG_VS="#version 300 es\n"
-    "layout(location=0) in vec4 a_box;layout(location=1) in vec4 a_clip;layout(location=2) in vec4 a_prm;layout(location=3) in vec4 a_tint;layout(location=4) in vec4 a_glow;\n"
-    "uniform vec2 res;uniform float spread,flip,power;uniform vec3 L,env0,env1;uniform vec4 mat0,mat1;\n"
-    "out vec2 uv;flat out vec4 box,prm,tint,glow;flat out vec3 flat_a,flat_b,sig;\n"
+    "layout(location=0) in vec4 a_box;layout(location=1) in vec4 a_clip;layout(location=2) in vec4 a_prm;layout(location=3) in vec4 a_tint;layout(location=4) in vec4 a_glow;layout(location=5) in vec4 a_look;\n"
+    "uniform vec2 res;uniform float spread,flip,power;uniform vec3 L,env0,env1;uniform vec4 mat0,mat1,matb;\n"
+    "out vec2 uv;flat out vec4 box,prm,tint,glow,look;flat out vec3 flat_a,flat_b,sig;\n"
     "void main(){int v=gl_VertexID%6,part=gl_VertexID/6;vec2 c=vec2(float(v==1||v==2||v==4),float(v>=2&&v!=3));\n"
     "  float el=asin(clamp(L.z,.05,1.)),up=a_glow.a*cos(el)/max(sin(el),.25),reach=spread*(up+8.+up*.65+2.);\n"
     "  vec4 b=a_box+vec4(-reach,-reach,reach,reach);\n"
-    /* a shadow (24 vertices): four strips round the pane, its inside past the corners left out */
     "  if(spread>0.){vec4 in_=a_box+vec4(a_prm.x,a_prm.x,-a_prm.x,-a_prm.x);\n"
     "    if(part==0)b.w=in_.y;else if(part==1)b.y=in_.w;else if(part==2){b.y=in_.y;b.w=in_.w;b.z=in_.x;}else{b.y=in_.y;b.w=in_.w;b.x=in_.z;}}\n"
     "  b=vec4(max(b.xy,a_clip.xy),min(b.zw,a_clip.zw));b.zw=max(b.zw,b.xy);vec2 p=mix(b.xy,b.zw,c);\n"
-    "  box=a_box;prm=a_prm;tint=a_tint;glow=a_glow;\n"
+    "  box=a_box;prm=a_prm;tint=a_tint;glow=a_glow;look=a_look;\n"
     "  float T=a_prm.y*a_prm.z;sig=-log(clamp(a_tint.rgb,.02,1.))/max(T,1.)*a_tint.a;\n"
-    "  vec3 Hh=normalize(vec3(normalize(L.xy)*cos(el),sin(el))+vec3(0.,0.,1.));float nh=Hh.z,n2=nh*nh,n4=n2*n2,n8=n4*n4,n16=n8*n8,n32=n16*n16,n64=n32*n32,n128=n64*n64;\n"
     "  float sky=.5+.5*L.z;vec3 trans=exp(-sig*T);\n"
-    "  flat_a=trans*(1.-mat1.z)*(1.-mat0.x);\n"
-    "  flat_b=(a_tint.rgb*mat1.z)*(1.-mat0.x)+mix(env0,env1,sky*sky)*mat0.x+vec3((n128*n32*mat0.y+n16*n8*mat0.z)*power);\n"
+    "  flat_a=trans*(1.-a_look.x)*(1.-mat0.x);\n"
+    "  flat_b=(a_tint.rgb*a_look.x)*(1.-mat0.x)+mix(env0,env1,sky*sky)*mat0.x;\n"
     "  uv=p/res;gl_Position=vec4(p.x/res.x*2.-1.,(1.-p.y/res.y*2.)*flip,0.,1.);}\n";
 /* The page as the CPU drew it (its bytes are B G R x). */
 static const char*GG_COPY_VS="#version 300 es\n"
@@ -189,7 +190,7 @@ static const char*GG_COPY_FS=
 /* A button's shadow on the page, cast away from the light; multiplied in. */
 static const char*GG_SHADOW_FS="#version 300 es\n"
     "precision highp float;\n"
-    "in vec2 uv;flat in vec4 box,prm,tint,glow;out vec4 o;\n"
+    "in vec2 uv;flat in vec4 box,prm,tint,glow,look;out vec4 o;\n"
     "uniform vec2 res;uniform vec3 L;uniform float shadow;\n"
     "float sdb(vec2 p,vec4 b,float r){vec2 c=(b.xy+b.zw)*.5,h=(b.zw-b.xy)*.5-r,q=abs(p-c)-h;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}\n"
     "void main(){vec2 p=uv*res;float self=sdb(p,box,prm.x);if(self<0.){o=vec4(1.);return;}\n"
@@ -197,14 +198,15 @@ static const char*GG_SHADOW_FS="#version 300 es\n"
     "  float s=(1.-smoothstep(-blur,blur,sdb(p+lxy*up,box,prm.x)))*smoothstep(0.,2.,self);\n"
     "  o=vec4(1.-s*shadow*mix(vec3(1.),1.-tint.rgb*.6,.6),1.);}\n";
 /* A pane's glass: UNDER bent per colour through a slab with a rounded rim (Snell, Cauchy), Beer-Lambert in the glass's
-   colour, Fresnel with the room mirrored, the light's glint, the caustic on the far rim, the edge's line; then the
-   pane's front surface back over it: FRAME + clear * (GLASS - UNDER). The flat middle, most of a pane, takes the
-   vertex shader's two constants. */
+   colour and the glass's own colour, Fresnel with the room mirrored, the light's glint, the caustic on the far rim, the
+   edge's line, the wide highlight toward the light; then the pane's front surface back over it:
+   FRAME + clear * (GLASS - UNDER). The flat middle, most of a pane, takes the vertex shader's two constants. What the
+   rim adds to the flat's light is less the flat's own share of it, so no line shows where the rim meets the flat. */
 static const char*GG_GLASS_FS=
     "precision highp float;precision mediump sampler2D;\n"
-    "in vec2 uv;flat in vec4 box,prm;flat in mediump vec4 tint,glow;flat in mediump vec3 flat_a,flat_b;flat in vec3 sig;out mediump vec4 o;\n"
+    "in vec2 uv;flat in vec4 box,prm;flat in mediump vec4 tint,glow,look;flat in mediump vec3 flat_a,flat_b;flat in vec3 sig;out mediump vec4 o;\n"
     "uniform sampler2D frame,under;uniform vec2 res;uniform vec3 L;uniform float power;\n"   /* the vertex shader's too: the same precision */
-    "uniform vec3 env0,env1,eta;uniform vec4 mat0,mat1;\n"   /* mat0: fresnel0 glint sheen caustic; mat1: rim edge_dark body - */
+    "uniform vec3 env0,env1,eta;uniform vec4 mat0,mat1,matb;\n"   /* mat0: fresnel0 glint sheen caustic; mat1: rim edge_dark band shade; matb: band_at band_soft */
     "float sdb(vec2 p,vec4 b,float r,out vec2 g){vec2 c=(b.xy+b.zw)*.5,h=(b.zw-b.xy)*.5-r,q=abs(p-c)-h;"
     "  vec2 s=sign(p-c);vec2 m=max(q,0.);float out_=length(m);float in_=min(max(q.x,q.y),0.);"
     "  if(out_>0.)g=s*m/out_;else g=(q.x>q.y)?vec2(s.x,0.):vec2(0.,s.y);return out_+in_-r;}\n"
@@ -217,9 +219,12 @@ static const char*GG_GLASS_FS=
     "  if(d<0.){discard;}\n"
     "#endif\n"
     "  mediump vec3 un=PX(texture(under,uv)).rgb;\n"
-    "  float B=prm.y;\n"
-    "  if(d>=B){o=vec4(fr.rgb+fr.a*(un*(flat_a-1.)+flat_b),1.);return;}\n"
-    "  float T=B*prm.z;vec2 lxy=normalize(L.xy);float el=asin(clamp(L.z,.05,1.));\n"
+    "  float B=prm.y;vec2 lxy=normalize(L.xy);\n"
+    /* the wide highlight: across the pane toward the light (t 0 at its middle, 1 at its edge), and the far half a little darker */
+    "  mediump float t=dot((p-(box.xy+box.zw)*.5)/((box.zw-box.xy)*.5),lxy);\n"
+    "  mediump float wide=look.y*mat1.z*smoothstep(matb.x,matb.x+matb.y,t)*power-mat1.w*smoothstep(.1,1.2,-t);\n"
+    "  if(d>=B){o=vec4(fr.rgb+fr.a*(un*(flat_a-1.)+flat_b+wide),1.);return;}\n"
+    "  float T=B*prm.z;float el=asin(clamp(L.z,.05,1.));\n"
     "  vec3 Hh=normalize(vec3(lxy*cos(el),sin(el))+vec3(0.,0.,1.));\n"
     /* the rim: a quarter superellipse (k 2.5) from the edge to the flat */
     "  float q=1.-d/B,qk=q*q*sqrt(q),base=max(1.-qk,1e-4),root=pow(base,.4),hh=T*root;\n"
@@ -231,14 +236,17 @@ static const char*GG_GLASS_FS=
     "  col.b=PX(texture(under,uv+Rb.xy*(hh/max(-Rb.z,.05))*inv)).b;\n"
     "  mediump float m1=1.-N.z,m2=m1*m1,F=mat0.x+(1.-mat0.x)*m2*m2*m1;\n"
     "  vec3 Rf=reflect(V,N);mediump float sky=.5+.5*dot(normalize(Rf+vec3(0.,0.,.2)),normalize(vec3(lxy,L.z)));\n"
-    "  float nh=max(dot(N,Hh),0.);\n"
+    "  float nh=max(dot(N,Hh),0.),n0=Hh.z;\n"
     "  mediump float far=max(dot(-g,lxy),0.),bd=(d/B-.35)/.22,caus=far*far*exp(-bd*bd)*1.6;\n"
     "  mediump vec3 cc=mix(glow.rgb,vec3(1.,.95,.86),clamp(caus-.6,0.,1.));\n"
-    "  mediump vec3 extra=cc*caus*power*mat0.w+vec3(smoothstep(1.6,0.,d)*(.5+max(dot(g,lxy),0.))*power*mat1.x-smoothstep(2.4,.8,d)*mat1.y);\n"
+    "  mediump float lit=max(dot(g,lxy),0.);\n"
+    "  mediump vec3 edge=mix(glow.rgb,vec3(1.),.35+.65*lit)*(smoothstep(2.2,0.,d)*(.35+.65*lit)*power*mat1.x*look.z);\n"
+    "  mediump vec3 extra=cc*(caus*power*mat0.w*look.w)+edge-vec3(smoothstep(2.4,.8,d)*mat1.y);\n"
     "  float n2=nh*nh,n4=n2*n2,n8=n4*n4,n16=n8*n8,n32=n16*n16,n64=n32*n32,n128=n64*n64;\n"
+    "  float f2=n0*n0,f4=f2*f2,f8=f4*f4,f16=f8*f8,f32=f16*f16,f64=f32*f32,f128=f64*f64;\n"
     "  col*=exp(-sig*path);\n"
-    "  col=mix(col,tint.rgb,mat1.z);\n"
-    "  col=mix(col,mix(env0,env1,sky*sky),F)+(n128*n32*mat0.y+n16*n8*mat0.z)*power+extra;\n"
+    "  col=mix(col,tint.rgb,look.x);\n"
+    "  col=mix(col,mix(env0,env1,sky*sky),F)+max(n128*n32-f128*f32,0.)*mat0.y*power+max(n16*n8-f16*f8,0.)*mat0.z*power+extra+wide;\n"
     "  col=clamp(col,0.,1.);\n"
     "  o=vec4(fr.rgb+fr.a*(col-un),1.);}\n";
 /* The frames' texels: uploaded, their bytes B G R x are read as r g b a and turned here; imported as dma-bufs they come
@@ -250,7 +258,7 @@ static GgGLuint gg_shader(Gg*g,GgGLenum type,const char*body){
     const char*src[2]={body,body};int parts=1;
     if(strncmp(body,"#version",8)){src[0]=gg_px_define(g);src[1]=body;parts=2;}
     GgGLuint s=gg_glCreateShader(type);gg_glShaderSource(s,parts,src,NULL);gg_glCompileShader(s);GgGLint ok=0;gg_glGetShaderiv(s,GG_GL_COMPILE_STATUS,&ok);
-    if(!ok){char log[1024];gg_glGetShaderInfoLog(s,sizeof(log),NULL,log);snprintf(g->error,sizeof(g->error),"shader: %.140s",log);return 0;}
+    if(!ok){char log[1024];gg_glGetShaderInfoLog(s,sizeof(log),NULL,log);snprintf(g->error,sizeof(g->error),"shader: %.140s",log);fprintf(stderr,"glass_gpu: %s shader: %s\n",type==GG_GL_VERTEX_SHADER?"vertex":"fragment",log);return 0;}
     return s;
 }
 static GgGLuint gg_program(Gg*g,const char*vs,const char*fs){
@@ -306,12 +314,12 @@ static bool gg_start_shared(Gg*g,int w,int h,int stride,int memfd,uint64_t first
     g->root_variant=true;g->prog_root=gg_program(g,GG_VS,GG_GLASS_FS);g->root_variant=false;
     if(!g->prog_copy||!g->prog_shadow||!g->prog_glass||!g->prog_root){gg_stop(g);return false;}
     gg_glGenVertexArrays(1,&g->vao);gg_glBindVertexArray(g->vao);gg_glGenBuffers(1,&g->vbo);gg_glBindBuffer(GG_GL_ARRAY_BUFFER,g->vbo);
-    for(GgGLuint k=0;k<5;k++){gg_glEnableVertexAttribArray(k);gg_glVertexAttribPointer(k,4,GG_GL_FLOAT,0,(GgGLsizei)sizeof(GgPane),(const void*)(uintptr_t)(k*16u));gg_glVertexAttribDivisor(k,1);}
+    for(GgGLuint k=0;k<GG_ATTRS;k++){gg_glEnableVertexAttribArray(k);gg_glVertexAttribPointer(k,4,GG_GL_FLOAT,0,(GgGLsizei)sizeof(GgPane),(const void*)(uintptr_t)gg_attr_offset[k]);gg_glVertexAttribDivisor(k,1);}
     gg_glUseProgram(g->prog_copy);gg_glUniform1i(gg_glGetUniformLocation(g->prog_copy,"frame"),0);gg_glUniform1f(gg_glGetUniformLocation(g->prog_copy,"flip"),g->flip);
     GgGLuint ps[3]={g->prog_shadow,g->prog_glass,g->prog_root};
     for(int k=0;k<3;k++){gg_glUseProgram(ps[k]);gg_glUniform2f(gg_glGetUniformLocation(ps[k],"res"),(float)w,(float)h);gg_glUniform1f(gg_glGetUniformLocation(ps[k],"flip"),g->flip);
         g->u_light[k]=gg_glGetUniformLocation(ps[k],"L");g->u_power[k]=gg_glGetUniformLocation(ps[k],"power");g->u_spread[k]=gg_glGetUniformLocation(ps[k],"spread");
-        g->u_env0[k]=gg_glGetUniformLocation(ps[k],"env0");g->u_env1[k]=gg_glGetUniformLocation(ps[k],"env1");g->u_mat0[k]=gg_glGetUniformLocation(ps[k],"mat0");g->u_mat1[k]=gg_glGetUniformLocation(ps[k],"mat1");
+        g->u_env0[k]=gg_glGetUniformLocation(ps[k],"env0");g->u_env1[k]=gg_glGetUniformLocation(ps[k],"env1");g->u_mat0[k]=gg_glGetUniformLocation(ps[k],"mat0");g->u_mat1[k]=gg_glGetUniformLocation(ps[k],"mat1");g->u_mat2[k]=gg_glGetUniformLocation(ps[k],"matb");
         if(k){gg_glUniform1i(gg_glGetUniformLocation(ps[k],"frame"),0);gg_glUniform1i(gg_glGetUniformLocation(ps[k],"under"),1);g->u_eta[k-1]=gg_glGetUniformLocation(ps[k],"eta");}}
     g->u_shadow=gg_glGetUniformLocation(g->prog_shadow,"shadow");
     gg_glViewport(0,0,w,h);g->started=true;return true;
@@ -344,7 +352,8 @@ static void gg_draw(Gg*g,const GgLook*look,float azimuth,float height,float powe
     GgGLuint ps[3]={g->prog_shadow,g->prog_glass,g->prog_root};
     for(int k=0;k<3;k++){gg_glUseProgram(ps[k]);gg_glUniform3f(g->u_light[k],lx,ly,lz);gg_glUniform1f(g->u_power[k],power);gg_glUniform1f(g->u_spread[k],k?0.f:1.f);
         gg_glUniform3f(g->u_env0[k],look->env_dark[0],look->env_dark[1],look->env_dark[2]);gg_glUniform3f(g->u_env1[k],look->env_light[0],look->env_light[1],look->env_light[2]);
-        gg_glUniform4f(g->u_mat0[k],look->fresnel0,look->glint,look->sheen,look->caustic);gg_glUniform4f(g->u_mat1[k],look->rim,look->edge_dark,look->body,0.f);
+        gg_glUniform4f(g->u_mat0[k],look->fresnel0,look->glint,look->sheen,look->caustic);gg_glUniform4f(g->u_mat1[k],look->rim,look->edge_dark,look->band,look->shade);
+        gg_glUniform4f(g->u_mat2[k],look->band_at,look->band_soft,0.f,0.f);
         if(k)gg_glUniform3f(g->u_eta[k-1],1.f/(Ac+Bc/(.610f*.610f)),1.f/(Ac+Bc/(.550f*.550f)),1.f/(Ac+Bc/(.465f*.465f)));}
     /* the page, then the roots' glass over it: a root's shader throws no fragment away (outside its rounded corners it
        writes the page again), so the GPU may drop the copy's fragments it covers (a depth buffer to keep the copy from
@@ -353,11 +362,11 @@ static void gg_draw(Gg*g,const GgLook*look,float azimuth,float height,float powe
     if(g->roots&&!(gg_skip&2)){gg_glUseProgram(g->prog_root);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,6,g->roots);}
     if(g->buttons){
         /* the buttons' data begin after the roots': the attributes' offsets moved to them */
-        for(GgGLuint k=0;k<5;k++)gg_glVertexAttribPointer(k,4,GG_GL_FLOAT,0,(GgGLsizei)sizeof(GgPane),(const void*)(uintptr_t)((size_t)g->roots*sizeof(GgPane)+k*16u));
+        for(GgGLuint k=0;k<GG_ATTRS;k++)gg_glVertexAttribPointer(k,4,GG_GL_FLOAT,0,(GgGLsizei)sizeof(GgPane),(const void*)(uintptr_t)((size_t)g->roots*sizeof(GgPane)+gg_attr_offset[k]));
         gg_glUseProgram(g->prog_shadow);gg_glUniform1f(g->u_shadow,look->shadow);
         if(!(gg_skip&4)){gg_glEnable(GG_GL_BLEND);gg_glBlendFunc(GG_GL_ZERO,GG_GL_SRC_COLOR);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,24,g->buttons);gg_glDisable(GG_GL_BLEND);}
         if(!(gg_skip&8)){gg_glUseProgram(g->prog_glass);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,6,g->buttons);}
-        for(GgGLuint k=0;k<5;k++)gg_glVertexAttribPointer(k,4,GG_GL_FLOAT,0,(GgGLsizei)sizeof(GgPane),(const void*)(uintptr_t)(k*16u));
+        for(GgGLuint k=0;k<GG_ATTRS;k++)gg_glVertexAttribPointer(k,4,GG_GL_FLOAT,0,(GgGLsizei)sizeof(GgPane),(const void*)(uintptr_t)gg_attr_offset[k]);
     }
 }
 /* The interface's FRAME, UNDER and OUT as the GPU's own with no copy: each slot of the memfd made a dma-buf (udmabuf: the

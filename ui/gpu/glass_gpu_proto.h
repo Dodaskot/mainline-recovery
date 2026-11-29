@@ -18,29 +18,32 @@ typedef struct{
     float box[4];                 /* x0 y0 x1 y1 */
     float clip[4];                /* what of it may be drawn (a scrolling page's view) */
     float radius,bevel,thick,kind;/* the corners; the rim's width; its height over the page, of the rim's width; GG_ROOT / GG_BUTTON */
-    float tint[4];                /* the glass's colour (what a rim's width of it lets through), and how much of the look's absorption it takes */
+    float tint[4];                /* the glass's colour, and how much of what lies under it that colour absorbs over a rim's width */
     float glow[4];                /* the colour of the light through it (the caustic, the rim), and its lift over the page (the shadow) */
+    float body,band,rim,hot;      /* how much of its own colour its flat takes; its share of the wide highlight, of the rim's light, of the caustic */
+    float spare[4];
 }GgPane;
 /* What a theme's glass is like: the shader's material, the same for every pane. */
 typedef struct{
     float env_dark[3],env_light[3];   /* the room mirrored: away from the light and toward it */
-    float fresnel0;                   /* reflectance looking straight at the glass */
-    float glint,sheen;                /* the light mirrored: its sharp glint and its broad one */
+    float fresnel0;                   /* reflectance of the flat face (looking straight at the glass) */
+    float glint,sheen;                /* the light mirrored on the rim: its sharp glint and its broad one */
     float caustic,rim;                /* the light gathered on the far rim; the thin line of light on the edge */
     float shadow;                     /* how dark a button's contact shadow is */
     float dispersion;                 /* 0..1: how far apart the colours are bent (the Abbe number from 90 down to 20) */
-    float edge_dark;                  /* a darker line round a button, for a light ground */
-    float body;                       /* how much of the glass's colour its flat takes, apart from the absorption */
+    float edge_dark;                  /* a darker line round a pane, for a light ground */
+    float band,band_at,band_soft;     /* the wide highlight over a pane toward the light: its strength, where it begins (0 the middle, 1 the edge) and how softly */
+    float shade;                      /* the pane's far half a little darker (a convex face turned from the light) */
 }GgLook;
-static const GgLook gg_look_default={{.10f,.11f,.14f},{1.f,1.f,1.f},.04f,6.f,.35f,.55f,.5f,.55f,.6f,0.f,0.f};
+static const GgLook gg_look_default={{.10f,.11f,.14f},{1.f,1.f,1.f},.04f,6.f,.35f,.55f,.5f,.55f,.6f,0.f,.10f,.25f,.5f,.04f};
 
-#define GG_MAGIC 0x47473031u       /* "GG01" */
+#define GG_MAGIC 0x47473032u       /* "GG02" */
 typedef struct{
     uint32_t magic,w,h,pane_count;
     GgLook look;
     GgPane panes[GG_PANES];
 }GgShared;
-_Static_assert(sizeof(GgPane)==80,"a pane is five vec4");
+_Static_assert(sizeof(GgPane)==112,"a pane is seven vec4");
 #define GG_SHARED_HEAD 65536u      /* the header's room; the frames follow, each in a slot of whole 64 KiB pages */
 _Static_assert(sizeof(GgShared)<=65536u,"the header fits its room");
 /* A frame's slot: whole pages, so the helper can hand it to the GPU as a dma-buf (udmabuf) and nothing is uploaded. */

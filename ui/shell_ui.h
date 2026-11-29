@@ -427,9 +427,9 @@ static void mascot_tux(App*a,int x,int y,uint32_t contour,bool outlined){
 }
 /* The colours of a card of TONE: its fill, the ink of its icon, and the icon's tile. Graphite keeps its
    quiet panels; the other themes colour each card as the mock-ups did. */
-typedef struct{uint32_t top,bottom,ink,tile,glyph;bool tinted;}CardTone;
+typedef struct{uint32_t top,bottom,ink,tile,glyph;bool tinted;int index;}CardTone;
 static CardTone card_tone(int tone){
-    CardTone t;uint32_t fill=ui_theme->tile_fill[tone],ink=ui_theme->tile_ink[tone];
+    CardTone t;uint32_t fill=ui_theme->tile_fill[tone],ink=ui_theme->tile_ink[tone];t.index=tone;
     if(!ui_theme->bento){t.top=t.bottom=PANEL;t.ink=ORANGE;t.tile=ICON_FILL;t.glyph=ORANGE;t.tinted=false;return t;}
     t.tinted=true;t.top=fill;t.bottom=mix_rgb(fill,BG,70);t.ink=ink;
     /* a light ink (a dark theme) gives a mid-tone tile, a dark ink (a light theme) a tile of its own colour */
@@ -441,7 +441,7 @@ static void card_back(App*a,Rect r,int radius,int action,const CardTone*t){
         tile_outline(a,r,radius,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);return;}
     /* coloured glass: the card's tone over what lies behind; in the maximum liquid glass, which enlarges what it holds */
     bool max=ui_effects==FX_MAX,light=fx_light();
-    if(max||fx_aero()){fx_glow=t->ink;liquid_glass(a,r,radius,true,t->top,t->bottom,light?136u:168u);fx_glow=0u;}
+    if(max||fx_aero()){int was=fx_tone;fx_glow=t->ink;fx_tone=t->index;liquid_glass(a,r,radius,true,t->top,t->bottom,light?136u:168u);fx_glow=0u;fx_tone=was;}
     else{
         fx_over(a,r);
         canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,t->top,t->bottom,228u);

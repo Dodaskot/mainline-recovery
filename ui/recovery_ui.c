@@ -2670,6 +2670,22 @@ static void aero_glow(App*a,int x,int y,int w,int h){
 typedef struct{pid_t pid;int sock,mem;GgShared*sh;uint32_t*frame,*under,*out,*outs[2],*dense;int cur;size_t size;bool ready,failed,panel;uint32_t serial;char note[96];GgReply last;}GgClient;
 #define GG_STRIDE ((size_t)gg_stride(NW))   /* a row of the shared frames, pixels */
 static GgClient gg={.sock=-1,.mem=-1};
+/* A theme's glass for the GPU (2026-11-30, measured against the owner's references patch by patch: match/regions.py in
+   the glass artifacts): the shader's material, and how much of its own colour a root pane's and a button's flat takes. */
+typedef struct{GgLook look;float root_body,button_body,plain_body,card_body,card_white;uint32_t tone[6];   /* CARD_WHITE: a card's glass this much whiter than its tone's (milky, on a light ground) */
+   /* TONE: the six tones' glass (0: the theme's own tile colour) */
+}GgTheme;
+static const GgTheme*gg_theme(void){
+    static const GgTheme daylight={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.10f,.55f,.45f,.03f},.25f,.38f,.35f,.45f,.5f,{0xc5d8ffu,0xfac9c7u,0xb5e0e1u,0xc6c0ffu,0xb3e5f1u,0xffb6deu}};
+    static const GgTheme aurora={{{.03f,.05f,.09f},{.75f,.90f,1.f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.10f,.55f,.45f,.04f},.12f,.40f,.25f,.40f,0.f,{0,0,0,0,0,0}};
+    static const GgTheme amoled={{{0.f,0.f,0.f},{.50f,.50f,.50f},.02f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.08f,.55f,.45f,.02f},.30f,.60f,.30f,.50f,0.f,{0x0c1725u,0x1e1912u,0x0c1c17u,0x1b1128u,0x082121u,0x251217u}};
+    static const GgTheme light={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.10f,.15f,.60f,.03f},.25f,.55f,.35f,.40f,.3f,{0,0,0,0,0,0}};
+    static const GgTheme dark={{{.03f,.04f,.06f},{.70f,.80f,.90f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.10f,.20f,.50f,.04f},.15f,.55f,.25f,.45f,0.f,{0,0,0,0,0,0}};
+    if(!strcmp(ui_theme->code,"daylight"))return &daylight;
+    if(!strcmp(ui_theme->code,"aurora"))return &aurora;
+    if(!strcmp(ui_theme->code,"amoled"))return &amoled;
+    return fx_light()?&light:&dark;
+}
 static bool gg_mode;       /* this frame's liquid glass is the GPU's */
 static int gg_count;       /* the panes noted in this frame */
 static bool gg_synced;     /* the helper has this frame's page, panes and what lies under them */
@@ -2730,7 +2746,7 @@ static bool gg_client_frame(const App*a,unsigned int flags){
     /* the frame goes to the OUT the last one did not: the presenter may still be copying that one to the panel */
     if(flags&GG_OUT){gg.cur=1-gg.cur;gg.out=gg.outs[gg.cur];if(gg.cur)flags|=GG_OUT_SECOND;gg_out_free(gg.out);}
     if(flags&GG_UPLOAD_FRAME)for(int y=0;y<NH;y++)memcpy(gg.frame+(size_t)y*GG_STRIDE,a->pixels+(size_t)y*NW,(size_t)NW*sizeof(uint32_t));
-    if(flags&GG_NEW_PANES)gg.sh->pane_count=(uint32_t)gg_count;
+    if(flags&GG_NEW_PANES){gg.sh->pane_count=(uint32_t)gg_count;gg.sh->look=gg_theme()->look;}
     GgMsg m={GG_MAGIC,flags,glass_live.azimuth,glass_live.height_exact,glass_live.power,++gg.serial};
     if(send(gg.sock,&m,sizeof(m),MSG_NOSIGNAL)!=(ssize_t)sizeof(m)||!gg_reply(&gg.last,2000)||gg.last.serial!=m.serial){
         fprintf(stderr,"[recovery-ui:gpu] the GPU helper failed; glass on the CPU\n");gg_client_stop(true);return false;}
@@ -2803,8 +2819,9 @@ static void sweep_tick(App*a){
     glass_live_set(glass_light.azimuth+40.f*sinf(t*2.f),glass_light.height+15.f*sinf(t*4.f),glass_light.power);
     if(glass_live.stamp!=before){if(gg.ready&&gg_mode&&gg_synced)gg_light_dirty=true;else a->dirty=true;a->glass_light_at=a->now?a->now:1;}
 }
-/* A pane of liquid glass begins in a frame the GPU lays the glass of: see above. */
-static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tint_top,uint32_t tint_bottom,unsigned int tint_alpha,uint32_t glow){
+/* A pane of liquid glass begins in a frame the GPU lays the glass of: see above. TONE: the colour of its glass (a tile's
+   or a card's tone; 0 with no TONE_ALPHA: plain glass, the panel's colour). */
+static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tone,unsigned int tone_alpha,uint32_t glow){
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);
     int cx0=x0>b.x0?x0:b.x0,cy0=y0>b.y0?y0:b.y0,cx1=x1<b.x1?x1:b.x1,cy1=y1<b.y1?y1:b.y1;
     if(cx1<=cx0||cy1<=cy0||gg_count>=GG_PANES)return;
@@ -2816,17 +2833,21 @@ static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tint_top,uint32
     p->box[0]=(float)x0;p->box[1]=(float)y0;p->box[2]=(float)x1;p->box[3]=(float)y1;
     p->clip[0]=(float)cx0;p->clip[1]=(float)cy0;p->clip[2]=(float)cx1;p->clip[3]=(float)cy1;
     p->radius=rad;p->thick=.9f;p->kind=nested?(float)GG_BUTTON:(float)GG_ROOT;
-    p->bevel=nested?fminf((float)m*GLASS_BEVEL_BUTTON,(float)GLASS_BEVEL_MAX):fminf((float)m*GLASS_BEVEL,28.f);
-    uint32_t tint=tint_alpha?mix_rgb(tint_top,tint_bottom,128u):0xffffffu;
-    p->tint[0]=(float)(tint>>16&255u)/255.f;p->tint[1]=(float)(tint>>8&255u)/255.f;p->tint[2]=(float)(tint&255u)/255.f;p->tint[3]=(float)tint_alpha/255.f;
-    uint32_t lit=glow?glow:tint;
+    /* the rim as the references draw it: a button's about an eighth of its smaller side (the CPU's convex buttons have .24) */
+    p->bevel=nested?fminf((float)m*.13f,26.f):fminf((float)m*GLASS_BEVEL,28.f);
+    const GgTheme*th=gg_theme();uint32_t tint=tone_alpha?tone:PANEL;
+    if(tone_alpha&&fx_tone>=0&&fx_tone<6&&th->tone[fx_tone])tint=th->tone[fx_tone];  /* the tone's glass as the reference has it */
+    if(tone_alpha&&fx_glow&&th->card_white>0.f)tint=mix_rgb(tint,0xffffffu,(unsigned int)(th->card_white*255.f));
+    p->tint[0]=(float)(tint>>16&255u)/255.f;p->tint[1]=(float)(tint>>8&255u)/255.f;p->tint[2]=(float)(tint&255u)/255.f;p->tint[3]=tone_alpha?(float)tone_alpha/255.f*.5f:0.f;
+    p->body=nested?(tone_alpha?(fx_glow?th->card_body:th->button_body):th->plain_body):th->root_body;  /* a card's glass is set by fx_glow, a tile's by fx_tone */p->band=nested?1.f:.6f;p->rim=1.f;p->hot=nested?1.f:.5f;
+    uint32_t lit=glow?glow:(tone_alpha?tint:0xffffffu);
     p->glow[0]=(float)(lit>>16&255u)/255.f;p->glow[1]=(float)(lit>>8&255u)/255.f;p->glow[2]=(float)(lit&255u)/255.f;
     p->glow[3]=nested&&r.h>=70?fminf((float)h*.13f,24.f):0.f;
     if(nested){
         /* the root that holds it is a group's container: one restrained border, the volume is its buttons' */
         for(int k=gg_count-2;k>=0;k--){GgPane*c=&gg.sh->panes[k];
             if(c->kind<.5f&&c->box[0]<=p->box[0]&&c->box[1]<=p->box[1]&&c->box[2]>=p->box[2]&&c->box[3]>=p->box[3]){
-                float cm=fminf(c->box[2]-c->box[0],c->box[3]-c->box[1]);c->bevel=fminf(cm*GLASS_BEVEL,12.f);break;}}
+                float cm=fminf(c->box[2]-c->box[0],c->box[3]-c->box[1]);c->bevel=fminf(cm*GLASS_BEVEL,12.f);c->band=.25f;c->rim=.6f;c->hot=.25f;break;}}
     }
 }
 static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,uint32_t tint_bottom,unsigned int tint_alpha){
@@ -2856,12 +2877,15 @@ static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,u
     /* On a container's glass a pane is its own colour alone: the container's picture already lies there (laying the
        frost again cost a millisecond of the home page's frame on the phone, 2026-11-28). A theme with a plain ground
        has no picture to show through: the panel's colour over the ground, laid solid. */
+    uint32_t glow=fx_glow?fx_glow:(nested&&fx_tone>=0&&fx_tone<6?ui_theme->tile_ink[fx_tone]:0u);
+    /* the GPU's glass: its colour, its light and its shadow are the shader's, over the page itself (a root pane shows the
+       backdrop as it is, or the ground); what the pane holds is drawn over it */
+    if(gg_mode){
+        if(!nested){if(ui_theme->backdrop&&a->backdrop)frost_fill(a,r,radius,a->backdrop);else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,BG,BG,255);}
+        gg_pane(a,r,radius,nested,tint_bottom,glow?tint_alpha:0u,glow);return;}  /* coloured glass has its ink (GLOW); plain glass none */
     if(nested)fx_over(a,r);
     else if(glass)frost_fill(a,r,radius,glass);
     else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,mix_rgb(BG,PANEL,225),mix_rgb(BG,PANEL,225),255);
-    uint32_t glow=fx_glow?fx_glow:(nested&&fx_tone>=0&&fx_tone<6?ui_theme->tile_ink[fx_tone]:0u);
-    /* the GPU's glass: its colour, its light and its shadow are the shader's; what the pane holds is drawn over it */
-    if(gg_mode){gg_pane(a,r,radius,nested,tint_top,tint_bottom,tint_alpha,glow);return;}
     if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
     FxPane pane=(FxPane){r,radius,nested,a->clip_active,a->clip,glass!=NULL,tint_top,tint_bottom,tint_alpha,glow,0u,0u,0u};
     /* A button's glass is laid at once, before what it holds: its text and icons lie on its front surface, sharp, neither
@@ -14096,7 +14120,11 @@ int main(int argc,char**argv){
         render(a);
         if(gg_mode){
             if(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT)){for(int y=0;y<NH;y++)memcpy(a->pixels+(size_t)y*NW,gg.out+(size_t)y*GG_STRIDE,(size_t)NW*sizeof(uint32_t));
-                fprintf(stderr,"[recovery-ui:gpu] panes=%d upload_us=%u draw_us=%u\n",gg_count,gg.last.upload_us,gg.last.draw_us);}
+                fprintf(stderr,"[recovery-ui:gpu] panes=%d upload_us=%u draw_us=%u\n",gg_count,gg.last.upload_us,gg.last.draw_us);
+                /* A22X_GPU_PANES=1: the panes as they were handed over, for measuring a render against a reference */
+                if(getenv("A22X_GPU_PANES"))for(int k=0;k<gg_count;k++){const GgPane*q=&gg.sh->panes[k];
+                    printf("pane %d kind=%d box=%.0f,%.0f,%.0f,%.0f radius=%.1f bevel=%.1f tint=%.3f,%.3f,%.3f,%.2f lift=%.1f body=%.2f\n",k,(int)q->kind,(double)q->box[0],(double)q->box[1],(double)q->box[2],(double)q->box[3],(double)q->radius,(double)q->bevel,
+                        (double)q->tint[0],(double)q->tint[1],(double)q->tint[2],(double)q->tint[3],(double)q->glow[3],(double)q->body);}}
             else render(a);
             gg_client_stop(false);
         }int rc=write_ppm(a,render_path)?0:1;free(a->pixels);free(a);return rc;}
