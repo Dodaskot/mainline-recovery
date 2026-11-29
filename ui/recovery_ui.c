@@ -2672,15 +2672,15 @@ typedef struct{pid_t pid;int sock,mem;GgShared*sh;uint32_t*frame,*under,*out,*ou
 static GgClient gg={.sock=-1,.mem=-1};
 /* A theme's glass for the GPU (2026-11-30, measured against the owner's references patch by patch: match/regions.py in
    the glass artifacts): the shader's material, and how much of its own colour a root pane's and a button's flat takes. */
-typedef struct{GgLook look;float root_body,button_body,plain_body,card_body,card_white;uint32_t tone[6];   /* CARD_WHITE: a card's glass this much whiter than its tone's (milky, on a light ground) */
+typedef struct{GgLook look;float root_body,button_body,plain_body,card_body,card_white;uint32_t plain,tone[6];   /* PLAIN: plain glass's own colour (0: the panel's) */   /* CARD_WHITE: a card's glass this much whiter than its tone's (milky, on a light ground) */
    /* TONE: the six tones' glass (0: the theme's own tile colour) */
 }GgTheme;
 static const GgTheme*gg_theme(void){
-    static const GgTheme daylight={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.10f,.55f,.45f,.03f},.25f,.38f,.35f,.45f,.5f,{0xc5d8ffu,0xfac9c7u,0xb5e0e1u,0xc6c0ffu,0xb3e5f1u,0xffb6deu}};
-    static const GgTheme aurora={{{.03f,.05f,.09f},{.75f,.90f,1.f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.10f,.55f,.45f,.04f},.12f,.40f,.25f,.40f,0.f,{0,0,0,0,0,0}};
-    static const GgTheme amoled={{{0.f,0.f,0.f},{.50f,.50f,.50f},.02f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.08f,.55f,.45f,.02f},.30f,.60f,.30f,.50f,0.f,{0x0c1725u,0x1e1912u,0x0c1c17u,0x1b1128u,0x082121u,0x251217u}};
-    static const GgTheme light={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.10f,.15f,.60f,.03f},.25f,.55f,.35f,.40f,.3f,{0,0,0,0,0,0}};
-    static const GgTheme dark={{{.03f,.04f,.06f},{.70f,.80f,.90f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.10f,.20f,.50f,.04f},.15f,.55f,.25f,.45f,0.f,{0,0,0,0,0,0}};
+    static const GgTheme daylight={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.10f,.55f,.45f,.03f},.25f,.38f,.35f,.45f,.5f,0u,{0xc5d8ffu,0xfac9c7u,0xb5e0e1u,0xc6c0ffu,0xb3e5f1u,0xffb6deu}};
+    static const GgTheme aurora={{{.03f,.05f,.09f},{.75f,.90f,1.f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.10f,.55f,.45f,.04f},.12f,.40f,.25f,.40f,0.f,0x235c81u,{0x16538cu,0x53583cu,0x0c6266u,0x513c89u,0x01585bu,0x643b51u}};
+    static const GgTheme amoled={{{0.f,0.f,0.f},{.50f,.50f,.50f},.02f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.08f,.55f,.45f,.02f},.30f,.60f,.30f,.50f,0.f,0u,{0x0c1725u,0x1e1912u,0x0c1c17u,0x1b1128u,0x082121u,0x251217u}};
+    static const GgTheme light={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.10f,.15f,.60f,.03f},.25f,.55f,.35f,.40f,.3f,0u,{0,0,0,0,0,0}};
+    static const GgTheme dark={{{.03f,.04f,.06f},{.70f,.80f,.90f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.10f,.20f,.50f,.04f},.15f,.55f,.25f,.45f,0.f,0u,{0,0,0,0,0,0}};
     if(!strcmp(ui_theme->code,"daylight"))return &daylight;
     if(!strcmp(ui_theme->code,"aurora"))return &aurora;
     if(!strcmp(ui_theme->code,"amoled"))return &amoled;
@@ -2835,7 +2835,7 @@ static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tone,unsigned i
     p->radius=rad;p->thick=.9f;p->kind=nested?(float)GG_BUTTON:(float)GG_ROOT;
     /* the rim as the references draw it: a button's about an eighth of its smaller side (the CPU's convex buttons have .24) */
     p->bevel=nested?fminf((float)m*.13f,26.f):fminf((float)m*GLASS_BEVEL,28.f);
-    const GgTheme*th=gg_theme();uint32_t tint=tone_alpha?tone:PANEL;
+    const GgTheme*th=gg_theme();uint32_t tint=tone_alpha?tone:(nested&&th->plain?th->plain:PANEL);
     if(tone_alpha&&fx_tone>=0&&fx_tone<6&&th->tone[fx_tone])tint=th->tone[fx_tone];  /* the tone's glass as the reference has it */
     if(tone_alpha&&fx_glow&&th->card_white>0.f)tint=mix_rgb(tint,0xffffffu,(unsigned int)(th->card_white*255.f));
     p->tint[0]=(float)(tint>>16&255u)/255.f;p->tint[1]=(float)(tint>>8&255u)/255.f;p->tint[2]=(float)(tint&255u)/255.f;p->tint[3]=tone_alpha?(float)tone_alpha/255.f*.5f:0.f;
