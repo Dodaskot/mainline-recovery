@@ -378,8 +378,10 @@ def start(argv, nice=5, idle_io=False, env=None):
 # BlueALSA plays to headphones in SBC only (#19, 2026-11-29): a tester's earbuds chose AAC and nothing was heard, from the
 # browser and from the player alike, while BlueALSA had their stream at full volume. SBC is the codec every A2DP device
 # must take (bluealsa(8): it cannot be disabled); --codec=-AAC takes AAC off the default list.
+# Music only, A2DP: with SBC the stream played and the earbuds stayed silent while they had their call profile (HFP)
+# open beside it (#19, beta45's log); the recovery has no use for call audio.
 # --loglevel=info: its log tells each stream it opened (#19).
-BLUEALSA_ARGV = ['/usr/bin/bluealsa', '--loglevel=info', '--codec=-AAC', '-p', 'a2dp-source', '-p', 'hfp-ag', '-p', 'hsp-ag']
+BLUEALSA_ARGV = ['/usr/bin/bluealsa', '--loglevel=info', '--codec=-AAC', '-p', 'a2dp-source']
 
 
 def start_bluealsa(wait=0.5):
@@ -470,7 +472,7 @@ class Bluetooth:
             except dbus_min.DBusError as error:
                 log('bluealsa: its PCMs could not be read:', error.name)
                 return 0
-        done = found = 0
+        done = found = switched = 0
         for path, properties in pcms.items():
             if not a2dp_playback(properties, address):
                 continue
@@ -482,14 +484,34 @@ class Bluetooth:
                 f"volume {volume:#06x}," if isinstance(volume, int) and not isinstance(volume, bool) else f'volume {volume!r},',
                 f"soft volume {'yes' if properties.get('SoftVolume') else 'no'},",
                 f"rate {properties.get('Rate', properties.get('Sampling', '?'))},", f"running {'yes' if properties.get('Running') else 'no'}")
+            # Native volume (#19, beta45's log: SBC, the stream running at full volume, the earbuds silent): with its soft
+            # volume, BlueALSA scales the samples and never tells the headphones a volume (bluealsa(8)), so theirs stays
+            # wherever it was, silence for the tester's earbuds. Native, the volume goes to them over AVRCP; the
+            # recovery's own volume before BlueALSA (sound.py's softvol) stays the one that changes.
+            native = False
+            if properties.get('SoftVolume'):
+                try:
+                    self.bus.set(BLUEALSA, path, BLUEALSA_PCM, 'SoftVolume', 'b', False)
+                    native = True
+                except dbus_min.DBusError as error:
+                    log('bluealsa soft volume:', error.name)
             value = full_volume_value(properties.get('Volume'))
+            if native and value is None:
+                # already full for BlueALSA, never sent: written again, now it goes to the headphones
+                volume = properties.get('Volume')
+                value = ('ay', bytes([FULL_LEVEL] * len(volume))) if isinstance(volume, (bytes, bytearray, list, tuple)) and len(volume) \
+                    else ('q', FULL_LEVEL << 8 | FULL_LEVEL)
             if value:
                 try:
                     self.bus.set(BLUEALSA, path, BLUEALSA_PCM, 'Volume', value[0], value[1])
                     done += 1
                 except dbus_min.DBusError as error:
                     log('bluealsa volume:', error.name)
-        if done:
+            if native:
+                switched += 1
+        if switched:
+            log('bluealsa: the headphones\' own volume native (AVRCP), set full')
+        elif done:
             log('bluealsa: the headphones\' own volume set full')
         elif found:
             log('bluealsa: the headphones\' own volume already full')

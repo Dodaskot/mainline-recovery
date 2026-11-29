@@ -140,6 +140,27 @@ class HeadphoneVolumeTests(unittest.TestCase):
             self.assertEqual(bt.full_volume('', pcms), 0)
         self.assertEqual(sets, [('org.bluealsa', '/a', 'org.bluealsa.PCM1', 'Volume', 'q', 0x7f7f)])
 
+    def test_soft_volume_is_turned_native_and_the_full_volume_sent(self):
+        # #19 (beta45's log): soft volume never told the earbuds a volume; native, it goes to them over AVRCP
+        sets = []
+
+        class Bus:
+            def set(self, *args):
+                sets.append(args)
+        bt = media_service.Bluetooth.__new__(media_service.Bluetooth)
+        bt.bus = Bus()
+        pcm = dict(self.pcm(0x7f7f), SoftVolume=True)
+        with mock.patch.object(media_service, 'log') as log:
+            self.assertEqual(bt.full_volume(self.ADDRESS, {'/a': pcm}), 1)
+        self.assertEqual(sets, [('org.bluealsa', '/a', 'org.bluealsa.PCM1', 'SoftVolume', 'b', False),
+                                ('org.bluealsa', '/a', 'org.bluealsa.PCM1', 'Volume', 'q', 0x7f7f)])
+        self.assertIn('native', ' '.join(str(a) for call in log.call_args_list for a in call.args))
+        # already native and full: nothing to do
+        sets.clear()
+        with mock.patch.object(media_service, 'log'):
+            self.assertEqual(bt.full_volume(self.ADDRESS, {'/a': dict(self.pcm(0x7f7f), SoftVolume=False)}), 0)
+        self.assertEqual(sets, [])
+
     def test_the_volume_as_bluealsa_has_it(self):
         self.assertEqual(media_service.full_volume_value(0x8080), ('q', 0x7f7f))  # muted
         self.assertIsNone(media_service.full_volume_value(0x7f7f))
@@ -175,8 +196,9 @@ class CodecTests(unittest.TestCase):
     def test_bluealsa_is_asked_for_sbc_only(self):
         self.assertIn('--codec=-AAC', media_service.BLUEALSA_ARGV)
         self.assertEqual(media_service.BLUEALSA_ARGV[0], '/usr/bin/bluealsa')
+        # music only: no call profile beside it (#19, beta45)
         self.assertEqual([media_service.BLUEALSA_ARGV[k + 1] for k, a in enumerate(media_service.BLUEALSA_ARGV) if a == '-p'],
-                         ['a2dp-source', 'hfp-ag', 'hsp-ag'])
+                         ['a2dp-source'])
 
     def test_a_bluealsa_that_refuses_the_option_starts_with_its_own_codecs(self):
         started = []

@@ -4,6 +4,12 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta46 (2026-11-29)
+
+### Changed
+
+- **Bluetooth headphones get a volume of their own, and music only** (#19): in the tester's beta45 log the earbuds played SBC, the stream ran at full volume and still nothing was heard. BlueALSA's soft volume (its default for A2DP) scales the sound itself and never tells the headphones a volume, so theirs stays wherever it was. For the headphones chosen as the output it is now native: the full volume goes to them over AVRCP, and the recovery's own volume (the keys, Quick Settings) still sets how loud. BlueALSA also offers them music only (A2DP), not the call profile (HFP/HSP) the earbuds had open beside the music; the recovery has no use for call audio. Not yet tested with the tester's earbuds.
+
 ## 1.1.0-beta45 (2026-11-29)
 
 ### Fixed
