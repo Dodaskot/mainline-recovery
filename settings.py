@@ -52,7 +52,7 @@ LOCK_WAIT = 20.0
 # timezone: a tz database zone (Europe/Berlin) for the recovery clock with summer time; empty keeps
 # the fixed utc_offset (2026-11-09).
 DEFAULTS = {'language': 'en', 'theme': 'graphite', 'terminal': 'auto', 'storage': 'sd', 'vibration': 2, 'timeout': 2, 'utc_offset': 0,
-            'refresh': 0, 'brightness': 0, 'animation': 'zoom', 'lock': 1, 'access': 1, 'navigation': 0, 'timezone': '',
+            'refresh': 0, 'brightness': 0, 'animation': 'off', 'lock': 1, 'access': 1, 'navigation': 0, 'timezone': '',
             'effects': 1,  # graphic effects: 0 off, 1 balanced, 2 maximum (2026-11-28)
             # The glass's light and the glass (2026-11-28, the owner: lighting that can be set): where the light comes
             # from (degrees clockwise from above), how high above the panel (degrees), how strong (percent), and how

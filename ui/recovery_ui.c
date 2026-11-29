@@ -8377,7 +8377,7 @@ static void reopen(App*a,enum Screen s){
  * and refresh rate are no longer kept, so the next start of the recovery comes up with its own. */
 static void settings_reset(App*a){
     (void)theme_select(a,themes[0].code);(void)terminal_select("auto");a->storage_prefers_usb=false;
-    a->vibration=2;a->screen_timeout_index=SCREEN_TIMEOUT_DEFAULT;a->animation=0;a->nav_mode=NAV_GESTURES;
+    a->vibration=2;a->screen_timeout_index=SCREEN_TIMEOUT_DEFAULT;a->animation=ANIM_OFF;a->nav_mode=NAV_GESTURES;  /* no animations unless chosen (2026-11-29, the owner) */
     a->saved_hz=a->saved_brightness=0;
     settings_changed(a);toast(a,"The settings are back to their defaults");
 }
@@ -10019,6 +10019,7 @@ static void update_battery(App*a){
     a->battery_percent=percent;snprintf(a->battery,sizeof(a->battery),"%d%%",percent);
 }
 static void initialize(App*a){
+    a->animation=ANIM_OFF;  /* the default: no animations (2026-11-29, the owner); settings.py says the same */
     memset(a,0,sizeof(*a));a->screen_timeout_index=SCREEN_TIMEOUT_DEFAULT;a->sound_fixture_volume=-1;a->web_file_sheet=-1;
     /* After the memset, as settings.py's defaults (2026-11-14 review: set before it, both became 0:
        a password never locked the screen and a computer was let in without asking). */
@@ -11676,7 +11677,7 @@ static int test_files_select(void){
     a->screen=TOOLS;a->animation=3;render(a);a->tools_scroll=tools_max_scroll(a);render(a);Button*reset=test_button(a,A_SETTINGS_RESET);assert(reset&&reset->hold_ms==1000);
     x=reset->r.x+reset->r.w/2;y=reset->r.y+reset->r.h/2;t=milliseconds();pointer(a,true,x,y,t);
     a->now=t+900;hold_tick(a);assert(a->animation==3);
-    a->now=t+1000;hold_tick(a);assert(a->animation==0&&a->pointer_down&&!a->pressed_action);
+    a->now=t+1000;hold_tick(a);assert(a->animation==ANIM_OFF&&a->pointer_down&&!a->pressed_action);
     a->animation=3;pointer(a,false,x,y,t+1600);assert(a->animation==3);   /* the lift does it no second time */
     free(a->pixels);free(a);return 1;
 }
@@ -12751,7 +12752,7 @@ static int test_settings_reset(void){
     a->lock_enabled=false;render(a);assert(a->tools_scroll==tools_max_scroll(a));render(a);b=test_button(a,A_SETTINGS_RESET);assert(b&&b->r.y+b->r.h==tools_viewport(a).y+tools_viewport(a).h-28);
     assert(test_press(a,A_SETTINGS_RESET,600)&&a->animation==3&&ui_theme!=&themes[0]); /* A tap changes nothing. */
     assert(test_press(a,A_SETTINGS_RESET,3100));
-    assert(ui_theme==&themes[0]&&a->animation==0&&a->nav_mode==NAV_GESTURES&&a->vibration==2&&a->screen_timeout_index==SCREEN_TIMEOUT_DEFAULT);
+    assert(ui_theme==&themes[0]&&a->animation==ANIM_OFF&&a->nav_mode==NAV_GESTURES&&a->vibration==2&&a->screen_timeout_index==SCREEN_TIMEOUT_DEFAULT);
     assert(!a->saved_hz&&!a->saved_brightness&&!a->storage_prefers_usb&&a->settings_dirty&&a->screen==TOOLS);
     /* Who uses the phone and who may reach it stay as they were set. */
     assert(ui_language==1&&a->utc_offset==120&&a->lock_mode==0&&!a->access_mode);

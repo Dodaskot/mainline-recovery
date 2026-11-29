@@ -8,6 +8,10 @@ day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 Every item was checked on the developer's phone (A22 5G, JDI panel, Himax touch) with this build unless it says otherwise. Thank you, @erayrafet, for #18 and the diagnostic export that came with it.
 
+### Defaults
+
+- A new installation (or *Reset settings*) starts with the Graphite theme, no animations and Balanced graphic effects. Settings already saved are kept.
+
 ### Player, browser and Alpine's updates (#18)
 
 - **The player and the browser no longer break when Alpine updates its packages.** Both download their runtime from Alpine v3.24 after each restart. Alpine had replaced zstd-libs, glib, libexpat and libffi, and the recovery asked the new packages for the old library file names, so neither could be prepared ("Browser component did not contain a required file", in the tester's log). The exFAT card was not the cause. Every package is now checked against Alpine's signed index before the download and taken in the branch's current version when it changed (all parts of one source together: Chromium no longer mixes 156 with 158); a library keeps the file name the runtime expects, a renamed package is found by the libraries it provides, and a library a new version needs is added. Without the index, the pinned packages as before. Checked on a computer against the branch of 2026-11-27 (engine, the player's own layer and the small layer over the engine prepare completely; beta35's code fails on two of them as in the report) and on the phone with the layer this code prepared.
@@ -21,7 +25,7 @@ Every item was checked on the developer's phone (A22 5G, JDI panel, Himax touch)
 - **Home:** the install, backup, systems and tools groups each on one glass container with icons by their heads; the phone's state on top with large readings (CPU load and clock, RAM in use, SoC temperature with Normal, Warm or Hot); Install Linux with Linux's penguin in his own colours (a thin light contour on dark themes) and Install Android with its robot; Backup and Restore smaller; tool tiles 10 % lower. The page no longer scrolls: two systems at most, the others counted beside the head (*+1*, which opens Systems), and with an operation running the tiles give way so all stays on one screen.
 - Card titles have one size in every theme and language (Ukrainian showed "Резервна копія" larger than the cards above it); long translations wrap instead of running out of their tiles; the Spanish *Storage* tile reads *Unidades*.
 
-### Liquid glass, light and the Aero theme
+### Liquid glass, light and Windows 7's look
 
 Checked on the phone as a test build of the interface over the flashed beta36; the numbers are from that phone (Aurora, 90 Hz).
 
@@ -48,7 +52,7 @@ Pictures were checked on the phone; the browser's sign-ins on a computer only (s
 ### Not yet checked on a phone
 
 - The browser's sign-ins after a restart (checked with Chromium on a computer; the phone had no internet). Pictures: JPEG and PNG were opened on the phone in the viewer and in the player's Photos tab; WebP, HEIC (also tiled, 4032 × 3024 in 0.7 s), AVIF and TIFF were decoded on the phone by the player with its runtime copied over USB, not downloaded by the phone.
-- The Rainbow style, the Aero theme and the page of the light's settings were looked at on the phone by the owner during development; no pass through every page with them was made there (every page was rendered on a computer in both styles).
+- The Rainbow style, Windows 7's look and the page of the light's settings were looked at on the phone by the owner during development; no pass through every page with them was made there (every page was rendered on a computer in both styles).
 - Sound to Bluetooth headphones with this build; downloading the runtime over the phone's own Wi-Fi with this build (the phone had no internet; the same code downloaded and prepared it on a computer).
 - Chinese characters and emoji in file names show as "�": the interface's font has no such glyphs.
 
