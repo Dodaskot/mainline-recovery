@@ -429,6 +429,37 @@ def drain(source, retained, log_path=None):
             os.close(log)
 
 
+DISCONNECT_WAIT = 5.0          # seconds the UDC's unbind may take before the responder is stopped first
+DISCONNECT_AFTER_STOP = 10.0   # seconds more, once it is stopped
+
+
+def bounded_disconnect(gadget, child, stage, wait=DISCONNECT_WAIT, after=DISCONNECT_AFTER_STOP):
+    """The gadget's UDC unbound within WAIT seconds; else the MTP responder is stopped first and the unbind given AFTER
+    seconds more: unbinding waits for FunctionFS's endpoints, which the responder holds (2026-11-29, #15: a stop stayed
+    at "usb-disconnect", the share kept its lease and a restart was refused). True when the responder went first."""
+    done = threading.Event()
+    failure = []
+
+    def work():
+        try:
+            gadget.disconnect()
+        except BaseException as exc:  # noqa: BLE001 - handed to the caller
+            failure.append(exc)
+        finally:
+            done.set()
+
+    threading.Thread(target=work, name='usb-disconnect', daemon=True).start()
+    first = False
+    if not done.wait(wait):
+        stage('responder-stop-first')
+        child_stop(child)
+        first = True
+        require(done.wait(after), 'USB_DISCONNECT_STUCK', 'The USB controller did not release the MTP function')
+    if failure:
+        raise failure[0]
+    return first
+
+
 def child_stop(child):
     if child is None:
         return
@@ -588,7 +619,7 @@ def serve(context, args):
             try:
                 if gadget:
                     stage('usb-disconnect')
-                    gadget.disconnect()
+                    bounded_disconnect(gadget, child, stage)
                 stage('responder-stop')
                 child_stop(child)
                 if 'thread' in locals():

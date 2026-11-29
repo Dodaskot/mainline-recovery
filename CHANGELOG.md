@@ -4,6 +4,12 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta43 (2026-11-29)
+
+### Fixed
+
+- **USB file sharing that would not stop no longer blocks a restart** (#15): stopping sharing first unbinds the USB controller from MTP, and that unbinding can wait for MTP's endpoints, which the MTP responder still holds; the responder was only stopped after it, so the stop could wait forever ("stopping" at usb-disconnect, in the tester's log) and its lease refused the restart. Now the unbinding gets five seconds; if it is still waiting, the responder is stopped first and the unbinding ten seconds more; if it never ends, the stop fails with USB_DISCONNECT_STUCK instead of hanging, and a restart can go ahead.
+
 ## 1.1.0-beta42 (2026-11-29)
 
 ### Fixed

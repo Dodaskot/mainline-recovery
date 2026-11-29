@@ -23,6 +23,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+import threading  # noqa: E402
 import usb_files as usb
 from operation_lock import operation_lock
 
@@ -425,6 +426,57 @@ class StopAndSignalTests(unittest.TestCase):
         record = self.context.record()
         self.assertEqual((record['state'], record['clean']), ('failed', True))
         self.assertEqual([signal.getsignal(n) for n in (signal.SIGTERM, signal.SIGINT)], old)
+
+
+class BoundedDisconnectTests(unittest.TestCase):
+    """#15 (2026-11-29): the UDC's unbind that waits for the responder's endpoints does not hold the stop forever."""
+
+    class Child:
+        def __init__(self, released=None):
+            self.code, self.released = None, released
+
+        def poll(self):
+            return self.code
+
+        def terminate(self):
+            self.code = -15
+            if self.released:
+                self.released.set()
+
+        kill = terminate
+
+        def wait(self, timeout=None):
+            return self.code
+
+    class Gadget:
+        def __init__(self, release=None):
+            self.release, self.calls = release, 0
+
+        def disconnect(self):
+            self.calls += 1
+            if self.release is not None:
+                self.release.wait(5)
+
+    def test_a_quick_unbind_leaves_the_responder_to_its_turn(self):
+        stages, child = [], self.Child()
+        self.assertFalse(usb.bounded_disconnect(self.Gadget(), child, stages.append, wait=1, after=1))
+        self.assertEqual((stages, child.code), ([], None))
+
+    def test_an_unbind_waiting_for_the_responder_ends_once_it_is_stopped(self):
+        released = threading.Event()
+        stages, child = [], self.Child(released)
+        self.assertTrue(usb.bounded_disconnect(self.Gadget(released), child, stages.append, wait=0.05, after=2))
+        self.assertEqual(stages, ['responder-stop-first'])
+        self.assertEqual(child.code, -15)
+
+    def test_an_unbind_that_never_ends_fails_instead_of_hanging(self):
+        never = threading.Event()
+        started = time.monotonic()
+        with self.assertRaises(usb.fs.FilesystemError) as caught:
+            usb.bounded_disconnect(self.Gadget(never), self.Child(), lambda name: None, wait=0.05, after=0.1)
+        self.assertEqual(caught.exception.code, 'USB_DISCONNECT_STUCK')
+        self.assertLess(time.monotonic() - started, 2)
+        never.set()
 
 
 if __name__ == '__main__':
