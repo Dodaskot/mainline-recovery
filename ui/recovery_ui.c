@@ -43,6 +43,7 @@
 #include "clock_font.h"
 #include "json_min.h"
 #include "native_canvas.h"
+#include "gpu/glass_gpu_proto.h"
 #include "theme.h"
 #include "theme_files.h"
 #include "i18n_data.h"
@@ -1048,19 +1049,20 @@ static inline void glass_neon_spread(uint8x8_t v,uint8x16_t*first,uint8x16_t*sec
 }
 /* Four pixels UNDER with COLOR over them by the alpha of each byte: (color * over + under * rest) >> 8. */
 static inline uint32x4_t glass_neon_blend(uint32x4_t under,uint8x16_t color,uint8x16_t alpha){
-    uint8x16_t u=vreinterpretq_u8_u32(under);
+    uint8x16_t u=vreinterpretq_u8_u32(under);color=vandq_u8(color,vreinterpretq_u8_u32(vdupq_n_u32(0x00ffffffu)));
     uint16x8_t alo=vmovl_u8(vget_low_u8(alpha)),ahi=vmovl_u8(vget_high_u8(alpha));
     uint16x8_t olo=vaddq_u16(alo,vshrq_n_u16(alo,7)),ohi=vaddq_u16(ahi,vshrq_n_u16(ahi,7));
     uint16x8_t rlo=vsubq_u16(vdupq_n_u16(256),olo),rhi=vsubq_u16(vdupq_n_u16(256),ohi);
     uint16x8_t slo=vaddq_u16(vmulq_u16(vmovl_u8(vget_low_u8(color)),olo),vmulq_u16(vmovl_u8(vget_low_u8(u)),rlo));
     uint16x8_t shi=vaddq_u16(vmulq_u16(vmovl_u8(vget_high_u8(color)),ohi),vmulq_u16(vmovl_u8(vget_high_u8(u)),rhi));
+    /* the colour's top byte is taken as none, so the pixel's own (its front surface's clearness) falls by the alpha */
     uint8x16_t out=vcombine_u8(vshrn_n_u16(slo,8),vshrn_n_u16(shi,8));
-    return vandq_u32(vreinterpretq_u32_u8(out),vdupq_n_u32(0x00ffffffu));
+    return vreinterpretq_u32_u8(out);
 }
 #endif
 /* One colour over a run, by an alpha (0..255) for each pixel. */
 static inline void canvas_span_alpha(uint32_t*restrict row,const uint8_t*restrict alpha,int n,uint32_t color){
-    const uint32_t rb=color&0xff00ffu,g=color&0x00ff00u;int i=0;
+    const uint32_t rb=color&0xff00ffu,g=(color>>8)&0xffu;int i=0;
 #ifdef GLASS_NEON
     const uint8x16_t ink=vreinterpretq_u8_u32(vdupq_n_u32(color&0xffffffu));
     for(;i+8<=n;i+=8){
@@ -1071,7 +1073,7 @@ static inline void canvas_span_alpha(uint32_t*restrict row,const uint8_t*restric
 #endif
     for(;i<n;i++){
         uint32_t a=alpha[i],over=a+(a>>7),rest=256u-over,under=row[i];
-        row[i]=(((rb*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|(((g*over+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
+        row[i]=(((rb*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|((g*over+((under>>8)&0xff00ffu)*rest)&0xff00ff00u);
     }
 }
 /* A button's contact shadow (2026-11-29, the owner: «convex, with shadows, higher»): the box (L, T, R, B) moved by
@@ -1130,7 +1132,7 @@ static inline void canvas_span_map(uint32_t*restrict row,const uint32_t*restrict
 #endif
     for(;i<n;i++){
         uint32_t a=alpha[i],over=a+(a>>7),rest=256u-over,under=row[i],c=color[i];
-        row[i]=((((c&0xff00ffu)*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|((((c&0x00ff00u)*over+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
+        row[i]=((((c&0xff00ffu)*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|(((((c>>8)&0xffu)*over+((under>>8)&0xff00ffu)*rest))&0xff00ff00u);
     }
 }
 /* White light added to each pixel, as much as ADD says for it, never past white. */
@@ -2658,6 +2660,100 @@ static void aero_glow(App*a,int x,int y,int w,int h){
 }
 /* A pane of the maximum's glass (see above): R with RADIUS; NESTED: on a container's glass; its own colour TINT_TOP to
    TINT_BOTTOM at TINT_ALPHA over what it shows (0: clear). Its glass is laid when what it holds is drawn. */
+/* --- the maximum's glass on the GPU (2026-11-30, the owner: «the glass 1:1 with the reference in a real interactive GPU
+   renderer») ------------------------------------------------------------------------------------------------------
+   gpu/glass_gpu_proto.h tells the layers and the helper process (gpu/glass_gpu --serve). Here: the helper's start and
+   end, a frame handed to it, and what a pane of liquid glass does instead of the CPU's glass while the helper serves
+   (gg_mode): it draws what lies under it as ever, copies that into UNDER, marks its pixels clear in their top byte
+   and notes itself for the GPU; what it holds is drawn after, over it. No helper, or one that fails: the CPU's glass,
+   as before. */
+typedef struct{pid_t pid;int sock,mem;GgShared*sh;uint32_t*frame,*under,*out;size_t size;bool ready,failed,panel;uint32_t serial;char note[96];GgReply last;}GgClient;
+static GgClient gg={.sock=-1,.mem=-1};
+static bool gg_mode;       /* this frame's liquid glass is the GPU's */
+static int gg_count;       /* the panes noted in this frame */
+static void gg_client_stop(bool failed){
+    if(gg.sock>=0){GgMsg m={GG_MAGIC,GG_QUIT,0,0,0,0};(void)send(gg.sock,&m,sizeof(m),MSG_NOSIGNAL|MSG_DONTWAIT);close(gg.sock);}
+    if(gg.pid>0){int status;if(failed)kill(gg.pid,SIGKILL);for(int n=0;n<50&&waitpid(gg.pid,&status,WNOHANG)==0;n++)usleep(2000);if(waitpid(gg.pid,&status,WNOHANG)==0){kill(gg.pid,SIGKILL);waitpid(gg.pid,&status,0);}}
+    if(gg.sh&&gg.sh!=MAP_FAILED)munmap(gg.sh,gg.size);
+    if(gg.mem>=0)close(gg.mem);
+    bool was=gg.failed||failed;memset(&gg,0,sizeof(gg));gg.sock=gg.mem=-1;gg.failed=was;gg_mode=false;
+}
+static bool gg_reply(GgReply*r,int timeout_ms){
+    struct pollfd pf={gg.sock,POLLIN,0};
+    for(;;){int n=poll(&pf,1,timeout_ms);if(n<0&&errno==EINTR)continue;if(n<=0)return false;break;}
+    return recv(gg.sock,r,sizeof(*r),0)==(ssize_t)sizeof(*r)&&r->magic==GG_MAGIC;
+}
+/* The helper started: HELPER its program, LIBS where the GPU's libraries are (NULL: the system's), CARD the panel's
+   DRM card for showing frames (-1: frames are only read back, a preview). False: no GPU glass. */
+static bool gg_client_start(const char*helper,const char*libs,int card){
+    if(gg.ready)return true;
+    if(gg.failed||!helper||access(helper,X_OK))return false;
+    gg.size=(size_t)gg_shared_size(NW,NH);gg.mem=memfd_create("a22x-glass",0);
+    if(gg.mem<0||ftruncate(gg.mem,(off_t)gg.size)<0){gg_client_stop(true);return false;}
+    gg.sh=mmap(NULL,gg.size,PROT_READ|PROT_WRITE,MAP_SHARED,gg.mem,0);
+    if(gg.sh==MAP_FAILED){gg.sh=NULL;gg_client_stop(true);return false;}
+    gg.sh->magic=GG_MAGIC;gg.sh->w=NW;gg.sh->h=NH;gg.sh->pane_count=0;gg.sh->look=gg_look_default;
+    gg.frame=(uint32_t*)((uint8_t*)gg.sh+GG_SHARED_HEAD);gg.under=gg.frame+(size_t)NW*NH;gg.out=gg.under+(size_t)NW*NH;
+    int pair[2];if(socketpair(AF_UNIX,SOCK_SEQPACKET,0,pair)<0){gg_client_stop(true);return false;}
+    pid_t pid=fork();
+    if(pid<0){close(pair[0]);close(pair[1]);gg_client_stop(true);return false;}
+    if(!pid){
+        /* the helper: the socket, the memory and the card on 3, 4 and 5, nothing else of the interface's */
+        int keep[3]={pair[1],gg.mem,card},to[3]={3,4,5};
+        for(int k=0;k<3;k++)if(keep[k]>=0&&keep[k]<10){int moved=fcntl(keep[k],F_DUPFD,10);if(moved<0)_exit(126);keep[k]=moved;}
+        for(int k=0;k<3;k++){if(keep[k]<0)continue;if(dup2(keep[k],to[k])<0)_exit(126);}
+        if(card<0)close(5);
+        for(int fd=6;fd<256;fd++)close(fd);
+        if(libs){setenv("LD_LIBRARY_PATH",libs,1);char dri[PATH_LEN];snprintf(dri,sizeof(dri),"%s/dri",libs);setenv("LIBGL_DRIVERS_PATH",dri,1);
+            char gbm[PATH_LEN];snprintf(gbm,sizeof(gbm),"%s/gbm",libs);setenv("GBM_BACKENDS_PATH",gbm,1);setenv("MESA_SHADER_CACHE_DISABLE","true",1);}
+        prctl(PR_SET_PDEATHSIG,SIGKILL);
+        if(card>=0)execl(helper,helper,"--serve","3","4","5",(char*)NULL);else execl(helper,helper,"--serve","3","4",(char*)NULL);
+        _exit(127);
+    }
+    close(pair[1]);gg.sock=pair[0];gg.pid=pid;fcntl(gg.sock,F_SETFD,FD_CLOEXEC);
+    GgReply hello;
+    if(!gg_reply(&hello,4000)||hello.status){fprintf(stderr,"[recovery-ui:gpu] no GPU glass: %s\n",hello.magic==GG_MAGIC&&hello.note[0]?hello.note:"the helper did not answer");gg_client_stop(true);return false;}
+    snprintf(gg.note,sizeof(gg.note),"%s",hello.note);gg.panel=strstr(hello.note,"; panel")!=NULL;gg.ready=true;
+    fprintf(stderr,"[recovery-ui:gpu] glass on the GPU: %s\n",gg.note);
+    return true;
+}
+/* A frame to the helper and its answer: FLAGS of GG_*; the light as the glass is lit now. False: the helper failed and
+   is ended; the caller draws the frame again with the CPU's glass. */
+static bool gg_client_frame(const App*a,unsigned int flags){
+    if(!gg.ready)return false;
+    if(flags&GG_UPLOAD_FRAME)memcpy(gg.frame,a->pixels,(size_t)NW*NH*sizeof(uint32_t));
+    if(flags&GG_NEW_PANES)gg.sh->pane_count=(uint32_t)gg_count;
+    GgMsg m={GG_MAGIC,flags,glass_live.azimuth,glass_live.height_exact,glass_live.power,++gg.serial};
+    if(send(gg.sock,&m,sizeof(m),MSG_NOSIGNAL)!=(ssize_t)sizeof(m)||!gg_reply(&gg.last,2000)||gg.last.serial!=m.serial){
+        fprintf(stderr,"[recovery-ui:gpu] the GPU helper failed; glass on the CPU\n");gg_client_stop(true);return false;}
+    return true;
+}
+/* A pane of liquid glass begins in a frame the GPU lays the glass of: see above. */
+static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tint_top,uint32_t tint_bottom,unsigned int tint_alpha,uint32_t glow){
+    Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);
+    int cx0=x0>b.x0?x0:b.x0,cy0=y0>b.y0?y0:b.y0,cx1=x1<b.x1?x1:b.x1,cy1=y1<b.y1?y1:b.y1;
+    if(cx1<=cx0||cy1<=cy0||gg_count>=GG_PANES)return;
+    for(int y=cy0;y<cy1;y++){uint32_t*row=a->pixels+(size_t)y*NW;
+        memcpy(gg.under+(size_t)y*NW+cx0,row+cx0,(size_t)(cx1-cx0)*sizeof(uint32_t));
+        for(int x=cx0;x<cx1;x++)row[x]|=0xff000000u;}
+    int w=x1-x0,h=y1-y0,m=w<h?w:h;float rad=(float)radius*1.5f;if(rad>(float)m*.5f)rad=(float)m*.5f;
+    GgPane*p=&gg.sh->panes[gg_count++];memset(p,0,sizeof(*p));
+    p->box[0]=(float)x0;p->box[1]=(float)y0;p->box[2]=(float)x1;p->box[3]=(float)y1;
+    p->clip[0]=(float)cx0;p->clip[1]=(float)cy0;p->clip[2]=(float)cx1;p->clip[3]=(float)cy1;
+    p->radius=rad;p->thick=.9f;p->kind=nested?(float)GG_BUTTON:(float)GG_ROOT;
+    p->bevel=nested?fminf((float)m*GLASS_BEVEL_BUTTON,(float)GLASS_BEVEL_MAX):fminf((float)m*GLASS_BEVEL,28.f);
+    uint32_t tint=tint_alpha?mix_rgb(tint_top,tint_bottom,128u):0xffffffu;
+    p->tint[0]=(float)(tint>>16&255u)/255.f;p->tint[1]=(float)(tint>>8&255u)/255.f;p->tint[2]=(float)(tint&255u)/255.f;p->tint[3]=(float)tint_alpha/255.f;
+    uint32_t lit=glow?glow:tint;
+    p->glow[0]=(float)(lit>>16&255u)/255.f;p->glow[1]=(float)(lit>>8&255u)/255.f;p->glow[2]=(float)(lit&255u)/255.f;
+    p->glow[3]=nested&&r.h>=70?fminf((float)h*.13f,24.f):0.f;
+    if(nested){
+        /* the root that holds it is a group's container: one restrained border, the volume is its buttons' */
+        for(int k=gg_count-2;k>=0;k--){GgPane*c=&gg.sh->panes[k];
+            if(c->kind<.5f&&c->box[0]<=p->box[0]&&c->box[1]<=p->box[1]&&c->box[2]>=p->box[2]&&c->box[3]>=p->box[3]){
+                float cm=fminf(c->box[2]-c->box[0],c->box[3]-c->box[1]);c->bevel=fminf(cm*GLASS_BEVEL,12.f);break;}}
+    }
+}
 static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,uint32_t tint_bottom,unsigned int tint_alpha){
     if(fx_aero()){aero_pane(a,r,radius,nested,tint_top,tint_bottom,tint_alpha);return;}
     fx_begin(a,r);
@@ -2671,7 +2767,7 @@ static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,u
     /* A button on a container's glass rests on it: its soft contact shadow, cast away from the light (2026-11-29, the
        owner's glass brief: the shadow, the rim's light and the glints turn together), a little inside its own edge so it
        shows below and beside it; the hitbox is the pane's alone. */
-    if(nested&&r.h>=70){  /* on a page that scrolls too (2026-11-29: kept to unclipped pages, the home page's buttons had none); the clip bounds it */
+    if(nested&&r.h>=70&&!gg_mode){  /* on a page that scrolls too (2026-11-29: kept to unclipped pages, the home page's buttons had none); the clip bounds it */
         /* how high the button stands over what it lies on (LIFT, native pixels; the owner, 2026-11-29: «higher»), and so
            how far its shadow falls: the lower the light, the longer */
         float az=glass_live.azimuth*3.14159265f/180.f,el=glass_live.height_exact*3.14159265f/180.f,lift=(float)(y1-y0)*.13f;if(lift>24.f)lift=24.f;
@@ -2688,8 +2784,10 @@ static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,u
     if(nested)fx_over(a,r);
     else if(glass)frost_fill(a,r,radius,glass);
     else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,mix_rgb(BG,PANEL,225),mix_rgb(BG,PANEL,225),255);
-    if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
     uint32_t glow=fx_glow?fx_glow:(nested&&fx_tone>=0&&fx_tone<6?ui_theme->tile_ink[fx_tone]:0u);
+    /* the GPU's glass: its colour, its light and its shadow are the shader's; what the pane holds is drawn over it */
+    if(gg_mode){gg_pane(a,r,radius,nested,tint_top,tint_bottom,tint_alpha,glow);return;}
+    if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
     FxPane pane=(FxPane){r,radius,nested,a->clip_active,a->clip,glass!=NULL,tint_top,tint_bottom,tint_alpha,glow,0u,0u,0u};
     /* A button's glass is laid at once, before what it holds: its text and icons lie on its front surface, sharp, neither
        enlarged by the lens nor crossed by its rim's light (2026-11-29, the owner's glass brief: «text and icons have a
@@ -5832,6 +5930,7 @@ static void render_w7_color(App*a);
 static void w7_frame_begin(App*a);static bool w7_desktop_shown(const App*a);static void w7_desktop(App*a);static void w7_compose(App*a);static void w7_start_menu(App*a);
 static void render(App*a){
     a->clip_active=false;a->button_count=0;a->kb_drawn=false;fx_discard();glass_frame_begin();
+    gg_mode=gg.ready&&ui_effects==FX_MAX&&!fx_aero();gg_count=0;
     w7_frame_begin(a);
     aero_text_glow=fx_aero()&&fx_light()&&ui_theme->backdrop&&a->backdrop;
     if(a->soft_blanked){memset(a->pixels,0,(size_t)NW*NH*sizeof(uint32_t));return;}
@@ -13844,9 +13943,9 @@ static void sample_system(App*a){
     a->sys_row_count=sizeof(rows)/sizeof(rows[0]);for(unsigned int n=0;n<a->sys_row_count;n++){SysRow*r=&a->sys_rows[n];copy(r->label,sizeof(r->label),rows[n].label);copy(r->value,sizeof(r->value),rows[n].value);copy(r->unit,sizeof(r->unit),rows[n].unit);r->section=rows[n].section;}
     a->sys_summary_count=4;for(unsigned int n=0;n<4;n++){SysRow*r=&a->sys_summary[n];copy(r->label,sizeof(r->label),summary[n].label);copy(r->value,sizeof(r->value),summary[n].value);copy(r->unit,sizeof(r->unit),summary[n].unit);}
 }
-static void usage(FILE*f){fputs("A22x native recovery UI\n  --device | --fixture-root DIR\n  --repository DIR (repeat up to 6) --backend FILE --python FILE\n  --workdir PRIVATE_DIR --fb /dev/fb0 --input /dev/input/eventN\n  --storage-helper FILE (device mode; Python helper inventory|mount|umount)\n  --filesystem-helper FILE (mount/browser/editor backend)\n  --management-helper FILE (USB SSH status and diagnostic export)\n  --display-helper FILE (reported panel refresh status and 60/90 Hz selection)\n  --usb-files-helper FILE (explicit mounted-volume MTP sharing)\n  --terminal-helper FILE (explicit local PTY shell)\n  --distro-helper FILE (reviewed ARM64 bundle install and system switch)\n  --install-helper FILE (reviewed BOOT / fixed stock image installer)\n  --profile-render (log aggregate kinetic frame costs)\n  --allow-power-actions (exit 200=system, 201=off, 202=recovery, 203=Download)\n  --preview home|backup|plan|device-restore|restore|storage|system|files|file-browser|file-editor|file-confirm|file-locked|file-info|file-symlink|file-permissions|power|download-confirm|tools|tools-export|display|display-unavailable|file-scroll|volume-scroll|editor-scroll|text-scroll|linux-prepare|linux-plan|linux-space-blocked|linux-wipe|linux-restore|usb-files|usb-active|usb-unavailable|terminal|terminal-unicode|terminal-scroll|terminal-ready|terminal-close|systems|systems-scroll|systems-unmounted|systems-pending|systems-import|systems-switch|systems-resume|systems-manifest\n  --press ACTION (with --preview: that control's action held down)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n",f);}
+static void usage(FILE*f){fputs("A22x native recovery UI\n  --device | --fixture-root DIR\n  --repository DIR (repeat up to 6) --backend FILE --python FILE\n  --workdir PRIVATE_DIR --fb /dev/fb0 --input /dev/input/eventN\n  --storage-helper FILE (device mode; Python helper inventory|mount|umount)\n  --filesystem-helper FILE (mount/browser/editor backend)\n  --management-helper FILE (USB SSH status and diagnostic export)\n  --display-helper FILE (reported panel refresh status and 60/90 Hz selection)\n  --usb-files-helper FILE (explicit mounted-volume MTP sharing)\n  --terminal-helper FILE (explicit local PTY shell)\n  --distro-helper FILE (reviewed ARM64 bundle install and system switch)\n  --install-helper FILE (reviewed BOOT / fixed stock image installer)\n  --profile-render (log aggregate kinetic frame costs)\n  --allow-power-actions (exit 200=system, 201=off, 202=recovery, 203=Download)\n  --preview home|backup|plan|device-restore|restore|storage|system|files|file-browser|file-editor|file-confirm|file-locked|file-info|file-symlink|file-permissions|power|download-confirm|tools|tools-export|display|display-unavailable|file-scroll|volume-scroll|editor-scroll|text-scroll|linux-prepare|linux-plan|linux-space-blocked|linux-wipe|linux-restore|usb-files|usb-active|usb-unavailable|terminal|terminal-unicode|terminal-scroll|terminal-ready|terminal-close|systems|systems-scroll|systems-unmounted|systems-pending|systems-import|systems-switch|systems-resume|systems-manifest\n  --press ACTION (with --preview: that control's action held down)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n",f);}
 int main(int argc,char**argv){
-    App*a=calloc(1,sizeof(*a));if(!a)return 1;initialize(a);bool benchmark=false,benchmark_motion=false;int preview_press=0;const char*preview_name=NULL,*render_path=NULL,*workflow_name=NULL,*boot_theme=NULL,*splash_pictures=NULL;
+    App*a=calloc(1,sizeof(*a));if(!a)return 1;initialize(a);bool benchmark=false,benchmark_motion=false;int preview_press=0;const char*gpu_helper=NULL,*gpu_libs=NULL;const char*preview_name=NULL,*render_path=NULL,*workflow_name=NULL,*boot_theme=NULL,*splash_pictures=NULL;
     for(int n=1;n<argc;n++){
         const char*arg=argv[n];if(!strcmp(arg,"--self-test")){free(a->pixels);free(a);return self_test();}
         if(!strcmp(arg,"--help")){usage(stdout);free(a->pixels);free(a);return 0;}
@@ -13862,7 +13961,7 @@ int main(int argc,char**argv){
         else if(!strcmp(arg,"--boot-splash-frame"))boot_theme=v;
         else if(!strcmp(arg,"--splash-pictures"))splash_pictures=v;
         else if(!strcmp(arg,"--language")){for(unsigned int language=0;language<LANGUAGE_COUNT;language++)if(!strcmp(v,language_codes[language]))ui_language=language;}
-        else if(!strcmp(arg,"--preview"))preview_name=v;else if(!strcmp(arg,"--press"))preview_press=atoi(v);else if(!strcmp(arg,"--render"))render_path=v;else if(!strcmp(arg,"--render-native")){render_path=v;a->render_native=true;}else if(!strcmp(arg,"--workflow"))workflow_name=v;else{usage(stderr);return 2;}
+        else if(!strcmp(arg,"--preview"))preview_name=v;else if(!strcmp(arg,"--press"))preview_press=atoi(v);else if(!strcmp(arg,"--gpu"))gpu_helper=v;else if(!strcmp(arg,"--gpu-libs"))gpu_libs=v;else if(!strcmp(arg,"--render"))render_path=v;else if(!strcmp(arg,"--render-native")){render_path=v;a->render_native=true;}else if(!strcmp(arg,"--workflow"))workflow_name=v;else{usage(stderr);return 2;}
     }
     /* The boot splash of a theme for the kernel to draw from misc (boot_splash.py, 2026-11-21). */
     if(splash_pictures){
@@ -13906,7 +14005,15 @@ int main(int argc,char**argv){
         /* --press ACTION: the preview with that action's control held down, its press eased in (the owner's glass brief:
            pressed buttons are checked in every theme) */
         if(preview_press>0){a->pointer_down=true;a->pressed_action=preview_press;a->pressed_at=a->now>1000?a->now-1000:0;if(a->now<1000)a->now=1000;}
-        render(a);int rc=write_ppm(a,render_path)?0:1;free(a->pixels);free(a);return rc;}
+        /* --gpu HELPER: the frame as the GPU's glass shows it, read back from the helper (a preview has no panel) */
+        if(gpu_helper)(void)gg_client_start(gpu_helper,gpu_libs,-1);
+        render(a);
+        if(gg_mode){
+            if(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_READ)){memcpy(a->pixels,gg.out,(size_t)NW*NH*sizeof(uint32_t));
+                fprintf(stderr,"[recovery-ui:gpu] panes=%d upload_us=%u draw_us=%u\n",gg_count,gg.last.upload_us,gg.last.draw_us);}
+            else render(a);
+            gg_client_stop(false);
+        }int rc=write_ppm(a,render_path)?0:1;free(a->pixels);free(a);return rc;}
     if(a->device==!!a->fixture[0]){fprintf(stderr,"Select exactly one device or fixture environment.\n");return 2;}
     if(!a->repository_count){copy(a->repositories[0],PATH_LEN,"/mnt/backup/A22xBackups");a->repository_count=1;}
     if(workflow_name){int rc=workflow(a,workflow_name,render_path);free(a->pixels);free(a);return rc;}

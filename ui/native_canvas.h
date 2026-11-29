@@ -17,10 +17,13 @@
 
 typedef struct { int x0,y0,x1,y1; } Bounds;
 
+/* A pixel's top byte is spare; under a pane of GPU glass it says how clear the pane's front surface still is there
+   (255: nothing drawn over the glass; 0: covered): every blend takes it down by its own alpha, an opaque write clears
+   it (gpu/glass_gpu.h). The same two multiplies as before: green and the top byte go together as red and blue do. */
 static inline uint32_t canvas_blend(uint32_t under,uint32_t color,unsigned int alpha){
     unsigned int over=alpha+(alpha>>7),rest=256u-over;
     return ((((color&0xff00ffu)*over+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|
-           ((((color&0x00ff00u)*over+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
+           (((((color>>8)&0x0000ffu)*over+((under>>8)&0xff00ffu)*rest))&0xff00ff00u);
 }
 static inline uint32_t canvas_mix(uint32_t from,uint32_t to,float amount){
     return canvas_blend(from,to,(unsigned int)(amount<=0?0:(amount>=1?255:amount*255.f+.5f)));
@@ -29,12 +32,12 @@ static inline float canvas_cover(float distance){float value=.5f-distance;return
 /* The same arithmetic as canvas_blend with the colour side worked out once per run, in a
  * form the compiler can turn into vector code: this loop paints most of every frame. */
 static inline void canvas_span(uint32_t*restrict row,int x0,int x1,uint32_t color,unsigned int alpha){
-    if(alpha>=255)for(int x=x0;x<x1;x++)row[x]=color;
+    if(alpha>=255){color&=0xffffffu;for(int x=x0;x<x1;x++)row[x]=color;}
     else if(alpha){
-        const uint32_t over=alpha+(alpha>>7),rest=256u-over,red_blue=(color&0xff00ffu)*over,green=(color&0x00ff00u)*over;
+        const uint32_t over=alpha+(alpha>>7),rest=256u-over,red_blue=(color&0xff00ffu)*over,green=((color>>8)&0xffu)*over;
         for(int x=x0;x<x1;x++){
             uint32_t under=row[x];
-            row[x]=(((red_blue+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|(((green+(under&0x00ff00u)*rest)>>8)&0x00ff00u);
+            row[x]=(((red_blue+(under&0xff00ffu)*rest)>>8)&0xff00ffu)|((green+((under>>8)&0xff00ffu)*rest)&0xff00ff00u);
         }
     }
 }
