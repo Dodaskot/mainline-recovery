@@ -37,6 +37,13 @@ BUNDLED = Path(os.environ.get('A22X_THEMES_BUNDLED', '/opt/a22x-recovery/themes'
 FLAG_UI, FLAG_TERMINAL, FLAG_BENTO, FLAG_LIGHT = 1, 2, 4, 8
 # the glass of the maximum and balanced effects: the engine's liquid glass, or that of Windows 7's Aero (2026-11-28)
 FLAG_AERO = 16
+# a theme's own pictures for parts of the interface (2026-11-29): RGBA, after the backdrop; the Windows 7 look's
+# Start button is "orb" (three states one above the other: normal, lit, pressed)
+FLAG_PICTURES = 32
+PICTURES_MAGIC = b'A22XPIC1'
+PICTURE_NAMES = ('orb',)
+PICTURE_SIDE = 512
+PICTURES_LIMIT = 2 * 1024 * 1024
 LOOKS = ('liquid', 'aero')
 COLORS = ('bg', 'panel', 'panel2', 'line', 'edge', 'text', 'muted', 'accent', 'container', 'container_edge', 'on_accent',
           'icon_fill', 'knob', 'green', 'red', 'blue', 'purple', 'danger', 'toast_fill', 'toast_text', 'shadow',
@@ -163,6 +170,57 @@ def picture(value):
     return width, height, pixels
 
 
+def pictures(value):
+    """The theme's own pictures: {name: {width, height, data}}, data being zlib-packed RGBA in base64."""
+    require(isinstance(value, dict) and 1 <= len(value) <= len(PICTURE_NAMES), 'THEME_BAD_FORMAT', 'pictures must name what they are for')
+    out, total = [], 0
+    for name in sorted(value):
+        item = value[name]
+        require(name in PICTURE_NAMES, 'THEME_BAD_FORMAT', f'Unknown picture: {name}')
+        require(isinstance(item, dict), 'THEME_BAD_FORMAT', 'a picture must be an object')
+        width, height, data = item.get('width'), item.get('height'), item.get('data')
+        require(type(width) is int and type(height) is int and 1 <= width <= PICTURE_SIDE and 1 <= height <= PICTURE_SIDE,
+                'THEME_BAD_IMAGE', f'A picture may be at most {PICTURE_SIDE} x {PICTURE_SIDE}')
+        require(isinstance(data, str), 'THEME_BAD_IMAGE', 'The picture data must be text')
+        try:
+            reader = zlib.decompressobj()
+            rgba = reader.decompress(base64.b64decode(data, validate=True), width * height * 4 + 1)
+        except (binascii.Error, ValueError, zlib.error):
+            raise ThemeError('THEME_BAD_IMAGE', 'The picture cannot be read') from None
+        require(len(rgba) == width * height * 4 and reader.eof, 'THEME_BAD_IMAGE', 'The picture has the wrong size')
+        total += len(rgba)
+        out.append((name, width, height, rgba))
+    require(total <= PICTURES_LIMIT, 'THEME_TOO_LARGE', 'The pictures are too large')
+    return out
+
+
+def pictures_block(items):
+    """The compiled form: a magic, a count, then each picture's name, size and RGBA."""
+    block = PICTURES_MAGIC + struct.pack('<I', len(items))
+    for name, width, height, rgba in items:
+        block += struct.pack('<16sII', name.encode(), width, height) + rgba
+    return block
+
+
+def read_pictures(source):
+    """The pictures block of a compiled theme or an editor draft, back as the source's form."""
+    head = source.read(12)
+    require(len(head) == 12 and head[:8] == PICTURES_MAGIC, 'THEME_BAD_FORMAT', 'Invalid pictures')
+    count, = struct.unpack('<I', head[8:])
+    require(1 <= count <= len(PICTURE_NAMES), 'THEME_BAD_FORMAT', 'Invalid pictures')
+    out = {}
+    for _ in range(count):
+        entry = source.read(24)
+        require(len(entry) == 24, 'THEME_BAD_FORMAT', 'Invalid pictures')
+        raw, width, height = struct.unpack('<16sII', entry)
+        name = raw.split(b'\0', 1)[0].decode('ascii', 'replace')
+        require(name in PICTURE_NAMES and 1 <= width <= PICTURE_SIDE and 1 <= height <= PICTURE_SIDE, 'THEME_BAD_FORMAT', 'Invalid pictures')
+        rgba = source.read(width * height * 4)
+        require(len(rgba) == width * height * 4, 'THEME_BAD_FORMAT', 'Invalid pictures')
+        out[name] = dict(width=width, height=height, data=base64.b64encode(zlib.compress(rgba, 6)).decode('ascii'))
+    return out
+
+
 def thumbnail(width, height, pixels):
     """A small copy for the theme list. Four samples per point keep thin lines from vanishing."""
     out = bytearray()
@@ -199,7 +257,7 @@ def compile_theme(data, fallback_code='', *, warnings=None):
     colors, tiles, alphas = dict.fromkeys(COLORS, 0), [[0] * 6, [0] * 6], [255, 255, 0]
     colors.update(terminal_bg=0, terminal_fg=0)
     width = height = 0
-    pixels = thumb = b''
+    pixels = thumb = extra = b''
     if has_colors:
         flags |= FLAG_UI
         raw = source['colors'].get('bg') if isinstance(source['colors'], dict) else None
@@ -210,6 +268,9 @@ def compile_theme(data, fallback_code='', *, warnings=None):
         if 'image' in source:
             width, height, pixels = picture(source['image'])
             thumb = thumbnail(width, height, pixels)
+        if 'pictures' in source:
+            extra = pictures_block(pictures(source['pictures']))
+            flags |= FLAG_PICTURES
         glass = source.get('glass', {})
         require(isinstance(glass, dict), 'THEME_BAD_FORMAT', 'glass must be an object')
         # Glass needs something behind it, so a theme without a picture stays solid unless it asks.
@@ -242,7 +303,7 @@ def compile_theme(data, fallback_code='', *, warnings=None):
         top, bottom = pixel(pixels, width, width // 2, height // 10), pixel(pixels, width, width // 2, height * 9 // 10)
     header = HEADER.pack(MAGIC, flags, *(colors[name] for name in COLORS), *tiles[0], *tiles[1], colors['terminal_bg'], colors['terminal_fg'], *palette,
                          *alphas, top, bottom, width, height, THUMB_WIDTH if thumb else 0, THUMB_HEIGHT if thumb else 0, code.encode(), name, note)
-    return code, name.decode(), flags, header + thumb + pixels
+    return code, name.decode(), flags, header + thumb + pixels + extra
 
 
 @contextlib.contextmanager
@@ -369,8 +430,10 @@ def editor_theme(path, *, warnings):
         code, name, note = (field.split(b'\0', 1)[0].decode('utf-8') for field in fields[-3:])
         require(width <= IMAGE_WIDTH and height <= IMAGE_HEIGHT and bool(width) == bool(height),
                 'THEME_BAD_IMAGE', 'Invalid backdrop dimensions')
-        pixels = source.read(width * height * 3 + 1)
+        pixels = source.read(width * height * 3)
         require(len(pixels) == width * height * 3, 'THEME_BAD_IMAGE', 'Incomplete editor backdrop')
+        kept = read_pictures(source) if flags & FLAG_PICTURES else None
+        require(not source.read(1), 'THEME_BAD_FORMAT', 'Invalid editor draft')
     colors = dict(zip(COLORS, ink[:25]))
     colors.update(tile_fill=ink[25:31], tile_ink=ink[31:37], terminal_bg=ink[37], terminal_fg=ink[38])
     if code:
@@ -396,6 +459,8 @@ def editor_theme(path, *, warnings):
         draft['terminal'] = dict(background=ink[37], foreground=ink[38], palette=ink[39:55])
     if pixels:
         draft['image'] = dict(width=width, height=height, data=base64.b64encode(zlib.compress(pixels, 1)).decode('ascii'))
+    if kept:
+        draft['pictures'] = kept
     return compile_theme(json.dumps(draft).encode(), warnings=warnings)
 
 

@@ -1785,6 +1785,9 @@ msgstr "Completado"
 msgid "Compressing userdata"
 msgstr "Comprimiendo userdata"
 
+msgid "Computer"
+msgstr "Equipo"
+
 msgid "Computer access"
 msgstr "Acceso desde ordenador"
 
@@ -1844,6 +1847,9 @@ msgstr "Contactos"
 
 msgid "Continue"
 msgstr "Continuar"
+
+msgid "Control Panel"
+msgstr "Panel de control"
 
 msgid "Cookies, logins and the page cache live in RAM and are gone when the recovery restarts. Clearing removes them now."
 msgstr "Las cookies, los inicios de sesión y la caché de páginas están en la RAM y desaparecen al reiniciar el recovery. Borrar los elimina ahora."
@@ -2067,6 +2073,9 @@ msgstr "Debian, Ubuntu y más"
 msgid "December"
 msgstr "diciembre"
 
+msgid "Default Programs"
+msgstr "Programas predeterminados"
+
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -2138,6 +2147,9 @@ msgstr "Inventario del dispositivo recibido"
 
 msgid "Device tree overlays"
 msgstr "Superposiciones del árbol de dispositivos"
+
+msgid "Devices and Printers"
+msgstr "Dispositivos e impresoras"
 
 msgid "DEVNAME=input/event"
 msgstr ""
@@ -2927,6 +2939,9 @@ msgstr "Auriculares, teclados y otros dispositivos"
 
 msgid "height="
 msgstr ""
+
+msgid "Help and Support"
+msgstr "Ayuda y soporte técnico"
 
 msgid "Hide"
 msgstr "Ocultar"
@@ -5766,6 +5781,9 @@ msgstr "Busca o escribe una dirección"
 msgid "Search packages"
 msgstr "Buscar paquetes"
 
+msgid "Search programs and files"
+msgstr "Buscar programas y archivos"
+
 msgid "Searching for networks..."
 msgstr "Buscando redes..."
 
@@ -5912,6 +5930,9 @@ msgstr "Mostrar en Archivos"
 
 msgid "Shown with the Maximum graphic effects."
 msgstr "Se ve con los efectos gráficos al máximo."
+
+msgid "Shut down"
+msgstr "Apagar"
 
 msgid "Sichern, ein anderes installieren, Daten zurückholen"
 msgstr ""

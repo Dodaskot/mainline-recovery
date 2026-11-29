@@ -1,0 +1,463 @@
+/* SPDX-License-Identifier: MIT
+ * Windows 7's desktop for a theme with the "aero" look (2026-11-29, the owner: «combine the tiles into one window
+ * with Windows 7's look, its frame with the buttons on the right, – □ ×, and the semi-transparent frame of Aero»;
+ * «the bottom bar a copy of Windows 7's, with the Windows button»; «a window's closing animation as Windows 7's;
+ * the windows kept at the bottom instead of the tabs; moved with a finger; the controls may change, but they must
+ * be easy; every other theme as it was»).
+ *
+ * Each tab is a window. The taskbar keeps the four pinned, as Windows 7 pins its programs, so each is still one tap
+ * away; a running one is framed, the one in use lit. A tap on the one in use minimizes it, as on Windows 7. A page
+ * is drawn in its window: a frame of glass (the theme's picture blurred and coloured as Windows 7 colours its glass)
+ * holding the title, Back and the caption buttons, and below them the page's white client area. A restored window
+ * is moved by its glass with a finger; a double tap on the glass maximizes or restores it. One window shows at a
+ * time; behind it the desktop, with an icon for each window. The Start button opens a menu of the windows and the
+ * pages used most, with Shut down. Closing a window shrinks it a little as it fades, minimizing it falls into its
+ * taskbar button, opening one grows it from a little smaller, as Windows 7 does.
+ * Nothing here runs for any other look (w7_on).
+ */
+
+enum { W7_CLOSED, W7_OPEN, W7_MINIMIZED };
+enum { W7_ANIM_NONE, W7_ANIM_OPEN, W7_ANIM_CLOSE, W7_ANIM_MIN };
+#define W7_FRAME 8          /* a restored window's glass at its sides and bottom (points) */
+#define W7_TOP 70           /* a restored window's top, under the status row */
+#define W7_CAPTION_H 30
+#define W7_OPEN_MS 200u
+#define W7_CLOSE_MS 220u
+#define W7_MIN_MS 260u
+#define W7_MENU_ITEMS 17
+#define W7_ORB_W 100        /* the Start button's part of the taskbar */
+
+static bool w7_on(void){return fx_aero()&&fx_light();}
+static bool w7_desktop_shown(const App*a){return a->w7.on&&a->w7.desktop&&!a->locked;}
+
+/* --- the windows' state ---------------------------------------------------------------------------------------- */
+/* Each frame: the look set up or left; the window in use open whatever brought it forward (a link of a page, the old
+   tabs' keys, an operation's result). */
+static void w7_frame_begin(App*a){
+    W7State*w=&a->w7;
+    w->framed=false;
+    if(!w7_on()){if(w->on){w->on=false;w->desktop=false;w->start=false;w->anim=W7_ANIM_NONE;w->dragging=false;}return;}
+    if(!w->on){
+        memset(w->state,0,sizeof(w->state));memset(w->max,0,sizeof(w->max));memset(w->dx,0,sizeof(w->dx));memset(w->dy,0,sizeof(w->dy));
+        w->on=true;w->desktop=false;w->start=false;w->anim=W7_ANIM_NONE;
+    }
+    int t=a->shell.tab<0||a->shell.tab>=TAB_COUNT?0:a->shell.tab;
+    if(!w->desktop&&w->state[t]!=W7_OPEN)w->state[t]=W7_OPEN;
+}
+/* The window of tab T, before a finger moved it (points): under the status row, down to the taskbar. */
+static Rect w7_window(const App*a,int t){
+    int bottom=tab_bar_shown(a)?tab_top(a)-10:(a->nav_mode==NAV_BUTTONS?1512:1566);
+    if(a->w7.max[t])return (Rect){0,66,CW,bottom-66};
+    return (Rect){6,W7_TOP,CW-12,bottom-W7_TOP};
+}
+static int w7_offset_x(const App*a){int t=a->shell.tab;return a->w7.max[t]?0:a->w7.dx[t];}
+static int w7_offset_y(const App*a){int t=a->shell.tab;return a->w7.max[t]?0:a->w7.dy[t];}
+/* Where the caption buttons begin (points), for a title to keep clear of them. */
+static int w7_caption_left(const App*a){Rect r=w7_window(a,a->shell.tab);return r.x+r.w-(a->w7.max[a->shell.tab]?0:W7_FRAME)-46-46-82-8;}
+
+/* --- drawing ------------------------------------------------------------------------------------------------------ */
+/* The caption buttons of Windows 7: minimize and maximize (restore, when maximized) on glass, close in red, the three
+   joined, their bottom corners round. */
+static void w7_caption(App*a,Rect r,bool max){
+    int right=r.x+r.w-(max?0:W7_FRAME),top=r.y+(max?0:1),h=W7_CAPTION_H;
+    Rect close={right-82,top,82,h},maxb={close.x-46,top,46,h},minb={maxb.x-46,top,46,h},group={minb.x,top,minb.w+maxb.w+close.w,h};
+    Bounds b=canvas_bounds(a);uint32_t white=0xffffffu,dark=0x1b2a3cu;
+    fx_over(a,(Rect){group.x-4,group.y,group.w+8,group.h+6});
+    /* the glass pair */
+    for(int k=0;k<2;k++){Rect q=k?maxb:minb;bool down=pressed(a,k?A_W7_MAX:A_W7_MIN);
+        canvas_rounded(a->pixels,b,nx(q.x),nx(q.y),nx(q.x+q.w),nx(q.y+q.h),2.f,down?0xd9ecffu:0xe9f2fbu,down?0x6e9cc8u:0x9db9d6u,down?235:200);
+        canvas_rounded(a->pixels,b,nx(q.x),nx(q.y),nx(q.x+q.w),nx(q.y)+nx(q.h)*45/100,2.f,white,white,down?70:55);}
+    /* close: the red of Windows 7's, glossy, a little glow when pressed */
+    {bool down=pressed(a,A_W7_CLOSE);
+     if(down)canvas_shadow(a->pixels,b,nx(close.x),nx(close.y),nx(close.x+close.w),nx(close.y+close.h),6.f,0xff5a32u,150u);
+     canvas_rounded(a->pixels,b,nx(close.x),nx(close.y),nx(close.x+close.w),nx(close.y+close.h),4.5f,down?0xf3a08bu:0xe8a493u,down?0xd8371cu:0xc13d22u,255);
+     canvas_rounded(a->pixels,b,nx(close.x),nx(close.y),nx(close.x+close.w),nx(close.y)+nx(close.h)*45/100,4.5f,0xf4c0b4u,0xe07e68u,150);}
+    glass_edge(a,group,3,2,0,0x10202eu,190u,220u);
+    canvas_rect(a->pixels,b,nx(maxb.x),nx(top),nx(maxb.x)+2,nx(top+h),0x10202eu,150);
+    canvas_rect(a->pixels,b,nx(close.x),nx(top),nx(close.x)+2,nx(top+h),0x10202eu,150);
+    /* the glyphs: white with a dark outline, as Windows 7 draws them */
+    int cy=top+h/2;
+    {int cx=minb.x+minb.w/2;Rect bar={cx-8,cy+3,16,5};
+     canvas_rect(a->pixels,b,nx(bar.x)-2,nx(bar.y)-2,nx(bar.x+bar.w)+2,nx(bar.y+bar.h)+2,dark,230);canvas_rect(a->pixels,b,nx(bar.x),nx(bar.y),nx(bar.x+bar.w),nx(bar.y+bar.h),white,255);}
+    {int cx=maxb.x+maxb.w/2;
+     if(!max){Rect q={cx-9,cy-7,18,14};canvas_rect(a->pixels,b,nx(q.x)-2,nx(q.y)-2,nx(q.x+q.w)+2,nx(q.y+q.h)+2,dark,230);
+         canvas_rect(a->pixels,b,nx(q.x),nx(q.y),nx(q.x+q.w),nx(q.y+q.h),white,255);canvas_rect(a->pixels,b,nx(q.x+3),nx(q.y+5),nx(q.x+q.w-3),nx(q.y+q.h-3),dark,230);}
+     else for(int k=1;k>=0;k--){Rect q={cx-9+k*5,cy-8+(1-k)*5-2,14,11};canvas_rect(a->pixels,b,nx(q.x)-2,nx(q.y)-2,nx(q.x+q.w)+2,nx(q.y+q.h)+2,dark,230);
+         canvas_rect(a->pixels,b,nx(q.x),nx(q.y),nx(q.x+q.w),nx(q.y+q.h),white,255);canvas_rect(a->pixels,b,nx(q.x+3),nx(q.y+4),nx(q.x+q.w-3),nx(q.y+q.h-3),dark,230);}}
+    {int cx=close.x+close.w/2;
+     vector_line(a,cx-8,cy-7,cx+8,cy+7,6,0x4a1208u);vector_line(a,cx+8,cy-7,cx-8,cy+7,6,0x4a1208u);
+     vector_line(a,cx-7,cy-6,cx+7,cy+6,3,white);vector_line(a,cx+7,cy-6,cx-7,cy+6,3,white);}
+    register_button(a,minb,A_W7_MIN,true,0);register_button(a,maxb,A_W7_MAX,true,0);register_button(a,close,A_W7_CLOSE,true,0);
+}
+/* The window of the page being drawn: called by heading() before it draws the title. CLIENT_TOP: where the page's
+   white begins (under the subtitle). */
+static void w7_window_draw(App*a,int client_top){
+    W7State*w=&a->w7;int t=a->shell.tab;bool max=w->max[t];
+    Rect r=w7_window(a,t);if(client_top<r.y+60)client_top=r.y+60;
+    w->framed=true;w->win.x=r.x;w->win.y=r.y;w->win.w=r.w;w->win.h=r.h;w->client_top=client_top;w->shift_from=a->button_count;
+    Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float radius=max?0.f:(float)AERO_CORNER*1.5f;
+    fx_over(a,r);
+    const uint32_t*frost=fx_frost(a);
+    bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=false;
+    if(frost)frost_fill(a,r,max?0:AERO_CORNER,frost);
+    else canvas_rounded(a->pixels,b,x0,y0,x1,y1,radius,PANEL,PANEL,230);
+    a->clip_active=clip;a->clip=saved;
+    glass_sheen(a,(Rect){r.x,r.y,r.w,client_top-r.y},max?0:AERO_CORNER,0xffffffu,46u);
+    if(!max)aero_rims(a,r,AERO_CORNER,0x000000u,150u,0xffffffu,170u,70u);
+    int f=max?0:W7_FRAME;Rect c={r.x+f,client_top,r.w-2*f,r.y+r.h-f-client_top};
+    if(c.h>0){
+        glass_edge(a,(Rect){c.x-1,c.y-1,c.w+2,c.h+2},1,2,0,0xffffffu,150u,120u);
+        canvas_rounded(a->pixels,b,nx(c.x),nx(c.y),nx(c.x+c.w),nx(c.y+c.h),max?0.f:3.f,0xffffffu,0xffffffu,255);
+        glass_edge(a,c,1,2,0,0x828790u,255u,255u);
+    }
+    w7_caption(a,r,max);
+}
+
+/* --- the taskbar and its Start button ------------------------------------------------------------------------- */
+/* The theme's own Start button: its picture "orb", the three states one above the other (normal, lit, pressed),
+   kept for the theme in use (theme_files.h theme_file_picture). */
+static uint8_t*w7_orb_rgba;static int w7_orb_w,w7_orb_h;static const Theme*w7_orb_theme;static unsigned int w7_orb_generation;
+static const uint8_t*w7_orb_picture(int*w,int*h){
+    if(w7_orb_theme!=ui_theme||w7_orb_generation!=theme_files_generation){
+        free(w7_orb_rgba);w7_orb_rgba=NULL;w7_orb_theme=ui_theme;w7_orb_generation=theme_files_generation;
+        for(unsigned int n=0;n<theme_file_count;n++)if(&theme_files[n].theme==ui_theme){w7_orb_rgba=theme_file_picture(&theme_files[n],"orb",&w7_orb_w,&w7_orb_h);break;}
+    }
+    if(!w7_orb_rgba)return NULL;
+    *w=w7_orb_w;*h=w7_orb_h;return w7_orb_rgba;
+}
+/* Part [FY, FY+FH) of a picture RGBA (PW wide), SIZE native pixels square about (CX, CY) in points, smoothly scaled. */
+static void w7_picture(App*a,const uint8_t*rgba,int pw,int fy,int fh,int cx,int cy,int size){
+    Bounds b=canvas_bounds(a);int x0=nx(cx)-size/2,y0=nx(cy)-size/2;
+    fx_over(a,(Rect){cx-size/3-2,cy-size/3-2,size*2/3+4,size*2/3+4});
+    float sx=(float)pw/(float)size,sy=(float)fh/(float)size;
+    for(int y=0;y<size;y++){
+        int py=y0+y;if(py<b.y0||py>=b.y1)continue;
+        float v=((float)y+.5f)*sy-.5f;int iy=(int)floorf(v);float ty=v-(float)iy;
+        int r0=iy<0?0:(iy>=fh?fh-1:iy),r1=iy+1<0?0:(iy+1>=fh?fh-1:iy+1);
+        const uint8_t*row0=rgba+((size_t)(fy+r0)*(size_t)pw)*4u,*row1=rgba+((size_t)(fy+r1)*(size_t)pw)*4u;
+        uint32_t*out=a->pixels+(size_t)py*NW;
+        for(int x=0;x<size;x++){
+            int px=x0+x;if(px<b.x0||px>=b.x1)continue;
+            float u=((float)x+.5f)*sx-.5f;int ix=(int)floorf(u);float tx=u-(float)ix;
+            int c0=ix<0?0:(ix>=pw?pw-1:ix),c1=ix+1<0?0:(ix+1>=pw?pw-1:ix+1);
+            const uint8_t*p00=row0+c0*4,*p01=row0+c1*4,*p10=row1+c0*4,*p11=row1+c1*4;
+            float w00=(1.f-tx)*(1.f-ty)*(float)p00[3],w01=tx*(1.f-ty)*(float)p01[3],w10=(1.f-tx)*ty*(float)p10[3],w11=tx*ty*(float)p11[3],al=w00+w01+w10+w11;
+            if(al<1.f)continue;
+            float r=((float)p00[0]*w00+(float)p01[0]*w01+(float)p10[0]*w10+(float)p11[0]*w11)/al;
+            float g=((float)p00[1]*w00+(float)p01[1]*w01+(float)p10[1]*w10+(float)p11[1]*w11)/al;
+            float bl=((float)p00[2]*w00+(float)p01[2]*w01+(float)p10[2]*w10+(float)p11[2]*w11)/al;
+            uint32_t c=(uint32_t)(r+.5f)<<16|(uint32_t)(g+.5f)<<8|(uint32_t)(bl+.5f);unsigned int alpha=(unsigned int)(al+.5f);
+            out[px]=alpha>=255u?c:canvas_blend(out[px],c,alpha);
+        }
+    }
+}
+static void w7_orb(App*a,int cx,int cy,int radius,bool down,bool lit){
+    int pw,ph;const uint8_t*orb=w7_orb_picture(&pw,&ph);
+    if(orb&&pw>0&&ph>=pw){
+        int frames=ph/pw>=3?3:1,fh=ph/frames,frame=down?2:(lit?1:0);if(frame>=frames)frame=0;
+        w7_picture(a,orb,pw,frame*fh,fh,cx,cy,nx(2*radius+22));return;
+    }
+    aero_sphere(a,cx,cy,radius,ICON_OVERVIEW,30,down?0x4aa3ffu:0x2f7fd8u,down?0x0d3d86u:0x072a63u,0x6fc3ffu,down?160u:(lit?120u:70u));
+}
+/* Windows 7's taskbar: dark glass the width of the screen down to its edge, the Start button at its left, then the
+   four windows pinned: the one in use lit, the ones running framed. */
+static void w7_taskbar(App*a){
+    W7State*w=&a->w7;
+    int top=tab_top(a)-6,bottom=CH;
+    Rect bar={0,top,CW,bottom-top};Bounds b=canvas_bounds(a);int y0=nx(top);
+    fx_over(a,bar);
+    canvas_shadow(a->pixels,b,0,y0,NW,NH,0,0x000000u,70u);
+    const uint32_t*frost=fx_frost(a);
+    bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=false;
+    if(frost)frost_fill(a,bar,0,frost);
+    a->clip_active=clip;a->clip=saved;
+    canvas_rounded(a->pixels,b,0,y0,NW,NH,0,0x0b1a2eu,0x000000u,150);
+    canvas_rounded(a->pixels,b,0,y0,NW,y0+nx(TAB_HEIGHT)*45/100,0,0xffffffu,0xffffffu,26);
+    canvas_rect(a->pixels,b,0,y0,NW,y0+2,0x000000u,170);
+    canvas_rect(a->pixels,b,0,y0+2,NW,y0+4,0xffffffu,80);
+    /* the Start button */
+    Rect orb={0,top,W7_ORB_W,TAB_HEIGHT+6};
+    w7_orb(a,52,tab_top(a)+40,30,pressed(a,A_W7_START),w->start);
+    register_button(a,orb,A_W7_START,true,0);
+    /* the windows */
+    int lane=CW-W7_ORB_W-8,cw=lane/TAB_COUNT;
+    for(int t=0;t<TAB_COUNT;t++){
+        Rect cell={W7_ORB_W+t*cw,tab_top(a),cw,TAB_HEIGHT};int cx=cell.x+cw/2;
+        bool active=!w->desktop&&a->shell.tab==t&&w->state[t]==W7_OPEN,running=w->state[t]!=W7_CLOSED,down=pressed(a,A_W7_TASK+t);
+        Rect task={cell.x+5,cell.y+4,cw-10,cell.h-8};
+        if(active||running||down){
+            unsigned int fill=down?96u:(active?70u:28u),gloss=down?60u:(active?42u:18u);
+            canvas_rounded(a->pixels,b,nx(task.x),nx(task.y),nx(task.x+task.w),nx(task.y+task.h),(float)AERO_CORNER*1.5f,0xffffffu,0xc8dcf0u,fill);
+            canvas_rounded(a->pixels,b,nx(task.x),nx(task.y),nx(task.x+task.w),nx(task.y)+(nx(task.y+task.h)-nx(task.y))*45/100,(float)AERO_CORNER*1.5f,0xffffffu,0xffffffu,gloss);
+            glass_edge(a,task,AERO_CORNER,2,0,0x000000u,active?120u:90u,active?140u:100u);
+            glass_edge(a,task,AERO_CORNER,2,2,0xffffffu,active?160u:90u,active?90u:40u);
+        }
+        icon(a,tab_glyph[t],cx-17,cell.y+16,34,active?0xffffffu:0xd6e4f3u);
+        Rect label={cell.x+4,cell.y+60,cw-8,30};
+        centered(a,(Rect){label.x+1,label.y+2,label.w,label.h},0,0x000000u,tab_label[t]);
+        centered(a,label,0,active?0xffffffu:0xe3eefau,tab_label[t]);
+        register_button(a,cell,A_W7_TASK+t,true,0);button_glyph(a,A_W7_TASK+t,tab_glyph[t]);
+    }
+}
+
+/* --- the desktop ----------------------------------------------------------------------------------------------- */
+static void status_row(App*a);
+/* No window: the theme's picture, its status row, and an icon for each window at its left, as Windows 7's desktop
+   has them, a white name under each with a dark shadow. */
+static void w7_desktop(App*a){
+    status_row(a);
+    Bounds b=canvas_bounds(a);
+    for(int t=0;t<TAB_COUNT;t++){
+        Rect cell={14,92+t*176,152,160};int cx=cell.x+cell.w/2;bool down=pressed(a,A_W7_DESK+t);
+        if(down)canvas_rounded(a->pixels,b,nx(cell.x),nx(cell.y),nx(cell.x+cell.w),nx(cell.y+cell.h),4.5f,0xcfe4fbu,0x9fc5ecu,120);
+        Rect tile={cx-42,cell.y+10,84,84};
+        canvas_shadow(a->pixels,b,nx(tile.x),nx(tile.y),nx(tile.x+tile.w),nx(tile.y+tile.h),12.f,0x000000u,90u);
+        aero_gloss_fill(a,tile,8,450,0xfdfeffu,0xe8f1fbu,0xcfe0f2u,0xdde9f6u,250u);
+        aero_rims(a,tile,8,0x5f7e9eu,220u,0xffffffu,220u,120u);
+        icon(a,tab_glyph[t],cx-24,tile.y+18,48,ORANGE);
+        Rect label={cell.x,cell.y+104,cell.w,36};
+        centered(a,(Rect){label.x+2,label.y+2,label.w,label.h},0,0x000000u,tab_label[t]);
+        centered(a,(Rect){label.x+1,label.y+1,label.w,label.h},0,0x000000u,tab_label[t]);
+        centered(a,label,0,0xffffffu,tab_label[t]);
+        register_button(a,cell,A_W7_DESK+t,true,0);
+    }
+}
+
+/* --- the Start menu ------------------------------------------------------------------------------------------- */
+typedef struct{const char*label;int glyph;int window;int action;}W7MenuItem;
+/* The left column: the windows and the pages used most; the right: Windows 7's links, to what they are here. */
+static const W7MenuItem w7_menu[W7_MENU_ITEMS]={
+    {"Overview",ICON_OVERVIEW,TAB_OVERVIEW,0},{"Systems",A_OS,TAB_SYSTEMS,0},{"Files",A_FILES,TAB_FILES,0},{"Tools",ICON_TUNE,TAB_TOOLS,0},
+    {"Terminal",ICON_LINUX,TAB_TOOLS,A_TERMINAL},{"Wi-Fi",ICON_WIFI,TAB_TOOLS,A_WIFI},{"Browser",ICON_BROWSER,TAB_TOOLS,A_HOME_CATALOG},
+    {"Player",ICON_MUSIC,TAB_OVERVIEW,A_PLAYER},{"Bluetooth",ICON_BLUETOOTH,TAB_TOOLS,A_BLUETOOTH},{"Backup",A_BACKUP,TAB_OVERVIEW,A_BACKUP},
+    {"Documents",-1,TAB_FILES,0},{"Computer",-1,TAB_SYSTEMS,0},{"Control Panel",-1,TAB_TOOLS,0},{"Devices and Printers",-1,TAB_TOOLS,A_BLUETOOTH},
+    {"Default Programs",-1,TAB_TOOLS,A_THEME},{"Help and Support",-1,TAB_OVERVIEW,A_SYSTEM},{"Shut down",-1,-1,A_POWER},
+};
+static void w7_start_menu(App*a){
+    W7State*w=&a->w7;if(!w->on||!w->start)return;
+    /* the menu alone answers, as Windows 7's: a tap beside it closes it */
+    a->button_count=0;
+    register_button(a,(Rect){0,0,CW,CH},A_W7_START,true,0);
+    int bottom=tab_top(a)-6;Rect m={4,bottom-920,620,920};Bounds b=canvas_bounds(a);
+    fx_over(a,m);
+    canvas_shadow(a->pixels,b,nx(m.x),nx(m.y),nx(m.x+m.w),nx(m.y+m.h),12.f,0x000000u,150u);
+    const uint32_t*frost=fx_frost(a);
+    if(frost)frost_fill(a,m,AERO_CORNER,frost);
+    canvas_rounded(a->pixels,b,nx(m.x),nx(m.y),nx(m.x+m.w),nx(m.y+m.h),12.f,0x13263fu,0x0a1626u,120);
+    glass_sheen(a,m,AERO_CORNER,0xffffffu,40u);
+    aero_rims(a,m,AERO_CORNER,0x000000u,180u,0xffffffu,150u,60u);
+    /* the left column: white, its items, a search box under them */
+    Rect left={m.x+12,m.y+12,372,m.h-24};
+    canvas_rounded(a->pixels,b,nx(left.x),nx(left.y),nx(left.x+left.w),nx(left.y+left.h),4.5f,0xffffffu,0xffffffu,255);
+    glass_edge(a,left,3,2,0,0x5c6f87u,230u,230u);
+    int y=left.y+12;
+    for(int n=0;n<10;n++){
+        Rect row={left.x+8,y,left.w-16,66};int id=A_W7_MENU+n;
+        if(pressed(a,id))aero_select(a,row,3,false);
+        Rect chip={row.x+8,row.y+9,48,48};
+        aero_gloss_fill(a,chip,6,450,0xfdfeffu,0xeaf3fcu,0xd3e3f4u,0xe0ebf7u,255u);
+        aero_rims(a,chip,6,0x8fa6bfu,200u,0xffffffu,200u,100u);
+        icon(a,w7_menu[n].glyph,chip.x+9,chip.y+9,30,ORANGE);
+        text(a,row.x+70,row.y+17,0,0x000000u,w7_menu[n].label);
+        register_button(a,row,id,true,0);
+        y+=row.h+4;
+        if(n==3){canvas_rect(a->pixels,b,nx(left.x+16),nx(y+2),nx(left.x+left.w-16),nx(y+2)+2,0xd5dfe5u,255);y+=10;}
+    }
+    Rect search={left.x+14,left.y+left.h-62,left.w-28,46};
+    canvas_rounded(a->pixels,b,nx(search.x),nx(search.y),nx(search.x+search.w),nx(search.y+search.h),3.f,0xffffffu,0xffffffu,255);
+    glass_edge(a,search,2,2,0,0xa9b9ccu,255u,255u);
+    ellipsis(a,search.x+14,search.y+9,search.w-60,0,0x7a7a7au,"Search programs and files");
+    vector_circle(a,search.x+search.w-26,search.y+20,8,3,0x4e6a8cu);vector_line(a,search.x+search.w-20,search.y+26,search.x+search.w-13,search.y+33,3,0x4e6a8cu);
+    /* the right column: on the glass, white names with a dark glow, Shut down at its foot */
+    Rect right={left.x+left.w+12,m.y+16,m.x+m.w-(left.x+left.w+12)-12,m.h-32};
+    raw_text(true);ellipsis(a,right.x+6,right.y+10,right.w-12,1,0xffffffu,"Mainline Recovery");raw_text(false);
+    y=right.y+70;
+    for(int n=10;n<16;n++){
+        Rect row={right.x,y,right.w,62};int id=A_W7_MENU+n;
+        if(pressed(a,id)){canvas_rounded(a->pixels,b,nx(row.x),nx(row.y),nx(row.x+row.w),nx(row.y+row.h),4.5f,0xffffffu,0xbcd4ecu,110);glass_edge(a,row,3,2,0,0xffffffu,170u,90u);}
+        ellipsis(a,row.x+13,row.y+17,row.w-20,0,0x000000u,w7_menu[n].label);
+        ellipsis(a,row.x+12,row.y+16,row.w-20,0,0xffffffu,w7_menu[n].label);
+        register_button(a,row,id,true,0);
+        y+=row.h+6;
+    }
+    Rect off={right.x+6,m.y+m.h-80,right.w-12,52};bool down=pressed(a,A_W7_MENU+16);
+    aero_gloss_fill(a,off,4,500,down?0xa9c4e2u:0x8aa3c0u,down?0x6f8fb4u:0x5e7898u,down?0x3a5a80u:0x33465fu,down?0x4c6d93u:0x40587au,255u);
+    aero_rims(a,off,4,0x0d1520u,255u,0xffffffu,110u,40u);
+    centered(a,(Rect){off.x+1,off.y+1,off.w,off.h},0,0x000000u,"Shut down");centered(a,off,0,0xffffffu,"Shut down");
+    register_button(a,off,A_W7_MENU+16,true,0);
+    /* the Start button over it all, lit while the menu is open */
+    w7_orb(a,52,tab_top(a)+40,30,pressed(a,A_W7_START),true);
+    register_button(a,(Rect){0,bottom,W7_ORB_W,CH-bottom},A_W7_START,true,0);
+}
+
+/* --- what the windows do -------------------------------------------------------------------------------------- */
+static uint32_t*w7_buffer(uint32_t**buffer){if(!*buffer)*buffer=malloc((size_t)NW*NH*sizeof(uint32_t));return *buffer;}
+/* The window as it was on the panel in the last frame, kept for its closing or minimizing. */
+static bool w7_snap(App*a){
+    W7State*w=&a->w7;if(!w->framed||!w7_buffer(&w->snap))return false;
+    Rect r={w->win.x,w->win.y,w->win.w,w->win.h};int ox=w7_offset_x(a),oy=w7_offset_y(a);
+    int x0=nx(r.x+ox),y0=nx(r.y+oy),x1=nx(r.x+r.w+ox),y1=nx(r.y+r.h+oy);
+    if(x0<0)x0=0;
+    if(y0<0)y0=0;
+    if(x1>NW)x1=NW;
+    if(y1>NH)y1=NH;
+    if(x1<=x0||y1<=y0)return false;
+    w->snap_x=x0;w->snap_y=y0;w->snap_w=x1-x0;w->snap_h=y1-y0;
+    for(int y=0;y<w->snap_h;y++)memcpy(w->snap+(size_t)y*(size_t)w->snap_w,a->pixels+(size_t)(y0+y)*NW+(size_t)x0,(size_t)w->snap_w*4u);
+    return true;
+}
+static int w7_next_open(const App*a,int except){for(int t=0;t<TAB_COUNT;t++)if(t!=except&&a->w7.state[t]==W7_OPEN)return t;return -1;}
+static void w7_anim(App*a,int kind){a->w7.anim=kind;a->w7.anim_at=a->now?a->now:milliseconds();a->dirty=true;}
+/* Window T to the front, opened if it was closed, restored if it was minimized. */
+static void w7_open(App*a,int t,bool animate){
+    W7State*w=&a->w7;if(t<0||t>=TAB_COUNT)return;
+    w->state[t]=W7_OPEN;w->desktop=false;w->start=false;
+    if(a->shell.tab!=t)tab_go(a,t);
+    if(animate)w7_anim(a,W7_ANIM_OPEN);
+    a->dirty=true;
+}
+/* The window in use, closed: it shrinks a little as it fades (Windows 7's), and the next one running comes forward,
+   or the desktop when none runs. Its page starts again from its first when it is opened again. */
+static void w7_close(App*a){
+    W7State*w=&a->w7;int t=a->shell.tab;
+    if(w7_snap(a))w7_anim(a,W7_ANIM_CLOSE);
+    w->state[t]=W7_CLOSED;w->dx[t]=w->dy[t]=0;w->max[t]=false;w->start=false;
+    int n=w7_next_open(a,t);
+    if(n>=0)tab_go(a,n);
+    else{w->desktop=true;if(t!=TAB_OVERVIEW)tab_go(a,TAB_OVERVIEW);else if(a->screen!=HOME){tab_trail(a,TAB_OVERVIEW,HOME);screen(a,HOME);}}
+    a->shell.tab_page[t]=(int)tab_root(t);
+    a->dirty=true;
+}
+/* The window in use, minimized: it falls into its taskbar button; the next one running comes forward, or the
+   desktop. Its page is kept. */
+static void w7_minimize(App*a){
+    W7State*w=&a->w7;int t=a->shell.tab;
+    if(w7_snap(a)){int lane=CW-W7_ORB_W-8,cw=lane/TAB_COUNT;w->anim_tx=nx(W7_ORB_W+t*cw+cw/2);w->anim_ty=nx(tab_top(a)+TAB_HEIGHT/2);w7_anim(a,W7_ANIM_MIN);}
+    w->state[t]=W7_MINIMIZED;w->start=false;
+    int n=w7_next_open(a,t);
+    if(n>=0)tab_go(a,n);else w->desktop=true;
+    a->dirty=true;
+}
+static void w7_menu_item(App*a,int n){
+    if(n<0||n>=W7_MENU_ITEMS)return;
+    const W7MenuItem*it=&w7_menu[n];
+    if(it->window>=0)w7_open(a,it->window,true);
+    else{a->w7.start=false;a->w7.desktop=false;}
+    if(it->action)tap_action(a,it->action);
+    a->dirty=true;
+}
+static bool w7_action(App*a,int id){
+    W7State*w=&a->w7;if(!w->on)return false;
+    if(id==A_W7_START){w->start=!w->start;a->dirty=true;return true;}
+    if(id>=A_W7_TASK&&id<A_W7_TASK+TAB_COUNT){int t=id-A_W7_TASK;w->start=false;
+        if(!w->desktop&&a->shell.tab==t&&w->state[t]==W7_OPEN){w7_minimize(a);return true;}
+        w7_open(a,t,w->state[t]!=W7_OPEN||w->desktop||a->shell.tab!=t);return true;}
+    if(id>=A_W7_DESK&&id<A_W7_DESK+TAB_COUNT){w7_open(a,id-A_W7_DESK,true);return true;}
+    if(id==A_W7_MIN){w7_minimize(a);return true;}
+    if(id==A_W7_MAX){int t=a->shell.tab;w->max[t]=!w->max[t];w->dx[t]=w->dy[t]=0;a->dirty=true;return true;}
+    if(id==A_W7_CLOSE){w7_close(a);return true;}
+    if(id>=A_W7_MENU&&id<A_W7_MENU+W7_MENU_ITEMS){w->start=false;w7_menu_item(a,id-A_W7_MENU);return true;}
+    /* the old tabs' own ids (a key, a page's link to a tab): its window, opened */
+    if(id>=A_TAB&&id<A_TAB+TAB_COUNT){int t=id-A_TAB;w->state[t]=W7_OPEN;w->desktop=false;w->start=false;return false;}
+    return false;
+}
+
+/* --- a finger on the window's glass --------------------------------------------------------------------------- */
+static void w7_clamp(App*a,int*dx,int*dy){
+    Rect r=w7_window(a,a->shell.tab);
+    int minx=-(r.x+r.w-160),maxx=CW-160-r.x,miny=66-r.y-4,maxy=tab_top(a)-80-r.y;
+    if(*dx<minx)*dx=minx;
+    if(*dx>maxx)*dx=maxx;
+    if(*dy<miny)*dy=miny;
+    if(*dy>maxy)*dy=maxy;
+}
+/* A finger that lands on the glass of the window in use, not on a button of it, moves the window (a restored one);
+   two taps on the glass maximize it or restore it. */
+static bool w7_pointer(App*a,bool down,int x,int y,uint64_t now){
+    W7State*w=&a->w7;if(!w->on)return false;
+    int t=a->shell.tab;
+    if(w->dragging){
+        if(down){
+            int ndx=w->drag_dx+(x-w->drag_x),ndy=w->drag_dy+(y-w->drag_y);
+            if(abs(x-w->drag_x)+abs(y-w->drag_y)>14)w->drag_moved=true;
+            if(w->drag_moved&&!w->max[t]){w7_clamp(a,&ndx,&ndy);if(ndx!=w->dx[t]||ndy!=w->dy[t]){w->dx[t]=ndx;w->dy[t]=ndy;a->dirty=true;}}
+            return true;
+        }
+        w->dragging=false;a->pointer_down=false;
+        if(!w->drag_moved){
+            if(w->title_tap&&now-w->title_tap<380u){w->max[t]=!w->max[t];w->dx[t]=w->dy[t]=0;w->title_tap=0;}
+            else w->title_tap=now;
+        }
+        a->dirty=true;return true;
+    }
+    if(!down||a->pointer_down||!w->framed||w->desktop||w->start)return false;
+    Rect r={w->win.x,w->win.y,w->win.w,w->win.h};int ox=w7_offset_x(a),oy=w7_offset_y(a);
+    if(!(x>=r.x+ox&&x<r.x+r.w+ox&&y>=r.y+oy&&y<w->client_top+oy))return false;
+    if(button_at(a,x,y)>=0)return false;
+    w->dragging=true;w->drag_moved=false;w->drag_x=x;w->drag_y=y;w->drag_dx=w->dx[t];w->drag_dy=w->dy[t];
+    a->pointer_down=true;a->pressed_action=0;
+    return true;
+}
+
+/* --- putting the frame together --------------------------------------------------------------------------------- */
+/* SRC (W by H native pixels) drawn SCALE times its size about (CX, CY), at ALPHA. */
+static void w7_blit_scaled(App*a,const uint32_t*src,int sw,int sh,float cx,float cy,float scale,unsigned int alpha){
+    if(scale<.02f||!alpha)return;
+    int dw=(int)((float)sw*scale),dh=(int)((float)sh*scale),dx0=(int)(cx-(float)dw*.5f),dy0=(int)(cy-(float)dh*.5f);
+    int xa=dx0<0?0:dx0,xb=dx0+dw>NW?NW:dx0+dw,ya=dy0<0?0:dy0,yb=dy0+dh>NH?NH:dy0+dh;
+    if(xb<=xa||yb<=ya)return;
+    static int columns[NW];float inv=1.f/scale;
+    for(int x=xa;x<xb;x++){int s=(int)((float)(x-dx0)*inv);columns[x]=s<0?0:(s>=sw?sw-1:s);}
+    for(int y=ya;y<yb;y++){
+        int s=(int)((float)(y-dy0)*inv);if(s>=sh)s=sh-1;
+        const uint32_t*from=src+(size_t)s*(size_t)sw;uint32_t*row=a->pixels+(size_t)y*NW;
+        if(alpha>=255)for(int x=xa;x<xb;x++)row[x]=from[columns[x]];
+        else for(int x=xa;x<xb;x++)row[x]=canvas_blend(row[x],from[columns[x]],alpha);
+    }
+}
+/* After the page: a moved window is lifted to its place, an opening one grows into it, a closing or minimizing one is
+   laid over the page behind it; the buttons of a moved window go with it. */
+static void w7_compose(App*a){
+    W7State*w=&a->w7;if(!w->on)return;
+    uint64_t now=a->now?a->now:milliseconds();
+    int t=a->shell.tab;int ox=w7_offset_x(a),oy=w7_offset_y(a);
+    bool opening=w->framed&&w->anim==W7_ANIM_OPEN;
+    float e=1.f;
+    if(w->anim!=W7_ANIM_NONE){
+        unsigned int span=w->anim==W7_ANIM_OPEN?W7_OPEN_MS:(w->anim==W7_ANIM_CLOSE?W7_CLOSE_MS:W7_MIN_MS);
+        float p=(float)(now-w->anim_at)/(float)span;if(p>1.f)p=1.f;if(p<0.f)p=0.f;
+        e=1.f-(1.f-p)*(1.f-p);
+        if(p>=1.f){if(!opening)w->anim=W7_ANIM_NONE;}
+        a->dirty=true;
+    }
+    if(w->framed&&(ox||oy||opening)&&w7_buffer(&w->scratch)){
+        Rect r={w->win.x,w->win.y,w->win.w,w->win.h};int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);
+        if(x0<0)x0=0;
+        if(y1>NH)y1=NH;
+        if(x1>NW)x1=NW;
+        int sw=x1-x0,sh=y1-y0;
+        if(sw>0&&sh>0){
+            for(int y=0;y<sh;y++)memcpy(w->scratch+(size_t)y*(size_t)sw,a->pixels+(size_t)(y0+y)*NW+(size_t)x0,(size_t)sw*4u);
+            for(int y=y0;y<y1;y++){uint32_t*row=a->pixels+(size_t)y*NW;
+                if(ui_theme->backdrop&&a->backdrop)memcpy(row+x0,a->backdrop+(size_t)y*NW+(size_t)x0,(size_t)sw*4u);
+                else for(int x=x0;x<x1;x++)row[x]=BG;}
+            int nx0=x0+nx(ox),ny0=y0+nx(oy);
+            if(opening){
+                float s=.92f+.08f*e;unsigned int al=(unsigned int)(255.f*e);
+                if(e>=1.f){w->anim=W7_ANIM_NONE;s=1.f;al=255;}
+                w7_blit_scaled(a,w->scratch,sw,sh,(float)nx0+(float)sw*.5f,(float)ny0+(float)sh*.5f,s,al);
+            }else{
+                canvas_shadow(a->pixels,canvas_bounds(a),nx0,ny0,nx0+sw,ny0+sh,(float)AERO_CORNER*1.5f,0x000000u,110u);
+                w7_blit_scaled(a,w->scratch,sw,sh,(float)nx0+(float)sw*.5f,(float)ny0+(float)sh*.5f,1.f,255);
+            }
+            if(ox||oy)for(int i=w->shift_from;i<a->button_count;i++){Rect*q=&a->buttons[i].r;if(q->y>=r.y-2&&q->y<r.y+r.h){q->x+=ox;q->y+=oy;}}
+        }
+    }
+    (void)t;
+    if((w->anim==W7_ANIM_CLOSE||w->anim==W7_ANIM_MIN)&&w->snap){
+        float cx=(float)w->snap_x+(float)w->snap_w*.5f,cy=(float)w->snap_y+(float)w->snap_h*.5f,s;unsigned int al;
+        if(w->anim==W7_ANIM_CLOSE){s=1.f-.1f*e;al=(unsigned int)(255.f*(1.f-e));}
+        else{s=1.f-.88f*e;al=(unsigned int)(255.f*(1.f-.7f*e));cx+=((float)w->anim_tx-cx)*e;cy+=((float)w->anim_ty-cy)*e;}
+        w7_blit_scaled(a,w->snap,w->snap_w,w->snap_h,cx,cy,s,al);
+    }
+}

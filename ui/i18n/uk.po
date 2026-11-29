@@ -1785,6 +1785,9 @@ msgstr "Готово"
 msgid "Compressing userdata"
 msgstr "Стиснення userdata"
 
+msgid "Computer"
+msgstr "Комп'ютер"
+
 msgid "Computer access"
 msgstr "Доступ із комп'ютера"
 
@@ -1844,6 +1847,9 @@ msgstr "Контакти"
 
 msgid "Continue"
 msgstr "Продовжити"
+
+msgid "Control Panel"
+msgstr "Панель керування"
 
 msgid "Cookies, logins and the page cache live in RAM and are gone when the recovery restarts. Clearing removes them now."
 msgstr "Cookies, входи на сайти й кеш сторінок живуть у RAM і зникають після перезапуску recovery. Очищення видаляє їх одразу."
@@ -2067,6 +2073,9 @@ msgstr "Debian, Ubuntu та інші"
 msgid "December"
 msgstr "грудня"
 
+msgid "Default Programs"
+msgstr "Програми за промовчанням"
+
 msgid "Delete"
 msgstr "Видалити"
 
@@ -2138,6 +2147,9 @@ msgstr "Дані про пристрій отримано"
 
 msgid "Device tree overlays"
 msgstr "Накладання дерева пристроїв"
+
+msgid "Devices and Printers"
+msgstr "Пристрої та принтери"
 
 msgid "DEVNAME=input/event"
 msgstr ""
@@ -2927,6 +2939,9 @@ msgstr "Навушники, клавіатури та інші пристрої"
 
 msgid "height="
 msgstr ""
+
+msgid "Help and Support"
+msgstr "Довідка та підтримка"
 
 msgid "Hide"
 msgstr "Сховати"
@@ -5766,6 +5781,9 @@ msgstr "Пошук або адреса сайту"
 msgid "Search packages"
 msgstr "Пошук пакетів"
 
+msgid "Search programs and files"
+msgstr "Пошук програм і файлів"
+
 msgid "Searching for networks..."
 msgstr "Пошук мереж..."
 
@@ -5912,6 +5930,9 @@ msgstr "Показати у Файлах"
 
 msgid "Shown with the Maximum graphic effects."
 msgstr "Видно з максимальними графічними ефектами."
+
+msgid "Shut down"
+msgstr "Завершити роботу"
 
 msgid "Sichern, ein anderes installieren, Daten zurückholen"
 msgstr ""

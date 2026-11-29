@@ -21,6 +21,10 @@
 #define THEME_FLAG_BENTO 4u
 #define THEME_FLAG_LIGHT 8u
 #define THEME_FLAG_AERO 16u   /* "look": "aero": glass as Windows 7's (recovery_ui.c aero_pane) */
+#define THEME_FLAG_PICTURES 32u  /* the theme's own pictures after its backdrop (themes.py pictures_block) */
+#define THEME_PICTURES_MAX 8u
+#define THEME_PICTURE_SIDE 512u
+#define THEME_PICTURES_LIMIT (2u*1024u*1024u)
 #define THEME_STYLE_MASK UINT32_C(0xffff0000)
 #define THEME_BLUR_MASK UINT32_C(0x00007f00)
 #define THEME_THUMB_W 117u
@@ -44,10 +48,12 @@ _Static_assert(sizeof(ThemeFileHeader)==420,"the layout is shared with HEADER in
 
 typedef struct {
     ThemeFileHeader header;Theme theme;TerminalScheme scheme;uint8_t *thumb;char path[192];
+    size_t pictures;  /* the size of its pictures block (THEME_FLAG_PICTURES), 0 without */
 } ThemeFile;
 static ThemeFile theme_files[THEME_FILE_MAX];
 static unsigned int theme_file_count;
 static bool theme_files_hidden;
+static unsigned int theme_files_generation;  /* counted at each scan: what was read of a file may have changed */
 static const char *theme_folders[2]={"/opt/a22x-recovery/themes","/run/a22x-recovery/themes"};
 
 static inline bool theme_file_ui(const ThemeFile*f){return (f->header.flags&THEME_FLAG_UI)!=0;}
@@ -72,8 +78,22 @@ static void theme_file_add(const char*path){
         &&theme_text_ends(h.code,sizeof(h.code))&&theme_text_ends(h.name,sizeof(h.name))&&theme_text_ends(h.note,sizeof(h.note))&&h.code[0]
         &&h.image_w<=THEME_IMAGE_W&&h.image_h<=THEME_IMAGE_H&&(h.image_w==0)==(h.image_h==0)
         &&((h.thumb_w==THEME_THUMB_W&&h.thumb_h==THEME_THUMB_H)||(h.thumb_w==0&&h.thumb_h==0));
-    size_t thumb=(size_t)h.thumb_w*h.thumb_h*3,image=(size_t)h.image_w*h.image_h*3;
-    if(good)good=(uint64_t)st.st_size==sizeof(h)+thumb+image;
+    size_t thumb=(size_t)h.thumb_w*h.thumb_h*3,image=(size_t)h.image_w*h.image_h*3,pictures=0;
+    /* the theme's own pictures: a magic, a count, then each one's name, size and RGBA, read and bounded before the
+       file is taken (2026-11-29) */
+    if(good&&(h.flags&THEME_FLAG_PICTURES)){
+        off_t at=(off_t)(sizeof(h)+thumb+image);uint8_t head[12];uint32_t count=0;
+        good=pread(fd,head,12,at)==12&&!memcmp(head,"A22XPIC1",8);
+        if(good){memcpy(&count,head+8,4);good=count>=1&&count<=THEME_PICTURES_MAX;}
+        pictures=12;at+=12;size_t total=0;
+        for(uint32_t k=0;good&&k<count;k++){
+            uint8_t entry[24];uint32_t w=0,hh=0;
+            good=pread(fd,entry,24,at)==24&&memchr(entry,0,16)!=NULL;
+            if(good){memcpy(&w,entry+16,4);memcpy(&hh,entry+20,4);good=w>=1&&hh>=1&&w<=THEME_PICTURE_SIDE&&hh<=THEME_PICTURE_SIDE;}
+            if(good){size_t bytes=(size_t)w*hh*4u;total+=bytes;good=total<=THEME_PICTURES_LIMIT;pictures+=24+bytes;at+=(off_t)(24+bytes);}
+        }
+    }
+    if(good)good=(uint64_t)st.st_size==sizeof(h)+thumb+image+pictures;
     uint8_t*pixels=NULL;
     if(good&&thumb){pixels=malloc(thumb);good=pixels&&read(fd,pixels,thumb)==(ssize_t)thumb;}
     close(fd);
@@ -82,7 +102,7 @@ static void theme_file_add(const char*path){
     for(unsigned int n=0;n<theme_file_count;n++)if(!strcmp(theme_files[n].header.code,h.code))slot=n;
     if(slot==THEME_FILE_MAX){free(pixels);return;}
     ThemeFile*f=&theme_files[slot];free(f->thumb);memset(f,0,sizeof(*f));
-    f->header=h;f->thumb=pixels;snprintf(f->path,sizeof(f->path),"%s",path);theme_file_fill(f);
+    f->header=h;f->thumb=pixels;f->pictures=pictures;snprintf(f->path,sizeof(f->path),"%s",path);theme_file_fill(f);
     if(slot==theme_file_count)theme_file_count++;
 }
 
@@ -91,7 +111,7 @@ static int theme_file_order(const struct dirent**one,const struct dirent**two){r
 
 static void theme_files_scan(void){
     for(unsigned int n=0;n<theme_file_count;n++)free(theme_files[n].thumb);
-    memset(theme_files,0,sizeof(theme_files));theme_file_count=0;theme_files_hidden=false;
+    memset(theme_files,0,sizeof(theme_files));theme_file_count=0;theme_files_hidden=false;theme_files_generation++;
     for(unsigned int folder=0;folder<2;folder++){
         struct dirent**names=NULL;int count=scandir(theme_folders[folder],&names,NULL,theme_file_order);
         for(int n=0;n<count;n++){
@@ -108,6 +128,32 @@ static void theme_files_scan(void){
     }
 }
 
+/* The theme's own picture NAME (RGBA, W by H), or NULL. The caller frees it. */
+static uint8_t*theme_file_picture(const ThemeFile*f,const char*name,int*w,int*h){
+    if(!f->pictures)return NULL;
+    size_t thumb=(size_t)f->header.thumb_w*f->header.thumb_h*3,image=(size_t)f->header.image_w*f->header.image_h*3;
+    int fd=open(f->path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);if(fd<0)return NULL;
+    off_t at=(off_t)(sizeof(ThemeFileHeader)+thumb+image);uint8_t head[12];uint32_t count=0;uint8_t*out=NULL;
+    if(pread(fd,head,12,at)==12&&!memcmp(head,"A22XPIC1",8)){memcpy(&count,head+8,4);at+=12;
+        for(uint32_t k=0;k<count&&k<THEME_PICTURES_MAX;k++){
+            uint8_t entry[24];uint32_t pw=0,ph=0;if(pread(fd,entry,24,at)!=24)break;
+            memcpy(&pw,entry+16,4);memcpy(&ph,entry+20,4);size_t bytes=(size_t)pw*ph*4u;
+            if(pw>THEME_PICTURE_SIDE||ph>THEME_PICTURE_SIDE)break;
+            if(!strncmp((const char*)entry,name,16)){out=malloc(bytes);if(out&&pread(fd,out,bytes,at+24)!=(ssize_t)bytes){free(out);out=NULL;}if(out){*w=(int)pw;*h=(int)ph;}break;}
+            at+=(off_t)(24+bytes);
+        }
+    }
+    close(fd);return out;
+}
+/* The whole pictures block of a theme (for the editor to keep it), its size in *SIZE; NULL without. */
+static uint8_t*theme_file_pictures_block(const ThemeFile*f,size_t*size){
+    if(!f->pictures)return NULL;
+    size_t thumb=(size_t)f->header.thumb_w*f->header.thumb_h*3,image=(size_t)f->header.image_w*f->header.image_h*3;
+    int fd=open(f->path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);if(fd<0)return NULL;
+    uint8_t*out=malloc(f->pictures);
+    if(out&&pread(fd,out,f->pictures,(off_t)(sizeof(ThemeFileHeader)+thumb+image))!=(ssize_t)f->pictures){free(out);out=NULL;}
+    close(fd);if(out)*size=f->pictures;return out;
+}
 /* The picture of one theme, width and height in its header. The caller frees it. */
 static uint8_t*theme_file_image(const ThemeFile*f){
     size_t thumb=(size_t)f->header.thumb_w*f->header.thumb_h*3,size=(size_t)f->header.image_w*f->header.image_h*3;if(!size)return NULL;

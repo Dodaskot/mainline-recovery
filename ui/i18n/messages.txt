@@ -592,6 +592,7 @@ Complete system-image rollback before the first Android boot has not been verifi
 Complete: %s  /  verified: %s  /  same device: %s
 Completed
 Compressing userdata
+Computer
 Computer access
 Computer access: ask on the phone
 Computer access: open
@@ -612,6 +613,7 @@ Connecting...
 CONNECTION
 Contacts
 Continue
+Control Panel
 Cookies, logins and the page cache live in RAM and are gone when the recovery restarts. Clearing removes them now.
 copied file
 Copies of Android on the SD card and USB drives.
@@ -686,6 +688,7 @@ Debian
 Debian GNU/Linux 13 (trixie)
 Debian, Ubuntu and more
 December
+Default Programs
 Delete
 Delete (%u)
 Delete a saved system that is not running.
@@ -710,6 +713,7 @@ DEV=
 Device
 Device inventory received
 Device tree overlays
+Devices and Printers
 DEVNAME=input/event
 Diagnostic logs may include filenames, hardware identifiers and network details. Inspect the archive before sharing it.
 Diagnostics
@@ -973,6 +977,7 @@ GSIs from the internet: choose the Android version and type
 Headphones
 Headphones, keyboards and other devices
 height=
+Help and Support
 Hide
 Hide details
 history
@@ -1919,6 +1924,7 @@ Search
 Search and filters
 Search or type an address
 Search packages
+Search programs and files
 Searching for networks...
 Searching the repositories...
 Searching...
@@ -1968,6 +1974,7 @@ Short press Power to turn the screen off or on.
 Show
 Show in Files
 Shown with the Maximum graphic effects.
+Shut down
 Sichern, ein anderes installieren, Daten zurückholen
 Sign-in
 SIGN-IN SCREEN

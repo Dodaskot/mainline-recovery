@@ -4,6 +4,18 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta37 (not released yet)
+
+### Windows 7's desktop for a theme with `"look": "aero"`
+
+Only with that look (a light theme); every other theme is drawn as before, pixel for pixel (all 218 screens compared in Graphite, Aurora and Daylight, Balanced and Maximum).
+
+- **One window:** a page is drawn in a window of Windows 7: a frame of glass holding the title, Back and the caption buttons (minimize, maximize or restore, close), and the page's white client area under them; the groups in it as Windows 7's group boxes.
+- **The taskbar instead of the tabs:** the Start button at its left, then the four windows pinned, as Windows 7 pins its programs, so each stays one tap away: the one in use lit, the ones running framed. A tap on the one in use minimizes it, as on Windows 7.
+- **Windows:** closing one shrinks it a little as it fades, minimizing one sends it into its taskbar button, opening one grows it into its place. With no window running, the desktop shows, with an icon for each window. A restored window is moved by its glass with a finger; two taps on the glass maximize or restore it.
+- **Start menu:** the windows and the pages used most (Terminal, Wi-Fi, Browser, Player, Bluetooth, Backup), Windows 7's links to what they are here (Documents, Computer, Control Panel, Devices and Printers, Default Programs, Help and Support) and Shut down.
+- **A theme's own pictures:** a theme file may carry `"pictures"` for parts of the interface (`THEMES_API.md`); the first is `"orb"`, the Start button, in three states. They stay through *Background from a photo* and the theme editor.
+
 ## 1.1.0-beta36 (2026-11-28)
 
 Every item was checked on the developer's phone (A22 5G, JDI panel, Himax touch) with this build unless it says otherwise. Thank you, @erayrafet, for #18 and the diagnostic export that came with it.

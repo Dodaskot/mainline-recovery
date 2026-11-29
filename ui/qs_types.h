@@ -167,4 +167,21 @@ typedef struct {
     unsigned int glass_mode;        /* the effects mode its frost was made for (recovery_ui.c fx_frost) */
     HomeStats stats;
 } ShellState;
+/* Windows 7's desktop for the "aero" look (aero_ui.h). */
+typedef struct {
+    bool on;                          /* set up for that look */
+    unsigned char state[TAB_COUNT];   /* W7_CLOSED, W7_OPEN, W7_MINIMIZED: each tab is a window */
+    bool desktop;                     /* no window shown: the desktop */
+    bool start;                       /* the Start menu is open */
+    bool max[TAB_COUNT];              /* maximized */
+    int dx[TAB_COUNT], dy[TAB_COUNT]; /* a restored window moved by a finger (points) */
+    bool dragging, drag_moved; int drag_x, drag_y, drag_dx, drag_dy; uint64_t title_tap;
+    int anim; uint64_t anim_at;       /* W7_ANIM_*: a window opening, closing, minimized */
+    uint32_t *snap; int snap_x, snap_y, snap_w, snap_h, anim_tx, anim_ty;  /* the closing window's picture */
+    uint32_t *scratch;
+    bool framed;                      /* this frame's page is in a window */
+    int client_top;                   /* where the window's white begins */
+    int shift_from;                   /* the window's buttons, registered from here on */
+    struct { int x, y, w, h; } win;   /* the window, before a finger moved it (points) */
+} W7State;
 #endif

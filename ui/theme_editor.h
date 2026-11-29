@@ -47,7 +47,7 @@ static void editor_changed(App*a){
     a->editor_warning[0]=0;a->editor_confirm_contrast=false;a->dirty=true;
 }
 static bool editor_begin(App*a){
-    free(a->editor_pixels);a->editor_pixels=NULL;
+    free(a->editor_pixels);a->editor_pixels=NULL;free(a->editor_pictures);a->editor_pictures=NULL;a->editor_pictures_size=0;
     const Theme*t=ui_theme;ThemeFileHeader*d=&a->editor;memset(d,0,sizeof(*d));
     memcpy(d->magic,"A22XTHM1",8);
     d->flags=THEME_FLAG_UI|(t->bento?THEME_FLAG_BENTO:0)|(t->blur<<8)|t->tile_style;
@@ -56,6 +56,9 @@ static bool editor_begin(App*a){
         const ThemeFile*file=&theme_files[i];
         if(t!=&file->theme)continue;
         d->flags|=file->header.flags&(THEME_FLAG_LIGHT|THEME_FLAG_TERMINAL|THEME_FLAG_AERO);
+        /* its own pictures go with it, as they are (a Start button stays through a new background) */
+        a->editor_pictures=theme_file_pictures_block(file,&a->editor_pictures_size);
+        if(a->editor_pictures)d->flags|=THEME_FLAG_PICTURES;
         size_t prefix=strlen(theme_folders[1]);
         if(!strncmp(file->path,theme_folders[1],prefix)&&file->path[prefix]=='/'){
             copy(d->code,sizeof(d->code),file->header.code);copy(d->name,sizeof(d->name),file->header.name);
@@ -104,7 +107,8 @@ static bool editor_write(App*a){
     FILE*f=fdopen(fd,"wb");if(!f){close(fd);return false;}
     size_t bytes=(size_t)a->editor.image_w*a->editor.image_h*3;
     bool ok=fwrite(&a->editor,1,sizeof(a->editor),f)==sizeof(a->editor)&&
-        (!bytes||(a->editor_pixels&&fwrite(a->editor_pixels,1,bytes,f)==bytes));
+        (!bytes||(a->editor_pixels&&fwrite(a->editor_pixels,1,bytes,f)==bytes))&&
+        (!(a->editor.flags&THEME_FLAG_PICTURES)||(a->editor_pictures&&fwrite(a->editor_pictures,1,a->editor_pictures_size,f)==a->editor_pictures_size));
     return fclose(f)==0&&ok;
 }
 static void editor_preview(App*a){

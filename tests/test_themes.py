@@ -149,6 +149,28 @@ class Compile(unittest.TestCase):
 
 
 class Files(unittest.TestCase):
+    def test_a_theme_brings_its_own_start_button(self):
+        # 2026-11-29: "pictures": {"orb": RGBA} after the backdrop; bounded; kept through the editor's draft
+        import zlib
+        rgba = bytes((n * 7) % 256 for n in range(2 * 6 * 4))
+        orb = dict(width=2, height=6, data=base64.b64encode(zlib.compress(rgba)).decode('ascii'))
+        source = dict(format=1, code='seven', name='Seven', dark=False, look='aero', pictures={'orb': orb},
+                      colors=dict(bg='#8fbbe8', panel='#a9d2fb', text='#0a1626', muted='#2f4762', accent='#0b4592', on_accent='#ffffff'))
+        code, name, flags, data = themes.compile_theme(json.dumps(source).encode())
+        self.assertTrue(flags & themes.FLAG_PICTURES)
+        block = data[themes.HEADER.size:]
+        self.assertEqual(block[:8], themes.PICTURES_MAGIC)
+        self.assertEqual(block[12:15], b'orb')
+        self.assertEqual(block[12 + 24:], rgba)
+        # unknown names, wrong sizes and too large pictures are refused
+        for bad in ({'cursor': orb}, {'orb': dict(orb, width=3)}, {'orb': dict(orb, width=513, height=1)}):
+            with self.assertRaises(themes.ThemeError):
+                themes.compile_theme(json.dumps(dict(source, pictures=bad)).encode())
+        # the block as the editor's draft carries it reads back to the same picture
+        back = themes.read_pictures(io.BytesIO(block))
+        self.assertEqual((back['orb']['width'], back['orb']['height']), (2, 6))
+        self.assertEqual(zlib.decompress(base64.b64decode(back['orb']['data'])), rgba)
+
     def test_the_look_of_windows_7_is_a_flag(self):
         # 2026-11-28: "look": "aero" draws the panels as Windows 7's glass; anything else is refused. (The owner's
         # own Aero theme is private, not in the repository.)

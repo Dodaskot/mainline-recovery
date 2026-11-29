@@ -36,6 +36,7 @@ static bool tab_page_fits(enum Screen s){
 /* A file asked for by another page (an image to install, a theme...): that page's flow, not a tab's. */
 static bool shell_picking(const App*a){return files_picking(a)||source_pick(a)||a->rom_pick||a->zip_pick||a->samsung_pick||a->compat_pick;}
 static bool tab_bar_shown(const App*a){
+    if(a->w7.on&&a->w7.desktop)return !a->locked;  /* Windows 7's desktop keeps its taskbar */
     return !a->locked&&tab_page_fits(a->screen)&&!shell_picking(a)&&!a->source_sheet&&!a->qs.visible;
 }
 static bool task_shown(const App*a){
@@ -63,45 +64,12 @@ static void shell_glass(App*a,Rect r,int radius){
 }
 
 /* --- the tabs ----------------------------------------------------------------------------------------------------- */
-/* The tabs as Windows 7's taskbar (fx_aero): the width of the screen and down to its edge, glass darker than the
-   frames, a dark line and a light one on its top, the tab in use as the task button of a running program (a light
-   glossy box in a light rim), white names, and the first tab's icon on the orb. */
-static void aero_taskbar(App*a){
-    int top=tab_top(a)-6,bottom=CH;  /* to the screen's edge, as Windows 7's; the buttons of the navigation lie on it */
-    Rect bar={0,top,CW,bottom-top};Bounds b=canvas_bounds(a);int x0=0,y0=nx(top),x1=NW,y1=nx(bottom);
-    fx_over(a,bar);
-    canvas_shadow(a->pixels,b,x0,y0,x1,y1,0,0x000000u,70u);
-    const uint32_t*frost=fx_frost(a);
-    bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=true;a->clip=(Rect){0,0,CW,CH};
-    if(frost)frost_fill(a,bar,0,frost);
-    a->clip_active=clip;a->clip=saved;
-    canvas_rounded(a->pixels,b,x0,y0,x1,y1,0,0x0b1a2eu,0x000000u,150);
-    canvas_rounded(a->pixels,b,x0,y0,x1,y0+(y1-y0)*45/100,0,0xffffffu,0xffffffu,26);
-    canvas_rect(a->pixels,b,x0,y0,x1,y0+2,0x000000u,170);
-    canvas_rect(a->pixels,b,x0,y0+2,x1,y0+4,0xffffffu,80);
-    Rect lane={20,tab_top(a),680,TAB_HEIGHT};int w=lane.w/TAB_COUNT;
-    for(int t=0;t<TAB_COUNT;t++){
-        Rect cell={lane.x+t*w,lane.y,w,lane.h};bool on=t==a->shell.tab,down=pressed(a,A_TAB+t);int cx=cell.x+w/2;
-        Rect task={cell.x+8,cell.y+4,w-16,cell.h-8};
-        if(on||down){
-            canvas_rounded(a->pixels,b,nx(task.x),nx(task.y),nx(task.x+task.w),nx(task.y+task.h),(float)AERO_CORNER*1.5f,0xffffffu,0xc8dcf0u,down?92:64);
-            canvas_rounded(a->pixels,b,nx(task.x),nx(task.y),nx(task.x+task.w),nx(task.y)+(nx(task.y+task.h)-nx(task.y))*45/100,(float)AERO_CORNER*1.5f,0xffffffu,0xffffffu,down?60:40);
-            glass_edge(a,task,AERO_CORNER,2,0,0x000000u,120u,140u);
-            glass_edge(a,task,AERO_CORNER,2,2,0xffffffu,160u,90u);
-        }
-        if(t==0)aero_sphere(a,cx,cell.y+33,25,tab_glyph[t],30,down?0x4aa3ffu:0x2f7fd8u,down?0x0d3d86u:0x072a63u,0x6fc3ffu,down?150u:(on?110u:60u));
-        else icon(a,tab_glyph[t],cx-17,cell.y+16,34,on?0xffffffu:0xd6e4f3u);
-        Rect label={cell.x+4,cell.y+60,w-8,30};
-        centered(a,(Rect){label.x+1,label.y+2,label.w,label.h},0,0x000000u,tab_label[t]);
-        centered(a,label,0,on?0xffffffu:0xe3eefau,tab_label[t]);
-        register_button(a,cell,A_TAB+t,true,0);button_glyph(a,A_TAB+t,tab_glyph[t]);
-    }
-}
+static void w7_taskbar(App*a);
 static bool aero_taskbar_shown(const App*a){return tab_bar_shown(a)&&a->nav_mode!=NAV_BUTTONS;}
 static bool tab_bar_shown_for_nav(const App*a){return tab_bar_shown(a);}
 static void render_tab_bar(App*a){
     if(!tab_bar_shown(a))return;
-    if(fx_aero()&&fx_light()){aero_taskbar(a);return;}
+    if(fx_aero()&&fx_light()){w7_taskbar(a);return;}  /* Windows 7's taskbar (aero_ui.h) */
     Rect bar={20,tab_top(a),680,TAB_HEIGHT};
     float_shadow(a,bar,44,90);
     shell_glass(a,bar,44);
@@ -606,10 +574,12 @@ static void home_stats_card(App*a,int y){
 /* The top of the home page: the flashlight and About phone as round buttons by the title, the phone's
    model under them, and the recovery's version by the date. */
 static void home_round(App*a,int x,int y,int glyph,int action,bool on){
-    Rect r={x,y,56,56};uint32_t fill=on?ORANGE:(ui_theme->bento?mix_rgb(PANEL,TEXT,24):PANEL);
+    int side=56;
+    if(a->w7.framed){side=44;x+=x>600?4:18;y=106;}  /* under Windows 7's caption buttons */
+    Rect r={x,y,side,side};uint32_t fill=on?ORANGE:(ui_theme->bento?mix_rgb(PANEL,TEXT,24):PANEL);
     rounded(a,r,28,fill);if(pressed(a,action))veil(a,r,28,TEXT,30);
     tile_outline(a,r,28,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);
-    icon(a,glyph,x+13,y+13,30,on?ON_ORANGE:ORANGE);register_button(a,(Rect){x-6,y-6,68,68},action,action==A_TORCH||ui_free(a),0);button_glyph(a,action,glyph);
+    icon(a,glyph,x+(side-30)/2,y+(side-30)/2,30,on?ON_ORANGE:ORANGE);register_button(a,(Rect){x-6,y-6,side+12,side+12},action,action==A_TORCH||ui_free(a),0);button_glyph(a,action,glyph);
 }
 static void home_top(App*a,const char*date){
     home_round(a,636,84,ICON_INFO,A_SYSTEM,false);
