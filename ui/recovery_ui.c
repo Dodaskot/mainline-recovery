@@ -1323,8 +1323,8 @@ static void liquid_row(const Liquid*L,int y,int*l,int*r){
    opposite side. All of it is in tables: per depth for the four straight edges, per depth and direction for the
    corners (their pixels' depth and direction are themselves a table, per corner radius and bevel), per pixel only the
    glint's fall-off near the point it gathers at. */
-#define GLASS_BEVEL .14f
-#define GLASS_BEVEL_MAX 24
+#define GLASS_BEVEL .17f   /* a thicker rim (2026-11-29, the owner's glass brief): .14 before */
+#define GLASS_BEVEL_MAX 28
 #define GLASS_TILT 1.6f
 #define GLASS_THICK .22f
 #define GLASS_SQUEEZE .6f
@@ -1492,9 +1492,12 @@ static LensShade glass_shade_real(const GlassRealLight*r,float cp,float sp,float
     float white=fres*.20f+(.5f+.5f*cp)*fres*.08f;
     /* the stroke of light just inside the edge: strongest on the side turned to the light, a second on the side turned
        away from it, weakest between them */
-    float stroke=depth<1.5f?1.f:(depth<2.5f?2.5f-depth:0.f),lit=cp>0.f?cp*sqrtf(sqrtf(cp)):0.f;
+    float stroke=depth<2.5f?1.f:(depth<3.5f?3.5f-depth:0.f),lit=cp>0.f?cp*sqrtf(sqrtf(cp)):0.f;  /* 1.5 / 2.5 until 2026-11-29 */
     stroke*=(.28f+.47f*lit+.25f*fabsf(cp))*.55f;
     float glow=depth<5.f?(1.f-depth*.2f)*.15f:0.f;
+    /* the rim's own light (2026-11-29, the owner's glass brief: «a thick rounded rim»): growing with the lean from the
+       flat to the edge, so the rim reads round, most on the side turned to the light */
+    glow+=sa*sqrtf(sa)*(.07f+.20f*lit)*(light?1.7f:1.f);  /* a light ground needs more of it to be seen */
     /* the shade inside the edge, deepest on the side turned away from the light */
     float away=cp<0.f?-cp:0.f,shade=lean*(.10f+.40f*away);
     float v=(white+stroke+glow)*power*(light?.85f:1.f)-shade*(light?.50f:.70f);
@@ -1646,6 +1649,7 @@ static const GlassBevel*glass_bevel(int B,bool light){
          if(!rounds_made){for(int n=0;n<GLASS_RING;n++)rounds[n]=glass_fire_round((float)n*6.2831853f/(float)GLASS_RING);rounds_made=true;}
          float round_=rounds[k];
          for(int d=0;d<B;d++){float v=strength[d]*round_;LensShade*s=&g->ring[k][d];
+             if(v<1.f)v=0.f;
              if(!real_glass){s->ba=(uint8_t)(v>GLASS_FIRE_MOST?GLASS_FIRE_MOST:v);s->hue=hue[d];continue;}
              /* over the fill light and the caustic, which are warm white: the colours by their shares */
              float base_=(float)s->ba,all=base_+v;
@@ -1653,6 +1657,12 @@ static const GlassBevel*glass_bevel(int B,bool light){
              s->hue=mix_rgb(s->hue,hue[d],(unsigned int)(v/all*255.f));
              s->ba=(uint8_t)(all>GLASS_FIRE_MOST?GLASS_FIRE_MOST:all);}
      }}
+    /* what no eye sees is not laid (2026-11-29): a light of under three levels, a shade of under two, are dropped, so
+       the pixels they alone would touch keep to the fast paths */
+    for(int k=0;k<GLASS_RING;k++)for(int d=0;d<B;d++){LensShade*s=&g->ring[k][d];
+        if(s->ba<3)s->ba=0;
+        if(s->f<3)s->f=0;
+        if(s->dif>-2&&s->dif<2)s->dif=0;}
     return g;
 }
 /* A corner's pixels, as the top left corner of radius R with a bevel B sees them: the depth (255: inside the flat,
@@ -1719,7 +1729,7 @@ static void glass_facing(const Liquid*L,float lx,float ly,float*dx,float*dy){
 #define GLASS_MIRROR_LEAST 112.f    /* the smaller side of the smallest pane that mirrors the room: a button shows none */
 #define GLASS_MIRROR_FROM -1.f      /* the table's T, about the band's middle: from, and its width */
 #define GLASS_MIRROR_SPAN 1.5f
-#define GLASS_MIRROR_AT .34f        /* where the band's middle lies, in T, with the light at 45 degrees */
+#define GLASS_MIRROR_AT .58f        /* where the band's middle lies, in T, with the light at 45 degrees (.34 until 2026-11-29: across the middle) */
 #define GLASS_MIRROR_SLIDE .028f    /* how far it moves, in T, for a degree of the light's height */
 typedef struct{float from,to;uint32_t color;unsigned int alpha;}GlassMirrorRun;  /* FROM, TO: in T, from the band's middle */
 static GlassMirrorRun glass_mirror_runs[GLASS_MIRROR_N];static int glass_mirror_count;
@@ -1733,14 +1743,14 @@ static void glass_mirror_make(bool light){
     if(glass_mirror_version==glass_light.version&&glass_mirror_light==(int)light&&glass_mirror_power==glass_live.power_step)return;
     glass_physics();
     glass_mirror_version=glass_light.version;glass_mirror_light=(int)light;glass_mirror_power=glass_live.power_step;
-    float most=(light?.19f:.11f)*glass_live.power,rainbow=glass_light.style==GLASS_RAINBOW?glass_light.dispersion:0.f;
+    float most=(light?.19f:.15f)*glass_live.power,rainbow=glass_light.style==GLASS_RAINBOW?glass_light.dispersion:0.f;
     glass_mirror_count=0;glass_mirror_colored=false;
     uint32_t last_color=0;unsigned int last_alpha=0;
     for(int i=0;i<GLASS_MIRROR_N;i++){
         float step=GLASS_MIRROR_SPAN/(float)GLASS_MIRROR_N,s=GLASS_MIRROR_FROM+((float)i+.5f)*step;
         /* the window's image, a little brighter toward the light; and its second image, from the back face, further
            from the light */
-        float main_=glass_mirror_edge(s,.19f,.13f)*(.86f+.14f*(s/.32f>1.f?1.f:(s/.32f<-1.f?-1.f:s/.32f))),second=glass_mirror_edge(s+.56f,.04f,.06f)*.42f,v=main_>second?main_:second;
+        float main_=glass_mirror_edge(s,.19f,.17f)*(.86f+.14f*(s/.32f>1.f?1.f:(s/.32f<-1.f?-1.f:s/.32f))),second=glass_mirror_edge(s+.56f,.04f,.06f)*.24f,v=main_>second?main_:second;
         unsigned int alpha=(unsigned int)(v*most*255.f+.5f)&~3u;  /* in steps of four: fewer runs */
         uint32_t color=0xffffffu;
         /* the rainbow style: where the band's edge fades, a little of the spectrum, violet on the light's side */
@@ -1832,6 +1842,9 @@ typedef struct{
     const uint32_t*frost;const uint32_t*tint;unsigned int tint_alpha;  /* what the pane showed (GlassBase), its colour row by row */
     int rest;                           /* how much of the frosted picture shows through the pane's colour, of 256 */
     int R;                              /* the corners' size */
+    uint32_t glow;unsigned int kfg,kbg; /* the pane's own look (GlassLook): its caustic's colour; the glints' gains, of 256 */
+    uint32_t ink,ramp[17];              /* coloured glass: its rim's light, and its caustic from its colour to a warm white at the core */
+    unsigned int kbinv;                 /* 2^24 / kbg: the far glint's share of its most, by a multiply */
 }GlassPass;
 static inline int glass_zx(const GlassPass*S,float x){int s=(int)floorf(S->L->cx+(x+.5f-S->L->cx)*S->k);return s<S->xa?S->xa:(s>=S->xb?S->xb-1:s);}
 static inline int glass_zy(const GlassPass*S,float y){int s=(int)floorf(S->L->cy+(y+.5f-S->L->cy)*S->k);return s<S->ya?S->ya:(s>=S->yb?S->yb-1:s);}
@@ -1844,7 +1857,19 @@ static inline void glass_near(const GlassPass*S,int x,int y,unsigned int*kf,unsi
         int dx=x-S->gxi[i];int64_t t=65536-(((int64_t)(dx*dx+S->rowd2[i])*S->isig[i])>>16);
         if(t>0)k[i]=(unsigned int)((t*t)>>24);
     }
-    *kf=k[0];*kb=k[1];
+    *kf=(k[0]*S->kfg)>>8;*kb=(k[1]*S->kbg)>>8;
+}
+/* Coloured glass's caustic where the far glint's share of its most is SHARE (of 256): its colour, turning warm white
+   near where it gathers (the inner fifth of its reach). A table, as it is asked for every pixel the glint reaches. */
+static uint8_t glass_core_step[257];
+static inline uint32_t glass_core(const GlassPass*S,unsigned int share){return S->ramp[glass_core_step[share>256u?256u:share]];}
+/* glass_apply with the pane's own look: coloured glass gives the light through it its colour, and its rim's light */
+static inline uint32_t glass_apply_at(const GlassPass*S,uint32_t c,const LensShade*sh,unsigned int kf,unsigned int kb){
+    if(!S->glow)return glass_apply(c,*sh,kf,kb);
+    LensShade s=*sh;
+    if(kb&&s.ba)s.hue=glass_core(S,(kb*S->kbinv)>>16);
+    if(s.dif>0){c=canvas_blend(c,S->ink,(unsigned int)(s.dif>255?255:s.dif));s.dif=0;}
+    return glass_apply(c,s,kf,kb);
 }
 /* The part of row Y each glint reaches. */
 static inline void glass_reach(GlassPass*S,int y){
@@ -1928,7 +1953,7 @@ static void glass_run_corner(const GlassPass*S,uint32_t*row,const uint32_t*src,i
             else bent=glass_take(S,x,y,dx,dy);
             c=glass_bend(S,c,bent,glass_frost(S,S->col[x],S->row[y]),S->row[y]);
         }
-        row[x]=glass_apply(c,*sh,kf,kb);
+        row[x]=glass_apply_at(S,c,sh,kf,kb);
     }
 }
 /* The flat [FROM, TO) of a row, enlarged. */
@@ -1949,7 +1974,7 @@ static inline uint32_t glass_band_pixel(const GlassPass*S,uint32_t now,int c,con
 static inline void glass_band_plain(const GlassPass*S,uint32_t*row,const uint32_t*src,const int*by,int zy,int dif,int from,int to,bool right){
     if(to<=from)return;
     const int16_t*col=S->col;
-    uint32_t ink=dif>0?0xffffffu:0x000000u;unsigned int alpha=(unsigned int)(dif>0?dif:-dif);if(alpha>255u)alpha=255u;
+    uint32_t ink=dif>0?S->ink:0x000000u;unsigned int alpha=(unsigned int)(dif>0?dif:-dif);if(alpha>255u)alpha=255u;
     int n=to-from,x=right?to-1:from,st=right?-1:1;
     if(!by){
         if(!S->zoom&&src==row){if(alpha)canvas_span(row,from,to,ink,alpha);return;}
@@ -1968,7 +1993,7 @@ static inline void glass_band_glint(const GlassPass*S,uint32_t*row,const uint32_
     const int16_t*col=S->col;(void)y;
     if(by)for(int n=to-from,x=right?to-1:from,st=right?-1:1;n>0;n--,x+=st){int c=col[x];row[x]=glass_band_pixel(S,src[c],c,by,zy);}
     else if(S->zoom||src!=row)for(int n=to-from,x=right?to-1:from,st=right?-1:1;n>0;n--,x+=st)row[x]=src[col[x]];
-    if(sh.dif>0)canvas_span(row,from,to,0xffffffu,(unsigned int)(sh.dif>255?255:sh.dif));
+    if(sh.dif>0)canvas_span(row,from,to,S->ink,(unsigned int)(sh.dif>255?255:sh.dif));
     else if(sh.dif<0)canvas_span(row,from,to,0x000000u,(unsigned int)(-sh.dif>255?255:-sh.dif));
     /* each glint within its reach on this row; as glass_near has it */
     for(int turn=0;turn<2;turn++){
@@ -1976,10 +2001,12 @@ static inline void glass_band_glint(const GlassPass*S,uint32_t*row,const uint32_
         unsigned int strength=i?sh.ba:sh.f;
         int x0=from>S->wx0[i]?from:S->wx0[i],x1=to<S->wx1[i]?to:S->wx1[i];
         if(!strength||x1<=x0)continue;
-        uint8_t much[NW];int gx=S->gxi[i],d2=S->rowd2[i];int64_t sig=S->isig[i];
+        uint8_t much[NW];uint32_t hues[NW];int gx=S->gxi[i],d2=S->rowd2[i];int64_t sig=S->isig[i];unsigned int gain=i?S->kbg:S->kfg;
         for(int x=x0;x<x1;x++){int dx=x-gx;int64_t t=65536-(((int64_t)(dx*dx+d2)*sig)>>16);
-            unsigned int k=t>0?(unsigned int)((t*t)>>24):0u,v=(strength*k)>>8;much[x-x0]=(uint8_t)(v>255u?255u:v);}
-        if(i)canvas_span_alpha(row+x0,much,x1-x0,sh.hue);
+            unsigned int raw=t>0?(unsigned int)((t*t)>>24):0u,k=(raw*gain)>>8,v=(strength*k)>>8;much[x-x0]=(uint8_t)(v>255u?255u:v);
+            if(i&&S->glow)hues[x-x0]=glass_core(S,raw);}
+        if(i&&S->glow)canvas_span_map(row+x0,hues,much,x1-x0);
+        else if(i)canvas_span_alpha(row+x0,much,x1-x0,sh.hue);
         else canvas_span_add(row+x0,much,x1-x0);
     }
 }
@@ -2059,7 +2086,7 @@ static void glass_lens_row(App*a,GlassPass*S,int y){
         if(!(kf|kb)&&!sh->dif&&still){if(S->zoom)row[x]=src[cols[x]];continue;}
         uint32_t c=src[cols[x]];
         if(!still)c=glass_bend(S,c,(glass_frost(S,S->sideL[0][d],zy)&0xff0000u)|(glass_frost(S,S->sideL[1][d],zy)&0x00ff00u)|(glass_frost(S,S->sideL[2][d],zy)&0x0000ffu),glass_frost(S,cols[x],zy),zy);
-        row[x]=glass_apply(c,*sh,kf,kb);}
+        row[x]=glass_apply_at(S,c,sh,kf,kb);}
     if(S->zoom)glass_run_flat(row,src,cols,lb,split,false);
     for(int x=r-1;x>=ra;x--){int d=L->x1-1-x;if(d<0||d>=B)continue;
         const LensShade*sh=&G->ring[S->ering[3]][d];unsigned int kf=0,kb=0;
@@ -2068,7 +2095,7 @@ static void glass_lens_row(App*a,GlassPass*S,int y){
         if(!(kf|kb)&&!sh->dif&&still){if(S->zoom)row[x]=src[cols[x]];continue;}
         uint32_t c=src[cols[x]];
         if(!still)c=glass_bend(S,c,(glass_frost(S,S->sideR[0][d],zy)&0xff0000u)|(glass_frost(S,S->sideR[1][d],zy)&0x00ff00u)|(glass_frost(S,S->sideR[2][d],zy)&0x0000ffu),glass_frost(S,cols[x],zy),zy);
-        row[x]=glass_apply(c,*sh,kf,kb);}
+        row[x]=glass_apply_at(S,c,sh,kf,kb);}
     if(S->zoom)glass_run_flat(row,src,cols,split,ra,true);
 }
 /* A row of a pane: its glass, then what its flat face mirrors over it, while the row is at hand. (2026-11-28: handing
@@ -2089,13 +2116,25 @@ static inline void glass_job_row(const GlassJob*j,GlassPass*S,int y){
    container), and in its bevel what it showed before (BASE; NULL: a plain ground, nothing to bend) bent and split
    into colours, the bevel lit over all of it. Rows from the edges toward the middle, each row's halves from its ends:
    every pixel is taken from nearer the middle than itself, and nothing is read after it is written. */
-static void glass_lens(App*a,const Liquid*L,float zoom,bool light,const GlassBase*base,bool mirrors){
+/* A pane's own look (2026-11-29, the owner's glass brief): GLOW, the colour of the light that comes through it (a
+   tile's coloured glass gives it the tile's colour; 0: the glass's own warm white); MOST, its bevel's widest (a
+   group's container keeps to one restrained border, the volume is its buttons'); KF, KB, of 256: how much of the
+   glint from the front and of the light through the glass it shows. */
+typedef struct{uint32_t glow;int most;unsigned int kf,kb;}GlassLook;
+static int glass_width(const Liquid*L,const GlassLook*look){
+    int w=L->x1-L->x0,h=L->y1-L->y0,m=w<h?w:h,B=(int)((float)m*GLASS_BEVEL+.5f),most=look->most<GLASS_BEVEL_MAX?look->most:GLASS_BEVEL_MAX;
+    return B>most?most:B;
+}
+static void glass_lens(App*a,const Liquid*L,float zoom,bool light,const GlassBase*base,bool mirrors,const GlassLook*look){
     Bounds bd=canvas_bounds(a);GlassPass S;S.L=L;S.zoom=zoom>1.03f;S.k=S.zoom?1.f/zoom:1.f;
+    S.glow=look->glow;S.kfg=look->kf;S.kbg=look->kb;S.ink=0xffffffu;
+    S.kbinv=(1u<<24)/(S.kbg?S.kbg:256u);
+    if(S.glow){S.ink=mix_rgb(0xffffffu,S.glow,light?60u:110u);for(int i=0;i<17;i++)S.ramp[i]=mix_rgb(S.glow,0xfff1dcu,(unsigned int)(i*255/16));
+        if(!glass_core_step[256])for(int s=0;s<=256;s++){int v=s<=200?0:(s-200)*16/56;glass_core_step[s]=(uint8_t)(v>16?16:v);}}
     S.ya=L->y0>bd.y0?L->y0:bd.y0;S.yb=L->y1<bd.y1?L->y1:bd.y1;S.xa=L->x0>bd.x0?L->x0:bd.x0;S.xb=L->x1<bd.x1?L->x1:bd.x1;
     if(S.xb<=S.xa||S.yb<=S.ya)return;
     int w=L->x1-L->x0,h=L->y1-L->y0,m=w<h?w:h;
-    S.B=(int)((float)m*GLASS_BEVEL+.5f);
-    if(S.B>GLASS_BEVEL_MAX)S.B=GLASS_BEVEL_MAX;
+    S.B=glass_width(L,look);
     if(S.B<4)return;
     S.G=glass_bevel(S.B,light);
     int R=L->R>S.B?L->R:S.B;
@@ -2124,8 +2163,9 @@ static void glass_lens(App*a,const Liquid*L,float zoom,bool light,const GlassBas
     /* where the glints gather: the part of the rim turned toward the light, and the one turned away */
     {float ox,oy;glass_facing(L,lx,ly,&ox,&oy);
      S.gx[0]=L->cx+ox;S.gy[0]=L->cy+oy;S.gx[1]=L->cx-ox;S.gy[1]=L->cy-oy;
-     /* the white glint keeps near its corner; the spectrum runs further along the two edges turned from the light */
-     S.reach[0]=fminf((float)m*.8f,GLASS_REACH);S.reach[1]=fminf((float)m*1.5f,GLASS_REACH_FIRE);
+     /* the white glint keeps near its corner, compact (2026-11-29, the owner's glass brief: .8 of the pane's smaller
+        side before); the light through the glass runs further along the two edges turned from the light */
+     S.reach[0]=fminf((float)m*.55f,GLASS_REACH);S.reach[1]=fminf((float)m*2.f,GLASS_REACH_FIRE);  /* 1.5 until 2026-11-29: the caustic along the whole far rim */
      for(int i=0;i<2;i++){S.gxi[i]=(int)lroundf(S.gx[i]);S.gyi[i]=(int)lroundf(S.gy[i]);S.isig[i]=(int64_t)(4294967296.0/((double)S.reach[i]*(double)S.reach[i]));}}
     for(int c=0;c<3;c++)for(int d=0;d<S.B;d++){
         int sl=L->x0+d+S.G->ishift[c][d],sr=L->x1-1-d-S.G->ishift[c][d];
@@ -2159,7 +2199,7 @@ static void glass_lens(App*a,const Liquid*L,float zoom,bool light,const GlassBas
 typedef struct{int x0,y0,x1,y1;}GlassBox;
 typedef struct{
     int px0,py0,px1,py1,xa,ya,xb,yb,B;float zoom;bool light,used,valid;unsigned int version,frame;
-    uint64_t hash;uint32_t*pixels;size_t count;
+    uint64_t hash;uint32_t*pixels;size_t count;GlassLook look;
 }GlassKept;
 static GlassKept glass_kept[GLASS_KEPT];static unsigned int glass_frame;static int glass_cache_off=-1;
 static void glass_frame_begin(void){
@@ -2211,17 +2251,15 @@ static uint64_t glass_hash(const uint32_t*pixels,const GlassBox*boxes,int n){
     h0^=h1*K;h0^=h0>>32;h0=(h0^h2)*K;h0^=h0>>29;h0=(h0^h3)*K;h0^=h0>>32;
     return h0;
 }
-static void glass_lens(App*a,const Liquid*L,float zoom,bool light,const GlassBase*base,bool mirrors);
 /* The slab's glass on the pane, made or, for a pane that stands still with what it held, copied. */
-static void glass_lay(App*a,const Liquid*L,float zoom,bool light,const GlassBase*base,bool mirrors){
+static void glass_lay(App*a,const Liquid*L,float zoom,bool light,const GlassBase*base,bool mirrors,const GlassLook*look){
     if(glass_cache_off<0)glass_cache_off=getenv("A22X_GLASS_NOCACHE")!=NULL;
     Bounds bd=canvas_bounds(a);
     int ya=L->y0>bd.y0?L->y0:bd.y0,yb=L->y1<bd.y1?L->y1:bd.y1,xa=L->x0>bd.x0?L->x0:bd.x0,xb=L->x1<bd.x1?L->x1:bd.x1;
     if(xb<=xa||yb<=ya)return;
-    int w=L->x1-L->x0,h=L->y1-L->y0,m=w<h?w:h,B=(int)((float)m*GLASS_BEVEL+.5f);
-    if(B>GLASS_BEVEL_MAX)B=GLASS_BEVEL_MAX;
+    int B=glass_width(L,look);
     if(B<4)return;
-    if(glass_cache_off){glass_lens(a,L,zoom,light,base,mirrors);return;}
+    if(glass_cache_off){glass_lens(a,L,zoom,light,base,mirrors,look);return;}
     /* all of the pane is made anew where it enlarges what it holds, or mirrors the room in its flat */
     GlassMirror mirror;
     if(mirrors)glass_mirror_make(light);
@@ -2229,14 +2267,14 @@ static void glass_lay(App*a,const Liquid*L,float zoom,bool light,const GlassBase
     GlassKept*slot=NULL,*spare=NULL;
     for(int k=0;k<GLASS_KEPT;k++){GlassKept*g=&glass_kept[k];
         if(!g->used){if(!spare)spare=g;continue;}
-        if(g->px0==L->x0&&g->py0==L->y0&&g->px1==L->x1&&g->py1==L->y1&&g->xa==xa&&g->ya==ya&&g->xb==xb&&g->yb==yb&&g->B==B&&g->zoom==zoom&&g->light==light&&g->version==glass_live.stamp){slot=g;break;}}
+        if(g->px0==L->x0&&g->py0==L->y0&&g->px1==L->x1&&g->py1==L->y1&&g->xa==xa&&g->ya==ya&&g->xb==xb&&g->yb==yb&&g->B==B&&g->zoom==zoom&&g->light==light&&g->version==glass_live.stamp&&g->look.glow==look->glow&&g->look.most==look->most&&g->look.kf==look->kf&&g->look.kb==look->kb){slot=g;break;}}
     if(!slot){
         /* seen for the first time here: made, and remembered without its pixels (it may be passing by) */
-        glass_lens(a,L,zoom,light,base,mirrors);
+        glass_lens(a,L,zoom,light,base,mirrors,look);
         if(!spare){unsigned int oldest=0;for(int k=0;k<GLASS_KEPT;k++)if(glass_frame-glass_kept[k].frame>=oldest){oldest=glass_frame-glass_kept[k].frame;spare=&glass_kept[k];}
             free(spare->pixels);}
         memset(spare,0,sizeof(*spare));
-        *spare=(GlassKept){L->x0,L->y0,L->x1,L->y1,xa,ya,xb,yb,B,zoom,light,true,false,glass_live.stamp,glass_frame,0,NULL,0};
+        *spare=(GlassKept){L->x0,L->y0,L->x1,L->y1,xa,ya,xb,yb,B,zoom,light,true,false,glass_live.stamp,glass_frame,0,NULL,0,*look};
         return;
     }
     slot->frame=glass_frame;
@@ -2249,7 +2287,7 @@ static void glass_lay(App*a,const Liquid*L,float zoom,bool light,const GlassBase
             memcpy(a->pixels+(size_t)y*NW+(size_t)change[k].x0,from,n*sizeof(uint32_t));from+=n;}
         return;
     }
-    glass_lens(a,L,zoom,light,base,mirrors);
+    glass_lens(a,L,zoom,light,base,mirrors,look);
     if(slot->count!=count||!slot->pixels){free(slot->pixels);slot->pixels=malloc(count*sizeof(uint32_t));slot->count=slot->pixels?count:0;}
     slot->valid=false;
     if(!slot->pixels)return;
@@ -2301,7 +2339,9 @@ static int fx_tone=-1;
    panes (a container) is flat glass: its glass is laid when its first pane begins, before they are drawn, so they are
    neither moved nor enlarged twice; they are magnifiers of their own. The pending glass is laid when another pane
    begins, before an overlay covers the page, and at the end of each part of a frame (fx_flush). */
-typedef struct{Rect r;int radius;bool nested,clip_active;Rect clip;bool frosted;uint32_t tint_top,tint_bottom;unsigned int tint_alpha;}FxPane;
+typedef struct{Rect r;int radius;bool nested,clip_active;Rect clip;bool frosted;uint32_t tint_top,tint_bottom;unsigned int tint_alpha;uint32_t glow;}FxPane;
+/* Set while a coloured card is drawn: the colour of its glass (its icon's ink), for the light that comes through it. */
+static uint32_t fx_glow;
 static FxPane fx_pane;static bool fx_pane_set;
 static void fx_lay(App*a,const FxPane*p,bool container){
     bool clipped=a->clip_active;Rect saved=a->clip;a->clip_active=p->clip_active;a->clip=p->clip;
@@ -2314,8 +2354,17 @@ static void fx_lay(App*a,const FxPane*p,bool container){
         zoom=LIQUID_ZOOM;if(room>1.f&&1.f+10.f/room<zoom)zoom=1.f+10.f/room;}
     /* what the pane showed before its content: the frost under its own colour (a plain ground has nothing to bend) */
     GlassBase base={p->frosted?fx_frost(a):NULL,p->tint_top,p->tint_bottom,p->tint_alpha};
-    glass_lay(a,&L,zoom,light,base.frost?&base:NULL,!container);
-    glass_edge(a,r,p->radius,1,0,white,light?150u:64u,light?50u:18u);  /* the edge's thin light */
+    /* the look (2026-11-29, the owner's glass brief): a group's container one restrained border, its light half; a
+       button on it the volume: a compact brighter glint and, in coloured glass, the light through it in its colour,
+       gathered on the rim turned from the light (light themes: lighter, so it reads as light and not as a stain) */
+    GlassLook look={0u,GLASS_BEVEL_MAX,256u,256u};
+    if(container){look.most=12;look.kf=look.kb=128u;}
+    else if(p->nested){look.kf=320u;look.kb=p->glow?560u:384u;if(p->glow)look.glow=mix_rgb(p->glow,white,light?110u:40u);}
+    glass_lay(a,&L,zoom,light,base.frost?&base:NULL,!container,&look);
+    /* the edge's thin light; on a light ground a button's glass is drawn round by a faint darker line outside it, as
+       a thick glass's edge shows against a light ground (2026-11-29, the owner's glass brief) */
+    if(light&&p->nested&&!container){glass_edge(a,r,p->radius,1,0,ui_theme->shadow,46u,70u);glass_edge(a,r,p->radius,1,1,white,170u,60u);}
+    else glass_edge(a,r,p->radius,1,0,white,light?150u:64u,light?50u:18u);
     a->clip_active=clipped;a->clip=saved;
 }
 static void fx_flush(App*a){if(fx_pane_set){fx_pane_set=false;fx_lay(a,&fx_pane,false);}}
@@ -2553,6 +2602,17 @@ static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,u
         canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,light?ui_theme->shadow:0u,light?40u:100u);
         canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,ORANGE,light?16u:26u);  /* a faint glow of the glass's colour */
     }
+    /* A button on a container's glass rests on it: its soft contact shadow, cast away from the light (2026-11-29, the
+       owner's glass brief: the shadow, the rim's light and the glints turn together), a little inside its own edge so it
+       shows below and beside it; the hitbox is the pane's alone. */
+    if(nested&&!a->clip_active&&r.h>=70){
+        float az=glass_live.azimuth*3.14159265f/180.f,reach=(float)(y1-y0)*.11f;if(reach>18.f)reach=18.f;
+        int dx=(int)lroundf(-sinf(az)*reach),dy=(int)lroundf(cosf(az)*reach),in=(int)(reach*.3f),keep[4]={x0,y0,x1,y1};
+        /* on a light ground coloured glass's shadow takes its colour, the light through it (a dark ground keeps it
+           dark: no wide neon glow, the brief) */
+        uint32_t glow=fx_glow?fx_glow:(fx_tone>=0&&fx_tone<6?ui_theme->tile_ink[fx_tone]:0u),shade=light?(glow?mix_rgb(ui_theme->shadow,glow,150u):ui_theme->shadow):0u;
+        canvas_shadow_keep(a->pixels,b,x0+in+dx,y0+in+dy,x1-in+dx,y1-in+dy,native,shade,light?110u:120u,keep,native);
+    }
     /* On a container's glass a pane is its own colour alone: the container's picture already lies there (laying the
        frost again cost a millisecond of the home page's frame on the phone, 2026-11-28). A theme with a plain ground
        has no picture to show through: the panel's colour over the ground, laid solid. */
@@ -2560,7 +2620,8 @@ static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,u
     else if(glass)frost_fill(a,r,radius,glass);
     else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,mix_rgb(BG,PANEL,225),mix_rgb(BG,PANEL,225),255);
     if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
-    fx_pane=(FxPane){r,radius,nested,a->clip_active,a->clip,glass!=NULL,tint_top,tint_bottom,tint_alpha};fx_pane_set=true;
+    uint32_t glow=fx_glow?fx_glow:(nested&&fx_tone>=0&&fx_tone<6?ui_theme->tile_ink[fx_tone]:0u);
+    fx_pane=(FxPane){r,radius,nested,a->clip_active,a->clip,glass!=NULL,tint_top,tint_bottom,tint_alpha,glow};fx_pane_set=true;
 }
 /* A panel of glass. NESTED: a layer on a container's glass (a tile in a group). The maximum's is liquid glass: clear
    or, as a layer, a little lighter or in its tile's tone. The balanced one is the glass of this morning (2026-11-28),

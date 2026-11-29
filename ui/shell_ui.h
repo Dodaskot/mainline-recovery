@@ -441,7 +441,7 @@ static void card_back(App*a,Rect r,int radius,int action,const CardTone*t){
         tile_outline(a,r,radius,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);return;}
     /* coloured glass: the card's tone over what lies behind; in the maximum liquid glass, which enlarges what it holds */
     bool max=ui_effects==FX_MAX,light=fx_light();
-    if(max||fx_aero())liquid_glass(a,r,radius,true,t->top,t->bottom,light?176u:168u);
+    if(max||fx_aero()){fx_glow=t->ink;liquid_glass(a,r,radius,true,t->top,t->bottom,light?136u:168u);fx_glow=0u;}
     else{
         fx_over(a,r);
         canvas_rounded(a->pixels,canvas_bounds(a),nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),(float)radius*1.5f,t->top,t->bottom,228u);

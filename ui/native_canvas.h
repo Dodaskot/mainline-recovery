@@ -255,8 +255,10 @@ static void canvas_disc_shadow(uint32_t*pixels,Bounds b,int cx,int cy,float radi
         }
     }
 }
-/* The soft shadow comes from LVGL tables: corners, plus one profile for each edge. */
-static void canvas_shadow(uint32_t*pixels,Bounds b,int left,int top,int right,int bottom,float radius,uint32_t color,unsigned int strength){
+/* The soft shadow comes from LVGL tables: corners, plus one profile for each edge. KEEP (left, top, right, bottom;
+   NULL: none), with its corners' radius KEEP_RADIUS: a rounded box the shadow stays out of, for a shadow cast aside
+   from what casts it (2026-11-29: a button's contact shadow, turned away from the light, must not darken the button). */
+static void canvas_shadow_keep(uint32_t*pixels,Bounds b,int left,int top,int right,int bottom,float radius,uint32_t color,unsigned int strength,const int*keep,float keep_radius){
     const int size=SHADOW_CORNER,x0=left-SHADOW_MARGIN,x1=right+SHADOW_MARGIN,y0=top-SHADOW_MARGIN,y1=bottom+SHADOW_MARGIN,middle_x=(left+right)/2;
     float limit=(float)((right-left)<(bottom-top)?right-left:bottom-top)*.5f;
     if(radius>limit)radius=limit;
@@ -278,16 +280,26 @@ static void canvas_shadow(uint32_t*pixels,Bounds b,int left,int top,int right,in
             unsigned int value=((upper[n]*(256u-weight)+lower[n]*weight)>>8)*strength>>8;
             if(!value)continue;
             int l=x0+n,r=x1-1-n;
-            if(l<middle_x&&l>=b.x0&&l<b.x1){unsigned int shown=canvas_shadow_outside(l,y,left,top,right,bottom,radius,value);if(shown)row[l]=canvas_blend(row[l],color,shown);}
-            if(r>=middle_x&&r>=b.x0&&r<b.x1){unsigned int shown=canvas_shadow_outside(r,y,left,top,right,bottom,radius,value);if(shown)row[r]=canvas_blend(row[r],color,shown);}
+            if(l<middle_x&&l>=b.x0&&l<b.x1){unsigned int shown=canvas_shadow_outside(l,y,left,top,right,bottom,radius,value);
+                if(shown&&keep)shown=canvas_shadow_outside(l,y,keep[0],keep[1],keep[2],keep[3],keep_radius,shown);
+                if(shown)row[l]=canvas_blend(row[l],color,shown);}
+            if(r>=middle_x&&r>=b.x0&&r<b.x1){unsigned int shown=canvas_shadow_outside(r,y,left,top,right,bottom,radius,value);
+                if(shown&&keep)shown=canvas_shadow_outside(r,y,keep[0],keep[1],keep[2],keep[3],keep_radius,shown);
+                if(shown)row[r]=canvas_blend(row[r],color,shown);}
         }
         if(edge>0){
             unsigned int value=(unsigned int)edge*strength>>8;int from=x0+size,to=x1-size;
             if(from<b.x0)from=b.x0;
             if(to>b.x1)to=b.x1;
-            if(value&&to>from)canvas_span(row,from,to,color,value);
+            if(value&&to>from){
+                if(keep&&y>=keep[1]&&y<keep[3]){for(int x=from;x<to;x++){unsigned int shown=canvas_shadow_outside(x,y,keep[0],keep[1],keep[2],keep[3],keep_radius,value);if(shown)row[x]=canvas_blend(row[x],color,shown);}}
+                else canvas_span(row,from,to,color,value);
+            }
         }
     }
+}
+static void canvas_shadow(uint32_t*pixels,Bounds b,int left,int top,int right,int bottom,float radius,uint32_t color,unsigned int strength){
+    canvas_shadow_keep(pixels,b,left,top,right,bottom,radius,color,strength,NULL,0.f);
 }
 /* A picture at its own size with rounded corners: the small phones in the theme list. */
 static void canvas_picture(uint32_t*out,Bounds b,int x0,int y0,const uint8_t*source,int width,int height,float radius){
