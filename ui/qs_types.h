@@ -180,6 +180,7 @@ typedef struct {
     float scale[TAB_COUNT];  /* a restored window made smaller by its size grip (0: whole), 2026-11-29 */
     bool resizing; int resize_x, resize_y; float resize_s0;
     bool pal_open, pal_drag; int pal_pick, pal_intensity; uint32_t pal_rgb;  /* Window Color, as chosen there (2026-11-29) */
+    int peek;                         /* Show desktop hid this window (its tab + 1), to bring it back */
     int anim; uint64_t anim_at;       /* W7_ANIM_*: a window opening, closing, minimized */
     uint32_t *snap; int snap_x, snap_y, snap_w, snap_h, anim_tx, anim_ty;  /* the closing window's picture */
     uint32_t *scratch;

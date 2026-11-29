@@ -17,7 +17,11 @@ Every other theme is drawn as before, pixel for pixel (217 of 218 screens identi
 - **Sliders** are Windows 7's trackbar: a thin channel and the thumb that points down, larger for a finger.
 - **Smaller windows:** a restored window has Windows 7's size grip at its lower right corner; held and moved, the window is made smaller (to half) or larger again, its buttons with it, and the desktop shows around it.
 - **Window Color** (Theme → Window Color): Windows 7's sixteen colours of the glass, Sky to Frost, with their intensity; the glass takes the colour as soon as it is chosen, and keeps it when it is saved.
-- A theme may bring pictures for all of it (THEMES_API.md: the tray's, the trackbar's and Window Color's swatches); at most 32 pictures in a theme.
+- **The taskbar and the tray on Windows 7's glass**, not Vista's dark one: the glass a quarter darker, a dark and a light line at the edge, as Windows 7 draws its taskbar; a running window's button framed as Windows 7 frames it.
+- **The tray keeps the camera's place empty:** its icons fill the bar from the right, and those that would reach the camera's notch go on at its left. **Show desktop** at its right end: a tap shows the desktop, another brings the window back.
+- **The maximize sign is hollow**, the button's glass in its middle (it was dark inside); restore's front window likewise.
+- **Icons of the theme's own:** a theme may bring a picture for each of the interface's icons (THEMES_API.md, `icons`); on a coloured tile, the picture takes the tile's place. Its own caption buttons, taskbar buttons, Show desktop and the hidden icons' arrow too.
+- A theme may bring pictures for all of it (THEMES_API.md: the tray's, the trackbar's, Window Color's swatches, the caption's, the taskbar's and the icons); at most 32 pictures in a theme.
 
 ## 1.1.0-beta40 (2026-11-29)
 

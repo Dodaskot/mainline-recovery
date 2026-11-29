@@ -297,7 +297,7 @@ static void list_row(App*a,int y,int index,int rows,int glyph,int tone,const cha
     Rect r={28,y+index*LIST_ROW,664,LIST_ROW};
     if(pressed(a,action)){int radius=(index==0||index==rows-1)?28:0;veil(a,r,radius,TEXT,20);}
     uint32_t fill=tone<0?ICON_FILL:ui_theme->tile_fill[tone],ink=tone<0?ORANGE:ui_theme->tile_ink[tone];
-    icon_chip(a,(Rect){r.x+20,r.y+20,56,56},18,fill);icon(a,glyph,r.x+32,r.y+32,32,enabled?ink:MUTED);
+    if(!w7_icon_box(a,glyph,(Rect){r.x+20,r.y+20,56,56},enabled)){icon_chip(a,(Rect){r.x+20,r.y+20,56,56},18,fill);icon(a,glyph,r.x+32,r.y+32,32,enabled?ink:MUTED);}
     /* The title ends before the badge: a fixed width let a long badge ("Запускається") cover the end
        of a long name ("Debian GNU/Linux 13 (trixie)", 2026-11-22, the owner's photo). */
     int badge_w=badge&&badge[0]?text_width(badge,0)+32:0,width=500;
@@ -384,11 +384,11 @@ static void home_tool(App*a,Rect r,int tone,int action,int glyph,const char*labe
     /* the icon and the label as one block in the middle of the tile, whatever its height */
     int top=r.y+(r.h>108?(r.h-108)/2:0);
     if(!compact){
-        icon_chip(a,(Rect){r.x+r.w/2-26,top+12,52,52},18,fill);icon(a,glyph,r.x+r.w/2-16,top+22,32,enabled?ink:MUTED);
+        if(!w7_icon_box(a,glyph,(Rect){r.x+r.w/2-26,top+12,52,52},enabled)){icon_chip(a,(Rect){r.x+r.w/2-26,top+12,52,52},18,fill);icon(a,glyph,r.x+r.w/2-16,top+22,32,enabled?ink:MUTED);}
         centered(a,(Rect){r.x+4,top+70,r.w-8,30},0,enabled?TEXT:MUTED,label);
     }else{
         /* the icon 40 from the top 8; under it two lines 25 apart, a single one in their middle */
-        icon_chip(a,(Rect){r.x+r.w/2-20,top+8,40,40},14,fill);icon(a,glyph,r.x+r.w/2-13,top+15,26,enabled?ink:MUTED);
+        if(!w7_icon_box(a,glyph,(Rect){r.x+r.w/2-20,top+8,40,40},enabled)){icon_chip(a,(Rect){r.x+r.w/2-20,top+8,40,40},14,fill);icon(a,glyph,r.x+r.w/2-13,top+15,26,enabled?ink:MUTED);}
         int width=r.w-2*TOOL_LABEL_INSET+4,lines=text_block_lines(a,width,0,label,2);
         text_block_spaced(a,r.x+TOOL_LABEL_INSET-2,top+52+(lines==1?12:0),width,0,25,enabled?TEXT:MUTED,label,2,1,true);
     }
@@ -596,7 +596,7 @@ static void home_top(App*a,const char*date){
 static void home_install_card(App*a,Rect r,int tone,int action,int glyph,bool android,const char*title,const char*note,bool raw_note,const TileText*l){
     CardTone t=card_tone(tone);int radius=theme_style_value(ui_theme->tile_style,16,127,30);
     card_back(a,r,radius,action,&t);
-    gradient(a,(Rect){r.x+20,r.y+18,l->box,l->box},l->box*3/10,t.tile,t.tile);int g=l->box*5/8;icon(a,glyph,r.x+20+(l->box-g)/2,r.y+18+(l->box-g)/2,g,t.glyph);
+    if(!w7_icon_box(a,glyph,(Rect){r.x+20,r.y+18,l->box,l->box},true)){gradient(a,(Rect){r.x+20,r.y+18,l->box,l->box},l->box*3/10,t.tile,t.tile);int g=l->box*5/8;icon(a,glyph,r.x+20+(l->box-g)/2,r.y+18+(l->box-g)/2,g,t.glyph);}
     /* the mascot keeps to the icon's band, clear of a title as long as the card is wide */
     if(android){int s=l->box+4;mascot_android(a,r.x+r.w-s-22,r.y+16,s,t.tinted?mix_rgb(t.ink,t.top,40):ORANGE,t.top);}
     else{bool light=fx_light();int w=TUX_W*2/3;
@@ -610,7 +610,7 @@ static void home_install_card(App*a,Rect r,int tone,int action,int glyph,bool an
 static void home_pair_card(App*a,Rect r,int tone,int action,const char*title,const char*note,int title_lines,int note_lines,int block){
     CardTone t=card_tone(tone);int radius=theme_style_value(ui_theme->tile_style,16,127,30);
     card_back(a,r,radius,action,&t);
-    Rect tile={r.x+18,r.y+(r.h-60)/2,60,60};gradient(a,tile,18,t.tile,t.tile);icon(a,action,tile.x+14,tile.y+14,32,t.glyph);
+    Rect tile={r.x+18,r.y+(r.h-60)/2,60,60};if(!w7_icon_box(a,action,tile,true)){gradient(a,tile,18,t.tile,t.tile);icon(a,action,tile.x+14,tile.y+14,32,t.glyph);}
     int x=r.x+94,w=r.w-94-16,y=r.y+(r.h-block)/2;
     int lines=text_block_lines(a,w,1,title,title_lines);text_block(a,x,y+(title_lines-lines)*font_line[1],w,1,TEXT,title,lines,0);
     text_block_spaced(a,x,y+title_lines*font_line[1]+2,w,0,26,t.tinted?mix_rgb(TEXT,t.top,40):MUTED,note,note_lines,0,true);

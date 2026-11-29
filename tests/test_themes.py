@@ -185,8 +185,15 @@ class Files(unittest.TestCase):
                                                           'tray-flag', 'trackbar-thumb', 'trackbar-track')})
         code, name, flags, data = themes.compile_theme(json.dumps(dict(source, pictures=more)).encode())
         self.assertEqual(set(themes.read_pictures(io.BytesIO(data[themes.HEADER.size:]))), set(more))
-        self.assertEqual(len(themes.PICTURE_NAMES), 13)
+        self.assertEqual(len(themes.PICTURE_NAMES), 24)
         self.assertIn('palette', themes.PICTURE_NAMES)  # Window Color's swatches (2026-11-29)
+        # the caption's, the taskbar's and the icons (2026-11-29): every name the importer takes, the interface reads
+        every = {name: strip for name in themes.PICTURE_NAMES}
+        code, name, flags, data = themes.compile_theme(json.dumps(dict(source, pictures=every)).encode())
+        self.assertEqual(set(themes.read_pictures(io.BytesIO(data[themes.HEADER.size:]))), set(themes.PICTURE_NAMES))
+        aero = (Path(__file__).resolve().parents[1] / 'ui/aero_ui.h').read_text()
+        for picture in themes.PICTURE_NAMES:
+            self.assertIn(f'"{picture}"', aero)
         header = (Path(__file__).resolve().parents[1] / 'ui/theme_files.h').read_text()
         self.assertIn('#define THEME_PICTURES_MAX 32u', header)
 

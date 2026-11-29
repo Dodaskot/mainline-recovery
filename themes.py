@@ -45,7 +45,9 @@ FLAG_AERO = 16
 FLAG_PICTURES = 32
 PICTURES_MAGIC = b'A22XPIC1'
 PICTURE_NAMES = ('orb', 'overview', 'systems', 'files', 'tools', 'tray-network', 'tray-bluetooth', 'tray-volume',
-                 'tray-battery', 'tray-flag', 'trackbar-thumb', 'trackbar-track', 'palette')
+                 'tray-battery', 'tray-flag', 'trackbar-thumb', 'trackbar-track', 'palette',
+                 'caption-min', 'caption-max', 'caption-close', 'glyph-min', 'glyph-max', 'glyph-restore', 'glyph-close',
+                 'taskbar-button', 'show-desktop', 'tray-arrow', 'icons')
 PICTURE_SIDE = 512
 PICTURES_LIMIT = 2 * 1024 * 1024
 LOOKS = ('liquid', 'aero')
