@@ -67,7 +67,8 @@ static void media_link(App*a,bool needed){
     }
     if(a->mu.player_fd<0&&a->mu.svc_fd>=0&&access(MEDIA_PLAYER_SOCKET,F_OK)==0){
         a->mu.player_fd=media_connect_socket(MEDIA_PLAYER_SOCKET);a->mu.pl_len=0;
-        if(a->mu.player_fd>=0){char v[32];snprintf(v,sizeof(v),"volume %d\n",a->mu.volume?a->mu.volume:80);media_player_send(a,v);fprintf(stderr,"[recovery-ui:media] player connected\n");}
+        /* With the recovery's volume, the player's own gain stays whole: one volume, the keys' (#19) */
+        if(a->mu.player_fd>=0){char v[32];snprintf(v,sizeof(v),"volume %d\n",a->sound_available?100:(a->mu.volume?a->mu.volume:80));media_player_send(a,v);fprintf(stderr,"[recovery-ui:media] player connected\n");}
     }
     if(a->mu.spawned&&!a->mu.known&&a->now-a->mu.spawned_at>MEDIA_SPAWN_WAIT_MS){a->mu.known=a->bt.known=true;a->mu.available=a->bt.available=false;copy(a->mu.reason,sizeof(a->mu.reason),tr("The media service did not start"));copy(a->bt.reason,sizeof(a->bt.reason),a->mu.reason);a->mu.progress[0]=0;a->dirty=true;}
 }
@@ -120,12 +121,12 @@ static void media_service_event(App*a,char*line){
             const BtDevice*d=&a->bt.devices[n];if(!d->connected||strcmp(d->kind,"audio"))continue;
             bool was=false;for(unsigned int k=0;k<before_count;k++)if(!strcmp(before[k],d->address))was=true;
             if(was||strstr(a->mu.output,d->address))continue;
-            char device[96];snprintf(device,sizeof(device),"bluealsa:DEV=%s,PROFILE=a2dp",d->address);media_output(a,device,d->name);break;
+            char device[96];media_bt_device(device,sizeof(device),d->address);media_output(a,device,d->name);break;
         }
     }
     /* A Bluetooth audio device that went away takes the sound back to the phone, and what played pauses
        there rather than going on aloud (Android's "becoming noisy"). */
-    if(!strncmp(a->mu.output,"bluealsa",8)){
+    if(media_output_bt(a->mu.output)){
         bool there=false;for(unsigned int n=0;n<a->bt.count;n++)if(a->bt.devices[n].connected&&strstr(a->mu.output,a->bt.devices[n].address))there=true;
         if(!there){
             media_output(a,"default","");

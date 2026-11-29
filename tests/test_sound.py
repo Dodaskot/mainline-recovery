@@ -28,6 +28,17 @@ class FakeCard:
 
 
 class SoundTests(unittest.TestCase):
+    def test_the_players_headphones_follow_the_recoverys_volume(self):
+        # #19 (2026-11-29): the player played to BlueALSA directly, past the softvol the volume keys move; its own copy
+        # now has a22x_bt, the same softvol and control over BlueALSA, with the plugin of its own runtime
+        text = sound.asoundrc('speaker')
+        block = text[text.index('pcm.a22x_bt {'):]
+        self.assertIn('type softvol', block)
+        self.assertIn(f'name "{sound.VOLUME}"', block)
+        self.assertIn('type bluealsa', block)
+        self.assertNotIn('pcm_type.bluealsa', text)
+        self.assertNotIn(sound.BROWSER_PLUGINS, text)
+
     def test_bluealsa_finds_the_hints_it_refers_to(self):
         # #19 (2026-11-29): bluez-alsa 4.3's 20-bluealsa.conf refers to defaults.namehint.extended, which only
         # alsa.conf defined; the player's and the browser's own files stand without alsa.conf, so they define it

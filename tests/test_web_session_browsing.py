@@ -110,6 +110,27 @@ class Visibility(unittest.TestCase):
 
 @unittest.skipIf(web_session is None, 'web_session needs PIL')
 @unittest.skipIf(web_session is None, 'web_session needs PIL')
+class ErrorsToTheLog(unittest.TestCase):
+    def test_alsa_errors_once_each_and_addresses_masked(self):
+        # #19 (2026-11-29): the headphones' sound failed with nothing in the log
+        import io
+        read, write = os.pipe()
+        lines = ['ALSA lib pcm_bluealsa.c:1:(open) Couldn\'t get BlueALSA PCM: DEV=00:11:22:33:44:55 not found'] * 5 + [
+            'ALSA lib pcm.c:2:(open) Unknown PCM a22x_bt', '[1:1:x:ERROR:media/audio/alsa.cc:1] PCM open failed',
+            '[1:1:x:INFO:other.cc:1] not an error']
+        os.write(write, ('\n'.join(lines) + '\n').encode())
+        os.close(write)
+        out = io.StringIO()
+        web_session.forward_errors(read, out=out).join(5)
+        shown = out.getvalue().splitlines()
+        self.assertEqual(len(shown), 3)
+        self.assertIn('XX:XX:XX:XX:XX:XX', shown[0])
+        self.assertNotIn('00:11:22', out.getvalue())
+        self.assertTrue(shown[1].endswith('Unknown PCM a22x_bt'))
+        self.assertIn(':ERROR:', shown[2])
+
+
+@unittest.skipIf(web_session is None, 'web_session needs PIL')
 class LiveTabs(unittest.TestCase):
     """#6 (2026-11-29): tabs stay live while memory allows, never more than LIVE_TABS; the one in use never leaves."""
 

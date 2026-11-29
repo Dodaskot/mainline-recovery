@@ -116,12 +116,14 @@ static void render_player(App*a){
     raw_text(true);ellipsis(a,52,cy+62,616,0,MUTED,sub);raw_text(false);cy+=124;
     if(current)player_seekbar(a,52,668,cy,MUTED);else rounded(a,(Rect){52,cy,616,10},5,PANEL2);
     cy+=76;player_controls(a,cy,112,false);cy+=140;
-    {Rect v={48,cy,624,92};rounded(a,v,26,PANEL2);icon(a,a->mu.volume==0?ICON_MUTE:ICON_SPEAKER,68,cy+24,44,TEXT);text(a,128,cy+28,0,TEXT,sound_volume_label());
-     int vol=a->mu.volume?a->mu.volume:80;char p[12];snprintf(p,sizeof(p),"%d%%",vol);text(a,652-text_width(p,0),cy+28,0,MUTED,p);
+    /* the recovery's volume, the one of the keys and Quick Settings (2026-11-29, a tester, #19: the two moved apart);
+       the player's own gain only where there is no sound card's */
+    {int vol=a->sound_available?a->sound_volume:(a->mu.volume?a->mu.volume:80);
+     Rect v={48,cy,624,92};rounded(a,v,26,PANEL2);icon(a,vol==0?ICON_MUTE:ICON_SPEAKER,68,cy+24,44,TEXT);text(a,128,cy+28,0,TEXT,sound_volume_label());char p[12];snprintf(p,sizeof(p),"%d%%",vol);text(a,652-text_width(p,0),cy+28,0,MUTED,p);
      int x0=332,x1=560,k=x0+(x1-x0)*vol/100;rounded(a,(Rect){x0,cy+40,x1-x0,10},5,PANEL);rounded(a,(Rect){x0,cy+40,k-x0,10},5,ORANGE);vector_circle(a,k,cy+45,13,13,ORANGE);
      register_button(a,(Rect){x0-20,cy,x1-x0+40,92},A_PL_VOLUME,true,0);a->mu.drag_dy=x0;a->mu.drag_dx=x1;}
     cy+=108;
-    {Rect o={48,cy,624,96};surface(a,o,26,PANEL2,A_PL_OUTPUT);bool bt=!strncmp(a->mu.output,"bluealsa",8);
+    {Rect o={48,cy,624,96};surface(a,o,26,PANEL2,A_PL_OUTPUT);bool bt=media_output_bt(a->mu.output);
      gradient(a,(Rect){64,cy+16,64,64},32,ORANGE_DARK,ORANGE_DARK);icon(a,bt?ICON_HEADPHONES:ICON_SPEAKER,76,cy+28,40,ORANGE);
      const char*label=player_output_label(a);  /* translated before raw text is on: tr() keeps raw text as it is */
      raw_text(true);ellipsis(a,148,cy+16,460,1,TEXT,label);raw_text(false);text(a,148,cy+60,0,MUTED,bt?"Bluetooth":"This phone");
@@ -156,7 +158,7 @@ static void render_player_outputs(App*a){
     int h=150+rows*112+120;Rect sheet={0,CH-h,CW,h};rounded(a,(Rect){0,sheet.y,CW,h+40},36,BG);rounded(a,(Rect){0,sheet.y,CW,h+40},36,PANEL);
     register_button(a,(Rect){0,0,CW,sheet.y},A_PL_OUT_CLOSE,true,0);  /* a touch above it closes it */
     text(a,40,sheet.y+36,1,TEXT,"Sound output");int y=sheet.y+100;
-    bool speaker=strncmp(a->mu.output,"bluealsa",8)!=0;
+    bool speaker=!media_output_bt(a->mu.output);
     surface(a,(Rect){28,y,664,100},24,chosen_fill(speaker,PANEL2),A_PL_OUT_ITEM);icon(a,ICON_SPEAKER,52,y+28,44,on_chosen(speaker,speaker?ORANGE:TEXT));text(a,116,y+30,1,on_chosen(speaker,TEXT),"Phone speaker");register_button(a,(Rect){28,y,664,100},A_PL_OUT_ITEM,true,0);y+=112;
     for(unsigned int n=0;n<a->bt.count;n++){
         const BtDevice*d=&a->bt.devices[n];if(!d->connected||strcmp(d->kind,"audio"))continue;
@@ -262,7 +264,9 @@ static bool pip_pointer(App*a,bool down,int x,int y){
 
 static void player_volume(App*a,int x){
     int x0=a->mu.drag_dy,x1=a->mu.drag_dx;if(x1<=x0)return;
-    int v=(x-x0)*100/(x1-x0);if(v<0)v=0;if(v>100)v=100;a->mu.volume=v?v:1;
+    int v=(x-x0)*100/(x1-x0);if(v<0)v=0;if(v>100)v=100;
+    if(a->sound_available){sound_set(a,v);return;}
+    a->mu.volume=v?v:1;
     char line[24];snprintf(line,sizeof(line),"volume %d\n",v);media_player_send(a,line);a->dirty=true;
 }
 static bool player_action(App*a,int id){
@@ -284,7 +288,7 @@ static bool player_action(App*a,int id){
     if(id==A_PL_OUT_CLOSE){a->mu.output_sheet=false;a->dirty=true;return true;}
     if(id>A_PL_OUT_ITEM&&id<=A_PL_OUT_ITEM+BT_DEVICES_MAX){
         unsigned int n=(unsigned int)(id-A_PL_OUT_ITEM-1);
-        if(n<a->bt.count){char device[96];snprintf(device,sizeof(device),"bluealsa:DEV=%s,PROFILE=a2dp",a->bt.devices[n].address);media_output(a,device,a->bt.devices[n].name);}
+        if(n<a->bt.count){char device[96];media_bt_device(device,sizeof(device),a->bt.devices[n].address);media_output(a,device,a->bt.devices[n].name);}
         a->mu.output_sheet=false;return true;
     }
     if(id==A_PL_ADD){

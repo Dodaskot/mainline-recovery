@@ -254,26 +254,12 @@ def asoundrc(output, switch=False):
 
     SWITCH (the browser's file, when the image has the plugin): "default" is a22x_switch, between
     a22x_phone (the chain above) and a22x_bt (softvol, the same control, -> BlueALSA's A2DP), with the
-    plugins web_launch puts in BROWSER_PLUGINS. The player's copy (media_service) keeps the chain alone."""
+    plugins web_launch puts in BROWSER_PLUGINS. The player's copy (media_service) has the chain as its
+    default and a22x_bt too, its plugin from its own runtime: the player's headphones follow the same
+    volume as everything else (2026-11-29, a tester, #19: the volume keys changed nothing there)."""
     table = ('ttable.0.0 0.5\n    ttable.1.0 0.5' if output == 'speaker' else
              'ttable.0.0 1.0\n    ttable.1.1 1.0')
-    if switch:
-        default = f"""pcm_type.a22x_switch {{
-    lib "{BROWSER_PLUGINS}/libasound_module_pcm_a22x_switch.so"
-}}
-pcm_type.bluealsa {{
-    lib "{BROWSER_PLUGINS}/libasound_module_pcm_bluealsa.so"
-}}
-pcm.!default {{
-    type a22x_switch
-    select "{BROWSER_SELECT}"
-    fallback "a22x_phone"
-}}
-pcm.a22x_phone {{
-    type plug
-    slave.pcm "a22x_volume"
-}}
-pcm.a22x_bt {{
+    bluetooth = f"""pcm.a22x_bt {{
     @args [ DEV ]
     @args.DEV {{
         type string
@@ -296,11 +282,29 @@ pcm.a22x_bt {{
         resolution {LEVELS}
     }}
 }}"""
-    else:
-        default = """pcm.!default {
+    if switch:
+        default = f"""pcm_type.a22x_switch {{
+    lib "{BROWSER_PLUGINS}/libasound_module_pcm_a22x_switch.so"
+}}
+pcm_type.bluealsa {{
+    lib "{BROWSER_PLUGINS}/libasound_module_pcm_bluealsa.so"
+}}
+pcm.!default {{
+    type a22x_switch
+    select "{BROWSER_SELECT}"
+    fallback "a22x_phone"
+}}
+pcm.a22x_phone {{
     type plug
     slave.pcm "a22x_volume"
-}"""
+}}
+{bluetooth}"""
+    else:
+        default = f"""pcm.!default {{
+    type plug
+    slave.pcm "a22x_volume"
+}}
+{bluetooth}"""
     return f"""# Written by sound.py for the {output}.
 # The names' hints alsa.conf would define: BlueALSA's own file refers to them (bluez-alsa 4.3,
 # 20-bluealsa.conf: "@func refer name defaults.namehint.extended"); without them its PCM is unknown

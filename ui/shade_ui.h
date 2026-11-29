@@ -191,7 +191,7 @@ static void render_shade(App*a){
          /* Where the sound goes, as Android's output switcher (2026-11-22, the owner: a choice of the device the
             sound plays on, for Bluetooth headsets): the speaker or a connected audio device, for the player and
             the browser alike. The pill names the output now and opens the list. */
-         {const char*out=player_output_label(a);bool bt=!strncmp(a->mu.output,"bluealsa",8);
+         {const char*out=player_output_label(a);bool bt=media_output_bt(a->mu.output);
           int left=108+text_width(sound_volume_label(),1)+20,right=668-text_width(p,1)-20,w=right-left;
           if(w>=140){int tw=text_width(out,0);int pw=tw+96;if(pw>w)pw=w;Rect pill={right-pw,y+12,pw,52};
            surface(a,pill,26,chosen_fill(bt,PANEL2),A_QS_OUTPUT);icon(a,bt?ICON_HEADPHONES:ICON_SPEAKER,pill.x+14,pill.y+11,30,on_chosen(bt,bt?ORANGE:TEXT));

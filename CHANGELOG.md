@@ -4,6 +4,14 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta39 (2026-11-29)
+
+### Fixes from testing
+
+- **The volume keys reach Bluetooth headphones in the player (#19).** The player played to BlueALSA directly, past the recovery's volume that the keys, Quick Settings and the browser use; its sound to headphones now goes through the same volume (`a22x_bt`, as the browser's). The player's slider is that volume too, so the two no longer move apart; the player's own gain is used only on a phone without a sound card's volume.
+- **No loop when the cable leaves during USB file sharing (#15).** With userdata shared, stopping takes a while; while it was *stopping*, the recovery asked to stop again every second and the screen flipped between the operation and USB files. The stop is asked once for the session; the page reads its state until it ends, and asks again only if the session is still active half a minute later.
+- **Browser sound to headphones (#19):** ALSA's own errors from the browser now reach the log (each once, Bluetooth addresses masked), so the reason the headphones could not be opened shows in an exported log.
+
 ## 1.1.0-beta38 (2026-11-29)
 
 ### Fixes from testing

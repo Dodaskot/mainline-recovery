@@ -294,6 +294,8 @@ def engine_arguments(executable, direct):
 
 
 ADDRESS = re.compile(r'\b[a-z][a-z0-9+.-]*://\S+', re.I)
+BT_ADDRESS = re.compile(r'\b[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\b')
+ALSA_LINES = 20
 
 
 def forward_errors(fd, limit=200, out=None):
@@ -302,9 +304,18 @@ def forward_errors(fd, limit=200, out=None):
     Reads FD to its end in a thread of its own, which it returns."""
     def pump():
         count = 0
+        alsa = set()
         with os.fdopen(fd, 'rb') as stream:
             for raw in stream:
                 line = raw.decode('utf-8', 'replace').rstrip()
+                # ALSA's own errors, each once (2026-11-29, a tester, #19: the sound stayed on the speaker with the
+                # headphones chosen, and the log said nothing; the switch tries the headphones every second).
+                if line.startswith('ALSA lib '):
+                    masked = BT_ADDRESS.sub('XX:XX:XX:XX:XX:XX', ADDRESS.sub('<address>', line))[:300]
+                    if masked not in alsa and len(alsa) < ALSA_LINES:
+                        alsa.add(masked)
+                        print('browser: ' + masked, file=out or sys.stderr, flush=True)
+                    continue
                 # No D-Bus in the browser's namespace: those errors are expected and filled the
                 # log's quota at every start (2026-11-20, on the owner's phone). Neither is there a
                 # keyboard layout: "No current XKB state" came dozens of times a minute (2026-11-21, #3 logs).

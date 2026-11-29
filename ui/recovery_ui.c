@@ -390,6 +390,7 @@ typedef struct {
     DisplayControl display_control;
     bool usb_known,usb_available,usb_read_only,usb_export_valid,usb_export_writable,usb_request_ro;
     uint64_t usb_poll_at;  /* while sharing starts or stops, its state is read again by itself */
+    uint64_t usb_cable_asked_at;char usb_cable_stopped[256];  /* the stop the cable's leaving asked, for that session */
     char usb_state[32],usb_reason[512],usb_session[256],usb_export_id[128],usb_request_id[128],usb_request_volume_token[256],usb_request_mount_token[256];
     char usb_export_volume_token[256],usb_export_mount_token[256];
     UsbCandidate usb_candidates[8];int usb_candidate_count,usb_selected,usb_expected;
@@ -849,6 +850,11 @@ static const char*tr(const char*s){
 /* The sound's volume is 'Volume' in English (2026-11-29, a tester, #20); other languages keep their word for
    'Sound volume', as the catalog's own 'Volume' is a storage volume (uk Том, pl Wolumin). */
 static const char*sound_volume_label(void){return ui_language?"Sound volume":"Volume";}
+/* The player's sound to Bluetooth headphones goes through the recovery's volume, as the browser's does (2026-11-29, a
+   tester, #19: the volume keys changed nothing there): "a22x_bt:DEV=address", sound.py's softvol over BlueALSA. The
+   older name, straight to BlueALSA, still counts as Bluetooth. */
+static bool media_output_bt(const char*output){return !strncmp(output,"a22x_bt:",8)||!strncmp(output,"bluealsa",8);}
+static void media_bt_device(char*out,size_t size,const char*address){snprintf(out,size,"a22x_bt:DEV=%s",address);}
 static void raw_text(bool raw){ui_raw=raw;}
 static Bounds canvas_bounds(const App*a){
     Bounds b={0,0,NW,NH};
@@ -7986,16 +7992,27 @@ static void complete_usb_sync(App*a,const Json*j,bool ok){
     }
 }
 /* Rebinding the gadget with a stick in the port drops the controller out of host mode,
- * so file sharing ends as soon as the cable leaves, before a stick can arrive. */
+ * so file sharing ends as soon as the cable leaves, before a stick can arrive.
+ * One stop for the session the cable left (2026-11-29, a tester, #15: with userdata shared, stopping takes a while;
+ * while it was "stopping" the watch asked again every second, and the screen flipped between the operation and
+ * USB files). Starting or stopping, the service is at it already and the page reads its state by itself; a session
+ * still active after a stop is asked again only half a minute later. */
+static void usb_cable_state(App*a,bool attached){
+    if(attached){a->usb_cable_seen=true;a->usb_cable_lost_at=0;return;}
+    if(!a->usb_cable_seen||strcmp(a->usb_state,"active"))return;
+    if(a->usb_cable_asked_at&&!strcmp(a->usb_cable_stopped,a->usb_session)&&a->now-a->usb_cable_asked_at<30000)return;
+    if(!a->usb_cable_lost_at)a->usb_cable_lost_at=a->now?a->now:1;
+    else if(a->now-a->usb_cable_lost_at>=600&&!a->job.pid&&start_usb_job(a,J_USB_STOP)){
+        a->usb_cable_lost_at=0;a->usb_cable_asked_at=a->now?a->now:1;copy(a->usb_cable_stopped,sizeof(a->usb_cable_stopped),a->usb_session);
+        toast(a,"USB files stopped: cable removed");
+    }
+}
 static void usb_cable_watch(App*a){
     if(!a->device||!usb_session_open(a)){a->usb_cable_seen=false;a->usb_cable_lost_at=0;return;}
     if(a->now<a->usb_cable_check)return;
     a->usb_cable_check=a->now+400;char state[32]={0};FILE*f=fopen("/sys/class/udc/musb-hdrc.2.auto/state","r");if(!f)return;
     bool read=fgets(state,sizeof(state),f)!=NULL;fclose(f);if(!read)return;
-    if(strncmp(state,"not attached",12)){a->usb_cable_seen=true;a->usb_cable_lost_at=0;return;}
-    if(!a->usb_cable_seen)return;
-    if(!a->usb_cable_lost_at)a->usb_cable_lost_at=a->now;
-    else if(a->now-a->usb_cable_lost_at>=600&&!a->job.pid&&start_usb_job(a,J_USB_STOP)){a->usb_cable_lost_at=0;toast(a,"USB files stopped: cable removed");}
+    usb_cable_state(a,strncmp(state,"not attached",12)!=0);
 }
 static void display_restore_job(App*a,int kind){a->display_restoring=start_display_job(a,kind);}   /* quiet: launch_job keeps result_return */
 /* The panel starts at 60 Hz with its own brightness, so saved values return after startup.
@@ -10176,7 +10193,7 @@ static bool preview(App*a,const char*name){
         for(int n=0;n<5;n++){copy(d[n].name,sizeof(d[n].name),names[n]);copy(d[n].kind,sizeof(d[n].kind),kinds[n]);snprintf(d[n].address,sizeof(d[n].address),"00:11:22:33:44:%02d",n);d[n].battery=-1;}
         d[0].paired=d[0].connected=true;d[0].battery=82;d[1].paired=true;a->bt.count=5;a->bt.scanning=true;
         if(!strcmp(name,"player-speaker"))a->mu.output[0]=0;
-        else{copy(a->mu.output,sizeof(a->mu.output),"bluealsa:DEV=00:11:22:33:44:00,PROFILE=a2dp");copy(a->mu.output_name,sizeof(a->mu.output_name),"WH-1000XM4");}
+        else{copy(a->mu.output,sizeof(a->mu.output),"a22x_bt:DEV=00:11:22:33:44:00");copy(a->mu.output_name,sizeof(a->mu.output_name),"WH-1000XM4");}
         if(video){
             /* A picture in the player's memory: a sunset of bands, as a decoder would leave it. */
             a->mu.src_w=1280;a->mu.src_h=720;a->mu.shm=calloc(1,MEDIA_SHM_BYTES);if(!a->mu.shm)return false;
@@ -10801,6 +10818,24 @@ static int test_linux_plan_guards(void){
     assert(json_parse(&j,"{\"ok\":true,\"mode\":\"fixture\",\"available\":true,\"state\":\"active\",\"session_token\":\"session\",\"candidates\":[],\"exports\":[{\"label\":\"userdata\",\"volume_token\":\"v\",\"mount_token\":\"m\",\"access\":\"rw\"}]}",tokens,512)>0);assert(parse_usb_status(a,&j)&&a->usb_export_valid&&a->usb_export_writable&&usb_session_open(a));render(a);assert(test_button(a,A_USB_STOP)->enabled&&!test_button(a,A_USB_START));assert(!begin_linux_prepare(a,J_BACKUP_PLAN)&&!strcmp(a->status,"USB_EXPORT_ACTIVE")&&!a->job.pid);tests++;
     a->fs_dirty=true;screen(a,FILE_EDIT);action(a,A_USB_FILES);assert(!a->job.pid&&a->result_return==FILE_EDIT&&!strcmp(a->status,"UNSAVED_EDITS")&&!strcmp(a->fs_text,"unsaved text"));tests++;
     free(a->pixels);free(a);return tests;
+}
+static void zip_test_drop(App*a);
+/* The cable left a shared volume (2026-11-29, a tester, #15): one stop, none while it is stopping, another only
+   half a minute later if the session is still active. */
+static int test_usb_cable_once(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);a->fixture[0]='/';copy(a->python,sizeof(a->python),"/bin/true");
+    a->usb_known=true;copy(a->usb_session,sizeof(a->usb_session),"s1");copy(a->usb_state,sizeof(a->usb_state),"active");
+    a->now=1000;usb_cable_state(a,true);usb_cable_state(a,false);assert(!a->job.pid&&a->usb_cable_lost_at==1000);
+    a->now=1700;usb_cable_state(a,false);assert(a->job.pid&&a->job.kind==J_USB_STOP&&!strcmp(a->usb_cable_stopped,"s1"));zip_test_drop(a);
+    copy(a->usb_state,sizeof(a->usb_state),"stopping");                           /* the service is at it */
+    for(a->now=2000;a->now<20000;a->now+=500){usb_cable_state(a,false);assert(!a->job.pid);}
+    copy(a->usb_state,sizeof(a->usb_state),"active");                             /* the stop did not take */
+    a->now=25000;usb_cable_state(a,false);a->now=26000;usb_cable_state(a,false);assert(!a->job.pid);
+    a->now=32000;usb_cable_state(a,false);a->now=32700;usb_cable_state(a,false);assert(a->job.pid&&a->job.kind==J_USB_STOP);zip_test_drop(a);
+    /* a new session after the cable came back gets its own stop */
+    copy(a->usb_session,sizeof(a->usb_session),"s2");a->now=40000;usb_cable_state(a,true);usb_cable_state(a,false);a->now=40700;usb_cable_state(a,false);
+    assert(a->job.pid&&!strcmp(a->usb_cable_stopped,"s2"));zip_test_drop(a);
+    free(a->pixels);free(a);return 1;
 }
 /* 2026-11-21, a tester (#7): a double tap on the status bar sleeps the screen; the AMOLED theme. */
 /* Storage held by USB files or the terminal: the failure offers to let it go (2026-11-21, the owner). */
@@ -12186,7 +12221,7 @@ static int test_media_parts(void){
     assert(a->bt.devices[1].battery==-1&&a->bt.devices[2].battery==-1&&!strcmp(a->bt.devices[1].kind,"keyboard"));tests++;
     /* Headphones that connect take the sound (the player's and, through the service, the browser's); the same
        report again changes nothing; gone, the sound is the phone's again (2026-11-22, the owner). */
-    assert(!strcmp(a->mu.output,"bluealsa:DEV=00:11:22:33:44:55,PROFILE=a2dp")&&!strcmp(a->mu.output_name,"Buds"));
+    assert(!strcmp(a->mu.output,"a22x_bt:DEV=00:11:22:33:44:55")&&!strcmp(a->mu.output_name,"Buds"));
     media_output(a,"default","");media_service_event(a,state);assert(!strcmp(a->mu.output,"default"));  /* the owner's choice stays */
     char gone[]="{\"event\":\"state\",\"available\":true,\"reason\":null,\"player\":true,\"bt\":{\"powered\":true,\"scanning\":false,\"devices\":["
         "{\"address\":\"00:11:22:33:44:55\",\"name\":\"Buds\",\"kind\":\"audio\",\"paired\":true,\"connected\":false,\"battery\":70}]}}";
@@ -13069,7 +13104,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_hidden_poll();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;
