@@ -169,6 +169,62 @@ class HeadphoneVolumeTests(unittest.TestCase):
         self.assertEqual(bus.args, ('org.bluealsa', '/org/bluealsa', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects'))
 
 
+class CodecTests(unittest.TestCase):
+    """#19 (2026-11-29): the earbuds chose AAC and played nothing; BlueALSA plays SBC, the codec every headphone takes."""
+
+    def test_bluealsa_is_asked_for_sbc_only(self):
+        self.assertIn('--codec=-AAC', media_service.BLUEALSA_ARGV)
+        self.assertEqual(media_service.BLUEALSA_ARGV[0], '/usr/bin/bluealsa')
+        self.assertEqual([media_service.BLUEALSA_ARGV[k + 1] for k, a in enumerate(media_service.BLUEALSA_ARGV) if a == '-p'],
+                         ['a2dp-source', 'hfp-ag', 'hsp-ag'])
+
+    def test_a_bluealsa_that_refuses_the_option_starts_with_its_own_codecs(self):
+        started = []
+
+        class Gone:
+            returncode = 1
+
+            def poll(self):
+                return 1
+
+        class Running:
+            def poll(self):
+                return None
+
+        def start(argv, **_):
+            started.append(argv)
+            return Gone() if len(started) == 1 else Running()
+        with mock.patch.object(media_service, 'start', start), mock.patch.object(media_service, 'log'):
+            self.assertIsInstance(media_service.start_bluealsa(wait=0.2), Running)
+        self.assertEqual(started[0], media_service.BLUEALSA_ARGV)
+        self.assertNotIn('--codec=-AAC', started[1])
+        self.assertEqual(started[1], [a for a in media_service.BLUEALSA_ARGV if a != '--codec=-AAC'])
+
+    def test_one_that_takes_it_is_kept(self):
+        class Running:
+            def poll(self):
+                return None
+        with mock.patch.object(media_service, 'start', return_value=Running()) as start:
+            media_service.start_bluealsa(wait=0.1)
+        start.assert_called_once_with(media_service.BLUEALSA_ARGV)
+
+    def test_a_stream_starting_is_logged_without_the_device(self):
+        bt = media_service.Bluetooth.__new__(media_service.Bluetooth)
+        bt.service = mock.Mock()
+        path = '/org/bluealsa/hci0/dev_00_11_22_33_44_55/a2dpsrc/sink'
+        message = mock.Mock(fields={'member': 'PropertiesChanged', 'path': path},
+                            body=['org.bluealsa.PCM1', {'Running': True, 'Codec': 'SBC'}, []])
+        with mock.patch.object(media_service, 'log') as log:
+            bt.signal(message)
+        text = ' '.join(str(a) for call in log.call_args_list for a in call.args)
+        self.assertIn('A2DP', text)
+        self.assertIn('running yes', text)
+        self.assertIn('codec SBC', text)
+        self.assertNotIn('00_11_22', text)
+        self.assertNotIn('00:11:22', text)
+        self.assertEqual(media_service.stream_kind('/org/bluealsa/hci0/dev_00_11_22_33_44_55/sco/sink'), 'call audio')
+
+
 class BluetoothTests(unittest.TestCase):
     def test_a_device_without_an_icon_is_known_by_its_profiles(self):
         """2026-11-22, live: Sennheiser MOMENTUM 4 gives BlueZ no Icon, only its UUIDs."""

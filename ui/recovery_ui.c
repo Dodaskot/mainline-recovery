@@ -383,7 +383,7 @@ typedef struct {
     FlashMember flash_members[FLASH_MEMBERS_MAX];unsigned int flash_member_count;bool flash_members_installer,flash_members_rom;char flash_member[200];
     FlashTarget flash_targets[FLASH_TARGETS];unsigned int flash_target_count,vibration,haptic_active;int flash_selected,haptic_fd,haptic_id,utc_offset,clock_minute;uint64_t flash_bytes,settings_changed_at,hold_felt_at;
     char flash_helper[PATH_LEN],flash_volume[96],flash_volume_token[80],flash_path[PATH_LEN],flash_name[256],flash_kind[96],flash_contents[256],flash_sha[80],flash_identity[80],flash_rollback[96],flash_warnings[512],flash_reason[256],flash_label[24],flash_checksum[96];
-    unsigned int screen_timeout_index,display_wanted_percent,display_live_percent,brightness_max;int brightness_fd,display_drag_x;uint64_t last_activity,display_live_at;
+    unsigned int screen_timeout_index,display_wanted_percent,display_live_percent,brightness_max;int brightness_fd,display_drag_x;uint64_t last_activity,display_live_at,display_commit_at;
     bool display_input_blocked,display_uncertain,display_power_down,display_brightness_drag,display_request_accepted,display_expected_blank;
     unsigned int display_percent,display_last_percent,display_preview_percent,display_requested_percent;
     uint64_t display_raw,display_max,display_requested_raw,display_actual_raw,display_expected_raw,display_power_at;
@@ -627,6 +627,17 @@ static Rect display_slider_rect(void){return(Rect){52,1010,616,108};}
 static unsigned int display_slider_percent(int x){if(x<=76)return 1;if(x>=644)return 100;return 1u+(unsigned int)((x-76)*99+284)/568u;}
 /* A running brightness change must not disable or move the slider. */
 static bool display_slider_ready(const App*a){return a->display_light_known&&a->display_brightness_supported&&a->display_blank_known&&!a->display_blanked&&!a->display_input_blocked;}
+/* The brightness a slider shows (2026-11-29, #21): the finger's while it drags, then the one asked for until the
+   display helper has confirmed it. Quick Settings showed the last confirmed one meanwhile, and its slider jumped back
+   to the old value and forward again at every release. */
+static unsigned int display_shown_percent(const App*a){
+    return a->display_brightness_drag?a->display_preview_percent:(a->display_wanted_percent?a->display_wanted_percent:
+           (a->display_requested_percent?a->display_requested_percent:a->display_percent));
+}
+/* The brightness a slider chose goes to the display helper once the finger has rested a moment (#21): the helper
+   started at each release wrote its value while the next drag had already moved the light, which flashed back. */
+#define DISPLAY_COMMIT_MS 450
+static void display_choose(App*a,unsigned int percent){a->display_wanted_percent=percent;a->display_commit_at=a->now+DISPLAY_COMMIT_MS;}
 static bool display_slider_usable(const App*a){return display_slider_ready(a)&&(!a->job.pid||a->job.kind==J_DISPLAY_STATUS||a->job.kind==J_DISPLAY_SET);}
 static bool terminal_job(int kind){return kind>=J_TERM_STATUS&&kind<=J_TERM_STOP;}
 static bool terminal_background_job(int kind){return kind==J_TERM_READ||kind==J_TERM_WRITE;}
@@ -4486,7 +4497,7 @@ static void render_display(App*a){
         button(a,r,screen_timeouts[n].label,A_TIMEOUT+(int)n,a->display_blank_supported||!a->display_light_known,a->screen_timeout_index==n,0);}
     wrapped(a,52,802,610,0,MUTED,a->display_light_known&&!a->display_blank_supported?"Screen blanking is unavailable on this boot.":"The screen turns off when the phone is not touched. Press Power to wake it; operations keep running.",3);
     rounded(a,(Rect){28,916,664,288},24,PANEL);text(a,52,942,0,ORANGE,"BRIGHTNESS");
-    bool light_ready=display_slider_ready(a);unsigned int percent=a->display_brightness_drag?a->display_preview_percent:(a->display_wanted_percent?a->display_wanted_percent:(a->display_requested_percent?a->display_requested_percent:a->display_percent));
+    bool light_ready=display_slider_ready(a);unsigned int percent=display_shown_percent(a);
     char light[80];if(a->display_light_known&&a->display_brightness_supported)snprintf(light,sizeof(light),"%u%%",percent);else copy(light,sizeof(light),a->display_control.pid?"Reading...":"Unavailable");
     text(a,668-text_width(light,1),940,1,light_ready?TEXT:MUTED,light);
     /* While dragging the handle stays under the finger, not on the nearest percent. */
@@ -6976,7 +6987,12 @@ static void poll_display_control(App*a){
         if(!c->out_eof){close(c->fdout);c->out_eof=true;}if(!c->err_eof){close(c->fderr);c->err_eof=true;}
     }
     if(c->reaped&&c->out_eof&&c->err_eof)complete_display_control(a);
-    if(!a->display_control.pid&&a->display_wanted_percent){unsigned int want=a->display_wanted_percent;a->display_wanted_percent=0;if(want!=a->display_percent&&a->display_brightness_supported)(void)start_display_control(a,DC_BRIGHTNESS,want);}
+}
+/* The brightness chosen, to the helper: none runs, the finger is off the slider and has rested (display_choose). */
+static void display_commit(App*a){
+    if(a->display_control.pid||!a->display_wanted_percent||a->display_brightness_drag||a->now<a->display_commit_at)return;
+    unsigned int want=a->display_wanted_percent;a->display_wanted_percent=0;
+    if(want!=a->display_percent&&a->display_brightness_supported)(void)start_display_control(a,DC_BRIGHTNESS,want);
 }
 static bool parse_usb_status(App*a,const Json*j){
     if(!jequals(j,0,"mode",a->device?"device":"fixture"))return false;
@@ -9184,9 +9200,8 @@ static void pointer(App*a,bool down,int x,int y,uint64_t now){
         if(down&&a->display_preview_percent!=a->display_live_percent&&now-a->display_live_at>=24){
             a->display_live_at=now;a->display_live_percent=a->display_preview_percent;(void)brightness_direct(a,a->display_preview_percent);}
         if(!down){unsigned int percent=a->display_preview_percent;a->display_brightness_drag=false;a->pointer_down=false;a->pressed_action=0;(void)brightness_direct(a,percent);a->saved_brightness=percent;settings_changed(a);
-            /* One helper call confirms the final value and keeps its saved state. */
-            if(a->display_control.pid)a->display_wanted_percent=percent;
-            else if(percent!=a->display_percent)(void)start_display_control(a,DC_BRIGHTNESS,percent);
+            /* One helper call confirms the final value and keeps its saved state, once the finger has rested (#21). */
+            display_choose(a,percent);
         }
         return;
     }
@@ -11657,6 +11672,34 @@ static int test_shade_over_video(void){
     close(pair[1]);close(pair[0]);a->mu.player_fd=-1;free(a->mu.shm);a->mu.shm=NULL;free(a->qs.backdrop);free(a->pixels);free(a);return tests;
 }
 
+/* #21 (2026-11-29, a tester's video): the Quick Settings slider jumped back to the old brightness at each release and
+   forward again, and the helper started at a release could write its value over the next drag. */
+static int test_brightness_release(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);a->inventory_ok=true;a->now=60000;int tests=0;
+    a->display_light_known=a->display_brightness_supported=a->display_blank_known=true;a->display_percent=40;
+    screen(a,HOME);render(a);
+    qs_open(a,false);a->now+=QS_SETTLE_MS+5;qs_tick(a);render(a);assert(a->qs.visible);
+    Button*b=test_button(a,A_QS_BRIGHTNESS);assert(b&&b->enabled);
+    int y=b->r.y+b->r.h/2,x73=76+73*568/100;uint64_t t=a->now;
+    pointer(a,true,200,y,t);
+    for(int x=200;x<=x73;x+=40){t+=16;a->now=t;pointer(a,true,x,y,t);}
+    t+=16;a->now=t;pointer(a,true,x73,y,t);
+    unsigned int chosen=qs_slider_percent(x73);assert(a->display_brightness_drag&&display_shown_percent(a)==chosen);
+    t+=16;a->now=t;pointer(a,false,x73,y,t);
+    /* released: the value chosen stays shown (not the confirmed 40 %), and no helper yet */
+    assert(!a->display_brightness_drag&&display_shown_percent(a)==chosen&&a->display_wanted_percent==chosen&&!a->display_control.pid);
+    display_commit(a);assert(a->display_wanted_percent==chosen);
+    render(a);tests++;
+    /* the finger comes back before the pause ends: nothing goes to the helper while it drags */
+    t+=100;a->now=t;pointer(a,true,x73,y,t);t+=16;a->now=t;pointer(a,true,x73-120,y,t);
+    a->now=t+DISPLAY_COMMIT_MS+50;display_commit(a);assert(a->display_brightness_drag&&a->display_wanted_percent==chosen);
+    t=a->now;pointer(a,false,x73-120,y,t);unsigned int second=qs_slider_percent(x73-120);
+    assert(display_shown_percent(a)==second&&a->display_wanted_percent==second);
+    /* rested: the value goes to the helper (none in this test: the request is dropped, the confirmed value shows) */
+    a->now=t+DISPLAY_COMMIT_MS+1;display_commit(a);assert(!a->display_wanted_percent);tests++;
+    free(a->qs.backdrop);free(a->pixels);free(a);return tests;
+}
+
 static int test_torch(void){
     char folder[]="/tmp/a22x-torch-XXXXXX",path[96];assert(mkdtemp(folder));
     #define TORCH_FILE(name,value) do{snprintf(path,sizeof(path),"%s/%s",folder,name);FILE*f=fopen(path,"w");assert(f);fputs(value,f);fclose(f);}while(0)
@@ -13252,7 +13295,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;
@@ -13697,7 +13740,7 @@ int main(int argc,char**argv){
         if(note[0]){char full[sizeof(a->message)];if(reason[0])snprintf(full,sizeof(full),"%s\n\n%s",T(note),reason);else copy(full,sizeof(full),T(note));problem(a,"POWER_REFUSED",full);}}
         fclose(f);unlink("/run/a22x-recovery/power-message");}}
     while(a->running||a->display_control.pid){
-        a->now=milliseconds();web_poll(a);android_warm_tick(a);android_cancel_tick(a);android_format_tick(a);if(a->android_retry_until&&a->now>=a->android_retry_until){a->android_retry_until=0;a->dirty=true;}poll_job(a);poll_side(a);web_downloads_hold(a);poll_display_control(a);automount_tick(a);sound_tick(a);animation_tick(a);android_startup_tick(a);
+        a->now=milliseconds();web_poll(a);android_warm_tick(a);android_cancel_tick(a);android_format_tick(a);if(a->android_retry_until&&a->now>=a->android_retry_until){a->android_retry_until=0;a->dirty=true;}poll_job(a);poll_side(a);web_downloads_hold(a);poll_display_control(a);display_commit(a);automount_tick(a);sound_tick(a);animation_tick(a);android_startup_tick(a);
         if(!a->running){if(a->display_control.pid)(void)poll(NULL,0,40);continue;}
         if(stop_signal&&!a->job.pid&&!a->display_control.pid){
             if(terminal_session_open(a)){a->terminal_close_requested=a->terminal_left=a->terminal_exit_after_stop=true;a->terminal_input_length=0;stop_signal=0;}

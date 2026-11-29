@@ -375,6 +375,33 @@ def start(argv, nice=5, idle_io=False, env=None):
                             env=env or {'PATH': '/usr/bin:/usr/sbin:/bin:/sbin'})
 
 
+# BlueALSA plays to headphones in SBC only (#19, 2026-11-29): a tester's earbuds chose AAC and nothing was heard, from the
+# browser and from the player alike, while BlueALSA had their stream at full volume. SBC is the codec every A2DP device
+# must take (bluealsa(8): it cannot be disabled); --codec=-AAC takes AAC off the default list.
+# --loglevel=info: its log tells each stream it opened (#19).
+BLUEALSA_ARGV = ['/usr/bin/bluealsa', '--loglevel=info', '--codec=-AAC', '-p', 'a2dp-source', '-p', 'hfp-ag', '-p', 'hsp-ag']
+
+
+def start_bluealsa(wait=0.5):
+    """BlueALSA with SBC; with its own codecs when it refuses the option (one built without AAC would not know
+    the name, and Bluetooth sound would be gone)."""
+    process = start(BLUEALSA_ARGV)
+    deadline = time.monotonic() + wait
+    while process.poll() is None and time.monotonic() < deadline:
+        time.sleep(0.05)
+    if process.poll() is None:
+        return process
+    log('bluealsa refused --codec=-AAC (exit %s): started with its own codecs' % process.returncode)
+    return start([arg for arg in BLUEALSA_ARGV if not arg.startswith('--codec=')])
+
+
+def stream_kind(path):
+    """What a BlueALSA PCM carries, from its path, for the logs: never the device's address in it."""
+    tail = str(path).rsplit('/', 2)[-2:]
+    transport = tail[0] if len(tail) == 2 else ''
+    return 'A2DP' if transport.startswith('a2dp') else ('call audio' if transport.startswith(('sco', 'hfp', 'hsp')) else 'stream')
+
+
 # --- Bluetooth -------------------------------------------------------------------------------------------
 class Bluetooth:
     def __init__(self, service):
@@ -396,6 +423,8 @@ class Bluetooth:
         self.bus.handlers[AGENT] = self.agent_call
         self.bus.match("type='signal',sender='org.bluez'")
         self.bus.match("type='signal',sender='org.bluealsa',interface='org.freedesktop.DBus.ObjectManager',member='InterfacesAdded'")
+        # when a stream starts and stops playing, for the logs (#19)
+        self.bus.match("type='signal',sender='org.bluealsa',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'")
         for _ in range(50):
             try:
                 objects = self.bus.call(BLUEZ, '/', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects')[0]
@@ -497,6 +526,15 @@ class Bluetooth:
                     self.service.pairings_due = time.monotonic() + 2
             elif interface == 'org.bluez.Battery1' and 'Percentage' in changed:
                 self.batteries[path] = changed['Percentage']
+            elif interface == BLUEALSA_PCM and ('Running' in changed or 'Codec' in changed):
+                # a stream to the headphones started or stopped playing (#19): its kind, codec and state only
+                parts = []
+                if 'Codec' in changed:
+                    parts.append('codec %s' % changed['Codec'])
+                if 'Running' in changed:
+                    parts.append('running %s' % ('yes' if changed['Running'] else 'no'))
+                log('bluealsa: %s:' % stream_kind(path), ', '.join(parts))
+                return
         self.service.changed = True
 
     def state(self):
@@ -726,8 +764,7 @@ class Service:
         reason = load_modules()
         if Path('/sys/class/bluetooth/hci0').exists():
             self.processes['bluetoothd'] = start(['/usr/lib/bluetooth/bluetoothd', '-n'])
-            # --loglevel=info: its log tells the codec chosen and each PCM opened (#19, 2026-11-29)
-            self.processes['bluealsa'] = start(['/usr/bin/bluealsa', '--loglevel=info', '-p', 'a2dp-source', '-p', 'hfp-ag', '-p', 'hsp-ag'])
+            self.processes['bluealsa'] = start_bluealsa()
             try:
                 self.bt = Bluetooth(self)
                 self.bt.connect()

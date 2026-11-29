@@ -4,6 +4,17 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta45 (2026-11-29)
+
+### Fixed
+
+- **The brightness slider no longer jumps back** (#21): after the finger let go, Quick Settings showed the last brightness the display helper had confirmed until it confirmed the new one, so its slider and percentage went back to the old value for a moment and forward again at every release (the Display page already showed the value asked for). Both sliders now show the value chosen until it is confirmed.
+- **No flash of the old brightness on a quick second drag** (#21): the display helper started at each release wrote its value while a new drag could already have moved the light. The chosen brightness now goes to the helper once the finger has rested for 0.45 s, never during a drag, and the slider no longer writes the same value to the backlight again and again.
+
+### Changed
+
+- **Bluetooth headphones play SBC** (#19): the tester's earbuds chose AAC and stayed silent, from the browser and from the player alike, while BlueALSA had their stream at full volume. BlueALSA now offers SBC only, the codec every A2DP headphone must take (a BlueALSA that refuses the option starts with its own codecs). The media service logs when a stream to the headphones starts and stops playing, with its codec, and never the device's name or address. Not yet tested with the tester's earbuds.
+
 ## 1.1.0-beta44 (2026-11-29)
 
 ### Diagnostics

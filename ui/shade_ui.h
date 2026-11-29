@@ -182,7 +182,7 @@ static void render_shade(App*a){
     y=qs_row_brightness();
     {Rect card={28,y,664,132};rounded(a,card,28,PANEL);icon(a,ICON_SUN,50,y+18,42,TEXT);text(a,108,y+22,1,TEXT,"Brightness");
      /* The brightness is the panel's own: it answers while any work runs (its helper is not the job's). */
-     bool usable=display_slider_ready(a);unsigned int percent=a->display_brightness_drag?a->display_preview_percent:(a->display_wanted_percent?a->display_wanted_percent:a->display_percent);
+     bool usable=display_slider_ready(a);unsigned int percent=display_shown_percent(a);
      char p[16];if(usable)snprintf(p,sizeof(p),"%u%%",percent);else copy(p,sizeof(p),"—");text(a,668-text_width(p,1),y+22,1,TEXT,p);
      qs_slider(a,card,percent,usable,A_QS_BRIGHTNESS);}
     y+=148;
@@ -221,8 +221,9 @@ static void qs_slide(App*a,int x,bool done){
     unsigned int p=qs_slider_percent(x);
     switch(a->qs.slider){
     case QS_SLIDER_BRIGHTNESS:{unsigned int percent=p<1?1:p;a->display_preview_percent=percent;
-        if(a->now-a->display_live_at>=24||done){a->display_live_at=a->now;a->display_live_percent=percent;(void)brightness_direct(a,percent);}
-        if(done){a->saved_brightness=percent;settings_changed(a);if(a->display_control.pid)a->display_wanted_percent=percent;else if(percent!=a->display_percent)(void)start_display_control(a,DC_BRIGHTNESS,percent);}
+        /* the light follows the finger, a value written once (#21: the same one again and again while it rested) */
+        if(done||(percent!=a->display_live_percent&&a->now-a->display_live_at>=24)){a->display_live_at=a->now;a->display_live_percent=percent;(void)brightness_direct(a,percent);}
+        if(done){a->saved_brightness=percent;settings_changed(a);display_choose(a,percent);}
         break;}
     case QS_SLIDER_TORCH:if(torch_ready(a)&&a->torch_max)torch_choose(a,1u+p*(a->torch_max-1u)/100u);break;
     case QS_SLIDER_VOLUME:if(a->sound_available)sound_set(a,(int)p);break;

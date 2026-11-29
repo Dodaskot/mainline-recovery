@@ -64,10 +64,12 @@ static int pacing_synthetic(void){
 }
 
 #define DCHECK(expr) do{checks++;if(!(expr)){fprintf(stderr,"display-ui check %u line %d failed: %s; screen=%d blank=%d blocked=%d uncertain=%d note=%s\n",checks,__LINE__,#expr,a->screen,a->display_blanked,a->display_input_blocked,a->display_uncertain,a->display_light_note);goto failed;}}while(0)
+/* Until the helper is done, and a brightness chosen with a slider has gone to it once the finger rested (#21). */
 static bool display_test_settle(App*a){
     uint64_t deadline=milliseconds()+12000;
-    while(a->display_control.pid&&milliseconds()<deadline){a->now=milliseconds();poll_job(a);poll_display_control(a);struct timespec pause={0,1000000};nanosleep(&pause,NULL);}
-    return !a->display_control.pid;
+    while((a->display_control.pid||(a->display_wanted_percent&&!a->display_brightness_drag))&&milliseconds()<deadline){
+        a->now=milliseconds();poll_job(a);poll_display_control(a);display_commit(a);struct timespec pause={0,1000000};nanosleep(&pause,NULL);}
+    return !a->display_control.pid&&(!a->display_wanted_percent||a->display_brightness_drag);
 }
 static void display_test_power(App*a,unsigned int hold){uint64_t at=milliseconds();a->now=at;key_event(a,KEY_POWER,1);a->now=at+hold;key_event(a,KEY_POWER,0);}
 static void display_test_stop(App*a){
@@ -930,7 +932,9 @@ int main(int argc,char**argv){
             pointer(a,false,1000,1064,at+300);display_test_power(a,100);DCHECK(display_test_settle(a)&&a->display_percent==64&&!a->display_blanked);goto done;
         }
         pointer(a,true,1000,1064,at+40);DCHECK(a->display_preview_percent==100&&a->display_percent==64&&!a->display_control.pid);
-        pointer(a,false,1000,1064,at+60);DCHECK(!a->display_brightness_drag&&a->display_control.pid&&display_test_settle(a)&&a->screen==DISPLAY_SETTINGS&&!a->display_input_blocked&&!a->display_blanked);
+        /* let go: the value chosen shows at once, and goes to the helper once the finger has rested (#21) */
+        pointer(a,false,1000,1064,at+60);DCHECK(!a->display_brightness_drag&&!a->display_control.pid&&a->display_wanted_percent==100&&display_shown_percent(a)==100);
+        DCHECK(display_test_settle(a)&&a->screen==DISPLAY_SETTINGS&&!a->display_input_blocked&&!a->display_blanked);
         if(!strcmp(which,"brightness-not-applied")){DCHECK(a->display_percent==64&&strstr(a->display_light_note,"Readback:")&&!a->display_uncertain);goto done;}
         DCHECK(a->display_percent==100&&a->display_raw==255&&strstr(a->display_light_note,"confirmed"));
         render(a);pointer(a,true,76,1064,at+200);pointer(a,false,-100,1064,at+250);DCHECK(display_test_settle(a)&&a->display_percent==1&&a->display_raw==3&&a->display_last_percent==1);
