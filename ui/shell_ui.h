@@ -296,9 +296,17 @@ static uint64_t overview_wait_until(const App*a){
 /* --- full-width rows ------------------------------------------------------------------------------------------- */
 /* One group of rows: a panel, then rows of ROW high with a hairline between them. */
 #define LIST_ROW 96
-static void list_group(App*a,int y,int rows){rounded(a,(Rect){28,y,664,rows*LIST_ROW},28,PANEL);}
+/* The home page's measures that a theme may have its own (2026-11-30, the owner: the three themes one to one with their
+   references; the references' buttons are not where one layout can have them: measured in the glass artifacts'
+   match/GEOMETRY.uk.md). Points of the canvas. */
+typedef struct{int card_x,card2_x,card_w,tile_x,tile_step,tile_w,list_x,list_w;}HomeProfile;
+static const HomeProfile*home_profile(void){
+    static const HomeProfile own={28,368,324,28,170,154,28,664},amoled={25,367,330,25,171,159,25,672},daylight={20,363,331,22,172,158,21,677};
+    return !strcmp(ui_theme->code,"amoled")?&amoled:(!strcmp(ui_theme->code,"daylight")?&daylight:&own);
+}
+static void list_group(App*a,int y,int rows){const HomeProfile*hp=home_profile();rounded(a,(Rect){hp->list_x,y,hp->list_w,rows*LIST_ROW},28,PANEL);}
 static void list_row(App*a,int y,int index,int rows,int glyph,int tone,const char*title,const char*sub,const char*badge,int action,bool enabled,bool raw){
-    Rect r={28,y+index*LIST_ROW,664,LIST_ROW};
+    const HomeProfile*hp=home_profile();Rect r={hp->list_x,y+index*LIST_ROW,hp->list_w,LIST_ROW};
     if(pressed(a,action)){int radius=(index==0||index==rows-1)?28:0;veil(a,r,radius,TEXT,20);}
     uint32_t fill=tone<0?ICON_FILL:ui_theme->tile_fill[tone],ink=tone<0?ORANGE:ui_theme->tile_ink[tone];
     if(!w7_icon_box(a,glyph,(Rect){r.x+20,r.y+20,56,56},enabled)){icon_chip(a,(Rect){r.x+20,r.y+20,56,56},18,fill);icon(a,glyph,r.x+32,r.y+32,32,enabled?ink:MUTED);}
@@ -645,9 +653,10 @@ static void render_home_shell(App*a){
     static const char*const titles[2]={"Install Linux","Install Android"};
     const char*const notes[2]={"Debian, Ubuntu and more",plan?ready:"Samsung, GSI or a ROM"};
     const bool raws[2]={false,plan};
-    TileText cards=tile_text_layout_inset(a,titles,notes,raws,2,HOME_CARD_W,400,18,60,1,46);
+    const HomeProfile*hp=home_profile();
+    TileText cards=tile_text_layout_inset(a,titles,notes,raws,2,hp->card_w,400,18,60,1,46);
     int install_h=18+60+8+tile_text_height(&cards)+TILE_TEXT_BOTTOM;if(install_h<172)install_h=172;
-    cards=tile_text_layout_inset(a,titles,notes,raws,2,HOME_CARD_W,install_h,18,60,1,46);
+    cards=tile_text_layout_inset(a,titles,notes,raws,2,hp->card_w,install_h,18,60,1,46);
     /* the tools' tiles 10 % lower than beta36 drew them on the phone (136 points): still a full finger */
     /* The page stays still (2026-11-28, the owner): two systems at most, the others counted beside the group's
        head; where room is short (an operation's indicator, a note of two lines) the tools' tiles and the gaps
@@ -672,18 +681,18 @@ static void render_home_shell(App*a){
     if(stats){home_stats_card(a,y);y+=HOME_STATS_H+gap;}
     int h=HOME_HEAD+install_h+HOME_GROUP_PAD;
     home_group(a,y,h,ICON_INSTALL,"INSTALL OR CHANGE",NULL,0);fx_nested=true;
-    home_install_card(a,(Rect){28,y+HOME_HEAD,HOME_CARD_W,install_h},0,A_SYSTEMS,ICON_INSTALL_LINUX,false,titles[0],notes[0],raws[0],&cards);
-    home_install_card(a,(Rect){368,y+HOME_HEAD,HOME_CARD_W,install_h},3,A_ANDROID,ICON_INSTALL_ANDROID,true,titles[1],notes[1],raws[1],&cards);
+    home_install_card(a,(Rect){hp->card_x,y+HOME_HEAD,hp->card_w,install_h},0,A_SYSTEMS,ICON_INSTALL_LINUX,false,titles[0],notes[0],raws[0],&cards);
+    home_install_card(a,(Rect){hp->card2_x,y+HOME_HEAD,hp->card_w,install_h},3,A_ANDROID,ICON_INSTALL_ANDROID,true,titles[1],notes[1],raws[1],&cards);
     fx_nested=false;y+=h+gap;
     h=HOME_HEAD+HOME_PAIR_H+HOME_GROUP_PAD;
     home_group(a,y,h,ICON_SHIELD,"BACKUP AND RESTORE",NULL,0);fx_nested=true;
     {static const char*const pt[2]={"Backup","Restore"},*const pn[2]={"Save a system snapshot","Return to a saved state"};
-     int width=HOME_CARD_W-94-16,tl=1,nl=1;
+     int width=hp->card_w-94-16,tl=1,nl=1;
      for(int i=0;i<2;i++){int tt=text_block_lines(a,width,1,pt[i],2),n=text_block_lines(a,width,0,pn[i],2);if(tt>tl)tl=tt;if(n>nl)nl=n;}
      while(tl*font_line[1]+2+nl*26>HOME_PAIR_H-16&&nl>1)nl--;
      int block=tl*font_line[1]+2+nl*26;
-     home_pair_card(a,(Rect){28,y+HOME_HEAD,HOME_CARD_W,HOME_PAIR_H},1,A_BACKUP,pt[0],pn[0],tl,nl,block);
-     home_pair_card(a,(Rect){368,y+HOME_HEAD,HOME_CARD_W,HOME_PAIR_H},2,A_RESTORE,pt[1],pn[1],tl,nl,block);}
+     home_pair_card(a,(Rect){hp->card_x,y+HOME_HEAD,hp->card_w,HOME_PAIR_H},1,A_BACKUP,pt[0],pn[0],tl,nl,block);
+     home_pair_card(a,(Rect){hp->card2_x,y+HOME_HEAD,hp->card_w,HOME_PAIR_H},2,A_RESTORE,pt[1],pn[1],tl,nl,block);}
     fx_nested=false;y+=h+gap;
     h=HOME_HEAD+rows*LIST_ROW+HOME_GROUP_PAD;
     home_group(a,y,h,A_OS,"INSTALLED SYSTEMS","Manage systems",A_TAB+TAB_SYSTEMS);
@@ -703,9 +712,9 @@ static void render_home_shell(App*a){
     static const int glyphs[8]={ICON_WIFI,ICON_LINUX,ICON_BROWSER,ICON_MUSIC,ICON_BLUETOOTH,A_VERIFY,ICON_USB,A_POWER};
     static const int actions[8]={A_WIFI,A_TERMINAL,A_HOME_CATALOG,A_PLAYER,A_BLUETOOTH,A_VERIFY,A_USB_FILES,A_POWER};
     static const char*const labels[8]={"Wi-Fi","Terminal","Browser","Player","Bluetooth","Verify","USB files","Power"};
-    bool compact=home_tools_compact(labels,8,154);
+    bool compact=home_tools_compact(labels,8,hp->tile_w);
     for(int i=0;i<8;i++){
-        Rect r={28+(i%4)*170,y+HOME_HEAD+(i/4)*(tile_h+12),154,tile_h};
+        Rect r={hp->tile_x+(i%4)*hp->tile_step,y+HOME_HEAD+(i/4)*(tile_h+12),hp->tile_w,tile_h};
         /* the player, Bluetooth and the browser work beside an operation; the others wait for it */
         bool enabled=actions[i]==A_PLAYER||actions[i]==A_BLUETOOTH||actions[i]==A_HOME_CATALOG?true:free_ui;
         home_tool(a,r,i%6,actions[i],glyphs[i],labels[i],enabled,compact);
