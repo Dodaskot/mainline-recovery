@@ -3372,6 +3372,9 @@ msgstr ""
 msgid "Invalid editor draft"
 msgstr ""
 
+msgid "Invalid pictures"
+msgstr "Imágenes no válidas"
+
 msgid "It can read and change everything here."
 msgstr "Podrá leer y cambiar todo aquí."
 
@@ -3644,6 +3647,9 @@ msgstr "en vivo"
 
 msgid "Live output"
 msgstr "Salida en directo"
+
+msgid "Loading page"
+msgstr "Cargando la página"
 
 msgid "Loading..."
 msgstr "Cargando..."
@@ -4914,7 +4920,7 @@ msgstr "Restaurando el contenido anterior"
 msgid "Queue (%d)"
 msgstr "Cola (%d)"
 
-msgid "Quick settings"
+msgid "Quick Settings"
 msgstr "Ajustes rápidos"
 
 msgid "Quit browser"
@@ -7310,6 +7316,9 @@ msgstr "La imagen tiene un tamaño incorrecto"
 
 msgid "The picture is too large to show"
 msgstr "La imagen es demasiado grande para mostrarla"
+
+msgid "The pictures are too large"
+msgstr "Las imágenes son demasiado grandes"
 
 msgid "THE PLAN CANNOT BE USED"
 msgstr "EL PLAN NO SE PUEDE USAR"

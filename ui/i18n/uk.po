@@ -3372,6 +3372,9 @@ msgstr ""
 msgid "Invalid editor draft"
 msgstr ""
 
+msgid "Invalid pictures"
+msgstr "Недійсні зображення"
+
 msgid "It can read and change everything here."
 msgstr "Він зможе читати й змінювати все на телефоні."
 
@@ -3644,6 +3647,9 @@ msgstr "наживо"
 
 msgid "Live output"
 msgstr "Живий вивід"
+
+msgid "Loading page"
+msgstr "Завантаження сторінки"
 
 msgid "Loading..."
 msgstr "Завантаження..."
@@ -4914,7 +4920,7 @@ msgstr "Повертаю попередній вміст"
 msgid "Queue (%d)"
 msgstr "Черга (%d)"
 
-msgid "Quick settings"
+msgid "Quick Settings"
 msgstr "Швидкі налаштування"
 
 msgid "Quit browser"
@@ -5980,7 +5986,7 @@ msgid "Sound output"
 msgstr "Виведення звуку"
 
 msgid "Sound volume"
-msgstr "Гучність звуку"
+msgstr "Гучність"
 
 msgid "SOURCE FILE"
 msgstr "ФАЙЛ-ДЖЕРЕЛО"
@@ -7310,6 +7316,9 @@ msgstr "Картинка має неправильний розмір"
 
 msgid "The picture is too large to show"
 msgstr "Зображення завелике для показу"
+
+msgid "The pictures are too large"
+msgstr "Зображення завеликі"
 
 msgid "THE PLAN CANNOT BE USED"
 msgstr "ПЛАН НЕ МОЖНА ВИКОРИСТАТИ"

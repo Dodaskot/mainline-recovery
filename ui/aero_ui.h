@@ -114,17 +114,26 @@ static void w7_window_draw(App*a,int client_top){
 }
 
 /* --- the taskbar and its Start button ------------------------------------------------------------------------- */
-/* The theme's own Start button: its picture "orb", the three states one above the other (normal, lit, pressed),
-   kept for the theme in use (theme_files.h theme_file_picture). */
-static uint8_t*w7_orb_rgba;static int w7_orb_w,w7_orb_h;static const Theme*w7_orb_theme;static unsigned int w7_orb_generation;
-static const uint8_t*w7_orb_picture(int*w,int*h){
-    if(w7_orb_theme!=ui_theme||w7_orb_generation!=theme_files_generation){
-        free(w7_orb_rgba);w7_orb_rgba=NULL;w7_orb_theme=ui_theme;w7_orb_generation=theme_files_generation;
-        for(unsigned int n=0;n<theme_file_count;n++)if(&theme_files[n].theme==ui_theme){w7_orb_rgba=theme_file_picture(&theme_files[n],"orb",&w7_orb_w,&w7_orb_h);break;}
+/* The theme's own pictures (theme_files.h theme_file_picture), read once for the theme in use: "orb", the Start
+   button, its three states one above the other (normal, lit, pressed); "overview", "systems", "files" and "tools",
+   the icons of the four windows on the taskbar, the desktop and the Start menu (2026-11-29, the owner: Windows 7's
+   own icons in a theme of one's own). Without one, the interface's glyph. */
+enum { W7_PIC_ORB, W7_PIC_WINDOW, W7_PICS=W7_PIC_WINDOW+TAB_COUNT };
+static const char*const w7_picture_names[W7_PICS]={"orb","overview","systems","files","tools"};
+static struct{uint8_t*rgba;int w,h;}w7_pics[W7_PICS];static const Theme*w7_pics_theme;static unsigned int w7_pics_generation;
+static const uint8_t*w7_theme_picture(int which,int*w,int*h){
+    if(w7_pics_theme!=ui_theme||w7_pics_generation!=theme_files_generation){
+        for(int k=0;k<W7_PICS;k++){free(w7_pics[k].rgba);w7_pics[k].rgba=NULL;}
+        w7_pics_theme=ui_theme;w7_pics_generation=theme_files_generation;
+        for(unsigned int n=0;n<theme_file_count;n++)if(&theme_files[n].theme==ui_theme){
+            for(int k=0;k<W7_PICS;k++)w7_pics[k].rgba=theme_file_picture(&theme_files[n],w7_picture_names[k],&w7_pics[k].w,&w7_pics[k].h);
+            break;
+        }
     }
-    if(!w7_orb_rgba)return NULL;
-    *w=w7_orb_w;*h=w7_orb_h;return w7_orb_rgba;
+    if(which<0||which>=W7_PICS||!w7_pics[which].rgba)return NULL;
+    *w=w7_pics[which].w;*h=w7_pics[which].h;return w7_pics[which].rgba;
 }
+static const uint8_t*w7_orb_picture(int*w,int*h){return w7_theme_picture(W7_PIC_ORB,w,h);}
 /* Part [FY, FY+FH) of a picture RGBA (PW wide), SIZE native pixels square about (CX, CY) in points, smoothly scaled. */
 static void w7_picture(App*a,const uint8_t*rgba,int pw,int fy,int fh,int cx,int cy,int size){
     Bounds b=canvas_bounds(a);int x0=nx(cx)-size/2,y0=nx(cy)-size/2;
@@ -150,6 +159,12 @@ static void w7_picture(App*a,const uint8_t*rgba,int pw,int fy,int fh,int cx,int 
             out[px]=alpha>=255u?c:canvas_blend(out[px],c,alpha);
         }
     }
+}
+/* Window T's icon from the theme, SIZE points square about (CX, CY); false when the theme has none. */
+static bool w7_window_picture(App*a,int t,int cx,int cy,int size){
+    int pw=0,ph=0;const uint8_t*p=w7_theme_picture(W7_PIC_WINDOW+t,&pw,&ph);
+    if(!p||pw<1||ph<1)return false;
+    w7_picture(a,p,pw,0,ph,cx,cy,nx(size));return true;
 }
 static void w7_orb(App*a,int cx,int cy,int radius,bool down,bool lit){
     int pw,ph;const uint8_t*orb=w7_orb_picture(&pw,&ph);
@@ -192,7 +207,7 @@ static void w7_taskbar(App*a){
             glass_edge(a,task,AERO_CORNER,2,0,0x000000u,active?120u:90u,active?140u:100u);
             glass_edge(a,task,AERO_CORNER,2,2,0xffffffu,active?160u:90u,active?90u:40u);
         }
-        icon(a,tab_glyph[t],cx-17,cell.y+16,34,active?0xffffffu:0xd6e4f3u);
+        if(!w7_window_picture(a,t,cx,cell.y+33,42))icon(a,tab_glyph[t],cx-17,cell.y+16,34,active?0xffffffu:0xd6e4f3u);
         Rect label={cell.x+4,cell.y+60,cw-8,30};
         centered(a,(Rect){label.x+1,label.y+2,label.w,label.h},0,0x000000u,tab_label[t]);
         centered(a,label,0,active?0xffffffu:0xe3eefau,tab_label[t]);
@@ -211,10 +226,13 @@ static void w7_desktop(App*a){
         Rect cell={14,92+t*176,152,160};int cx=cell.x+cell.w/2;bool down=pressed(a,A_W7_DESK+t);
         if(down)canvas_rounded(a->pixels,b,nx(cell.x),nx(cell.y),nx(cell.x+cell.w),nx(cell.y+cell.h),4.5f,0xcfe4fbu,0x9fc5ecu,120);
         Rect tile={cx-42,cell.y+10,84,84};
-        canvas_shadow(a->pixels,b,nx(tile.x),nx(tile.y),nx(tile.x+tile.w),nx(tile.y+tile.h),12.f,0x000000u,90u);
-        aero_gloss_fill(a,tile,8,450,0xfdfeffu,0xe8f1fbu,0xcfe0f2u,0xdde9f6u,250u);
-        aero_rims(a,tile,8,0x5f7e9eu,220u,0xffffffu,220u,120u);
-        icon(a,tab_glyph[t],cx-24,tile.y+18,48,ORANGE);
+        /* the theme's own icon stands on the picture by itself, as Windows 7's do */
+        if(!w7_window_picture(a,t,cx,tile.y+tile.h/2,92)){
+            canvas_shadow(a->pixels,b,nx(tile.x),nx(tile.y),nx(tile.x+tile.w),nx(tile.y+tile.h),12.f,0x000000u,90u);
+            aero_gloss_fill(a,tile,8,450,0xfdfeffu,0xe8f1fbu,0xcfe0f2u,0xdde9f6u,250u);
+            aero_rims(a,tile,8,0x5f7e9eu,220u,0xffffffu,220u,120u);
+            icon(a,tab_glyph[t],cx-24,tile.y+18,48,ORANGE);
+        }
         Rect label={cell.x,cell.y+104,cell.w,36};
         centered(a,(Rect){label.x+2,label.y+2,label.w,label.h},0,0x000000u,tab_label[t]);
         centered(a,(Rect){label.x+1,label.y+1,label.w,label.h},0,0x000000u,tab_label[t]);
@@ -255,9 +273,12 @@ static void w7_start_menu(App*a){
         Rect row={left.x+8,y,left.w-16,66};int id=A_W7_MENU+n;
         if(pressed(a,id))aero_select(a,row,3,false);
         Rect chip={row.x+8,row.y+9,48,48};
-        aero_gloss_fill(a,chip,6,450,0xfdfeffu,0xeaf3fcu,0xd3e3f4u,0xe0ebf7u,255u);
-        aero_rims(a,chip,6,0x8fa6bfu,200u,0xffffffu,200u,100u);
-        icon(a,w7_menu[n].glyph,chip.x+9,chip.y+9,30,ORANGE);
+        /* the four windows with the theme's icons of them, the other pages with a glyph on a chip */
+        if(!(n<TAB_COUNT&&w7_window_picture(a,w7_menu[n].window,chip.x+chip.w/2,chip.y+chip.h/2,52))){
+            aero_gloss_fill(a,chip,6,450,0xfdfeffu,0xeaf3fcu,0xd3e3f4u,0xe0ebf7u,255u);
+            aero_rims(a,chip,6,0x8fa6bfu,200u,0xffffffu,200u,100u);
+            icon(a,w7_menu[n].glyph,chip.x+9,chip.y+9,30,ORANGE);
+        }
         text(a,row.x+70,row.y+17,0,0x000000u,w7_menu[n].label);
         register_button(a,row,id,true,0);
         y+=row.h+4;

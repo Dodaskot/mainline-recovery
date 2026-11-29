@@ -1121,6 +1121,7 @@ INTO
 Invalid backdrop dimensions
 Invalid custom theme identifier
 Invalid editor draft
+Invalid pictures
 It can read and change everything here.
 It gets a root shell, copies files and can restart the phone.
 It is ready: recovery has installed the desktop, apps and account. Switch to it in Systems to start it.
@@ -1212,6 +1213,7 @@ Linux used-block snapshot. Wipe empties userdata only and requires this backup t
 Live
 live
 Live output
+Loading page
 Loading...
 Local file
 LOCAL SHELL
@@ -1635,7 +1637,7 @@ Published: %s
 Pure black: dark pixels stay off
 Putting the old content back
 Queue (%d)
-Quick settings
+Quick Settings
 Quit browser
 qwertyuiop[]
 QWERTYUIOP{}
@@ -2434,6 +2436,7 @@ The picture could not be opened safely
 The picture data must be text
 The picture has the wrong size
 The picture is too large to show
+The pictures are too large
 THE PLAN CANNOT BE USED
 The plan cannot be used
 The plan could not be deleted from cache.

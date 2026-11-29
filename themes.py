@@ -38,10 +38,11 @@ FLAG_UI, FLAG_TERMINAL, FLAG_BENTO, FLAG_LIGHT = 1, 2, 4, 8
 # the glass of the maximum and balanced effects: the engine's liquid glass, or that of Windows 7's Aero (2026-11-28)
 FLAG_AERO = 16
 # a theme's own pictures for parts of the interface (2026-11-29): RGBA, after the backdrop; the Windows 7 look's
-# Start button is "orb" (three states one above the other: normal, lit, pressed)
+# Start button is "orb" (three states one above the other: normal, lit, pressed), and the four windows' icons on
+# its taskbar, desktop and Start menu are "overview", "systems", "files" and "tools"
 FLAG_PICTURES = 32
 PICTURES_MAGIC = b'A22XPIC1'
-PICTURE_NAMES = ('orb',)
+PICTURE_NAMES = ('orb', 'overview', 'systems', 'files', 'tools')
 PICTURE_SIDE = 512
 PICTURES_LIMIT = 2 * 1024 * 1024
 LOOKS = ('liquid', 'aero')

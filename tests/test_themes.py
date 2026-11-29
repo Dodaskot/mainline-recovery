@@ -170,6 +170,15 @@ class Files(unittest.TestCase):
         back = themes.read_pictures(io.BytesIO(block))
         self.assertEqual((back['orb']['width'], back['orb']['height']), (2, 6))
         self.assertEqual(zlib.decompress(base64.b64decode(back['orb']['data'])), rgba)
+        # the four windows' icons (2026-11-29): known names, read back as they were; another name is refused
+        icon = dict(width=2, height=2, data=base64.b64encode(zlib.compress(bytes(range(16)))).decode('ascii'))
+        windows = {'orb': orb, 'overview': icon, 'systems': icon, 'files': icon, 'tools': icon}
+        code, name, flags, data = themes.compile_theme(json.dumps(dict(source, pictures=windows)).encode())
+        back = themes.read_pictures(io.BytesIO(data[themes.HEADER.size:]))
+        self.assertEqual(set(back), set(windows))
+        self.assertEqual(zlib.decompress(base64.b64decode(back['files']['data'])), bytes(range(16)))
+        with self.assertRaises(themes.ThemeError):
+            themes.compile_theme(json.dumps(dict(source, pictures={'browser': icon})).encode())
 
     def test_the_look_of_windows_7_is_a_flag(self):
         # 2026-11-28: "look": "aero" draws the panels as Windows 7's glass; anything else is refused. (The owner's

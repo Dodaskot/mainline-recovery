@@ -96,7 +96,7 @@ static bool web_start(App *a){
     if(frames[1]>=0)close(frames[1]);
     a->web_frames_fd=frames[0];
     if(child<0){web_close(a);return false;}
-    a->web_pid=child;a->web_frame_slot=a->web_frame_source=-1;copy(a->web_note,sizeof(a->web_note),"Starting browser");
+    a->web_pid=child;a->web_frame_slot=a->web_frame_source=-1;a->web_engine_shown=false;copy(a->web_note,sizeof(a->web_note),"Starting browser");
     if(a->web_dark)web_send(a,"L1");
     if(!a->web_keep)web_send(a,"G0");
     if(a->web_desktop)web_send(a,"Y1");
@@ -137,6 +137,7 @@ static bool web_frame_message(App *a,const char *msg,ssize_t n,int from){
     }
     a->web_frame_changed=true;
     if(!a->web_visible){a->web_visible=true;a->dirty=true;}
+    a->web_engine_shown=true;
     return true;
 }
 
@@ -283,10 +284,6 @@ static void web_poll(App *a){
     /* Every five minutes while the browser runs: a restart that comes without the interface (a battery
        pulled out) loses no more than that. */
     if(a->web_keep&&a->web_pid&&a->now>=a->signins_at+WEB_SIGNINS_EVERY_MS)web_signins_run(a,"save");
-    if(a->web_catalog_pending&&!a->web_pid){
-        a->web_catalog_pending=false;
-        if(a->screen==SYSTEMS_CATALOG&&!a->job.pid)start_catalog_job(a);
-    }
 }
 
 /* A small ring shows that a page or a download is still on its way. It is redrawn on
@@ -935,6 +932,12 @@ static int web_note_percent(const App*a){
     long done=strtol(p,NULL,10),total=strtol(slash+3,NULL,10);
     return total>0&&done>=0&&done<=total?(int)(done*100/total):-1;
 }
+/* What the ring says: the browser starts only until its engine has shown a page; after that a tab that is new or
+   loads again is a page loading (2026-11-29, a tester, #6: 'It says "Starting browser" every time a new tab is
+   opened'). */
+static const char*web_starting_title(const App*a){
+    return a->web_fd<0?"Browser":(a->web_engine_shown?"Loading page":"Starting browser");
+}
 /* Starting: the ring of the installer and the flashing pages, turning, or filling as the engine loads. */
 static void render_web_starting(App*a){
     const int cx=CW/2,cy=640,radius=110;const float turn=6.2831853f;
@@ -956,8 +959,8 @@ static void render_web_starting(App*a){
         vector_arc(a,cx,cy,radius,14,(float)(a->now%1100u)*turn/1100.f,turn*.28f,ORANGE);
         icon(a,ICON_BROWSER,cx-36,cy-36,72,ORANGE);
     }
-    centered(a,(Rect){0,cy+radius+50,CW,50},1,TEXT,a->web_fd>=0?"Starting browser":"Browser");
-    if(a->web_note[0]&&strcmp(a->web_note,"Starting browser"))centered(a,(Rect){0,cy+radius+110,CW,40},0,MUTED,a->web_note);
+    centered(a,(Rect){0,cy+radius+50,CW,50},1,TEXT,web_starting_title(a));
+    if(a->web_note[0]&&strcmp(a->web_note,"Starting browser")&&strcmp(a->web_note,"Ready"))centered(a,(Rect){0,cy+radius+110,CW,40},0,MUTED,a->web_note);
 }
 
 static void render_web(App *a){
@@ -1193,7 +1196,7 @@ static void render_web_float(App*a){
     if(a->web_visible&&!a->web_fullscreen&&web_frame_fits(a)&&!web_ntp(a))web_blit_smooth(a,web_current_frame(a),NW,WEB_H,body,22);
     else{
         rounded(a,body,22,BG);icon(a,ICON_BROWSER,body.x+body.w/2-36,body.y+body.h/2-60,72,MUTED);
-        centered(a,(Rect){body.x,body.y+body.h/2+28,body.w,44},0,MUTED,web_ntp(a)?"New tab":"Starting browser");
+        centered(a,(Rect){body.x,body.y+body.h/2+28,body.w,44},0,MUTED,web_ntp(a)?"New tab":web_starting_title(a));
     }
     a->web_frame_changed=false;
     /* The corner grip: dragged, the window grows or shrinks; the page keeps its shape. */

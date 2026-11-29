@@ -159,7 +159,7 @@ static void render_shade(App*a){
     a->clip_active=true;a->clip=(Rect){0,0,CW,h};
     rounded(a,(Rect){0,-60,CW,h+60},44,PANEL2);veil(a,(Rect){0,-60,CW,h+60},44,BG,90);
     qs_status_line(a);
-    text(a,32,100,3,TEXT,"Quick settings");
+    text(a,32,100,3,TEXT,"Quick Settings");
     surface(a,(Rect){CW-98,96,66,66},33,PANEL,A_QS_GEAR);icon(a,ICON_GEAR,CW-86,108,42,TEXT);register_button(a,(Rect){CW-104,90,78,78},A_QS_GEAR,true,0);
     char status[96];
     const char*wifi=!a->wifi_known?"Wi-Fi":(a->wifi_connected&&a->wifi_ssid[0]?a->wifi_ssid:(a->wifi_on?tr("Not connected"):tr("Off")));
@@ -186,13 +186,13 @@ static void render_shade(App*a){
             char level[24];snprintf(level,sizeof(level),"%u / %u",a->torch_level,a->torch_max);text(a,668-text_width(level,1),y+22,1,TEXT,level);
             unsigned int percent=a->torch_max>1?(a->torch_level-1)*100u/(a->torch_max-1):100u;qs_slider(a,card,percent,true,A_QS_TORCH_BAR);y+=148;
         }
-        {Rect card={28,y,664,132};rounded(a,card,28,PANEL);icon(a,a->sound_volume==0?ICON_MUTE:ICON_SPEAKER,50,y+18,42,TEXT);text(a,108,y+22,1,TEXT,"Sound volume");
+        {Rect card={28,y,664,132};rounded(a,card,28,PANEL);icon(a,a->sound_volume==0?ICON_MUTE:ICON_SPEAKER,50,y+18,42,TEXT);text(a,108,y+22,1,TEXT,sound_volume_label());
          char p[16];if(a->sound_available)snprintf(p,sizeof(p),"%d%%",a->sound_volume);else copy(p,sizeof(p),"—");text(a,668-text_width(p,1),y+22,1,TEXT,p);
          /* Where the sound goes, as Android's output switcher (2026-11-22, the owner: a choice of the device the
             sound plays on, for Bluetooth headsets): the speaker or a connected audio device, for the player and
             the browser alike. The pill names the output now and opens the list. */
          {const char*out=player_output_label(a);bool bt=!strncmp(a->mu.output,"bluealsa",8);
-          int left=108+text_width("Sound volume",1)+20,right=668-text_width(p,1)-20,w=right-left;
+          int left=108+text_width(sound_volume_label(),1)+20,right=668-text_width(p,1)-20,w=right-left;
           if(w>=140){int tw=text_width(out,0);int pw=tw+96;if(pw>w)pw=w;Rect pill={right-pw,y+12,pw,52};
            surface(a,pill,26,chosen_fill(bt,PANEL2),A_QS_OUTPUT);icon(a,bt?ICON_HEADPHONES:ICON_SPEAKER,pill.x+14,pill.y+11,30,on_chosen(bt,bt?ORANGE:TEXT));
            raw_text(true);ellipsis(a,pill.x+52,pill.y+12,pill.w-88,0,on_chosen(bt,TEXT),out);raw_text(false);icon(a,ICON_CHEVRON,pill.x+pill.w-36,pill.y+14,24,on_chosen_sub(bt,MUTED));

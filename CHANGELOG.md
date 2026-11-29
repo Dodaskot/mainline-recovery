@@ -4,6 +4,19 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta38 (2026-11-29)
+
+### Fixes from testing
+
+- **The browser stays open behind the catalog of systems (#6).** Going to the catalog ended the browser, and every tab loaded again when it came back; it now stays alive there as behind every other page, and gives memory back tab by tab when the phone runs short.
+- **"Loading page" for a new tab (#6):** the ring says *Starting browser* only while the browser itself starts; a new tab, or one that loads again, says *Loading page*.
+- **Quick Settings (#20):** the title is capitalized, and the slider is *Volume* (in the player too). Other languages keep their word for the sound's volume, as "Volume" alone is a storage volume there; in Ukrainian it is now *Гучність*.
+
+### Windows 7's desktop
+
+- A theme may bring the icons of the four windows (pictures `overview`, `systems`, `files` and `tools`): the taskbar, the desktop and the Start menu show them in place of the interface's own.
+- *Invalid pictures* and *The pictures are too large*, the theme importer's refusals, are translated.
+
 ## 1.1.0-beta37 (2026-11-29)
 
 ### Fixes from testing

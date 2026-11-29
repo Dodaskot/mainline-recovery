@@ -344,7 +344,7 @@ static bool installer_action(App*a,int id){
     /* The browser opens beside an operation too: it needs no storage (2026-11-22, the owner). */
     if(id==A_HOME_CATALOG){if(ui_free(a)||(a->job.pid&&!terminal_job(a->job.kind)))screen(a,WEB_BROWSER);return true;}
     if(id==A_WEB_CATALOG&&a->screen==WEB_BROWSER){
-        if(ui_free(a)){a->systems_adding=false;a->catalog_saving=false;a->catalog_only=0;a->catalog_return=WEB_BROWSER;a->catalog_family=0;a->catalog_page=0;a->page_scroll=0;a->catalog_checked=a->catalog_check_done=false;screen(a,SYSTEMS_CATALOG);if(a->web_pid)a->web_catalog_pending=true;else start_catalog_job(a);}
+        if(ui_free(a)){a->systems_adding=false;a->catalog_saving=false;a->catalog_only=0;a->catalog_return=WEB_BROWSER;a->catalog_family=0;a->catalog_page=0;a->page_scroll=0;a->catalog_checked=a->catalog_check_done=false;screen(a,SYSTEMS_CATALOG);start_catalog_job(a);}  /* the browser stays behind it (#6): nothing to wait for */
         return true;
     }
     if(a->screen==SYSTEMS_NEW){

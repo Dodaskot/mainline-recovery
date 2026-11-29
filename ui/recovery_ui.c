@@ -311,7 +311,8 @@ typedef struct { char name[64],version[48],summary[128];int available; } PkgResu
 typedef struct {
     uint32_t *pixels,*backdrop;
 
-    int web_fd,web_mode,web_x,web_y,web_frame_slot,web_fw,web_fh,web_fullscreen;pid_t web_pid;bool web_visible,web_drag,web_catalog_pending,web_frame_changed,web_can_back,web_can_forward;
+    int web_fd,web_mode,web_x,web_y,web_frame_slot,web_fw,web_fh,web_fullscreen;pid_t web_pid;bool web_visible,web_drag,web_frame_changed,web_can_back,web_can_forward;
+    bool web_engine_shown;  /* the engine of this start has shown a page: a tab that loads is not the browser starting */
     bool web_view_sent,web_view_visible;
     /* 2026-11-20: frames straight from the compositor (web_frames_fd), and page frames shown
      * from the shared slot without a copy in pixels (web_pixels_stale until a full render). */
@@ -845,6 +846,9 @@ static const char*tr(const char*s){
     return s;
 }
 #define T(s) tr(s)
+/* The sound's volume is 'Volume' in English (2026-11-29, a tester, #20); other languages keep their word for
+   'Sound volume', as the catalog's own 'Volume' is a storage volume (uk Том, pl Wolumin). */
+static const char*sound_volume_label(void){return ui_language?"Sound volume":"Volume";}
 static void raw_text(bool raw){ui_raw=raw;}
 static Bounds canvas_bounds(const App*a){
     Bounds b={0,0,NW,NH};
@@ -5729,8 +5733,10 @@ static void screen(App*a,enum Screen s){
         if(a->web_fullscreen){web_send(a,"F0");a->web_fullscreen=0;}
         a->web_mode=0;a->web_grid=a->web_menu=false;a->web_page=0;
         /* The browser stays alive behind the other pages, as an app on Android (2026-11-20, the owner: its
-           tab must be there at once when it comes back). The catalog needs it gone (its RAM and cache). */
-        if(s==SYSTEMS_CATALOG||a->web_fd<0){web_close(a);a->web_url[0]=a->web_note[0]=a->web_entry[0]=0;}
+           tab must be there at once when it comes back), the catalog of systems too (2026-11-29, a tester, #6:
+           'Aggressive tab killing still': going there ended the browser, and every tab loaded again when it came
+           back). Short of memory, the browser itself lets its least recently used tabs go (web_session.py). */
+        if(a->web_fd<0){web_close(a);a->web_url[0]=a->web_note[0]=a->web_entry[0]=0;}
     }
     if(s!=a->screen&&s!=RECENTS)recents_note(a,a->screen);
     /* Left in any way (Home, the recent screens), the terminal goes as Back leaves it: a running command
@@ -11348,6 +11354,24 @@ static int test_recents_keep_browser(void){
     copy(a->web_tabs[0].url,sizeof(a->web_tabs[0].url),"https://example.org/a");copy(a->web_tabs[1].url,sizeof(a->web_tabs[1].url),"https://m.youtube.com/watch");
     copy(a->web_url,sizeof(a->web_url),a->web_tabs[1].url);a->mu.web.source=MEDIA_BROWSER;a->mu.web.playing=true;
     screen(a,WEB_BROWSER);screen(a,HOME);assert(a->web_fd==pair[0]&&a->recent_count==1&&a->recents[0].screen==WEB_BROWSER);
+    /* the catalog of systems keeps it too (2026-11-29, #6): its tabs are there when it comes back */
+    screen(a,WEB_BROWSER);screen(a,SYSTEMS_CATALOG);assert(a->web_fd==pair[0]&&a->web_tab_count==2&&!strcmp(a->web_tabs[1].url,"https://m.youtube.com/watch"));
+    /* the catalog from the browser's menu reads its list at once, the browser running behind it (#6) */
+    {char python[sizeof(a->python)],helper[sizeof(a->distro_helper)];copy(python,sizeof(python),a->python);copy(helper,sizeof(helper),a->distro_helper);
+     copy(a->python,sizeof(a->python),"/bin/true");copy(a->distro_helper,sizeof(a->distro_helper),"distro.py");char fixture=a->fixture[0];a->fixture[0]='/';
+     pid_t was=a->web_pid,child=fork();if(!child){pause();_exit(0);}assert(child>0);a->web_pid=child;
+     screen(a,WEB_BROWSER);assert(installer_action(a,A_WEB_CATALOG)&&a->screen==SYSTEMS_CATALOG&&a->job.pid&&a->job.kind==J_CATALOG&&a->web_fd==pair[0]&&a->web_pid==child);
+     zip_test_drop(a);(void)kill(child,SIGKILL);(void)waitpid(child,NULL,0);a->web_pid=was;a->fixture[0]=fixture;copy(a->python,sizeof(a->python),python);copy(a->distro_helper,sizeof(a->distro_helper),helper);}
+    screen(a,HOME);a->recent_count=0;screen(a,WEB_BROWSER);screen(a,HOME);assert(a->recent_count==1);
+    /* the ring says the browser starts only until its engine has shown a page (#6) */
+    {bool shown=a->web_engine_shown;a->web_engine_shown=false;assert(!strcmp(web_starting_title(a),"Starting browser"));
+     a->web_engine_shown=true;assert(!strcmp(web_starting_title(a),"Loading page"));
+     int fd=a->web_fd;a->web_fd=-1;assert(!strcmp(web_starting_title(a),"Browser"));a->web_fd=fd;a->web_engine_shown=shown;}
+    /* the sound's volume: "Volume" in English, the word for "Sound volume" elsewhere, never a storage volume (#20) */
+    {unsigned int was=ui_language;ui_language=0;assert(!strcmp(T(sound_volume_label()),"Volume"));
+     for(unsigned int l=1;l<LANGUAGE_COUNT;l++){ui_language=l;assert(!strcmp(T(sound_volume_label()),T("Sound volume")));}
+     ui_language=1;assert(!strcmp(language_codes[1],"uk")&&!strcmp(T(sound_volume_label()),"Гучність")&&!strcmp(T("Volume"),"Том"));
+     ui_language=was;}
     recents_open(a);assert(a->screen==RECENTS);
     recents_close(a,0);assert(!a->recent_count&&a->web_fd==pair[0]&&a->web_tab_count==2&&a->mu.web.playing&&!strcmp(a->web_tabs[1].url,"https://m.youtube.com/watch"));tests++;
     screen(a,WEB_BROWSER);assert(a->web_fd==pair[0]&&!strcmp(a->web_url,"https://m.youtube.com/watch"));
@@ -12715,19 +12739,27 @@ static int test_theme_pictures(void){
     ThemeFileHeader h;memset(&h,0,sizeof(h));memcpy(h.magic,"A22XTHM1",8);h.flags=THEME_FLAG_UI|THEME_FLAG_LIGHT|THEME_FLAG_AERO|THEME_FLAG_PICTURES;
     copy(h.name,sizeof(h.name),"Pictures");for(int n=0;n<25;n++)h.colors[n]=0x808080u;h.colors[5]=0x101010u;h.surface_alpha=185;
     uint8_t rgba[2*6*4];for(size_t n=0;n<sizeof(rgba);n++)rgba[n]=(uint8_t)(n*7);
-    uint8_t entry[24]={0};memcpy(entry,"orb",3);uint32_t w=2,hh=6,count=1;memcpy(entry+16,&w,4);memcpy(entry+20,&hh,4);
+    uint8_t files[2*2*4];for(size_t n=0;n<sizeof(files);n++)files[n]=(uint8_t)(200-n);
+    uint8_t entry[24]={0};memcpy(entry,"orb",3);uint32_t w=2,hh=6,count=2;memcpy(entry+16,&w,4);memcpy(entry+20,&hh,4);
+    uint8_t second[24]={0};memcpy(second,"files",5);uint32_t side=2;memcpy(second+16,&side,4);memcpy(second+20,&side,4);
     for(int k=0;k<2;k++){
         /* the second file is cut four bytes short of what its block claims */
         copy(h.code,sizeof(h.code),k?"picbad":"pictest");
         FILE*f=fopen(k?bad:good,"wb");assert(f);fwrite(&h,1,sizeof(h),f);fwrite("A22XPIC1",1,8,f);fwrite(&count,1,4,f);fwrite(entry,1,24,f);
-        fwrite(rgba,1,k?sizeof(rgba)-4:sizeof(rgba),f);fclose(f);
+        fwrite(rgba,1,sizeof(rgba),f);fwrite(second,1,24,f);fwrite(files,1,k?sizeof(files)-4:sizeof(files),f);fclose(f);
     }
     unsigned int before=theme_file_count;
     theme_file_add(good);theme_file_add(bad);
-    assert(theme_file_count==before+1&&!strcmp(theme_files[before].header.code,"pictest")&&theme_files[before].pictures==12+24+sizeof(rgba)&&theme_files[before].theme.aero);
+    assert(theme_file_count==before+1&&!strcmp(theme_files[before].header.code,"pictest")&&theme_files[before].pictures==12+24+sizeof(rgba)+24+sizeof(files)&&theme_files[before].theme.aero);
     int pw=0,ph=0;uint8_t*orb=theme_file_picture(&theme_files[before],"orb",&pw,&ph);
     assert(orb&&pw==2&&ph==6&&!memcmp(orb,rgba,sizeof(rgba)));free(orb);
     assert(!theme_file_picture(&theme_files[before],"cursor",&pw,&ph));
+    /* the theme in use: its Start button and the icon of Files, none for Tools (2026-11-29) */
+    {const Theme*was=ui_theme;ui_theme=&theme_files[before].theme;
+     const uint8_t*p=w7_orb_picture(&pw,&ph);assert(p&&pw==2&&ph==6&&!memcmp(p,rgba,sizeof(rgba)));
+     p=w7_theme_picture(W7_PIC_WINDOW+TAB_FILES,&pw,&ph);assert(p&&pw==2&&ph==2&&!memcmp(p,files,sizeof(files)));
+     assert(!w7_theme_picture(W7_PIC_WINDOW+TAB_TOOLS,&pw,&ph)&&!w7_theme_picture(W7_PICS,&pw,&ph));
+     ui_theme=was;assert(!w7_theme_picture(W7_PIC_WINDOW+TAB_FILES,&pw,&ph)||was==&theme_files[before].theme);}
     size_t size=0;uint8_t*block=theme_file_pictures_block(&theme_files[before],&size);
     assert(block&&size==theme_files[before].pictures&&!memcmp(block,"A22XPIC1",8));free(block);
     free(theme_files[before].thumb);memset(&theme_files[before],0,sizeof(theme_files[before]));theme_file_count=before;
