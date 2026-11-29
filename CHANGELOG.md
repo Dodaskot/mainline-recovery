@@ -4,6 +4,12 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta44 (2026-11-29)
+
+### Diagnostics
+
+- **Bluetooth sound** (#19): BlueALSA's streams are read where bluez-alsa 4.3.1 keeps them (D-Bus's ObjectManager at /org/bluealsa; beta42 asked at / and was told UnknownMethod), so the log export lists them again: profile, codec, rate, its own volume and whether it plays. The media service logs the same for the chosen headphones when they connect or are chosen, and BlueALSA logs at the info level (the codec chosen, each stream opened). The tester's beta42 log showed the headphones' own volume already full, so that was not why they stayed silent.
+
 ## 1.1.0-beta43 (2026-11-29)
 
 ### Fixed

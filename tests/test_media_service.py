@@ -166,7 +166,7 @@ class HeadphoneVolumeTests(unittest.TestCase):
                          '/org/bluealsa': {'org.bluealsa.Manager1': {'Version': '4.3.1'}}}]
         bus = Bus()
         self.assertEqual(media_service.bluealsa_pcms(bus), {'/org/bluealsa/hci0/dev_00_11_22_33_44_55/a2dpsrc/sink': {'Volume': 1}})
-        self.assertEqual(bus.args, ('org.bluealsa', '/', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects'))
+        self.assertEqual(bus.args, ('org.bluealsa', '/org/bluealsa', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects'))
 
 
 class BluetoothTests(unittest.TestCase):

@@ -144,10 +144,14 @@ def a2dp_playback(properties, address):
             and str(properties.get('Transport', '')).startswith('A2DP') and properties.get('Mode') == 'sink')
 
 
+BLUEALSA_PATH = '/org/bluealsa'
+
+
 def bluealsa_pcms(bus):
-    """BlueALSA's PCMs, {path: properties}: bluez-alsa 4 lists them through D-Bus's ObjectManager at its root (3's
-    Manager1.GetPCMs is gone: 4.3.1 on the phone answered it with an error, #19, 2026-11-29)."""
-    objects = bus.call(BLUEALSA, '/', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects')[0]
+    """BlueALSA's PCMs, {path: properties}: bluez-alsa 4 lists them through D-Bus's ObjectManager at /org/bluealsa
+    (its bluealsa-dbus.c; 3's Manager1.GetPCMs is gone and / has no ObjectManager: 4.3.1 on the phone answered both
+    with UnknownMethod, #19, 2026-11-29)."""
+    objects = bus.call(BLUEALSA, BLUEALSA_PATH, 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects')[0]
     return {path: interfaces[BLUEALSA_PCM] for path, interfaces in objects.items() if BLUEALSA_PCM in interfaces}
 
 
@@ -442,6 +446,13 @@ class Bluetooth:
             if not a2dp_playback(properties, address):
                 continue
             found += 1
+            # what plays to them, for the logs: no name, no address (#19, 2026-11-29: the volume was full, and the
+            # earbuds still silent)
+            volume = properties.get('Volume')
+            log('bluealsa: A2DP to the headphones:', f"codec {properties.get('Codec', '?')},",
+                f"volume {volume:#06x}," if isinstance(volume, int) and not isinstance(volume, bool) else f'volume {volume!r},',
+                f"soft volume {'yes' if properties.get('SoftVolume') else 'no'},",
+                f"rate {properties.get('Rate', properties.get('Sampling', '?'))},", f"running {'yes' if properties.get('Running') else 'no'}")
             value = full_volume_value(properties.get('Volume'))
             if value:
                 try:
@@ -715,7 +726,8 @@ class Service:
         reason = load_modules()
         if Path('/sys/class/bluetooth/hci0').exists():
             self.processes['bluetoothd'] = start(['/usr/lib/bluetooth/bluetoothd', '-n'])
-            self.processes['bluealsa'] = start(['/usr/bin/bluealsa', '-p', 'a2dp-source', '-p', 'hfp-ag', '-p', 'hsp-ag'])
+            # --loglevel=info: its log tells the codec chosen and each PCM opened (#19, 2026-11-29)
+            self.processes['bluealsa'] = start(['/usr/bin/bluealsa', '--loglevel=info', '-p', 'a2dp-source', '-p', 'hfp-ag', '-p', 'hsp-ag'])
             try:
                 self.bt = Bluetooth(self)
                 self.bt.connect()
