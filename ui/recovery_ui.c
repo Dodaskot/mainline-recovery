@@ -2339,7 +2339,8 @@ static int fx_tone=-1;
    panes (a container) is flat glass: its glass is laid when its first pane begins, before they are drawn, so they are
    neither moved nor enlarged twice; they are magnifiers of their own. The pending glass is laid when another pane
    begins, before an overlay covers the page, and at the end of each part of a frame (fx_flush). */
-typedef struct{Rect r;int radius;bool nested,clip_active;Rect clip;bool frosted;uint32_t tint_top,tint_bottom;unsigned int tint_alpha;uint32_t glow;}FxPane;
+typedef struct{Rect r;int radius;bool nested,clip_active;Rect clip;bool frosted;uint32_t tint_top,tint_bottom;unsigned int tint_alpha;uint32_t glow;
+    uint32_t press_ink;unsigned int press_veil,press_outline;}FxPane;  /* PRESS: held down, its veil and outline laid over the glass */
 /* Set while a coloured card is drawn: the colour of its glass (its icon's ink), for the light that comes through it. */
 static uint32_t fx_glow;
 static FxPane fx_pane;static bool fx_pane_set;
@@ -2365,9 +2366,21 @@ static void fx_lay(App*a,const FxPane*p,bool container){
        a thick glass's edge shows against a light ground (2026-11-29, the owner's glass brief) */
     if(light&&p->nested&&!container){glass_edge(a,r,p->radius,1,0,ui_theme->shadow,46u,70u);glass_edge(a,r,p->radius,1,1,white,170u,60u);}
     else glass_edge(a,r,p->radius,1,0,white,light?150u:64u,light?50u:18u);
+    /* a control held down shows it over its glass: under it the lens enlarged its veil and pushed its outline out of
+       the pane, so the press was nearly unseen (2026-11-29: a tile's press changed 2 levels of 255 in Daylight) */
+    if(p->press_veil)veil(a,r,p->radius,p->press_ink,p->press_veil);
+    if(p->press_outline)tile_outline(a,r,p->radius,2,ORANGE,p->press_outline);
     a->clip_active=clipped;a->clip=saved;
 }
 static void fx_flush(App*a){if(fx_pane_set){fx_pane_set=false;fx_lay(a,&fx_pane,false);}}
+/* A press of the pending pane R, laid over its glass when its glass is laid (fx_lay); false: R is no pending liquid glass,
+   the press is drawn at once by the caller. */
+static bool fx_press(Rect r,uint32_t ink,unsigned int veil_alpha,unsigned int outline_alpha){
+    if(!fx_pane_set||ui_effects!=FX_MAX||fx_aero())return false;
+    Rect o=fx_pane.r;
+    if(o.x!=r.x||o.y!=r.y||o.w!=r.w||o.h!=r.h)return false;
+    fx_pane.press_ink=ink;fx_pane.press_veil=veil_alpha;fx_pane.press_outline=outline_alpha;return true;
+}
 static void fx_discard(void){fx_pane_set=false;}
 static void fx_over(App*a,Rect r){
     if(!fx_pane_set)return;
@@ -2621,7 +2634,7 @@ static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,u
     else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,mix_rgb(BG,PANEL,225),mix_rgb(BG,PANEL,225),255);
     if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
     uint32_t glow=fx_glow?fx_glow:(nested&&fx_tone>=0&&fx_tone<6?ui_theme->tile_ink[fx_tone]:0u);
-    fx_pane=(FxPane){r,radius,nested,a->clip_active,a->clip,glass!=NULL,tint_top,tint_bottom,tint_alpha,glow};fx_pane_set=true;
+    fx_pane=(FxPane){r,radius,nested,a->clip_active,a->clip,glass!=NULL,tint_top,tint_bottom,tint_alpha,glow,0u,0u,0u};fx_pane_set=true;
 }
 /* A panel of glass. NESTED: a layer on a container's glass (a tile in a group). The maximum's is liquid glass: clear
    or, as a layer, a little lighter or in its tile's tone. The balanced one is the glass of this morning (2026-11-28),
@@ -3078,8 +3091,8 @@ static unsigned int press_level(const App*a,unsigned int full){
 static void surface(App*a,Rect r,int radius,uint32_t color,int action){
     rounded(a,r,radius,color);
     if(pressed(a,action)&&fx_aero()&&fx_light()&&color!=ORANGE&&color!=ORANGE_DARK){aero_select(a,r,radius,true);return;}
-    if(pressed(a,action)){veil(a,r,radius,0xffffffu,press_level(a,ui_effects==FX_MAX?22u:16u));
-        if(ui_effects==FX_MAX)tile_outline(a,r,radius,2,ORANGE,press_level(a,170u));}
+    if(pressed(a,action)){unsigned int v=press_level(a,ui_effects==FX_MAX?22u:16u),o=ui_effects==FX_MAX?press_level(a,170u):0u;
+        if(!fx_press(r,0xffffffu,v,o)){veil(a,r,radius,0xffffffu,v);if(o)tile_outline(a,r,radius,2,ORANGE,o);}}
 }
 static void icon_tile(App*a,int id,int x,int y,int box,uint32_t fill){
     if(w7_icon_box(a,id,(Rect){x,y,box,box},true))return;
@@ -13769,9 +13782,9 @@ static void sample_system(App*a){
     a->sys_row_count=sizeof(rows)/sizeof(rows[0]);for(unsigned int n=0;n<a->sys_row_count;n++){SysRow*r=&a->sys_rows[n];copy(r->label,sizeof(r->label),rows[n].label);copy(r->value,sizeof(r->value),rows[n].value);copy(r->unit,sizeof(r->unit),rows[n].unit);r->section=rows[n].section;}
     a->sys_summary_count=4;for(unsigned int n=0;n<4;n++){SysRow*r=&a->sys_summary[n];copy(r->label,sizeof(r->label),summary[n].label);copy(r->value,sizeof(r->value),summary[n].value);copy(r->unit,sizeof(r->unit),summary[n].unit);}
 }
-static void usage(FILE*f){fputs("A22x native recovery UI\n  --device | --fixture-root DIR\n  --repository DIR (repeat up to 6) --backend FILE --python FILE\n  --workdir PRIVATE_DIR --fb /dev/fb0 --input /dev/input/eventN\n  --storage-helper FILE (device mode; Python helper inventory|mount|umount)\n  --filesystem-helper FILE (mount/browser/editor backend)\n  --management-helper FILE (USB SSH status and diagnostic export)\n  --display-helper FILE (reported panel refresh status and 60/90 Hz selection)\n  --usb-files-helper FILE (explicit mounted-volume MTP sharing)\n  --terminal-helper FILE (explicit local PTY shell)\n  --distro-helper FILE (reviewed ARM64 bundle install and system switch)\n  --install-helper FILE (reviewed BOOT / fixed stock image installer)\n  --profile-render (log aggregate kinetic frame costs)\n  --allow-power-actions (exit 200=system, 201=off, 202=recovery, 203=Download)\n  --preview home|backup|plan|device-restore|restore|storage|system|files|file-browser|file-editor|file-confirm|file-locked|file-info|file-symlink|file-permissions|power|download-confirm|tools|tools-export|display|display-unavailable|file-scroll|volume-scroll|editor-scroll|text-scroll|linux-prepare|linux-plan|linux-space-blocked|linux-wipe|linux-restore|usb-files|usb-active|usb-unavailable|terminal|terminal-unicode|terminal-scroll|terminal-ready|terminal-close|systems|systems-scroll|systems-unmounted|systems-pending|systems-import|systems-switch|systems-resume|systems-manifest\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n",f);}
+static void usage(FILE*f){fputs("A22x native recovery UI\n  --device | --fixture-root DIR\n  --repository DIR (repeat up to 6) --backend FILE --python FILE\n  --workdir PRIVATE_DIR --fb /dev/fb0 --input /dev/input/eventN\n  --storage-helper FILE (device mode; Python helper inventory|mount|umount)\n  --filesystem-helper FILE (mount/browser/editor backend)\n  --management-helper FILE (USB SSH status and diagnostic export)\n  --display-helper FILE (reported panel refresh status and 60/90 Hz selection)\n  --usb-files-helper FILE (explicit mounted-volume MTP sharing)\n  --terminal-helper FILE (explicit local PTY shell)\n  --distro-helper FILE (reviewed ARM64 bundle install and system switch)\n  --install-helper FILE (reviewed BOOT / fixed stock image installer)\n  --profile-render (log aggregate kinetic frame costs)\n  --allow-power-actions (exit 200=system, 201=off, 202=recovery, 203=Download)\n  --preview home|backup|plan|device-restore|restore|storage|system|files|file-browser|file-editor|file-confirm|file-locked|file-info|file-symlink|file-permissions|power|download-confirm|tools|tools-export|display|display-unavailable|file-scroll|volume-scroll|editor-scroll|text-scroll|linux-prepare|linux-plan|linux-space-blocked|linux-wipe|linux-restore|usb-files|usb-active|usb-unavailable|terminal|terminal-unicode|terminal-scroll|terminal-ready|terminal-close|systems|systems-scroll|systems-unmounted|systems-pending|systems-import|systems-switch|systems-resume|systems-manifest\n  --press ACTION (with --preview: that control's action held down)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n",f);}
 int main(int argc,char**argv){
-    App*a=calloc(1,sizeof(*a));if(!a)return 1;initialize(a);bool benchmark=false,benchmark_motion=false;const char*preview_name=NULL,*render_path=NULL,*workflow_name=NULL,*boot_theme=NULL,*splash_pictures=NULL;
+    App*a=calloc(1,sizeof(*a));if(!a)return 1;initialize(a);bool benchmark=false,benchmark_motion=false;int preview_press=0;const char*preview_name=NULL,*render_path=NULL,*workflow_name=NULL,*boot_theme=NULL,*splash_pictures=NULL;
     for(int n=1;n<argc;n++){
         const char*arg=argv[n];if(!strcmp(arg,"--self-test")){free(a->pixels);free(a);return self_test();}
         if(!strcmp(arg,"--help")){usage(stdout);free(a->pixels);free(a);return 0;}
@@ -13787,7 +13800,7 @@ int main(int argc,char**argv){
         else if(!strcmp(arg,"--boot-splash-frame"))boot_theme=v;
         else if(!strcmp(arg,"--splash-pictures"))splash_pictures=v;
         else if(!strcmp(arg,"--language")){for(unsigned int language=0;language<LANGUAGE_COUNT;language++)if(!strcmp(v,language_codes[language]))ui_language=language;}
-        else if(!strcmp(arg,"--preview"))preview_name=v;else if(!strcmp(arg,"--render"))render_path=v;else if(!strcmp(arg,"--render-native")){render_path=v;a->render_native=true;}else if(!strcmp(arg,"--workflow"))workflow_name=v;else{usage(stderr);return 2;}
+        else if(!strcmp(arg,"--preview"))preview_name=v;else if(!strcmp(arg,"--press"))preview_press=atoi(v);else if(!strcmp(arg,"--render"))render_path=v;else if(!strcmp(arg,"--render-native")){render_path=v;a->render_native=true;}else if(!strcmp(arg,"--workflow"))workflow_name=v;else{usage(stderr);return 2;}
     }
     /* The boot splash of a theme for the kernel to draw from misc (boot_splash.py, 2026-11-21). */
     if(splash_pictures){
@@ -13827,7 +13840,11 @@ int main(int argc,char**argv){
         }
         uint64_t started=milliseconds();for(int n=0;n<60;n++){a->dirty=true;render(a);}printf("{\"preview\":\"%s\",\"theme\":\"%s\",\"render_ms\":%.1f}\n",preview_name,ui_theme->code,(double)(milliseconds()-started)/60.0);return 0;
     }
-    if(preview_name){if(!render_path||!preview(a,preview_name)){usage(stderr);return 2;}render(a);int rc=write_ppm(a,render_path)?0:1;free(a->pixels);free(a);return rc;}
+    if(preview_name){if(!render_path||!preview(a,preview_name)){usage(stderr);return 2;}
+        /* --press ACTION: the preview with that action's control held down, its press eased in (the owner's glass brief:
+           pressed buttons are checked in every theme) */
+        if(preview_press>0){a->pointer_down=true;a->pressed_action=preview_press;a->pressed_at=a->now>1000?a->now-1000:0;if(a->now<1000)a->now=1000;}
+        render(a);int rc=write_ppm(a,render_path)?0:1;free(a->pixels);free(a);return rc;}
     if(a->device==!!a->fixture[0]){fprintf(stderr,"Select exactly one device or fixture environment.\n");return 2;}
     if(!a->repository_count){copy(a->repositories[0],PATH_LEN,"/mnt/backup/A22xBackups");a->repository_count=1;}
     if(workflow_name){int rc=workflow(a,workflow_name,render_path);free(a->pixels);free(a);return rc;}

@@ -448,7 +448,8 @@ static void card_back(App*a,Rect r,int radius,int action,const CardTone*t){
         glass_edge(a,r,radius,2,0,0xffffffu,light?255u:70u,light?60u:0u);
         if(light)glass_edge(a,r,radius,2,0,EDGE,0,90u);
     }
-    if(pressed(a,action)){veil(a,r,radius,0,press_level(a,26u));if(max)tile_outline(a,r,radius,2,ORANGE,press_level(a,170u));}
+    if(pressed(a,action)){unsigned int v=press_level(a,26u),o=max?press_level(a,170u):0u;
+        if(!fx_press(r,0u,v,o)){veil(a,r,radius,0,v);if(o)tile_outline(a,r,radius,2,ORANGE,o);}}
 }
 /* A section's head: its icon and name, and on the right where it leads (ACTION). */
 static void home_section(App*a,int y,int glyph,const char*title,const char*link,int action){
