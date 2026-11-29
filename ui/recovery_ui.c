@@ -1137,33 +1137,71 @@ static void aero_glass_color(const App*a,uint32_t*tint,unsigned int*intensity){
     if(a->aero_color[0]&&strlen(a->aero_color)==6){char*end=NULL;unsigned long v=strtoul(a->aero_color,&end,16);if(end&&!*end)*tint=(uint32_t)v;}
     if(a->aero_intensity>0&&a->aero_intensity<=255)*intensity=(unsigned int)a->aero_intensity;
 }
+/* Windows 7's colorization of its glass, as its Personalization page and its compositor work it out
+   (reconstructed by ALTaleX from themecpl.dll, published with AeroThemePlasma; written here anew): the
+   colour's intensity (the alpha byte of ColorizationColor) gives a balance, and the balance three shares of
+   the glass: of the blurred picture, of the colour, and of the colour lit by the picture's own brightness
+   (its afterglow). Windows 7's Sky, 0x6B74B8FC, gives 49, 8 and 43 of 100. */
+static void aero_colorize(uint32_t*px,size_t count,uint32_t tint,unsigned int intensity){
+    int balance=(int)(((float)intensity/255.f-.1f)/.75f*100.f+10.f),blur,color,glow;
+    if(balance<50){color=5;blur=100-balance;glow=95-blur;}
+    else if(balance>=95){glow=0;color=balance-25;blur=100-color;}
+    else{glow=95-balance;blur=50-((balance-50)>>1);color=100-glow-blur;}
+    if(blur<0)blur=0;
+    if(glow<0)glow=0;
+    float cr=(float)(tint>>16&255u),cg=(float)(tint>>8&255u),cb=(float)(tint&255u),fb=(float)blur/100.f,fc=(float)color/100.f,fg=(float)glow/100.f;
+    for(size_t n=0;n<count;n++){
+        uint32_t c=px[n];float r=(float)(c>>16&255u),g=(float)(c>>8&255u),b=(float)(c&255u);
+        float light=(r*.2126f+g*.7152f+b*.0722f)/255.f*fg;
+        float R=r*fb+cr*(fc+light),G=g*fb+cg*(fc+light),B=b*fb+cb*(fc+light);
+        px[n]=(uint32_t)(R>255.f?255.f:R)<<16|(uint32_t)(G>255.f?255.f:G)<<8|(uint32_t)(B>255.f?255.f:B);
+    }
+}
+/* The glass of Windows 7's bars (2026-11-29, the owner: «the glass of the bars more transparent, with a light blue
+   tint, and the blur not much but a little; see how AeroThemePlasma sets it»): the picture behind blurred only a
+   little (a box of AERO_BAR_BLUR pixels each way, twice: what lies behind still shows), coloured as the windows'
+   glass, without their streaks of light (Windows 7's taskbar has none). Made once for the theme and its colour. */
+#define AERO_BAR_BLUR 6
+static void aero_box_line(uint32_t*p,int count,int stride,uint32_t*copy){
+    for(int n=0;n<count;n++)copy[n]=p[(size_t)n*(size_t)stride];
+    int r=AERO_BAR_BLUR;uint32_t sr=0,sg=0,sb=0,d=(uint32_t)(2*r+1);
+    for(int n=-r;n<=r;n++){uint32_t c=copy[n<0?0:(n>=count?count-1:n)];sr+=c>>16&255u;sg+=c>>8&255u;sb+=c&255u;}
+    for(int n=0;n<count;n++){
+        p[(size_t)n*(size_t)stride]=(sr/d)<<16|(sg/d)<<8|(sb/d);
+        uint32_t in=copy[n+r+1>=count?count-1:n+r+1],out=copy[n-r<0?0:n-r];
+        sr=sr+(in>>16&255u)-(out>>16&255u);sg=sg+(in>>8&255u)-(out>>8&255u);sb=sb+(in&255u)-(out&255u);
+    }
+}
+static uint32_t*aero_bar_glass;static const void*aero_bar_theme;static uint32_t aero_bar_tint;static unsigned int aero_bar_intensity;
+static const uint32_t*aero_bar_frost(App*a){
+    if(!ui_theme->backdrop||!a->backdrop)return NULL;
+    if(!aero_bar_glass)aero_bar_glass=malloc((size_t)NW*NH*sizeof(uint32_t));
+    if(!aero_bar_glass)return NULL;
+    /* Windows 7's own Sky (0x6B74B8FC, its first Window Color) unless one was chosen: a light blue, the picture behind
+       clearly through it, as the owner's sample of Windows 7 shows its taskbar */
+    uint32_t tint=0x74b8fcu;unsigned int intensity=0x6bu;aero_glass_color(a,&tint,&intensity);
+    if(aero_bar_theme!=(const void*)ui_theme||aero_bar_tint!=tint||aero_bar_intensity!=intensity){
+        static uint32_t line[NH>NW?NH:NW];
+        memcpy(aero_bar_glass,a->backdrop,(size_t)NW*NH*sizeof(uint32_t));
+        for(int pass=0;pass<2;pass++){
+            for(int y=0;y<NH;y++)aero_box_line(aero_bar_glass+(size_t)y*NW,NW,1,line);
+            for(int x=0;x<NW;x++)aero_box_line(aero_bar_glass+x,NH,NW,line);
+        }
+        aero_colorize(aero_bar_glass,(size_t)NW*NH,tint,intensity);
+        aero_bar_theme=ui_theme;aero_bar_tint=tint;aero_bar_intensity=intensity;
+    }
+    return aero_bar_glass;
+}
 static const uint32_t*aero_frost(App*a){
     if(!aero_base)aero_base=malloc((size_t)NW*NH*sizeof(uint32_t));
     if(!aero_base)return NULL;
     uint32_t want_tint=PANEL;unsigned int want_intensity=ui_theme->surface_alpha<255?ui_theme->surface_alpha:200u;aero_glass_color(a,&want_tint,&want_intensity);
     if(a->shell.glass_theme!=(const void*)ui_theme||a->shell.glass_mode!=ui_effects||a->shell.glass_tint!=want_tint||a->shell.glass_intensity!=want_intensity){
         canvas_blur(aero_base,a->backdrop);
-        /* Windows 7's colorization of its glass, as its Personalization page and its compositor work it out
-           (reconstructed by ALTaleX from themecpl.dll, published with AeroThemePlasma; written here anew): the
-           colour's intensity (here the theme's surface_alpha, as the alpha byte of ColorizationColor) gives a
-           balance, and the balance three shares of the glass: of the blurred picture, of the colour, and of the
-           colour lit by the picture's own brightness (its afterglow). Windows 7's Sky, 0x6B74B8FC, gives 49, 8 and
-           43 of 100. */
+        /* the glass's colour (the theme's panel at its surface_alpha, or Window Color's), as Windows 7 colours it */
         unsigned int intensity=ui_theme->surface_alpha<255?ui_theme->surface_alpha:200u;uint32_t tint=PANEL;
         aero_glass_color(a,&tint,&intensity);
-        int balance=(int)(((float)intensity/255.f-.1f)/.75f*100.f+10.f),blur,color,glow;
-        if(balance<50){color=5;blur=100-balance;glow=95-blur;}
-        else if(balance>=95){glow=0;color=balance-25;blur=100-color;}
-        else{glow=95-balance;blur=50-((balance-50)>>1);color=100-glow-blur;}
-        if(blur<0)blur=0;
-        if(glow<0)glow=0;
-        float cr=(float)(tint>>16&255u),cg=(float)(tint>>8&255u),cb=(float)(tint&255u),fb=(float)blur/100.f,fc=(float)color/100.f,fg=(float)glow/100.f;
-        for(size_t n=0;n<(size_t)NW*NH;n++){
-            uint32_t c=aero_base[n];float r=(float)(c>>16&255u),g=(float)(c>>8&255u),b=(float)(c&255u);
-            float light=(r*.2126f+g*.7152f+b*.0722f)/255.f*fg;
-            float R=r*fb+cr*(fc+light),G=g*fb+cg*(fc+light),B=b*fb+cb*(fc+light);
-            aero_base[n]=(uint32_t)(R>255.f?255.f:R)<<16|(uint32_t)(G>255.f?255.f:G)<<8|(uint32_t)(B>255.f?255.f:B);
-        }
+        aero_colorize(aero_base,(size_t)NW*NH,tint,intensity);
         a->shell.glass_theme=ui_theme;a->shell.glass_mode=ui_effects;a->shell.glass_tint=tint;a->shell.glass_intensity=intensity;aero_offset=-100000;
     }
     int offset=(int)lroundf(aero_parallax());uint64_t now=milliseconds();

@@ -325,12 +325,12 @@ static void w7_orb(App*a,int cx,int cy,int radius,bool down,bool lit){
     }
     aero_sphere(a,cx,cy,radius,ICON_OVERVIEW,30,down?0x4aa3ffu:0x2f7fd8u,down?0x0d3d86u:0x072a63u,0x6fc3ffu,down?160u:(lit?120u:70u));
 }
-/* Windows 7's taskbar on its glass (2026-11-29, the owner: «the bars are not Aero's but Vista's»; Vista's was dark,
-   Windows 7's is its glass a little darker): a quarter of black over the glass, and at its edge toward the screen a
-   dark line, then a light one, as Windows 7 draws its taskbar at the bottom or at the top. */
+/* The edge of Windows 7's bars on their glass (2026-11-29, the owner: «the bars are not Aero's but Vista's», then «more
+   transparent, a light blue tint»): no dark veil over the glass, only at its edge toward the screen a dark line,
+   then a light one, as Windows 7 and AeroThemePlasma draw their taskbar at the bottom or at the top. */
+static const uint32_t*aero_bar_frost(App*a);
 static void w7_bar_shade(App*a,Bounds b,int y0,int y1,bool edge_top){
     int line=2;
-    canvas_rect(a->pixels,b,0,y0,NW,y1,0x000000u,58);
     if(edge_top){canvas_rect(a->pixels,b,0,y0,NW,y0+line,0x000000u,153);canvas_rect(a->pixels,b,0,y0+line,NW,y0+2*line,0xffffffu,102);}
     else{canvas_rect(a->pixels,b,0,y1-line,NW,y1,0x000000u,153);canvas_rect(a->pixels,b,0,y1-2*line,NW,y1-line,0xffffffu,102);}
 }
@@ -342,7 +342,7 @@ static void w7_taskbar(App*a){
     Rect bar={0,top,CW,bottom-top};Bounds b=canvas_bounds(a);int y0=nx(top);
     fx_over(a,bar);
     canvas_shadow(a->pixels,b,0,y0,NW,NH,0,0x000000u,70u);
-    const uint32_t*frost=fx_frost(a);
+    const uint32_t*frost=aero_bar_frost(a);
     bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=false;
     if(frost)frost_fill(a,bar,0,frost);
     a->clip_active=clip;a->clip=saved;
@@ -437,7 +437,7 @@ static void w7_tray(App*a){
     Rect bar={0,0,CW,W7_TRAY_H};Bounds b=canvas_bounds(a);int y1=nx(W7_TRAY_H);
     bool glow=aero_text_glow;aero_text_glow=false;
     fx_over(a,bar);
-    const uint32_t*frost=fx_frost(a);
+    const uint32_t*frost=aero_bar_frost(a);
     bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=false;
     if(frost)frost_fill(a,bar,0,frost);
     w7_bar_shade(a,b,0,y1,false);
