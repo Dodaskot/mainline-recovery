@@ -42,7 +42,7 @@ keeps the interface's own icon; where an icon sits on a coloured tile, the pictu
 
 | Cells | Icons |
 | --- | --- |
-| 0–7 | backup, restore, verify, files, storage, power, system, install |
+| 0–7 | backup, restore, verify, files, storage, power, system, navigation |
 | 8–15 | trash, keyboard, erase, operating systems (the brand), installed systems, terminal, Android (the action), phone |
 | 16–23 | flash, chevron, back, language, vibration, display, clock, browser |
 | 24–31 | flashlight, Bluetooth, settings, brightness, speaker, muted, play, pause |
