@@ -109,6 +109,36 @@ class Visibility(unittest.TestCase):
 
 
 @unittest.skipIf(web_session is None, 'web_session needs PIL')
+@unittest.skipIf(web_session is None, 'web_session needs PIL')
+class LiveTabs(unittest.TestCase):
+    """#6 (2026-11-29): tabs stay live while memory allows, never more than LIVE_TABS; the one in use never leaves."""
+
+    def test_counts_and_memory(self):
+        close = web_session.tabs_to_close
+        plenty, short = 2000, web_session.LIVE_FREE_MIB - 1
+        tabs = {n: ['t%d' % n] for n in range(1, 6)}                   # least recent first; 5 is in use
+        self.assertEqual(close(tabs, 5, plenty), [])                    # five live with memory to spare
+        self.assertEqual(close(tabs, 5, short), [1])                    # short of memory: the least recent leaves
+        self.assertEqual(close(tabs, 5, None), [])                      # unknown memory: the count alone
+        self.assertEqual(close({1: ['a']}, 1, 50), [])                  # the tab in use stays, however short
+        self.assertEqual(close({1: ['a'], 2: ['b']}, 1, short), [2])    # in use, though not the most recent
+        full = {n: ['t%d' % n, 'p%d' % n] for n in range(web_session.LIVE_TABS + 2)}
+        self.assertEqual(close(full, web_session.LIVE_TABS + 1, plenty), [0, 1])
+        self.assertEqual(close(full, web_session.LIVE_TABS + 1, short), [0, 1, 2])
+        # a new tab is still being made: every live one may leave
+        self.assertEqual(close({1: ['a'], 2: ['b']}, 3, short), [1])
+        self.assertEqual(web_session.LIVE_TABS, 12)
+
+    def test_available_memory_is_read_from_meminfo(self):
+        with tempfile.TemporaryDirectory() as folder:
+            meminfo = Path(folder, 'meminfo')
+            meminfo.write_text('MemTotal:        3836332 kB\nMemFree:          471072 kB\nMemAvailable:    1410976 kB\n')
+            self.assertEqual(web_session.available_mib(str(meminfo)), 1377)
+            meminfo.write_text('garbage\n')
+            self.assertIsNone(web_session.available_mib(str(meminfo)))
+            self.assertIsNone(web_session.available_mib(str(Path(folder, 'missing'))))
+
+
 class Address(unittest.TestCase):
     def test_addresses_hosts_and_searches(self):
         cases = {

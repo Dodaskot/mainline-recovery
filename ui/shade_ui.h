@@ -171,7 +171,8 @@ static void render_shade(App*a){
     qs_small_tile(a,(Rect){28,y,154,128},ICON_TORCH,a->torch_on,"Flashlight",A_QS_TORCH);
     qs_small_tile(a,(Rect){198,y,154,128},a->sound_available&&a->sound_volume==0?ICON_MUTE:ICON_SPEAKER,false,"Sound",A_QS_SOUND);
     qs_small_tile(a,(Rect){368,y,154,128},ICON_BROWSER,a->web_fd>=0,"Browser",A_QS_BROWSER);
-    qs_small_tile(a,(Rect){538,y,154,128},ICON_GEAR,false,"Settings",A_QS_SETTINGS);
+    /* the Terminal where Settings stood: the gear above already opens them (#20, 2026-11-29) */
+    qs_small_tile(a,(Rect){538,y,154,128},ICON_LINUX,terminal_session_open(a),"Terminal",A_QS_TERMINAL);
     y=qs_row_brightness();
     {Rect card={28,y,664,132};rounded(a,card,28,PANEL);icon(a,ICON_SUN,50,y+18,42,TEXT);text(a,108,y+22,1,TEXT,"Brightness");
      /* The brightness is the panel's own: it answers while any work runs (its helper is not the job's). */
@@ -229,7 +230,8 @@ static void qs_tap(App*a,int id){
     case A_QS_BT:bt_tile_toggle(a);break;
     case A_QS_TORCH:if(torch_ready(a))torch_set(a,!a->torch_on,a->torch_level);break;
     case A_QS_SOUND:if(a->sound_available){if(a->sound_volume){a->qs.mute_restore=(uint32_t)a->sound_volume;sound_set(a,0);}else sound_set(a,a->qs.mute_restore?(int)a->qs.mute_restore:30);}break;
-    case A_QS_GEAR:case A_QS_SETTINGS:qs_close(a);if(nav_page(a)!=TOOLS)tap_action(a,A_TOOLS);break;
+    case A_QS_GEAR:qs_close(a);if(nav_page(a)!=TOOLS)tap_action(a,A_TOOLS);break;
+    case A_QS_TERMINAL:qs_close(a);if(a->screen!=TERMINAL)tap_action(a,A_TERMINAL);break;
     case A_QS_JOB:qs_close(a);if(a->job.pid&&a->screen!=PROGRESS)screen(a,PROGRESS);break;
     /* Where the sound goes: the list over the page the shade was pulled over (2026-11-22). */
     case A_QS_OUTPUT:qs_close(a);action(a,A_PL_OUTPUT);break;

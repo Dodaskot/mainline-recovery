@@ -4,7 +4,15 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
-## 1.1.0-beta37 (not released yet)
+## 1.1.0-beta37 (2026-11-29)
+
+### Fixes from testing
+
+- **Sound to Bluetooth headphones (#19).** Alpine's BlueALSA 4.3 defines its PCM with a reference to a default of ALSA's main configuration (`defaults.namehint.extended`), which the player's own configuration did not carry, so ALSA did not know the PCM: *Cannot open the sound output bluealsa:…,PROFILE=a2dp*. The player's and the browser's configurations now define those defaults (checked with alsa-lib 1.2.16 and BlueALSA 4.3.1's own file).
+- **A normal reboot no longer needs USB file sharing stopped by hand (#13).** A confirmed power action ends sharing before the checks of a normal boot, which had taken its storage lease for "a backup, restore or installation is still running".
+- **The log collector `a22x-collect.sh` started on a computer** runs itself on the phone through adb and brings the archive back; before, it read the computer and found no `/dev/input` (#13).
+- **Quick settings (#20):** the second way to Settings is gone (the gear above stays); its place is the Terminal.
+- **Browser tabs (#6):** no fixed limit of two live tabs any more: every card (up to 12) stays live while the phone has the memory; the least recently used one is unloaded, one at a time, while less than 700 MiB is available, and loads again when opened.
 
 ### Windows 7's desktop for a theme with `"look": "aero"`
 

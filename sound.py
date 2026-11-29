@@ -302,6 +302,12 @@ pcm.a22x_bt {{
     slave.pcm "a22x_volume"
 }"""
     return f"""# Written by sound.py for the {output}.
+# The names' hints alsa.conf would define: BlueALSA's own file refers to them (bluez-alsa 4.3,
+# 20-bluealsa.conf: "@func refer name defaults.namehint.extended"); without them its PCM is unknown
+# and nothing plays to Bluetooth headphones (#19, 2026-11-29).
+defaults.namehint.showall on
+defaults.namehint.basic on
+defaults.namehint.extended off
 # The hw names that alsa.conf would define (softvol opens its control as "hw:0").
 pcm.hw {{
     @args [ CARD DEV SUBDEV ]

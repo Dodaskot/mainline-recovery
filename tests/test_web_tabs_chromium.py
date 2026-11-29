@@ -43,6 +43,10 @@ session.FULL = chromium
 if compositor:
     session.COMPOSITOR = compositor
 session.LINKS = os.path.join(folder, 'links')
+# The eviction below is shown with two live tabs, whatever this computer's free memory; the phone keeps
+# every card live while its memory allows (#6).
+session.LIVE_TABS = 2
+session.LIVE_FREE_MIB = 0
 original_arguments = session.engine_arguments
 def test_arguments(*args):
     return [

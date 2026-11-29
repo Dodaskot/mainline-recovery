@@ -406,6 +406,19 @@ while true; do
                 sed -n 's/.*"session_token": *"\([^"]*\)".*/\1/p')
             [ -z "$terminal_token" ] || /usr/bin/python3 /opt/a22x-recovery/terminal.py --mode device stop \
                 --expected-session-token "$terminal_token" >/dev/null 2>&1
+            # A confirmed power action ends USB file sharing, which holds the storage lease: before the
+            # checks of a normal boot, which that lease refused as "a backup ... still running" (#13, 2026-11-29).
+            usb_token=$(/usr/bin/python3 /opt/a22x-recovery/usb_files.py --mode device status 2>/dev/null |
+                sed -n 's/.*"session_token": *"\([^"]*\)".*/\1/p')
+            if [ -n "$usb_token" ]; then
+                /usr/bin/python3 /opt/a22x-recovery/usb_files.py --mode device stop \
+                    --expected-session-token "$usb_token" >/dev/null 2>&1
+                # A stop that does not end must not keep the phone here (2026-11-20, #3): after 20 s
+                # its supervisor and responder are killed; the restart resets USB anyway.
+                /usr/bin/python3 /opt/a22x-recovery/usb_files.py --mode device end-stuck \
+                    --expected-session-token "$usb_token" --wait 20 \
+                    > /run/a22x-recovery/power-usb.json 2>&1
+            fi
             # An explicit normal boot also checks interrupted image installation.
             # Recovery/Download stay usable to repair an incomplete image write.
             if [ "$rc" = 200 ] && ! busy_wait /run/a22x-recovery/power-install.json \
@@ -427,18 +440,6 @@ while true; do
                 power_refused "The phone stayed in recovery: there is no bootable system on userdata, or a system switch must be finished in Systems."
                 sleep 3
                 continue
-            fi
-            # A confirmed power action ends USB file sharing, which holds the storage lease.
-            usb_token=$(/usr/bin/python3 /opt/a22x-recovery/usb_files.py --mode device status 2>/dev/null |
-                sed -n 's/.*"session_token": *"\([^"]*\)".*/\1/p')
-            if [ -n "$usb_token" ]; then
-                /usr/bin/python3 /opt/a22x-recovery/usb_files.py --mode device stop \
-                    --expected-session-token "$usb_token" >/dev/null 2>&1
-                # A stop that does not end must not keep the phone here (2026-11-20, #3): after 20 s
-                # its supervisor and responder are killed; the restart resets USB anyway.
-                /usr/bin/python3 /opt/a22x-recovery/usb_files.py --mode device end-stuck \
-                    --expected-session-token "$usb_token" --wait 20 \
-                    > /run/a22x-recovery/power-usb.json 2>&1
             fi
             # The player of the media service keeps the file it played open, on a card (2026-11-22, on the
             # phone: the restart was refused, "the kernel refused" to unmount): the service and its

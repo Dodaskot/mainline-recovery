@@ -28,6 +28,13 @@ class FakeCard:
 
 
 class SoundTests(unittest.TestCase):
+    def test_bluealsa_finds_the_hints_it_refers_to(self):
+        # #19 (2026-11-29): bluez-alsa 4.3's 20-bluealsa.conf refers to defaults.namehint.extended, which only
+        # alsa.conf defined; the player's and the browser's own files stand without alsa.conf, so they define it
+        for text in (sound.asoundrc('speaker'), sound.asoundrc('headphones', switch=True)):
+            for line in ('defaults.namehint.showall on', 'defaults.namehint.basic on', 'defaults.namehint.extended off'):
+                self.assertIn(line, text)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='a22x-sound-')
         self.addCleanup(self.temp.cleanup)

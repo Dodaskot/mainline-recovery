@@ -34,10 +34,15 @@ FULL_UPRIGHT, FULL_SIDEWAYS = (360, 800), (800, 360)
 # __a22xTap and __a22xFocus were globals any script could find). It is told, not asked: a session that
 # asked every 0.35 s made YouTube stop every video at 60 s on the owner's phone, three times of three.
 WORLD = 'a22x'
-# Two live UI tabs keep ordinary tab switching cheap on the 4 GB phone. Other
-# cards keep their address and thumbnail in the UI and load again on demand.
-LIVE_TABS = 2
-LIVE_TARGETS = 4  # includes script-opened popup parents
+# Tabs stay live while the phone has the memory for them (2026-11-29, a tester, #6: "Can you remove the arbitrary
+# limit of concurrently opened tabs? 2 is low"; two were kept before, whatever the memory): every card of the
+# interface can stay live, and the least recently used one leaves, one at a time, while the kernel reports less
+# than LIVE_FREE_MIB available. A card that left keeps its address and thumbnail in the UI and loads again when
+# it is opened.
+LIVE_TABS = 12        # the interface's own limit of cards (WEB_TABS in ui/recovery_ui.c)
+TAB_TARGETS = 4       # one tab's page and the popups its scripts opened
+LIVE_FREE_MIB = 700
+LIVE_CHECK_EVERY = 2.0
 PENDING_COMMANDS = 32
 FULLSCREEN_WATCH = (
     "(()=>{if(window.__a22xFull)return;window.__a22xFull=1;const tell=()=>{const e=document.fullscreenElement||"
@@ -99,6 +104,28 @@ FULL = '/usr/lib/chromium/chromium'
 
 COMPOSITOR = '/opt/web-compositor'
 FRAMES_FD = 6  # the UI's own socket for frame messages, when web_launch passes one
+
+
+def available_mib(path='/proc/meminfo'):
+    """The kernel's MemAvailable in MiB, or None when it cannot be read."""
+    try:
+        with open(path, encoding='ascii') as meminfo:
+            for line in meminfo:
+                if line.startswith('MemAvailable:'):
+                    return int(line.split()[1]) // 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def tabs_to_close(tabs, keep, available):
+    """The live UI tabs (TABS: tab -> targets, least recent first) that leave now: past LIVE_TABS the oldest
+    ones, and one more while less than LIVE_FREE_MIB is AVAILABLE. KEEP, the tab in use, never leaves."""
+    others = [tab for tab in tabs if tab != keep]
+    leave = others[:max(0, len(tabs) - LIVE_TABS)]
+    if available is not None and available < LIVE_FREE_MIB and len(leave) < len(others):
+        leave.append(others[len(leave)])
+    return leave
 
 
 def screencast_engine():
@@ -458,6 +485,7 @@ def run(executable=None, downloads='/downloads'):
     keep_signins = True   # G0 from the interface: the owner keeps no sign-ins
     exported = None       # the digest of the sign-ins last written
     next_export = time.monotonic() + 15
+    next_memory = time.monotonic() + LIVE_CHECK_EVERY
     export_asked = False  # P: the interface waits to keep them (a power action)
 
     def call(method, params=None, *, tab=True, reply=None, target_session=None, scoped=False):
@@ -496,10 +524,9 @@ def run(executable=None, downloads='/downloads'):
         return len(tabs[active_tab]) > 1
 
     def trim_tabs():
-        while len(tabs) > LIVE_TABS or sum(map(len, tabs.values())) > LIVE_TARGETS:
-            oldest = next(iter(tabs))
-            close_tab(oldest)
-            evicted.add(oldest)
+        for tab in tabs_to_close(tabs, active_tab, available_mib()):
+            close_tab(tab)
+            evicted.add(tab)
 
     def send_title(title):
         nonlocal shown_title
@@ -1025,11 +1052,17 @@ def run(executable=None, downloads='/downloads'):
         if keep_signins and now >= next_export:
             next_export = now + SIGNINS_EVERY
             call('Storage.getCookies', tab=False, reply=export_signins)
+        if len(tabs) > 1 and now >= next_memory:
+            # a page grows after it opened: the least recently used tab leaves when memory runs short
+            next_memory = now + LIVE_CHECK_EVERY
+            trim_tabs()
         timeout = 0.75 if now < location_until else None
         if focus_checks:
             timeout = max(0.0, min(timeout if timeout is not None else 1.0, focus_checks[0] - now))
         if keep_signins:
             timeout = max(0.0, min(timeout if timeout is not None else SIGNINS_EVERY, next_export - now))
+        if len(tabs) > 1:
+            timeout = max(0.0, min(timeout if timeout is not None else LIVE_CHECK_EVERY, next_memory - now))
         sources = [reader, control, compositor] if compositor else [reader, control]
         if links is not None:
             sources.append(links)
@@ -1136,7 +1169,7 @@ def run(executable=None, downloads='/downloads'):
                 info = data['targetInfo']
                 opener = info.get('openerId')
                 if info.get('type') == 'page' and opener in sessions:
-                    if opener != active_target or not tab_ready or len(tabs[active_tab]) >= LIVE_TARGETS:
+                    if opener != active_target or not tab_ready or len(tabs[active_tab]) >= TAB_TARGETS:
                         call('Target.closeTarget', dict(targetId=info['targetId']), tab=False)
                     else:
                         leave_target()
