@@ -2285,14 +2285,19 @@ static void aero_pane(App*a,Rect r,int radius,bool nested,uint32_t tint_top,uint
         const uint32_t*frost=fx_frost(a);
         if(frost)frost_fill(a,r,radius,frost);
         else canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,PANEL,PANEL,ui_theme->surface_alpha<255?ui_theme->surface_alpha:220u);
-        if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
-        glass_sheen(a,r,radius,white,light?(max?50u:40u):(max?30u:24u));
+        bool client=light&&r.w>4*AERO_FRAME&&r.h>4*AERO_FRAME;
+        /* the colour and the gloss of the glass only where glass shows: under a window's client area they were lost
+           work (2026-11-29: a scrolling page fell from 83 to 72 frames a second with the client areas) */
+        if(!client){
+            if(tint_alpha)canvas_rounded(a->pixels,b,x0,y0,x1,y1,native,tint_top,tint_bottom,tint_alpha);
+            glass_sheen(a,r,radius,white,light?(max?50u:40u):(max?30u:24u));
+        }
         aero_rims(a,r,radius,0x000000u,light?120u:160u,white,light?170u:90u,light?80u:30u);
-        if(!light||r.w<=4*AERO_FRAME||r.h<=4*AERO_FRAME)return;
+        if(!client)return;
         int frame=r.h<130?3:AERO_FRAME;  /* a row's frame thinner: a list of rows is not a pile of frames */
         Rect c={r.x+frame,r.y+frame,r.w-2*frame,r.h-2*frame};int cr=radius-frame<2?2:radius-frame;
         glass_edge(a,(Rect){c.x-1,c.y-1,c.w+2,c.h+2},cr+1,2,0,white,150u,110u);   /* the frame's light inner line */
-        canvas_rounded(a->pixels,b,nx(c.x),nx(c.y),nx(c.x+c.w),nx(c.y+c.h),(float)cr*1.5f,0xffffffu,0xffffffu,252);
+        canvas_rounded(a->pixels,b,nx(c.x),nx(c.y),nx(c.x+c.w),nx(c.y+c.h),(float)cr*1.5f,0xffffffu,0xffffffu,255);  /* opaque, as Windows 7's: plain stores */
         glass_edge(a,c,cr,2,0,0x6d7d91u,200u,200u);                                   /* the client area's edge */
         return;
     }
