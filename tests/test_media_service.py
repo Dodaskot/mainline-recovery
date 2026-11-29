@@ -150,12 +150,23 @@ class HeadphoneVolumeTests(unittest.TestCase):
 
     def test_a_new_pcm_of_the_chosen_device_gets_it(self):
         bt = media_service.Bluetooth.__new__(media_service.Bluetooth)
-        message = mock.Mock(fields={'member': 'PCMAdded', 'path': '/org/bluealsa'},
-                            body=['/org/bluealsa/hci0/dev_00_11_22_33_44_55/a2dpsrc/sink', self.pcm(0)])
+        message = mock.Mock(fields={'member': 'InterfacesAdded', 'path': '/'},
+                            body=['/org/bluealsa/hci0/dev_00_11_22_33_44_55/a2dpsrc/sink', {'org.bluealsa.PCM1': self.pcm(0)}])
         with mock.patch.object(media_service.sound, 'state', return_value={'bluetooth': self.ADDRESS}), \
                 mock.patch.object(bt, 'full_volume') as full:
             bt.signal(message)
-        full.assert_called_once_with(self.ADDRESS, {message.body[0]: message.body[1]})
+        full.assert_called_once_with(self.ADDRESS, {message.body[0]: self.pcm(0)})
+
+    def test_the_pcms_come_from_the_object_manager(self):
+        # bluez-alsa 4 has no Manager1.GetPCMs: its PCMs are the objects with org.bluealsa.PCM1 at its root
+        class Bus:
+            def call(self, *args):
+                self.args = args
+                return [{'/org/bluealsa/hci0/dev_00_11_22_33_44_55/a2dpsrc/sink': {'org.bluealsa.PCM1': {'Volume': 1}},
+                         '/org/bluealsa': {'org.bluealsa.Manager1': {'Version': '4.3.1'}}}]
+        bus = Bus()
+        self.assertEqual(media_service.bluealsa_pcms(bus), {'/org/bluealsa/hci0/dev_00_11_22_33_44_55/a2dpsrc/sink': {'Volume': 1}})
+        self.assertEqual(bus.args, ('org.bluealsa', '/', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects'))
 
 
 class BluetoothTests(unittest.TestCase):

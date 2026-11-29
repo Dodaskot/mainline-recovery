@@ -4,7 +4,13 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
-## 1.1.0-beta41 (not released yet)
+## 1.1.0-beta42 (2026-11-29)
+
+### Fixed
+
+- **Sound to Bluetooth earbuds** (#19): the headphones' own volume in BlueALSA is now really set. 1.1.0-beta41 asked BlueALSA for its streams the way bluez-alsa 3 answered (Manager1.GetPCMs); the phone's bluez-alsa 4.3.1 lists them through D-Bus's ObjectManager, so the request failed and nothing was set. Its log now says whether the volume was set or already full, and why not when it could not be read; the diagnostics list the streams again.
+
+## 1.1.0-beta41 (2026-11-29)
 
 ### Fixed
 
