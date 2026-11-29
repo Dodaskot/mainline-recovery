@@ -100,7 +100,7 @@ static void recents_open(App*a){
     if(a->screen==RECENTS)return;
     recents_note(a,a->screen);
     if(!a->menu_backdrop)a->menu_backdrop=malloc((size_t)NW*NH*sizeof(uint32_t));
-    if(a->menu_backdrop){web_sync_pixels(a);canvas_blur(a->menu_backdrop,a->pixels);canvas_rect(a->menu_backdrop,(Bounds){0,0,NW,NH},0,0,NW,NH,BG,110);}
+    if(a->menu_backdrop){web_sync_pixels(a);canvas_blur(a->menu_backdrop,frame_shown(a));canvas_rect(a->menu_backdrop,(Bounds){0,0,NW,NH},0,0,NW,NH,BG,110);}
     a->recents_return=a->screen;a->recents_scroll=0;a->recents_snap_at=0;a->recents_dragging=false;a->recents_card=-1;
     a->recents_at=a->now?a->now:1;
     screen(a,RECENTS);

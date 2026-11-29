@@ -207,7 +207,9 @@ static void motion_take(App*a){
     unsigned int before=glass_live.stamp;
     glass_live_set(az,el,glass_light.power*motion_power(lux));
     if(glass_live.stamp!=before){
-        a->dirty=true;a->glass_light_at=a->now?a->now:1;  /* the frames' fast pace while it moves (loop_poll_timeout) */
+        /* with the GPU's glass only the helper draws again (gg_light_dirty); else the page is drawn again */
+        if(gg.ready&&gg_mode&&gg_synced)gg_light_dirty=true;else a->dirty=true;
+        a->glass_light_at=a->now?a->now:1;  /* the frames' fast pace while it moves (loop_poll_timeout) */
         /* how often the light moved, noted once in fifteen seconds of moving: what the page shown lets it */
         static uint64_t since;static unsigned int moves;
         if(!since)since=a->now;

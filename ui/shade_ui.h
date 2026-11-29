@@ -52,7 +52,7 @@ static bool qs_capture(App*a){
     if(!a->qs.backdrop)return false;
     /* The browser's last frames went straight to the panel: the picture is made whole first. */
     web_sync_pixels(a);
-    canvas_blur(a->qs.backdrop,a->pixels);
+    canvas_blur(a->qs.backdrop,frame_shown(a));
     return true;
 }
 static void qs_settle(App*a,float target){a->qs.target=target;a->qs.settle_from=a->qs.height;a->qs.settle_at=a->now?a->now:1;a->qs.dragging=false;a->dirty=true;}

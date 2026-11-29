@@ -3,9 +3,10 @@
    renderer runs as a process of its own: a driver that hangs or dies takes the helper with it and the interface goes on
    with its CPU glass.
 
-   Shared memory (a memfd the interface makes and the helper maps): a GgShared header, then three frames of W x H
-   pixels: FRAME (the page as the CPU drew it, B G R clear), UNDER (what lies under each pane) and OUT (a frame read back,
-   for screenshots and tests only). Messages over a SOCK_SEQPACKET pair: one GgMsg from the interface, one GgReply back;
+   Shared memory (a memfd the interface makes, sealed against shrinking, and the helper maps): a GgShared header, then
+   four frames of W x H pixels, their rows gg_stride(W) pixels long, each in its slot (gg_frame_slot): FRAME (the page
+   as the CPU drew it, B G R clear), UNDER (what lies under each pane) and two OUTs (the frames the helper draws, for the
+   interface to show). Messages over a SOCK_SEQPACKET pair: one GgMsg from the interface, one GgReply back;
    the interface does not touch FRAME and UNDER between a message that uploads them and its reply. */
 #ifndef A22X_GLASS_GPU_PROTO_H
 #define A22X_GLASS_GPU_PROTO_H
@@ -40,10 +41,18 @@ typedef struct{
     GgPane panes[GG_PANES];
 }GgShared;
 _Static_assert(sizeof(GgPane)==80,"a pane is five vec4");
-#define GG_SHARED_HEAD 16384u      /* the header's room; the frames follow, each W * H * 4 bytes */
-_Static_assert(sizeof(GgShared)<=16384u,"the header fits its room");
-static inline uint64_t gg_shared_size(uint32_t w,uint32_t h){return (uint64_t)GG_SHARED_HEAD+3u*(uint64_t)w*h*4u;}
-enum{GG_UPLOAD_FRAME=1,GG_UPLOAD_UNDER=2,GG_NEW_PANES=4,GG_PRESENT=8,GG_READ=16,GG_QUIT=32};
+#define GG_SHARED_HEAD 65536u      /* the header's room; the frames follow, each in a slot of whole 64 KiB pages */
+_Static_assert(sizeof(GgShared)<=65536u,"the header fits its room");
+/* A frame's slot: whole pages, so the helper can hand it to the GPU as a dma-buf (udmabuf) and nothing is uploaded. */
+/* A row of a shared frame, pixels: the width rounded up to 16 (rows of a multiple of 64 bytes are what the GPU imports). */
+static inline uint32_t gg_stride(uint32_t w){return (w+15u)&~15u;}
+static inline uint64_t gg_frame_slot(uint32_t w,uint32_t h){return (((uint64_t)gg_stride(w)*h*4u)+65535u)&~(uint64_t)65535u;}
+#define GG_SLOTS 4u                /* FRAME, UNDER, OUT 0, OUT 1 */
+static inline uint64_t gg_shared_size(uint32_t w,uint32_t h){return (uint64_t)GG_SHARED_HEAD+GG_SLOTS*gg_frame_slot(w,h);}
+/* GG_OUT: the frame drawn is wanted in an OUT (to show through the interface's own presenter, or to keep): OUT 1 with
+   GG_OUT_SECOND, else OUT 0. There are two, so the interface may still be copying one to the panel while the next
+   frame is drawn into the other. */
+enum{GG_UPLOAD_FRAME=1,GG_UPLOAD_UNDER=2,GG_NEW_PANES=4,GG_PRESENT=8,GG_OUT=16,GG_QUIT=32,GG_OUT_SECOND=64};
 typedef struct{uint32_t magic,flags;float azimuth,height,power;uint32_t serial;}GgMsg;
 typedef struct{uint32_t magic,serial;int32_t status;       /* 0: done */
     uint32_t upload_us,draw_us,present_us;                 /* what the helper spent: uploading, drawing (to glFinish), showing */
