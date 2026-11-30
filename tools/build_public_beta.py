@@ -9,6 +9,7 @@ Starts from an exact, AVB-verified device-feedback image and:
   * applies the public-image rules of tools/build-image.sh: no built-in SSH key, the stock
     profile is unqualified and names no eMMC, the Bluetooth address is zeros (conn-start.sh then
     derives one from the phone's own storage chip), and build records name /build, not $HOME.
+An optional SHA-pinned UI replaces the intermediate UI after decryption is removed.
 The DTB, the ramdisk layout and every other file stay as in the base image.
 """
 import argparse
@@ -19,6 +20,8 @@ import json
 import lzma
 import os
 import re
+import stat
+import struct
 from pathlib import Path
 import subprocess
 import sys
@@ -41,6 +44,37 @@ PLATFORM_PROFILE = 'etc/a22x-recovery/distro-platform.json'
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def ui_overlay_input(path, expected_sha256):
+    """An optional executable UI for the final stage; an absent pair keeps the base UI."""
+    b.require((path is None) == (expected_sha256 is None), '--ui and --ui-sha256 must be supplied together')
+    if path is None:
+        return None
+    b.require(re.fullmatch(r'[0-9a-f]{64}', expected_sha256) is not None, 'UI SHA-256 format')
+    path = Path(path)
+    info = path.lstat()
+    b.require(stat.S_ISREG(info.st_mode), 'UI input must be a regular file')
+    b.require(info.st_mode & 0o111, 'UI input must be executable')
+    data = b.regular_input(path, 32 << 20)
+    b.require(len(data) >= 64 and data[:7] == b'\x7fELF\x02\x01\x01'
+              and struct.unpack_from('<HHI', data, 16) in ((2, 183, 1), (3, 183, 1)),
+              'UI input must be an aarch64 executable ELF')
+    b.require(sha(data) == expected_sha256, 'UI SHA-256 mismatch')
+    return data
+
+
+def overlay_ui(entries, data):
+    """Replace only bin/recovery-ui, preserving its qualified executable mode and every other entry."""
+    if data is None:
+        return None
+    matches = [entry for entry in entries if entry[1] == 'bin/recovery-ui']
+    b.require(len(matches) == 1, 'Expected one base UI')
+    entry = matches[0]
+    b.require(stat.S_ISREG(entry[0][1]) and entry[0][1] & 0o111, 'Base UI must be a regular executable')
+    change = {'before': sha(entry[2]), 'after': sha(data), 'size_bytes': len(data)}
+    entry[2] = data
+    return change
 
 
 def cids_in(profile):
@@ -139,7 +173,10 @@ def main():
     ap.add_argument('--gpu-glass', type=Path,
                     help="The GPU renderer of the interface's glass, a folder made by ui/gpu/build_runtime.sh (the owner's images)")
     ap.add_argument('--output', type=Path, required=True)
+    ap.add_argument('--ui', type=Path, help='Optional final-stage regular executable aarch64 UI; requires --ui-sha256')
+    ap.add_argument('--ui-sha256', help='Exact SHA-256 pin of --ui; the pair replaces only bin/recovery-ui')
     args = ap.parse_args()
+    final_ui = ui_overlay_input(args.ui, args.ui_sha256)
     base = args.base.read_bytes()
     b.require(len(base) == b.PARTITION_SIZE and sha(base) == args.base_sha256, 'Base image pin')
     page, parts, _ = b.parse(base)
@@ -274,6 +311,13 @@ def main():
     entries = [e for e in entries if e[1] not in REMOVED]
     byname = {e[1]: e for e in entries}
 
+    # The private UI's font tables need not fit beside the Android decrypt runtime
+    # in an intermediate image that is never booted. The final image still passes
+    # the same partition, module, identity, CPIO and AVB checks below.
+    ui_change = overlay_ui(entries, final_ui)
+    if ui_change is not None:
+        changed['bin/recovery-ui'] = ui_change
+
     # The builder's home is always scrubbed, not only when asked (2026-11-22 audit: beta19's records
     # kept /home/<builder>/... where --scrub was not given).
     scrubs = sorted({os.path.normpath(f) for f in args.scrub + [home] if f.count('/') >= 2}, key=len, reverse=True)
@@ -308,6 +352,11 @@ def main():
         'kernel_release': new['release'], 'android_decryption': 'not included',
         'removed': removed, 'ssh_keys': 0, 'stock_profile': 'unqualified', 'bt_addr': 'zeros',
         'adb_test_no_auth': args.test_adb is not None, 'builder_path_scrubbed_in_binaries': host_paths_in_binaries}
+    if ui_change is not None:
+        b.require(build.get('ui_binary_sha256') == ui_change['before'], 'Base UI metadata mismatch')
+        b.require(sha(byname['bin/recovery-ui'][2]) == ui_change['after'], 'Pinned UI changed during sanitization')
+        build['ui_binary_sha256'] = ui_change['after']
+        build['public_beta']['ui_overlay'] = ui_change
     build_text = scrub_text(json.dumps(build, indent=2, sort_keys=True) + '\n')
     replace('etc/a22x-recovery/build.json', build_text.encode())
 
@@ -341,7 +390,6 @@ def main():
     b.require(lzma.decompress(compressed) == raw, 'Ramdisk roundtrip')
     parts[0], parts[1] = kernel, compressed
     header = bytearray(base[:page])
-    import struct
     struct.pack_into('<I', header, 8, len(parts[0]))
     struct.pack_into('<I', header, 16, len(parts[1]))
     struct.pack_into('<Q', header, 1636, page + sum(b.align(len(p), page) for p in parts[:3]) if parts[3] else 0)
