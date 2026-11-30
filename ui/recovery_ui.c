@@ -10374,6 +10374,17 @@ static bool hw_key(App*a,unsigned code,int value){
 static void key_event(App*a,unsigned code,int value){
     a->last_activity=a->now;
     if(hw_modifier(code)||code==KEY_CAPSLOCK){(void)hw_key(a,code,value);return;}
+    /* Headphones' own buttons (AVRCP, «CMF Buds 2 Plus (AVRCP)» among the inputs): play, pause, the next and the
+       previous file, for what the shade's card shows, the player's file or the browser's page, as on Android
+       (2026-11-30, a tester, #19: the recovery did nothing with them). The screen stays as it is. */
+    if(code==KEY_PLAYPAUSE||code==KEY_PLAYCD||code==KEY_PAUSECD||code==KEY_NEXTSONG||code==KEY_PREVIOUSSONG){
+        if(value!=1)return;
+        if(code==KEY_NEXTSONG)media_card_control(a,A_QS_MEDIA_NEXT);
+        else if(code==KEY_PREVIOUSSONG)media_card_control(a,A_QS_MEDIA_PREV);
+        else{bool play=code==KEY_PLAYCD?true:code==KEY_PAUSECD?false:!a->media.playing;if(play!=a->media.playing)media_card_control(a,A_QS_MEDIA_PLAY);}
+        fprintf(stderr,"[recovery-ui:media] the headphones' key %u: %s\n",code,a->media.source==MEDIA_NONE?"nothing to play":a->media.playing?"plays":"paused");
+        return;
+    }
     /* A volume key let go always ends its repeat, also while Power is down (the early returns below). */
     if((code==KEY_VOLUMEUP||code==KEY_VOLUMEDOWN)&&value==0&&a->sound_key_held==code)a->sound_key_held=0;
     if(code==KEY_VOLUMEDOWN){if(value==1){a->voldown_held=true;a->voldown_at=a->now;a->voldown_focus=a->focus;}else if(value==0)a->voldown_held=false;}
@@ -13233,6 +13244,17 @@ static int test_file_details(void){
    at once and kept with the settings. */
 /* The Player page's sliders take a finger in a wide zone and follow it, and the page does not scroll under it
    (2026-11-30, a tester, #19: «slider touch targets are too small»). */
+static int test_headphone_keys_play_and_pause(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);
+    key_event(a,KEY_PLAYPAUSE,1);assert(a->media.source==MEDIA_NONE);   /* nothing to play: nothing happens */
+    a->mu.web.source=MEDIA_BROWSER;a->mu.web.playing=true;copy(a->mu.web.title,sizeof(a->mu.web.title),"Clip");a->media=a->mu.web;
+    int pair[2];assert(!socketpair(AF_UNIX,SOCK_STREAM|SOCK_CLOEXEC,0,pair));a->web_fd=pair[0];
+    key_event(a,KEY_PLAYPAUSE,1);assert(!a->media.playing);key_event(a,KEY_PLAYPAUSE,0);assert(!a->media.playing);
+    key_event(a,KEY_PAUSECD,1);assert(!a->media.playing);   /* pause when paused: stays */
+    key_event(a,KEY_PLAYCD,1);assert(a->media.playing);
+    char got[256]={0};ssize_t n=recv(pair[1],got,sizeof(got)-1,MSG_DONTWAIT);assert(n>0&&strstr(got,"pause")&&strstr(got,"play"));
+    close(pair[1]);close(pair[0]);a->web_fd=-1;free(a->pixels);free(a);return 1;
+}
 static int test_player_told_the_output_chosen_before_it_ran(void){
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);a->sound_available=true;
     /* the earbuds connected while no player ran: the line went nowhere */
@@ -13895,7 +13917,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_player_sliders_follow_a_finger();tests+=test_player_told_the_output_chosen_before_it_ran();tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_glass_pacing();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_player_sliders_follow_a_finger();tests+=test_player_told_the_output_chosen_before_it_ran();tests+=test_headphone_keys_play_and_pause();tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_glass_pacing();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;
