@@ -184,6 +184,7 @@ static void media_player_line(App*a,char*line){
            stopped, not left playing out of reach. */
         if(!l->source){if(playing)media_player_send(a,"stop\n");return;}
         media_hold(a,playing!=0);
+        if((playing!=0)!=l->playing)fprintf(stderr,"[recovery-ui:media] the player %s\n",playing?"plays":"paused");
         l->playing=playing;l->position_ms=(uint32_t)position;l->position_at=a->now;if(duration)l->duration_ms=(uint32_t)duration;
         bool was=a->mu.video;a->mu.video=video;l->video=video;a->mu.src_w=w;a->mu.src_h=h;
         if(video&&!was&&a->screen!=PLAYER)a->mu.pip=true;
@@ -334,9 +335,14 @@ static void media_pump(App*a){
         a->mu.web_changed=false;
         /* A page that starts to play takes the sound, unless the owner started the player just now:
            then the page is the one that stops. */
+        /* what plays, in the log when it changes (2026-11-30, a tester, #19: the browser stayed silent beside the
+           player and the log could not tell which of the two had been told what) */
+        if(a->mu.web.playing!=a->mu.web_logged){a->mu.web_logged=a->mu.web.playing;
+            fprintf(stderr,"[recovery-ui:media] the page %s; the player %s\n",a->mu.web.playing?"plays":"stopped",a->mu.local.playing?"plays":"does not play");}
         if(a->mu.web.playing&&a->mu.local.playing){
-            if(a->mu.local_started_at&&a->now-a->mu.local_started_at<2000){web_send(a,"Jpause");a->mu.web.playing=false;}
-            else{media_player_send(a,"pause\n");a->mu.local.playing=false;}
+            if(a->mu.local_started_at&&a->now-a->mu.local_started_at<2000){web_send(a,"Jpause");a->mu.web.playing=false;a->mu.web_logged=false;
+                fprintf(stderr,"[recovery-ui:media] the page paused: the player started just now\n");}
+            else{media_player_send(a,"pause\n");a->mu.local.playing=false;fprintf(stderr,"[recovery-ui:media] the player paused for the page\n");}
         }
         media_choose(a);
     }

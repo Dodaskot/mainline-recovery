@@ -86,6 +86,7 @@ typedef struct {
     int hold;   /* what the service was last told of the player's hold on the sound output: 0 nothing, 1 held, 2 free */
     /* the Player page's sliders a finger takes and drags (2026-11-30, a tester, #19: «slider touch targets are too
        small»): where each is taken this frame, and which one the finger holds: 0 none, 1 the volume, 2 the position */
+    bool web_logged;   /* the page's playing as the log last said it */
     int vol_zone[4], seek_zone[4]; int seek_x0, seek_x1, slider_drag, seek_drag_x;   /* zones: x y w h */
     bool pending_play;              /* a file is to start once the player is there */
     bool ended;                     /* the queue's last file played to its end: the player closed it */
