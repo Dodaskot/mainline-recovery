@@ -5502,7 +5502,7 @@ static size_t previous_row(const char*s,size_t start,int width){
 /* The text file's page: how far its lower part comes down to the gesture handle (#8, 2026-11-30), less the line of
    a note under its buttons when there is one. */
 static int text_drop(App*a){int d=foot_drop(a);return a->fs_truncated||!files_writable(a)?(d>40?d-40:0):d;}
-static Rect text_box(const App*a){return a->screen==FILE_PROMPT?(Rect){28,448,664,198}:(a->screen==FILE_EDIT?(Rect){28,232,664,586}:(Rect){28,232,664,936+text_drop((App*)a)});}
+static Rect text_box(const App*a){return a->screen==FILE_PROMPT?(Rect){28,448,664,198}:(a->screen==FILE_EDIT?(Rect){28,232,664,586+foot_drop(a)}:(Rect){28,232,664,936+text_drop((App*)a)});}
 static Rect text_content(Rect box){return(Rect){box.x+18,box.y+14,box.w-36,box.h-28};}
 static void text_layout(App*a,bool prompt,int width){
     const char*s=prompt?a->fs_prompt:a->fs_text;uint64_t hash=UINT64_C(14695981039346656037);size_t length=0;
@@ -5625,15 +5625,18 @@ static void cursor_buttons(App*a,int y){
 }
 static void render_file_text(App*a,bool editing){
     heading(a,editing?"Edit text":"Text file",a->fs_file,true);
-    int dt=editing?0:text_drop(a);
-    text_viewport(a,editing?(Rect){28,232,664,586}:(Rect){28,232,664,936+dt},false,editing);
-    size_t cursor_y=(size_t)text_cursor_row(a,a->fs_cursor)*TEXT_ROW_HEIGHT;bool outside=editing&&(cursor_y<a->fs_scroll||cursor_y+TEXT_ROW_HEIGHT>a->fs_scroll+558);
-    char info[160];snprintf(info,sizeof(info),"%zu %s%s%s%s",a->fs_length,tr("bytes"),a->fs_truncated?tr(" / preview truncated"):"",a->fs_dirty?tr(" / unsaved"):"",outside?tr(" / tap text to move cursor"):"");ellipsis(a,34,editing?824:1180+dt,652,0,a->fs_truncated?ORANGE:MUTED,info);
+    /* Editing: the keyboard lies on the gesture handle, Cancel and Review save above it and the text grows into the
+       room (2026-11-30, a tester, #8: «space below the keyboard; it should be tethered to the nav bar and the Cancel and
+       Review save buttons should move to the top»). */
+    int dt=editing?foot_drop(a):text_drop(a);
+    text_viewport(a,editing?(Rect){28,232,664,586+dt}:(Rect){28,232,664,936+dt},false,editing);
+    size_t cursor_y=(size_t)text_cursor_row(a,a->fs_cursor)*TEXT_ROW_HEIGHT;bool outside=editing&&(cursor_y<a->fs_scroll||cursor_y+TEXT_ROW_HEIGHT>a->fs_scroll+558+(size_t)dt);
+    char info[160];snprintf(info,sizeof(info),"%zu %s%s%s%s",a->fs_length,tr("bytes"),a->fs_truncated?tr(" / preview truncated"):"",a->fs_dirty?tr(" / unsaved"):"",outside?tr(" / tap text to move cursor"):"");ellipsis(a,34,editing?824+dt:1180+dt,652,0,a->fs_truncated?ORANGE:MUTED,info);
     if(editing){
-        cursor_buttons(a,856);render_keyboard(a);
-        int de=foot_drop(a)>0?foot_drop(a)-12:0;   /* the row ends where Files' does (#8, 2026-11-30) */
-        button(a,(Rect){28,1370+de,256,84},"Cancel",A_FS_CANCEL_EDIT,ui_free(a),false,0);
-        button(a,(Rect){304,1370+de,388,84},"Review save",A_FS_SAVE,ui_free(a)&&!a->fs_truncated&&(a->fs_dirty||a->fs_new_file),true,0);
+        cursor_buttons(a,856+dt);
+        button(a,(Rect){28,934+dt,256,80},"Cancel",A_FS_CANCEL_EDIT,ui_free(a),false,0);
+        button(a,(Rect){304,934+dt,388,80},"Review save",A_FS_SAVE,ui_free(a)&&!a->fs_truncated&&(a->fs_dirty||a->fs_new_file),true,0);
+        a->kb_offset=110+dt;render_keyboard(a);a->kb_offset=0;   /* its last row ends 1442+dt: on the handle */
     }else{
         button(a,(Rect){28,1230+dt,320,74},"↑",A_FS_PAGE_UP,ui_free(a)&&a->fs_scroll>0,false,0);
         button(a,(Rect){372,1230+dt,320,74},"↓",A_FS_PAGE_DOWN,ui_free(a)&&(int64_t)a->fs_scroll<text_max_scroll(a,false,text_box(a)),false,0);
