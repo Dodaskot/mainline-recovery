@@ -157,7 +157,7 @@ static void render_wipe_volume(App*a){
     bool ready=ui_free(a)&&!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested;
     if(v->mounted){
         wrapped(a,40,670,640,0,MUTED,"Unmount the volume before formatting it.",3);
-        button(a,(Rect){28,1220,664,88},"Unmount",A_FS_UNMOUNT,ready,false,0);return;
+        button(a,(Rect){28,1320,664,104},"Unmount",A_FS_UNMOUNT,ready,false,0);return;   /* where the hold to format will be, at the handle (#8) */
     }
     bool data=!strcmp(v->id,"userdata"),external=external_volume(v);
     if(data)wrapped(a,40,670,640,0,MUTED,"Choose a filesystem. Android may ask you to verify its password.",3);
