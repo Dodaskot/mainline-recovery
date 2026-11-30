@@ -38,10 +38,21 @@ typedef struct{
     float shade;                      /* the pane's far half a little darker (a convex face turned from the light) */
     float inner,wall;                 /* a thick slab's second contour (the line where its top face begins) and its side wall's own light */
     float band_near;                  /* how far from the lit rim the wide highlight reaches, of the pane's smaller side */
+    /* the light itself mirrored by a curved face (a window's worth of it): its strength, and between which cosines of
+       the angle from the face's normal to the half vector it comes up (the flat face is at cos 22.5 deg = .924) */
+    float gloss,gloss_at,gloss_curve;
+    float fres;                       /* how much of the rim's mirroring of the room is kept (1: Fresnel's; less: a clearer rim) */
+    float caustic_at,caustic_wide;    /* where across the rim the gathered light lies (0 the edge, 1 the flat) and how wide, of the rim */
+    float edge_far;                   /* the edge's line on the side away from the light, of the lit side's */
+    float edge_lit;                   /* how many pixels wider the edge's line is on the corner that faces the light */
+    float hot_warm;                   /* 0..1: how warm (orange) the hottest of the gathered light is */
+    /* the light a button's glass lets through onto the page inside its shadow: its strength, how far inside the
+       shadow's edge its pool lies and how wide it is (both of the shadow's throw) */
+    float spill,spill_at,spill_wide;
 }GgLook;
-static const GgLook gg_look_default={{.10f,.11f,.14f},{1.f,1.f,1.f},.04f,6.f,.35f,.55f,.5f,.55f,.6f,0.f,.10f,.25f,.5f,.04f,.3f,.04f,.3f};
+static const GgLook gg_look_default={{.10f,.11f,.14f},{1.f,1.f,1.f},.04f,6.f,.35f,.55f,.5f,.55f,.6f,0.f,.10f,.25f,.5f,.04f,.3f,.04f,.3f,0.f,.3f,.4f,1.f,.35f,.22f,0.f,0.f,0.f,0.f,.5f,.4f};
 
-#define GG_MAGIC 0x47473034u       /* "GG04" */
+#define GG_MAGIC 0x47473036u       /* "GG06" */
 typedef struct{
     uint32_t magic,w,h,pane_count;
     GgLook look;

@@ -2692,16 +2692,27 @@ typedef struct{GgLook look;float root_body,button_body,plain_body,card_body,card
    /* TONE: the six tones' glass (0: the theme's own tile colour) */
 }GgTheme;
 static const GgTheme*gg_theme(void){
-    static const GgTheme daylight={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.12f,.55f,.45f,.03f,.50f,0.f,.60f},.25f,.45f,.35f,.45f,.5f,0u,{0xe2e9ffu,0xffebcau,0xd6ffdeu,0xe1e0f7u,0xd5f0f6u,0xffd6e9u},0u,{0xc7ecffu,0,0,0xe3e0ffu,0,0}};
-    static const GgTheme aurora={{{.03f,.05f,.09f},{.75f,.90f,1.f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.125f,.55f,.45f,.04f,.45f,.02f,.60f},.12f,.40f,.25f,.40f,0.f,0x235c81u,{0x16538cu,0x53583cu,0x0c6266u,0x513c89u,0x01585bu,0x643b51u},0x1f8c64u,{0,0,0,0,0,0}};
-    static const GgTheme amoled={{{0.f,0.f,0.f},{.50f,.50f,.50f},.02f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.10f,.55f,.45f,.02f,.45f,.015f,.60f},.30f,.60f,.30f,.50f,0.f,0u,{0x0c1725u,0x1e1912u,0x0c1c17u,0x1b1128u,0x082121u,0x251217u},0u,{0,0,0,0,0,0}};
-    static const GgTheme light={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.12f,.15f,.60f,.03f,.50f,0.f,.60f},.25f,.55f,.35f,.40f,.3f,0u,{0,0,0,0,0,0},0u,{0,0,0,0,0,0}};
-    static const GgTheme dark={{{.03f,.04f,.06f},{.70f,.80f,.90f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.125f,.20f,.50f,.04f,.45f,.02f,.60f},.15f,.55f,.25f,.45f,0.f,0u,{0,0,0,0,0,0},0u,{0,0,0,0,0,0}};
-    if(!strcmp(ui_theme->code,"daylight"))return &daylight;
-    if(!strcmp(ui_theme->code,"aurora"))return &aurora;
-    if(!strcmp(ui_theme->code,"amoled"))return &amoled;
-    return fx_light()?&light:&dark;
+    static const GgTheme daylight={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.05f,.40f,.35f,.30f,.6f,.22f,.12f,.55f,.45f,.03f,0.f,0.f,.60f,.22f,.960f,.990f,.15f,.10f,.08f,.8f,4.f,.8f,.35f,.12f,.35f},.25f,.45f,.35f,.45f,.5f,0u,{0xe2e9ffu,0xffebcau,0xd6ffdeu,0xe1e0f7u,0xd5f0f6u,0xffd6e9u},0u,{0xc7ecffu,0,0,0xe3e0ffu,0,0}};
+    static const GgTheme aurora={{{.03f,.05f,.09f},{.75f,.90f,1.f},.03f,6.f,.10f,.80f,1.2f,.50f,.6f,0.f,.125f,.55f,.45f,.04f,0.f,0.f,.60f,.26f,.955f,.990f,.30f,.10f,.08f,1.f,4.f,.8f,.50f,.12f,.30f},.12f,.40f,.25f,.40f,0.f,0x235c81u,{0x16538cu,0x53583cu,0x0c6266u,0x513c89u,0x01585bu,0x643b51u},0x1f8c64u,{0,0,0,0,0,0}};
+    static const GgTheme amoled={{{0.f,0.f,0.f},{.50f,.50f,.50f},.02f,6.f,.10f,.80f,1.2f,.50f,.6f,0.f,.10f,.55f,.45f,.02f,0.f,0.f,.60f,.26f,.955f,.990f,.30f,.10f,.08f,1.f,4.f,.8f,.50f,.12f,.30f},.30f,.60f,.30f,.50f,0.f,0u,{0x0c1725u,0x1e1912u,0x0c1c17u,0x1b1128u,0x082121u,0x251217u},0u,{0,0,0,0,0,0}};
+    static const GgTheme light={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.05f,.40f,.35f,.30f,.6f,.22f,.12f,.15f,.60f,.03f,0.f,0.f,.60f,.22f,.960f,.990f,.15f,.10f,.08f,.8f,4.f,.8f,.35f,.12f,.35f},.25f,.55f,.35f,.40f,.3f,0u,{0,0,0,0,0,0},0u,{0,0,0,0,0,0}};
+    static const GgTheme dark={{{.03f,.04f,.06f},{.70f,.80f,.90f},.03f,6.f,.10f,.80f,1.2f,.50f,.6f,0.f,.125f,.20f,.50f,.04f,0.f,0.f,.60f,.26f,.955f,.990f,.30f,.10f,.08f,1.f,4.f,.8f,.50f,.12f,.30f},.15f,.55f,.25f,.45f,0.f,0u,{0,0,0,0,0,0},0u,{0,0,0,0,0,0}};
+    const GgTheme*th=!strcmp(ui_theme->code,"daylight")?&daylight:(!strcmp(ui_theme->code,"aurora")?&aurora:(!strcmp(ui_theme->code,"amoled")?&amoled:(fx_light()?&light:&dark)));
+    /* A22X_GG_TUNE="index:value,..." (a preview's): numbers of the look (GgLook's floats in their order) set from
+       outside, for fitting a theme's glass to its reference without building each try */
+    const char*tune=getenv("A22X_GG_TUNE");
+    if(tune&&tune[0]){static GgTheme tuned;tuned=*th;float*f=(float*)&tuned.look;
+        for(const char*q=tune;*q;){int i=-1,used=0;float v=0.f;if(sscanf(q,"%d:%f%n",&i,&v,&used)<2)break;if(i>=0&&i<(int)(sizeof(GgLook)/sizeof(float)))f[i]=v;q+=used;if(*q==',')q++;}
+        return &tuned;}
+    return th;
 }
+/* A drop's measures: how far in from the edge its face curves (of its smaller side, and at most how many pixels),
+   and its height (of the narrow rim's). A22X_GG_DROP="share,most,height" tunes a preview's. */
+static float gg_drop_v[3]={.34f,64.f,1.f};static bool gg_drop_read;
+static void gg_drop_load(void){if(gg_drop_read)return;gg_drop_read=true;const char*e=getenv("A22X_GG_DROP");if(e)(void)sscanf(e,"%f,%f,%f",&gg_drop_v[0],&gg_drop_v[1],&gg_drop_v[2]);}
+static float gg_drop(void){gg_drop_load();return gg_drop_v[0];}
+static float gg_drop_most(void){gg_drop_load();return gg_drop_v[1];}
+static float gg_drop_high(void){gg_drop_load();return gg_drop_v[2];}
 static bool gg_mode;       /* this frame's liquid glass is the GPU's */
 static int gg_count;       /* the panes noted in this frame */
 static bool gg_synced;     /* the helper has this frame's page, panes and what lies under them */
@@ -2896,7 +2907,12 @@ static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tone,unsigned i
     p->bevel=nested?fminf((float)m*.13f,26.f):fminf((float)m*GLASS_BEVEL,28.f);
     /* a tile that stands on the page itself (the tools' page): a button's rim, not a container's; with the wider one
        its name stood on the rim's bright line (2026-11-30, seen on the phone) */
-    if(!nested&&m>=120&&m<200&&(w>h?w:h)<420)p->bevel=fminf((float)m*.13f,26.f);
+    bool button_like=nested||(m>=120&&m<200&&(w>h?w:h)<420);
+    if(button_like&&!nested)p->bevel=fminf((float)m*.13f,26.f);
+    /* a button is a drop of glass (2026-11-30, the owner: «a sharp turn where the rim meets the flat; it must be a
+       drop, the turn not seen»): its face curves in from the edge over GG_DROP of its smaller side, as high as the
+       narrow rim was, so its slope dies away slowly and no line shows where it ends */
+    if(button_like){float narrow=p->bevel,wide=fminf((float)m*gg_drop(),gg_drop_most());if(wide>narrow){p->thick=.9f*narrow/wide*gg_drop_high();p->bevel=wide;}}
     const GgTheme*th=gg_theme();uint32_t tint=tone_alpha?tone:(nested?(th->plain?th->plain:PANEL):(th->root?th->root:PANEL));
     if(tone_alpha&&fx_tone>=0&&fx_tone<6&&th->tone[fx_tone])tint=th->tone[fx_tone];  /* the tone's glass as the reference has it */
     if(tone_alpha&&fx_glow){
