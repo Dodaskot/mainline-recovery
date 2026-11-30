@@ -745,6 +745,7 @@ class Service:
         self.processes = {}
         self.pairings = None        # the record of pairings in misc, as last read or written
         self.pairings_due = 0.0     # when to save them: a while after a pairing changed
+        self.sound_hold = False     # the player has the sound output: the browser's sound is off the headphones
         self.attempted = 0.0        # when start() last ran
 
     def stop(self):
@@ -847,10 +848,21 @@ class Service:
                 # Where the browser's sound goes (sound.py; 2026-11-22): the Bluetooth device the
                 # interface chose (the player's output), or the phone with an empty address.
                 address = str(request.get('bluetooth') or '').upper() or None
-                sound.select_output(address)
+                sound.select_output(address, quiet=bool(self.sound_hold and address))
                 sound.save(bluetooth=address)
                 if address and self.bt:
                     self.bt.full_volume(address)
+            elif op == 'sound-hold':
+                # The player has the headphones while it plays (2026-11-30, a tester, #19): BlueALSA gives a
+                # device's stream to one program, so the browser's sound goes nowhere for that time (a22x_quiet:
+                # its switch moves it within a moment and the headphones are free) and back when the player
+                # pauses or ends. With the phone's own output chosen nothing changes.
+                self.sound_hold = bool(request.get('hold'))
+                try:
+                    address = sound.state().get('bluetooth')
+                except (OSError, ValueError):
+                    address = None
+                sound.select_output(address or None, quiet=bool(self.sound_hold and address))
         except (ValueError, KeyError, RuntimeError, dbus_min.DBusError, OSError) as error:
             self.tell({'event': 'error', 'message': str(error)})
 
@@ -893,6 +905,15 @@ class Service:
                     while b'\n' in buffers[item]:
                         line, buffers[item] = buffers[item].split(b'\n', 1)
                         self.request(item, line)
+            # What the bus sent while a call waited for its reply (a device removed: BlueZ's signal comes before
+            # its answer) is handled now, not when the bus next speaks (2026-11-30, a tester, #19: «Forget device
+            # doesn't forget it immediately»: the list kept the device until some other signal came).
+            if self.bt and self.bt.bus.queued():
+                try:
+                    self.bt.pump()
+                except dbus_min.DBusError as error:
+                    self.reason, self.bt = 'Bluetooth stopped: ' + str(error), None
+                    self.changed = True
             for name, process in list(self.processes.items()):
                 if process.poll() is not None:
                     log(name, 'ended with', process.returncode)

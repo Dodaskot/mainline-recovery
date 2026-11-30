@@ -119,27 +119,47 @@ static void pcm_close(void)
 	}
 }
 
+/* The sound output NAME, opened for 48 kHz stereo. Bluetooth headphones take one stream at a time (BlueALSA), and the
+   phone's own device too: when another program has it (the browser), the interface is told at once ("busy": it moves
+   the browser's sound off the headphones) and the output is tried again for five seconds (a browser that paused
+   keeps its stream open for some seconds more) before the player gives up
+   (2026-11-30, a tester, #19: with the headphones the first file after the browser said "refuses 48 kHz stereo"). */
 static bool pcm_open(const char *name)
 {
 	pcm_close();
-	int err = snd_pcm_open(&pcm, name, SND_PCM_STREAM_PLAYBACK, 0);
-	if (err < 0) {
+	int err = 0;
+	const char *stage = "";
+	for (int tries = 0; tries < 50; tries++) {
+		stage = "";
+		err = snd_pcm_open(&pcm, name, SND_PCM_STREAM_PLAYBACK, 0);
+		if (err >= 0) {
+			/* A long buffer: the decoder may wait behind a backup for a while without a gap in the sound. */
+			stage = " refuses 48 kHz stereo";
+			err = snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2, RATE, 1, 400000);
+			if (err < 0)
+				snd_pcm_close(pcm);
+		}
+		if (err >= 0) {
+			snprintf(pcm_name, sizeof(pcm_name), "%s", name);
+			return true;
+		}
 		pcm = NULL;
-		/* the reason goes to the player's log, which a diagnostic export carries (2026-11-27) */
-		fprintf(stderr, "a22x-media: sound output %s: %s\n", name, snd_strerror(err));
-		say("error Cannot open the sound output %s", name);
-		return false;
+		if (err != -EBUSY)
+			break;
+		if (!tries)
+			say("busy");
+		struct timespec wait = { 0, 100000000L };
+		nanosleep(&wait, NULL);
 	}
-	/* A long buffer: the decoder may wait behind a backup for a while without a gap in the sound. */
-	if ((err = snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 2, RATE, 1, 400000)) < 0) {
-		fprintf(stderr, "a22x-media: sound output %s refuses 48 kHz stereo: %s\n", name, snd_strerror(err));
-		snd_pcm_close(pcm);
-		pcm = NULL;
+	/* the reason goes to the player's log, which a diagnostic export carries (2026-11-27) */
+	fprintf(stderr, "a22x-media: sound output %s%s: %s\n", name, stage, snd_strerror(err));
+	if (err == -EBUSY)
+		say("error Another sound has the output. Stop it and play again.");
+	else if (stage[0])
 		say("error The sound output %s refuses 48 kHz stereo", name);
-		return false;
-	}
-	snprintf(pcm_name, sizeof(pcm_name), "%s", name);
-	return true;
+	else
+		say("error Cannot open the sound output %s", name);
+	return false;
 }
 
 static int64_t pcm_delay_us(void)
@@ -441,7 +461,9 @@ static void *player(void *unused)
 		}
 		if (!p.fmt)
 			continue;
-		if ((out || !pcm) && p.audio && !pcm_open(device)) {
+		/* the output is held only while playing: paused, it is free for another program's sound (2026-11-30, a
+		   tester, #19: a paused file kept the headphones and the browser had no sound) */
+		if ((out || !pcm) && p.audio && playing && !pcm_open(device)) {
 			pthread_mutex_lock(&lock);
 			want_playing = false;
 			pthread_mutex_unlock(&lock);
@@ -463,8 +485,8 @@ static void *player(void *unused)
 			}
 		}
 		if (playing != p.playing) {
-			if (!playing && pcm)
-				snd_pcm_drop(pcm), snd_pcm_prepare(pcm);
+			if (!playing)
+				pcm_close();
 			if (playing && !p.audio)
 				p.wall_base = now_us() - (uint64_t)(p.clock_us > 0 ? p.clock_us : 0);
 			p.playing = playing;

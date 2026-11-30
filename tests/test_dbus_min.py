@@ -82,9 +82,13 @@ class WireTests(unittest.TestCase):
             self.assertEqual(bus.unique, ':1.5')
             self.assertEqual(bus.call('org.bluez', '/', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects'), ['objects'])
             worker.join(5)
+            # the signal waits though the socket has nothing more to say: the service asks and handles it at once
+            # (2026-11-30, #19: a forgotten Bluetooth device stayed in the list until the bus next spoke)
+            self.assertTrue(bus.queued())
             queued = bus.read(block=False)
             self.assertIsNotNone(queued)
             self.assertEqual(queued.member, 'Changed')
+            self.assertFalse(bus.queued())
             listener.close()
 
 

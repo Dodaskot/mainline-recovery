@@ -110,6 +110,28 @@ class SoundOutputTests(unittest.TestCase):
                 self.assertEqual((root / 'output').read_text(), 'a22x_phone\n')
             self.assertEqual([e['event'] for e in told], ['error'])
 
+    def test_the_players_hold_takes_the_browser_off_the_headphones_and_gives_them_back(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            service = media_service.Service()
+            service.tell = lambda event: None
+            with mock.patch.object(media_service.sound, 'SELECT', root / 'output'), \
+                    mock.patch.object(media_service.sound, 'STATE', root / 'sound.json'):
+                service.request(None, '{"op":"sound-output","bluetooth":"AA:BB:CC:DD:EE:FF"}')
+                service.request(None, '{"op":"sound-hold","hold":true}')
+                self.assertEqual((root / 'output').read_text(), 'a22x_quiet\n')
+                # a device chosen while the player holds the output waits for the hold's end
+                service.request(None, '{"op":"sound-output","bluetooth":"AA:BB:CC:DD:EE:01"}')
+                self.assertEqual((root / 'output').read_text(), 'a22x_quiet\n')
+                service.request(None, '{"op":"sound-hold","hold":false}')
+                self.assertEqual((root / 'output').read_text(), 'a22x_bt:DEV=AA:BB:CC:DD:EE:01\n')
+                # with the phone chosen a hold changes nothing
+                service.request(None, '{"op":"sound-output","bluetooth":""}')
+                service.request(None, '{"op":"sound-hold","hold":true}')
+                service.request(None, '{"op":"sound-hold","hold":false}')
+                self.assertEqual((root / 'output').read_text(), 'a22x_phone\n')
+
     def test_the_bus_lets_the_browser_speak_to_bluealsa_only(self):
         policy = media_service.BROWSER_SOUND_POLICY
         self.assertIn('<policy user="nobody">', policy)

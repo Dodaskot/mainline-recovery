@@ -83,6 +83,7 @@ typedef struct {
     bool pip, full, pip_drag, pip_moved, controls; int pip_x, pip_y, pip_w, drag_dx, drag_dy; uint64_t controls_until;
     char error[200]; uint64_t error_until;
     bool output_sheet, device_sheet; int device_index;
+    int hold;   /* what the service was last told of the player's hold on the sound output: 0 nothing, 1 held, 2 free */
     bool pending_play;              /* a file is to start once the player is there */
     bool ended;                     /* the queue's last file played to its end: the player closed it */
     bool pip_resize; int resize_from_w, resize_from_x;  /* the window's corner grip in hand */

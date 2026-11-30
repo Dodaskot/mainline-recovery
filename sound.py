@@ -256,7 +256,9 @@ def asoundrc(output, switch=False):
     carries no /usr/share/alsa, and only plugin types built into alsa-lib are used.
 
     SWITCH (the browser's file, when the image has the plugin): "default" is a22x_switch, between
-    a22x_phone (the chain above) and a22x_bt (softvol, the same control, -> BlueALSA's A2DP), with the
+    a22x_phone (the chain above), a22x_bt (softvol, the same control, -> BlueALSA's A2DP) and a22x_quiet (the
+    phone's device with every channel at nothing: where the browser's sound goes while the player has the
+    headphones, kept in time by a real device and heard nowhere; 2026-11-30, #19), with the
     plugins web_launch puts in BROWSER_PLUGINS. The player's copy (media_service) has the chain as its
     default and a22x_bt too, its plugin from its own runtime: the player's headphones follow the same
     volume as everything else (2026-11-29, a tester, #19: the volume keys changed nothing there)."""
@@ -300,6 +302,25 @@ pcm.!default {{
 pcm.a22x_phone {{
     type plug
     slave.pcm "a22x_volume"
+}}
+pcm.a22x_quiet {{
+    type plug
+    slave.pcm {{
+        type route
+        slave {{
+            pcm {{
+                type plug
+                slave.pcm {{
+                    type hw
+                    card 0
+                    device 0
+                }}
+            }}
+            channels 2
+        }}
+        ttable.0.0 0
+        ttable.1.1 0
+    }}
 }}
 {bluetooth}"""
     else:
@@ -382,11 +403,13 @@ def write_asoundrc(output, path=None):
     write_in_place(Path(path or ASOUNDRC), asoundrc(output, switch=SWITCH_PLUGIN.is_file()).encode())
 
 
-def select_output(address=None, path=None):
-    """The browser's sound to the Bluetooth device ADDRESS (A2DP), or to the phone with None."""
+def select_output(address=None, path=None, quiet=False):
+    """The browser's sound to the Bluetooth device ADDRESS (A2DP), or to the phone with None; QUIET: nowhere
+    (a22x_quiet), while the player has the headphones."""
     if address is not None and not ADDRESS.fullmatch(address):
         raise ValueError('Not a Bluetooth address')
-    write_in_place(Path(path or SELECT), (f'a22x_bt:DEV={address}\n' if address else 'a22x_phone\n').encode())
+    name = 'a22x_quiet' if quiet else (f'a22x_bt:DEV={address}' if address else 'a22x_phone')
+    write_in_place(Path(path or SELECT), (name + '\n').encode())
     return address
 
 

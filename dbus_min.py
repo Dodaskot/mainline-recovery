@@ -262,6 +262,13 @@ class Bus:
                 raise DBusError('org.freedesktop.DBus.Error.Disconnected')
             self.inbox += chunk
 
+    def queued(self):
+        """Whether messages wait that no arriving byte will announce: set aside by a call, or read with it."""
+        if self.pending:
+            return True
+        message, _ = decode(bytes(self.inbox))
+        return message is not None
+
     def call(self, destination, path, interface, member, signature='', args=()):
         serial = self.send(METHOD_CALL, {'path': path, 'interface': interface, 'member': member,
                                          'destination': destination}, signature, args)

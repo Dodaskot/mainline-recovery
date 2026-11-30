@@ -152,6 +152,15 @@ static void media_service_read(App*a){
 
 /* --- the player ---------------------------------------------------------------------------------------------- */
 static void media_play_at(App*a,int index,bool paused);
+/* The player has the sound output while it plays (2026-11-30, a tester, #19: Bluetooth headphones take one stream; a
+   file's sound and the browser's fought for it and one of them was silent with no word why): the service is told, and
+   moves the browser's sound off the headphones for that time and back after. Told when it changes, and when the
+   player finds the output busy. */
+static void media_hold(App*a,bool hold){
+    if(a->mu.hold==(hold?1:2))return;
+    a->mu.hold=hold?1:2;
+    media_service_send(a,hold?"{\"op\":\"sound-hold\",\"hold\":true}":"{\"op\":\"sound-hold\",\"hold\":false}");
+}
 static void media_player_line(App*a,char*line){
     MediaCard*l=&a->mu.local;
     if(!strncmp(line,"state ",6)){
@@ -166,6 +175,7 @@ static void media_player_line(App*a,char*line){
         /* A player that plays what this interface does not know (it started again while the player went on):
            stopped, not left playing out of reach. */
         if(!l->source){if(playing)media_player_send(a,"stop\n");return;}
+        media_hold(a,playing!=0);
         l->playing=playing;l->position_ms=(uint32_t)position;l->position_at=a->now;if(duration)l->duration_ms=(uint32_t)duration;
         bool was=a->mu.video;a->mu.video=video;l->video=video;a->mu.src_w=w;a->mu.src_h=h;
         if(video&&!was&&a->screen!=PLAYER)a->mu.pip=true;
@@ -178,13 +188,14 @@ static void media_player_line(App*a,char*line){
     else if(!strncmp(line,"artist ",7)){if(line[7]){copy(l->subtitle,sizeof(l->subtitle),line+7);media_choose(a);}}
     /* Under the shade a picture changes nothing drawn: its still, blurred picture stays (2026-11-22). */
     else if(!strncmp(line,"frame ",6)){unsigned int seq=0;int w=0,h=0;if(sscanf(line+6,"%u %d %d",&seq,&w,&h)==3){a->mu.frame_seq=seq;a->mu.frame_w=w;a->mu.frame_h=h;if(!a->qs.visible)a->dirty=true;}}
+    else if(!strcmp(line,"busy"))media_hold(a,true);
     else if(!strcmp(line,"ended")){
-        l->playing=false;
+        l->playing=false;media_hold(a,false);
         int next=a->mu.repeat?a->mu.at:a->mu.at+1;
         if(a->mu.shuffle&&a->mu.count>1)next=(int)((unsigned int)rand()%(unsigned int)a->mu.count);
         if(next<a->mu.count)media_play_at(a,next,false);else{a->mu.video=a->mu.pip=a->mu.full=false;l->position_ms=l->duration_ms;a->mu.ended=true;}
         media_choose(a);a->dirty=true;
-    }else if(!strncmp(line,"error ",6)){media_tell(a,line+6);}
+    }else if(!strncmp(line,"error ",6)){media_tell(a,line+6);media_hold(a,false);}
     else if(!strncmp(line,"picture ",8))photo_from_player(a,line+8,false);
     else if(!strncmp(line,"picture-error ",14))photo_from_player(a,line+14,true);
 }

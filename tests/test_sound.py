@@ -122,6 +122,11 @@ class SoundTests(unittest.TestCase):
         self.assertIn('type a22x_switch', text)
         self.assertIn('select "%s"' % sound.BROWSER_SELECT, text)
         self.assertIn('fallback "a22x_phone"', text)
+        # where the browser's sound goes while the player has the headphones: the phone's device, every channel at nothing
+        quiet = text[text.index('pcm.a22x_quiet {'):text.index('pcm.a22x_bt {')]
+        self.assertIn('ttable.0.0 0\n', quiet)
+        self.assertIn('ttable.1.1 0\n', quiet)
+        self.assertIn('type hw', quiet)
         self.assertIn('lib "%s/libasound_module_pcm_a22x_switch.so"' % sound.BROWSER_PLUGINS, text)
         self.assertIn('lib "%s/libasound_module_pcm_bluealsa.so"' % sound.BROWSER_BLUEALSA, text)  # #19: the shared copy
         self.assertIn('pcm.a22x_bt', text)

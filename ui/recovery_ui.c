@@ -4812,7 +4812,8 @@ static void render_glass_settings(App*a){
      register_button(a,r,A_GLASS_MOTION,sensor,0);
      y+=136;}
     /* the glass on the GPU (2026-11-30): where the image has the renderer; off, or with none, the CPU draws it */
-    {bool have=gg_available()||a->preview,on=a->glass_gpu&&have&&!gg.failed;Rect r={28,y,664,124};rounded(a,r,26,PANEL);
+    if(gg_available()||a->preview)   /* a build without the renderer has no row for it */
+    {bool have=true,on=a->glass_gpu&&have&&!gg.failed;Rect r={28,y,664,124};rounded(a,r,26,PANEL);
      icon_tile(a,ICON_CPU,46,y+30,64,ICON_FILL);
      ellipsis(a,130,y+20,420,1,have?TEXT:MUTED,"Glass on the GPU");
      ellipsis(a,130,y+68,420,0,MUTED,!have?"This build has no GPU renderer":(gg.failed?"The GPU renderer failed: drawn by the CPU":"Maximum effects: the graphics chip draws the glass"));
