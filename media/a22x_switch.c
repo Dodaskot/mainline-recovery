@@ -200,6 +200,32 @@ static int reopen(Switch *s, const char *name)
 		return 0;
 	}
 	int err = open_slave(s, name, &pcm, &buffer);
+	if (err == -EBUSY && s->slave) {
+		/* the same device under another name (the phone's output and the silent one share it: 2026-11-30, the
+		   move from the speaker to the silent output was refused for good and the speaker went on playing): the
+		   one open now is closed first, and opened again if the new one still cannot be */
+		char was[NAME_MAX_LEN];
+		copy_name(was, s->current);
+		snd_pcm_drop(s->slave);
+		snd_pcm_close(s->slave);
+		s->slave = NULL;
+		err = open_slave(s, name, &pcm, &buffer);
+		if (err < 0) {
+			int back = open_slave(s, was, &pcm, &buffer);
+			if (back < 0 && strcmp(was, s->fallback)) {
+				back = open_slave(s, s->fallback, &pcm, &buffer);
+				copy_name(was, s->fallback);
+			}
+			if (back >= 0) {
+				s->slave = pcm;
+				s->slave_buffer = buffer;
+				copy_name(s->current, was);
+				if (running)
+					start_moved(s, pcm, buffer, old_delay);
+			}
+			return err;
+		}
+	}
 	if (err < 0)
 		return err;
 	if (s->slave) {
