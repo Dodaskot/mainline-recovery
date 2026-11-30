@@ -14239,12 +14239,12 @@ static int workflow(App*a,const char*what,const char*render_path){
     else if(!strcmp(what,"backup-linux")||!strcmp(what,"backup-android")){
         copy(a->profile,sizeof(a->profile),!strcmp(what,"backup-linux")?"linux":"android");if(!start_job(a,J_BACKUP_PLAN)||!await_job(a))return 1;
         if(a->screen!=PLAN||!a->plan_can_execute)return 1;
-        render(a);pointer(a,true,300,1360,100);pointer(a,false,300,1360,2200);if(!await_job(a))return 1;
+        render(a);{Button*cb=test_button(a,A_CONFIRM);int cy=cb?cb->r.y+cb->r.h/2:1360;pointer(a,true,300,cy,100);pointer(a,false,300,cy,2200);}if(!await_job(a))return 1;
     }else if(!strcmp(what,"verify-first")||!strcmp(what,"restore-first")){
         if(!start_job(a,J_LIST)||!await_job(a)||!a->backup_count)return 1;
         a->selected_backup=0;
         if(!strcmp(what,"verify-first")){if(!start_job(a,J_VERIFY)||!await_job(a))return 1;}
-        else{if(!start_job(a,J_RESTORE_PLAN)||!await_job(a)||a->screen!=PLAN||!a->plan_can_execute)return 1;render(a);pointer(a,true,300,1360,100);pointer(a,false,300,1360,3200);if(!await_job(a))return 1;}
+        else{if(!start_job(a,J_RESTORE_PLAN)||!await_job(a)||a->screen!=PLAN||!a->plan_can_execute)return 1;render(a);{Button*cb=test_button(a,A_CONFIRM);int cy=cb?cb->r.y+cb->r.h/2:1360;pointer(a,true,300,cy,100);pointer(a,false,300,cy,3200);}if(!await_job(a))return 1;}
     }else if(!strcmp(what,"manage-first")){
         /* 2026-11-11: the only backup is renamed and then deleted on its page, as a user does it. */
 #define MANAGE_CHECK(expression) do{if(!(expression)){fprintf(stderr,"[manage-workflow] failed at line %d: %s; screen=%d status=%s\n",__LINE__,#expression,a->screen,a->status);return 1;}}while(0)
