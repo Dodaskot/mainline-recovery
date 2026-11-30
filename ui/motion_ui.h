@@ -35,6 +35,11 @@
 #define MOTION_MOST_DEG 42.f           /* the light is turned by this much at most, however far the phone is tilted */
 #define MOTION_NEWS_DEG 1.5f           /* the interface hears of a turn this large, read through sysfs */
 #define MOTION_NEWS_FINE_DEG .3f       /* and of one this small from the buffer: its noise at rest, smoothed, is a tenth of it */
+/* A turn smaller than that is told too, but no oftener than once in MOTION_REST_MS: so the light comes to rest where the
+   phone is held, whichever way it was turned there, and not anywhere within the news' width of it (2026-11-30, the
+   owner's goal: «no hysteresis»). MOTION_REST_DEG is over the smoothed noise of a phone lying still. */
+#define MOTION_REST_DEG .05f
+#define MOTION_REST_MS 250u
 
 typedef struct{
     bool found,light_found,started;char accel[PATH_LEN],light[PATH_LEN];float mount[9],lux_scale;
@@ -151,7 +156,7 @@ static void motion_axes(float x,float y,float z,float*s){
 }
 static void*motion_main(void*unused){
     (void)unused;
-    float up[3]={0,0,1},told_up[3]={0,0,1},lux=-1.f,told_power=-1.f;bool first=true,told=false,tried=false;uint64_t light_at=0;
+    float up[3]={0,0,1},told_up[3]={0,0,1},lux=-1.f,told_power=-1.f;bool first=true,told=false,tried=false;uint64_t light_at=0,told_at=0;
     for(;;){
         pthread_mutex_lock(&motion.lock);bool on=motion.on,quit=motion.quit;pthread_mutex_unlock(&motion.lock);
         if(quit)break;
@@ -186,8 +191,9 @@ static void*motion_main(void*unused){
         uint64_t now=milliseconds();
         if(motion.light_found&&now-light_at>=1000u){light_at=now;double v;if(motion_number(motion.light,"in_illuminance_raw",&v)){float seen=(float)v*motion.lux_scale;lux=lux<0.f?seen:lux+(seen-lux)*.3f;}}
         float power=motion_power(lux);
-        if(!first&&(!told||motion_angle(up,told_up)>news||fabsf(power-told_power)>=.05f)){
-            memcpy(told_up,up,sizeof(up));told_power=power;told=true;
+        bool rest=told&&now-told_at>=MOTION_REST_MS&&(motion_angle(up,told_up)>MOTION_REST_DEG||fabsf(power-told_power)>=.005f);
+        if(!first&&(!told||rest||motion_angle(up,told_up)>news||fabsf(power-told_power)>=.05f)){
+            memcpy(told_up,up,sizeof(up));told_power=power;told=true;told_at=now;
             pthread_mutex_lock(&motion.lock);memcpy(motion.up,up,sizeof(up));motion.lux=lux;pthread_mutex_unlock(&motion.lock);
             uint64_t one=1;if(write(motion.wake,&one,sizeof(one))<0){}
         }

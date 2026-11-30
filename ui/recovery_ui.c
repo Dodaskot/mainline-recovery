@@ -1409,18 +1409,26 @@ static GlassLight glass_light={315.f,45.f,1.f,.7f,1u,GLASS_REAL};
    turn moves them smoothly and not in steps (2026-11-29, the owner's glass brief, priority 3). A change of less than
    GLASS_LIVE_STILL of a degree in either is not news: the motion thread already publishes only a turn over 0.3 degree. */
 #define GLASS_LIVE_STILL .2f
-static struct{float azimuth,height,power;unsigned int stamp;int height_step,power_step;float height_exact;}glass_live={315.f,45.f,1.f,1u,36,20,45.f};
+/* With the GPU's glass (glass_live_fine) the light costs no table: it is taken as it is, POWER_EXACT too, and only a
+   change under GLASS_LIVE_FINE of a degree (two thousandths of its strength) is not news. So where the light stands at
+   rest does not depend on the way it came there (2026-11-30, the owner's goal: «no hysteresis»). */
+#define GLASS_LIVE_FINE .02f
+static bool glass_live_fine;
+static struct{float azimuth,height,power;unsigned int stamp;int height_step,power_step;float height_exact,power_exact;}glass_live={315.f,45.f,1.f,1u,36,20,45.f,1.f};
 static void glass_live_set(float azimuth,float height,float power){
     if(height<7.5f)height=7.5f;
     if(height>85.f)height=85.f;
     if(power<0.f)power=0.f;
     if(power>2.5f)power=2.5f;
     int hs=(int)lroundf(height/GLASS_HEIGHT_STEP),ps=(int)lroundf(power*GLASS_POWER_STEPS);
-    /* the azimuth is a direction round a circle: 359 and 1 are two degrees apart */
+    /* the azimuth is a direction round a circle: 359 and 1 are two degrees apart, and 720 is 0 (kept within one turn:
+       a light two turns away was taken for one standing still, 2026-11-30) */
+    azimuth=fmodf(azimuth,360.f);if(azimuth<0.f)azimuth+=360.f;
     float turn=fabsf(azimuth-glass_live.azimuth);if(turn>180.f)turn=360.f-turn;
-    if(hs==glass_live.height_step&&ps==glass_live.power_step&&turn<GLASS_LIVE_STILL&&fabsf(height-glass_live.height_exact)<GLASS_LIVE_STILL)return;
+    float still=glass_live_fine?GLASS_LIVE_FINE:GLASS_LIVE_STILL;
+    if(hs==glass_live.height_step&&ps==glass_live.power_step&&turn<still&&fabsf(height-glass_live.height_exact)<still&&(!glass_live_fine||fabsf(power-glass_live.power_exact)<.002f))return;
     glass_live.azimuth=azimuth;glass_live.height=(float)hs*GLASS_HEIGHT_STEP;glass_live.power=(float)ps/GLASS_POWER_STEPS;
-    glass_live.height_exact=height;glass_live.height_step=hs;glass_live.power_step=ps;glass_live.stamp++;
+    glass_live.height_exact=height;glass_live.power_exact=power;glass_live.height_step=hs;glass_live.power_step=ps;glass_live.stamp++;
 }
 static uint8_t glass_lobe[GLASS_SPEC_STEPS];
 static float glass_n[3];          /* the index of refraction for red, green and blue: what lies under the glass, bent */
@@ -2696,7 +2704,7 @@ static void gg_client_stop(bool failed){
     if(gg.sh&&gg.sh!=MAP_FAILED)munmap(gg.sh,gg.size);
     if(gg.mem>=0)close(gg.mem);
     free(gg.dense);
-    bool was=gg.failed||failed;memset(&gg,0,sizeof(gg));gg.sock=gg.mem=-1;gg.failed=was;gg_mode=false;
+    bool was=gg.failed||failed;memset(&gg,0,sizeof(gg));gg.sock=gg.mem=-1;gg.failed=was;gg_mode=false;glass_live_fine=false;
 }
 static bool gg_reply(GgReply*r,int timeout_ms){
     struct pollfd pf={gg.sock,POLLIN,0};
@@ -2747,7 +2755,7 @@ static bool gg_client_frame(const App*a,unsigned int flags){
     if(flags&GG_OUT){gg.cur=1-gg.cur;gg.out=gg.outs[gg.cur];if(gg.cur)flags|=GG_OUT_SECOND;gg_out_free(gg.out);}
     if(flags&GG_UPLOAD_FRAME)for(int y=0;y<NH;y++)memcpy(gg.frame+(size_t)y*GG_STRIDE,a->pixels+(size_t)y*NW,(size_t)NW*sizeof(uint32_t));
     if(flags&GG_NEW_PANES){gg.sh->pane_count=(uint32_t)gg_count;gg.sh->look=gg_theme()->look;}
-    GgMsg m={GG_MAGIC,flags,glass_live.azimuth,glass_live.height_exact,glass_live.power,++gg.serial};
+    GgMsg m={GG_MAGIC,flags,glass_live.azimuth,glass_live.height_exact,glass_live.power_exact,++gg.serial};
     if(send(gg.sock,&m,sizeof(m),MSG_NOSIGNAL)!=(ssize_t)sizeof(m)||!gg_reply(&gg.last,2000)||gg.last.serial!=m.serial){
         fprintf(stderr,"[recovery-ui:gpu] the GPU helper failed; glass on the CPU\n");gg_client_stop(true);return false;}
     return true;
@@ -6031,7 +6039,7 @@ static void render_w7_color(App*a);
 static void w7_frame_begin(App*a);static bool w7_desktop_shown(const App*a);static void w7_desktop(App*a);static void w7_compose(App*a);static void w7_start_menu(App*a);
 static void render(App*a){
     a->clip_active=false;a->button_count=0;a->kb_drawn=false;fx_discard();glass_frame_begin();
-    gg_mode=gg.ready&&ui_effects==FX_MAX&&!fx_aero();gg_count=0;gg_synced=false;
+    gg_mode=gg.ready&&ui_effects==FX_MAX&&!fx_aero();gg_count=0;gg_synced=false;glass_live_fine=gg_mode;
     w7_frame_begin(a);
     aero_text_glow=fx_aero()&&fx_light()&&ui_theme->backdrop&&a->backdrop;
     if(a->soft_blanked){memset(a->pixels,0,(size_t)NW*NH*sizeof(uint32_t));return;}
@@ -13233,6 +13241,17 @@ static int test_glass_settings(void){
      glass_live_set(az0,el0+.4f,p0);assert(glass_live.stamp!=stamp&&fabsf(glass_live.height_exact-(el0+.4f))<.001f);
      glass_live_set(359.95f,el0+.4f,p0);stamp=glass_live.stamp;glass_live_set(.05f,el0+.4f,p0);assert(glass_live.stamp==stamp);  /* round the circle: a tenth of a degree */
      glass_live_set(az0,el0,p0);stamp=glass_live.stamp;
+     /* the GPU's glass: the light where it is, whichever way it came (a tenth of a degree is news, from either side) */
+     glass_live_fine=true;
+     glass_live_set(az0+.1f,el0,p0);assert(glass_live.stamp!=stamp&&fabsf(glass_live.azimuth-(az0+.1f))<.001f);
+     glass_live_set(az0+3.f,el0+2.f,p0+.2f);glass_live_set(az0+.5f,el0+.3f,p0+.03f);
+     {float a1=glass_live.azimuth,e1=glass_live.height_exact,p1=glass_live.power_exact;
+      glass_live_set(az0-3.f,el0-2.f,p0-.2f);glass_live_set(az0+.5f,el0+.3f,p0+.03f);
+      assert(glass_live.azimuth==a1&&glass_live.height_exact==e1&&glass_live.power_exact==p1);}
+     stamp=glass_live.stamp;glass_live_set(az0+.505f,el0+.3f,p0+.03f);assert(glass_live.stamp==stamp);   /* under the sensor's noise */
+     glass_live_set(359.99f,el0,p0);stamp=glass_live.stamp;glass_live_set(.005f,el0,p0);assert(glass_live.stamp==stamp);glass_live_set(.2f,el0,p0);assert(glass_live.stamp!=stamp);
+     glass_live_set(90.f,el0,p0);glass_live_set(720.f+45.f,el0,p0);assert(fabsf(glass_live.azimuth-45.f)<.001f);glass_live_set(-360.f+30.f,el0,p0);assert(fabsf(glass_live.azimuth-30.f)<.001f);
+     glass_live_fine=false;glass_live_set(az0,el0,p0);stamp=glass_live.stamp;
      glass_live_set(az0+4.f,el0,p0);assert(glass_live.stamp!=stamp&&glass_live.height_step==(int)lroundf(el0/GLASS_HEIGHT_STEP));
      stamp=glass_live.stamp;glass_live_set(az0+4.f,el0+6.f,p0);assert(glass_live.stamp!=stamp);
      assert(preview(a,"home"));render(a);  /* the panes with the light elsewhere: made, nothing pending */
@@ -14055,9 +14074,10 @@ static void sample_system(App*a){
     a->sys_row_count=sizeof(rows)/sizeof(rows[0]);for(unsigned int n=0;n<a->sys_row_count;n++){SysRow*r=&a->sys_rows[n];copy(r->label,sizeof(r->label),rows[n].label);copy(r->value,sizeof(r->value),rows[n].value);copy(r->unit,sizeof(r->unit),rows[n].unit);r->section=rows[n].section;}
     a->sys_summary_count=4;for(unsigned int n=0;n<4;n++){SysRow*r=&a->sys_summary[n];copy(r->label,sizeof(r->label),summary[n].label);copy(r->value,sizeof(r->value),summary[n].value);copy(r->unit,sizeof(r->unit),summary[n].unit);}
 }
-static void usage(FILE*f){fputs("A22x native recovery UI\n  --device | --fixture-root DIR\n  --repository DIR (repeat up to 6) --backend FILE --python FILE\n  --workdir PRIVATE_DIR --fb /dev/fb0 --input /dev/input/eventN\n  --storage-helper FILE (device mode; Python helper inventory|mount|umount)\n  --filesystem-helper FILE (mount/browser/editor backend)\n  --management-helper FILE (USB SSH status and diagnostic export)\n  --display-helper FILE (reported panel refresh status and 60/90 Hz selection)\n  --usb-files-helper FILE (explicit mounted-volume MTP sharing)\n  --terminal-helper FILE (explicit local PTY shell)\n  --distro-helper FILE (reviewed ARM64 bundle install and system switch)\n  --install-helper FILE (reviewed BOOT / fixed stock image installer)\n  --profile-render (log aggregate kinetic frame costs)\n  --allow-power-actions (exit 200=system, 201=off, 202=recovery, 203=Download)\n  --preview home|backup|plan|device-restore|restore|storage|system|files|file-browser|file-editor|file-confirm|file-locked|file-info|file-symlink|file-permissions|power|download-confirm|tools|tools-export|display|display-unavailable|file-scroll|volume-scroll|editor-scroll|text-scroll|linux-prepare|linux-plan|linux-space-blocked|linux-wipe|linux-restore|usb-files|usb-active|usb-unavailable|terminal|terminal-unicode|terminal-scroll|terminal-ready|terminal-close|systems|systems-scroll|systems-unmounted|systems-pending|systems-import|systems-switch|systems-resume|systems-manifest\n  --press ACTION (with --preview: that control's action held down)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n",f);}
+static void usage(FILE*f){fputs("A22x native recovery UI\n  --device | --fixture-root DIR\n  --repository DIR (repeat up to 6) --backend FILE --python FILE\n  --workdir PRIVATE_DIR --fb /dev/fb0 --input /dev/input/eventN\n  --storage-helper FILE (device mode; Python helper inventory|mount|umount)\n  --filesystem-helper FILE (mount/browser/editor backend)\n  --management-helper FILE (USB SSH status and diagnostic export)\n  --display-helper FILE (reported panel refresh status and 60/90 Hz selection)\n  --usb-files-helper FILE (explicit mounted-volume MTP sharing)\n  --terminal-helper FILE (explicit local PTY shell)\n  --distro-helper FILE (reviewed ARM64 bundle install and system switch)\n  --install-helper FILE (reviewed BOOT / fixed stock image installer)\n  --profile-render (log aggregate kinetic frame costs)\n  --allow-power-actions (exit 200=system, 201=off, 202=recovery, 203=Download)\n  --preview home|backup|plan|device-restore|restore|storage|system|files|file-browser|file-editor|file-confirm|file-locked|file-info|file-symlink|file-permissions|power|download-confirm|tools|tools-export|display|display-unavailable|file-scroll|volume-scroll|editor-scroll|text-scroll|linux-prepare|linux-plan|linux-space-blocked|linux-wipe|linux-restore|usb-files|usb-active|usb-unavailable|terminal|terminal-unicode|terminal-scroll|terminal-ready|terminal-close|systems|systems-scroll|systems-unmounted|systems-pending|systems-import|systems-switch|systems-resume|systems-manifest\n  --press ACTION (with --preview: that control's action held down)\n"
+        "  --light AZIMUTH[,HEIGHT[,POWER]] (with --preview: where the glass's light stands, degrees; as the phone's turn would put it)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n",f);}
 int main(int argc,char**argv){
-    App*a=calloc(1,sizeof(*a));if(!a)return 1;initialize(a);bool benchmark=false,benchmark_motion=false;int preview_press=0;const char*gpu_helper=NULL,*gpu_libs=NULL;const char*preview_name=NULL,*render_path=NULL,*workflow_name=NULL,*boot_theme=NULL,*splash_pictures=NULL;
+    App*a=calloc(1,sizeof(*a));if(!a)return 1;initialize(a);bool benchmark=false,benchmark_motion=false;int preview_press=0;const char*gpu_helper=NULL,*gpu_libs=NULL,*preview_light=NULL;const char*preview_name=NULL,*render_path=NULL,*workflow_name=NULL,*boot_theme=NULL,*splash_pictures=NULL;
     for(int n=1;n<argc;n++){
         const char*arg=argv[n];if(!strcmp(arg,"--self-test")){free(a->pixels);free(a);return self_test();}
         if(!strcmp(arg,"--help")){usage(stdout);free(a->pixels);free(a);return 0;}
@@ -14073,7 +14093,7 @@ int main(int argc,char**argv){
         else if(!strcmp(arg,"--boot-splash-frame"))boot_theme=v;
         else if(!strcmp(arg,"--splash-pictures"))splash_pictures=v;
         else if(!strcmp(arg,"--language")){for(unsigned int language=0;language<LANGUAGE_COUNT;language++)if(!strcmp(v,language_codes[language]))ui_language=language;}
-        else if(!strcmp(arg,"--preview"))preview_name=v;else if(!strcmp(arg,"--press"))preview_press=atoi(v);else if(!strcmp(arg,"--gpu"))gpu_helper=v;else if(!strcmp(arg,"--gpu-libs"))gpu_libs=v;else if(!strcmp(arg,"--render"))render_path=v;else if(!strcmp(arg,"--render-native")){render_path=v;a->render_native=true;}else if(!strcmp(arg,"--workflow"))workflow_name=v;else{usage(stderr);return 2;}
+        else if(!strcmp(arg,"--preview"))preview_name=v;else if(!strcmp(arg,"--press"))preview_press=atoi(v);else if(!strcmp(arg,"--light"))preview_light=v;else if(!strcmp(arg,"--gpu"))gpu_helper=v;else if(!strcmp(arg,"--gpu-libs"))gpu_libs=v;else if(!strcmp(arg,"--render"))render_path=v;else if(!strcmp(arg,"--render-native")){render_path=v;a->render_native=true;}else if(!strcmp(arg,"--workflow"))workflow_name=v;else{usage(stderr);return 2;}
     }
     /* The boot splash of a theme for the kernel to draw from misc (boot_splash.py, 2026-11-21). */
     if(splash_pictures){
@@ -14119,6 +14139,10 @@ int main(int argc,char**argv){
         if(preview_press>0){a->pointer_down=true;a->pressed_action=preview_press;a->pressed_at=a->now>1000?a->now-1000:0;if(a->now<1000)a->now=1000;}
         /* --gpu HELPER: the frame as the GPU's glass shows it, read back from the helper (a preview has no panel) */
         if(gpu_helper)(void)gg_client_start(gpu_helper,gpu_libs,-1);
+        /* --light: the glass lit from there, as the phone's turn would light it (the GPU's glass takes it exactly) */
+        if(preview_light){float az=glass_light.azimuth,el=glass_light.height,pw=glass_light.power;
+            if(sscanf(preview_light,"%f,%f,%f",&az,&el,&pw)<1){fprintf(stderr,"--light AZIMUTH[,HEIGHT[,POWER]]\n");return 2;}
+            glass_live_fine=gg.ready;glass_live_set(az,el,pw);glass_live.stamp++;}
         render(a);
         if(gg_mode){
             if(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT)){for(int y=0;y<NH;y++)memcpy(a->pixels+(size_t)y*NW,gg.out+(size_t)y*GG_STRIDE,(size_t)NW*sizeof(uint32_t));
