@@ -50,6 +50,8 @@ typedef struct {
 	bool seen_valid, force;
 	unsigned long long next_check, retry_at;
 	unsigned long long written, played;
+	unsigned long long slave_base;	/* the browser's frames written before the slave open now was opened */
+	snd_pcm_uframes_t primed;	/* the silence that slave was given before them */
 	int event_fd;
 } Switch;
 
@@ -159,6 +161,8 @@ static void start_moved(Switch *s, snd_pcm_t *pcm, snd_pcm_uframes_t buffer, snd
 		snd_pcm_sframes_t n = snd_pcm_writei(pcm, silence, frames);
 		if (n < 0 && snd_pcm_recover(pcm, (int)n, 1) >= 0)
 			n = snd_pcm_writei(pcm, silence, frames);
+		if (n > 0)
+			s->primed = (snd_pcm_uframes_t)n;
 		free(silence);
 	}
 	if (snd_pcm_state(pcm) == SND_PCM_STATE_PREPARED)
@@ -185,6 +189,8 @@ static int reopen(Switch *s, const char *name)
 			if (open_slave(s, s->fallback, &pcm, &buffer) >= 0) {
 				s->slave = pcm;
 				s->slave_buffer = buffer;
+				s->slave_base = s->written;
+				s->primed = 0;
 				copy_name(s->current, s->fallback);
 				if (running)
 					start_moved(s, pcm, buffer, old_delay);
@@ -195,6 +201,8 @@ static int reopen(Switch *s, const char *name)
 			return err;
 		s->slave = pcm;
 		s->slave_buffer = buffer;
+		s->slave_base = s->written;
+		s->primed = 0;
 		if (running)
 			start_moved(s, pcm, buffer, old_delay);
 		return 0;
@@ -219,6 +227,8 @@ static int reopen(Switch *s, const char *name)
 			if (back >= 0) {
 				s->slave = pcm;
 				s->slave_buffer = buffer;
+				s->slave_base = s->written;
+				s->primed = 0;
 				copy_name(s->current, was);
 				if (running)
 					start_moved(s, pcm, buffer, old_delay);
@@ -234,6 +244,8 @@ static int reopen(Switch *s, const char *name)
 	}
 	s->slave = pcm;
 	s->slave_buffer = buffer;
+	s->slave_base = s->written;
+	s->primed = 0;
 	copy_name(s->current, name);
 	if (running)
 		start_moved(s, pcm, buffer, old_delay);
@@ -315,7 +327,8 @@ static int sw_hw_free(snd_pcm_ioplug_t *io)
 static int sw_prepare(snd_pcm_ioplug_t *io)
 {
 	Switch *s = io->private_data;
-	s->written = s->played = 0;
+	s->written = s->played = s->slave_base = 0;
+	s->primed = 0;
 	if (!s->slave)
 		return -EBADFD;
 	snd_pcm_drop(s->slave);
@@ -349,13 +362,23 @@ static snd_pcm_sframes_t sw_pointer(snd_pcm_ioplug_t *io)
 		return -EBADFD;
 	if (snd_pcm_state(s->slave) == SND_PCM_STATE_XRUN)
 		return -EPIPE;
-	snd_pcm_sframes_t delay = 0;
-	if (snd_pcm_delay(s->slave, &delay) < 0 || delay < 0)
-		delay = 0;
+	/* What the slave has taken out of its buffer, not its delay: BlueALSA's delay holds the headphones' transport delay
+	   too (150 ms and more), which never drains, and a browser with a shorter buffer than that saw no frame played and
+	   waited for good (2026-11-30, a tester, #19: the video paused when the earbuds connected and never played again;
+	   reproduced on a computer with an output reporting such a delay, switch-repro/repro-lag.sh). The delay still goes
+	   to the browser (sw_delay), so the picture keeps in step with the sound. */
+	snd_pcm_sframes_t avail = snd_pcm_avail(s->slave);
+	if (avail == -EPIPE)
+		return -EPIPE;
+	if (avail < 0 || (snd_pcm_uframes_t)avail > s->slave_buffer)
+		avail = (snd_pcm_sframes_t)s->slave_buffer;
+	long long queued = (long long)s->slave_buffer - (long long)avail;
+	long long given = (long long)(s->written - s->slave_base) + (long long)s->primed;
+	long long taken = given - queued - (long long)s->primed;   /* the silence goes first */
 	long long extra = (long long)io->buffer_size - (long long)s->slave_buffer;
 	if (extra < 0)
 		extra = 0;
-	long long played = (long long)s->written - (long long)delay - extra;
+	long long played = (long long)s->slave_base + (taken > 0 ? taken : 0) - extra;
 	if (played > (long long)s->played)
 		s->played = (unsigned long long)played;
 	return (snd_pcm_sframes_t)(s->played % io->buffer_size);
