@@ -375,25 +375,28 @@ def start(argv, nice=5, idle_io=False, env=None):
                             env=env or {'PATH': '/usr/bin:/usr/sbin:/bin:/sbin'})
 
 
-# BlueALSA plays to headphones in SBC only (#19, 2026-11-29): a tester's earbuds chose AAC and nothing was heard, from the
-# browser and from the player alike, while BlueALSA had their stream at full volume. SBC is the codec every A2DP device
-# must take (bluealsa(8): it cannot be disabled); --codec=-AAC takes AAC off the default list.
+# The codecs: LDAC, AAC and SBC, the headphones choosing (2026-11-30, a tester, #19: «lower than usual volume could be
+# due to SBC; I use them with LDAC normally»). beta45 took AAC off after a log showed AAC and silence; beta46's log
+# showed SBC and silence too, and the cause was the headphones' own volume, which BlueALSA never sent (fixed in beta46:
+# native volume, sent full). LDAC is not on BlueALSA's default list (bluealsa(8)): --codec=LDAC puts it on; the image's
+# BlueALSA has libldac and fdk-aac; AAC is named too, so the list does not depend on BlueALSA's defaults. SBC stays on:
+# every A2DP device takes it.
 # Music only, A2DP: with SBC the stream played and the earbuds stayed silent while they had their call profile (HFP)
 # open beside it (#19, beta45's log); the recovery has no use for call audio.
 # --loglevel=info: its log tells each stream it opened (#19).
-BLUEALSA_ARGV = ['/usr/bin/bluealsa', '--loglevel=info', '--codec=-AAC', '-p', 'a2dp-source']
+BLUEALSA_ARGV = ['/usr/bin/bluealsa', '--loglevel=info', '--codec=AAC', '--codec=LDAC', '-p', 'a2dp-source']
 
 
 def start_bluealsa(wait=0.5):
-    """BlueALSA with SBC; with its own codecs when it refuses the option (one built without AAC would not know
-    the name, and Bluetooth sound would be gone)."""
+    """BlueALSA with LDAC as well; with its own codecs when it refuses the option (one built without LDAC would not
+    know the name, and Bluetooth sound would be gone)."""
     process = start(BLUEALSA_ARGV)
     deadline = time.monotonic() + wait
     while process.poll() is None and time.monotonic() < deadline:
         time.sleep(0.05)
     if process.poll() is None:
         return process
-    log('bluealsa refused --codec=-AAC (exit %s): started with its own codecs' % process.returncode)
+    log('bluealsa refused --codec=AAC --codec=LDAC (exit %s): started with its own codecs' % process.returncode)
     return start([arg for arg in BLUEALSA_ARGV if not arg.startswith('--codec=')])
 
 

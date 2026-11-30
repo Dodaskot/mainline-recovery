@@ -232,10 +232,12 @@ class HeadphoneVolumeTests(unittest.TestCase):
 
 
 class CodecTests(unittest.TestCase):
-    """#19 (2026-11-29): the earbuds chose AAC and played nothing; BlueALSA plays SBC, the codec every headphone takes."""
+    """#19: LDAC put on BlueALSA's list, AAC left on it, SBC always (2026-11-30: the tester's earbuds normally play LDAC)."""
 
-    def test_bluealsa_is_asked_for_sbc_only(self):
-        self.assertIn('--codec=-AAC', media_service.BLUEALSA_ARGV)
+    def test_bluealsa_offers_ldac_and_keeps_aac(self):
+        self.assertIn('--codec=LDAC', media_service.BLUEALSA_ARGV)
+        self.assertIn('--codec=AAC', media_service.BLUEALSA_ARGV)
+        self.assertNotIn('--codec=-AAC', media_service.BLUEALSA_ARGV)
         self.assertEqual(media_service.BLUEALSA_ARGV[0], '/usr/bin/bluealsa')
         # music only: no call profile beside it (#19, beta45)
         self.assertEqual([media_service.BLUEALSA_ARGV[k + 1] for k, a in enumerate(media_service.BLUEALSA_ARGV) if a == '-p'],
@@ -260,8 +262,8 @@ class CodecTests(unittest.TestCase):
         with mock.patch.object(media_service, 'start', start), mock.patch.object(media_service, 'log'):
             self.assertIsInstance(media_service.start_bluealsa(wait=0.2), Running)
         self.assertEqual(started[0], media_service.BLUEALSA_ARGV)
-        self.assertNotIn('--codec=-AAC', started[1])
-        self.assertEqual(started[1], [a for a in media_service.BLUEALSA_ARGV if a != '--codec=-AAC'])
+        self.assertFalse([a for a in started[1] if a.startswith('--codec=')])
+        self.assertEqual(started[1], [a for a in media_service.BLUEALSA_ARGV if not a.startswith('--codec=')])
 
     def test_one_that_takes_it_is_kept(self):
         class Running:
