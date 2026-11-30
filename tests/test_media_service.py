@@ -110,6 +110,25 @@ class SoundOutputTests(unittest.TestCase):
                 self.assertEqual((root / 'output').read_text(), 'a22x_phone\n')
             self.assertEqual([e['event'] for e in told], ['error'])
 
+    def test_a_refused_connection_is_told_only_if_the_device_did_not_connect(self):
+        # #19 (2026-11-30): the earbuds connected by themselves while Connect was refused, and the page said «Failed»
+        told = []
+        bt = media_service.Bluetooth.__new__(media_service.Bluetooth)
+        bt.service = mock.Mock(tell=told.append)
+        bt.pending = {7: ('connect', 'AA:BB:CC:DD:EE:01'), 8: ('connect', 'AA:BB:CC:DD:EE:02')}
+        bt.refused = {}
+        bt.question = None
+        bt.devices = {}
+        bt.path = lambda address: '/org/bluez/hci0/dev_' + address.replace(':', '_')
+        failed = lambda serial: mock.Mock(kind=media_service.dbus_min.ERROR, fields={'reply': serial, 'error': 'org.bluez.Error.Failed'})
+        bt.finished(failed(7)); bt.finished(failed(8))
+        self.assertEqual(told, [])
+        bt.devices[bt.path('AA:BB:CC:DD:EE:01')] = {'Connected': True}
+        bt.refused = {a: (0, text) for a, (when, text) in bt.refused.items()}
+        bt.tell_refused()
+        self.assertEqual([e['address'] for e in told], ['AA:BB:CC:DD:EE:02'])
+        self.assertEqual(bt.refused, {})
+
     def test_the_players_hold_takes_the_browser_off_the_headphones_and_gives_them_back(self):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:

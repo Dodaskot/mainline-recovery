@@ -413,6 +413,7 @@ class Bluetooth:
         self.batteries = {}       # path -> percent
         self.adapter = {}
         self.pending = {}         # serial -> (what, address)
+        self.refused = {}         # address -> (when to tell, the message): a connection refused, told if still not connected then
         self.question = None      # (call message, kind) waiting for the owner's answer
 
     def connect(self):
@@ -561,11 +562,15 @@ class Bluetooth:
                 # (0x4040) when the MP3 played, «a lot lower than normal»).
                 if changed.get('Running'):
                     try:
-                        address = sound.state().get('bluetooth')
+                        chosen = sound.state()
                     except (OSError, ValueError):
-                        address = None
+                        chosen = {}
+                    address = chosen.get('bluetooth')
                     if address:
                         self.full_volume(address)
+                        # how loud the recovery itself is (sound.py's softvol before BlueALSA, the keys and Quick
+                        # Settings): with the headphones full, it is what sets the level (#19: «still kinda low»)
+                        log("sound: the recovery's own volume %s%%" % chosen.get('volume', '?'))
                 return
         self.service.changed = True
 
@@ -645,7 +650,13 @@ class Bluetooth:
                     'org.bluez.Error.AuthenticationCanceled': 'The pairing was cancelled',
                     'org.bluez.Error.ConnectionAttemptFailed': 'The device did not answer',
                     'org.bluez.Error.InProgress': None, 'org.bluez.Error.AlreadyExists': None}.get(name, 'Bluetooth: ' + name.split('.')[-1])
-            if text:
+            if text and what == 'connect' and address:
+                # Headphones that connect by themselves at the same moment make BlueZ refuse the request
+                # (2026-11-30, a tester, #19: «the Bluetooth page says error when I hit connect», the earbuds
+                # connected; bluetoothd: «Operation already in progress»): told only if, two seconds later, the
+                # device is still not connected.
+                self.refused[address] = (time.monotonic() + 2, text)
+            elif text:
                 self.service.tell({'event': 'error', 'message': text, 'address': address})
         elif what == 'pair':
             # Paired: trusted, so it may come back by itself, then connected.
@@ -655,6 +666,16 @@ class Bluetooth:
                 pass
             self.call_async('connect', address, self.path(address), 'org.bluez.Device1', 'Connect')
         self.service.changed = True
+
+    def tell_refused(self):
+        """The refusals of connections whose two seconds are over, told unless the device connected meanwhile."""
+        now = time.monotonic()
+        for address, (when, text) in list(self.refused.items()):
+            if now < when:
+                continue
+            del self.refused[address]
+            if not self.devices.get(self.path(address), {}).get('Connected'):
+                self.service.tell({'event': 'error', 'message': text, 'address': address})
 
     def agent_call(self, call):
         """org.bluez.Agent1: numbers to compare or to type on a keyboard go to the interface."""
@@ -934,6 +955,8 @@ class Service:
                     log(name, 'ended with', process.returncode)
                     del self.processes[name]
                     self.changed = True
+            if self.bt and self.bt.refused:
+                self.bt.tell_refused()
             if self.pairings_due and time.monotonic() >= self.pairings_due:
                 self.pairings, done = save_pairings(self.pairings)
                 self.pairings_due = 0.0 if done else time.monotonic() + 5

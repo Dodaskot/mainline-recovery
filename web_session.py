@@ -298,18 +298,29 @@ BT_ADDRESS = re.compile(r'\b[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\b')
 ALSA_LINES = 20
 
 
+SWITCH_LINES = 400  # the sound switch's lines in a session at most
+
+
 def forward_errors(fd, limit=200, out=None):
     """Chromium's errors to the recovery's log (2026-11-20, a tester: the browser stayed blank and
     the log said nothing): only its ERROR and FATAL lines, addresses masked, at most LIMIT of them.
     Reads FD to its end in a thread of its own, which it returns."""
     def pump():
         count = 0
+        switch_lines = 0
         alsa = set()
         with os.fdopen(fd, 'rb') as stream:
             for raw in stream:
                 line = raw.decode('utf-8', 'replace').rstrip()
                 # ALSA's own errors, each once (2026-11-29, a tester, #19: the sound stayed on the speaker with the
                 # headphones chosen, and the log said nothing; the switch tries the headphones every second).
+                # The browser's sound switch (media/a22x_switch.c): where its sound goes and why not to the headphones;
+                # it writes the same line at most once in 30 seconds (2026-11-30, #19: its lines never reached the log).
+                if line.startswith('a22x_switch: '):
+                    if switch_lines < SWITCH_LINES:
+                        switch_lines += 1
+                        print('browser: ' + BT_ADDRESS.sub('XX:XX:XX:XX:XX:XX', line)[:300], file=out or sys.stderr, flush=True)
+                    continue
                 if line.startswith('ALSA lib '):
                     masked = BT_ADDRESS.sub('XX:XX:XX:XX:XX:XX', ADDRESS.sub('<address>', line))[:300]
                     if masked not in alsa and len(alsa) < ALSA_LINES:

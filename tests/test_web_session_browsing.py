@@ -129,6 +129,18 @@ class ErrorsToTheLog(unittest.TestCase):
         self.assertTrue(shown[1].endswith('Unknown PCM a22x_bt'))
         self.assertIn(':ERROR:', shown[2])
 
+    def test_the_sound_switch_lines_reach_the_log(self):
+        # #19 (2026-11-30): the switch said where the browser's sound went, and the log never showed it
+        import io
+        read, write = os.pipe()
+        lines = ['a22x_switch: plays to a22x_bt:DEV=00:11:22:33:44:55', 'a22x_switch: moved to a22x_quiet', 'not a line for the log']
+        os.write(write, ('\n'.join(lines) + '\n').encode())
+        os.close(write)
+        out = io.StringIO()
+        web_session.forward_errors(read, out=out).join(5)
+        shown = out.getvalue().splitlines()
+        self.assertEqual(shown, ['browser: a22x_switch: plays to a22x_bt:DEV=XX:XX:XX:XX:XX:XX', 'browser: a22x_switch: moved to a22x_quiet'])
+
 
 @unittest.skipIf(web_session is None, 'web_session needs PIL')
 class LiveTabs(unittest.TestCase):
