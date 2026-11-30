@@ -239,7 +239,7 @@ static const char*GG_GLASS_FS=
     "  mediump float m1=1.-N.z,m2=m1*m1,F=mat0.x+(1.-mat0.x)*m2*m2*m1;\n"
     "  vec3 Rf=reflect(V,N);mediump float sky=.5+.5*dot(normalize(Rf+vec3(0.,0.,.2)),normalize(vec3(lxy,L.z)));\n"
     "  float nh=max(dot(N,Hh),0.),n0=Hh.z;\n"
-    "  mediump float far=max(dot(-g,lxy),0.),bd=(d/B-.35)/.22,caus=far*far*exp(-bd*bd)*1.6;\n"
+    "  mediump float far=max(dot(-g,lxy),0.),bd=(d/B-.35)/.22,fq=far*far,caus=fq*fq*exp(-bd*bd)*2.7;\n"
     "  mediump vec3 cc=mix(glow.rgb,vec3(1.,.95,.86),clamp(caus-.6,0.,1.));\n"
     "  mediump float lit=max(dot(g,lxy),0.);\n"
     "  mediump vec3 edge=mix(glow.rgb,vec3(1.),.35+.65*lit)*(smoothstep(2.2,0.,d)*(.35+.65*lit)*power*mat1.x*look.z);\n"

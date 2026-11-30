@@ -2438,7 +2438,9 @@ static void fx_lay(App*a,const FxPane*p,bool container){
 static void fx_flush(App*a){if(fx_pane_set){fx_pane_set=false;fx_lay(a,&fx_pane,false);}}
 /* A press of the pending pane R, laid over its glass when its glass is laid (fx_lay); false: R is no pending liquid glass,
    the press is drawn at once by the caller. */
+static void gg_press(Rect r,unsigned int outline_alpha);
 static bool fx_press(Rect r,uint32_t ink,unsigned int veil_alpha,unsigned int outline_alpha){
+    gg_press(r,outline_alpha);
     if(!fx_pane_set||ui_effects!=FX_MAX||fx_aero())return false;
     Rect o=fx_pane.r;
     if(o.x!=r.x||o.y!=r.y||o.w!=r.w||o.h!=r.h)return false;
@@ -2839,7 +2841,9 @@ static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tone,unsigned i
     int w=x1-x0,h=y1-y0,m=w<h?w:h;float rad=(float)radius*1.5f;if(rad>(float)m*.5f)rad=(float)m*.5f;
     GgPane*p=&gg.sh->panes[gg_count++];memset(p,0,sizeof(*p));
     p->box[0]=(float)x0;p->box[1]=(float)y0;p->box[2]=(float)x1;p->box[3]=(float)y1;
-    p->clip[0]=(float)cx0;p->clip[1]=(float)cy0;p->clip[2]=(float)cx1;p->clip[3]=(float)cy1;
+    /* what may be drawn of it: the page's view, not the pane's own box within it; its shadow falls outside its box (a
+       shadow clipped to its pane's box was never seen: 2026-11-30, a pressed tile's lift changed no pixel round it) */
+    p->clip[0]=(float)b.x0;p->clip[1]=(float)b.y0;p->clip[2]=(float)b.x1;p->clip[3]=(float)b.y1;
     p->radius=rad;p->thick=.9f;p->kind=nested?(float)GG_BUTTON:(float)GG_ROOT;
     /* the rim as the references draw it: a button's about an eighth of its smaller side (the CPU's convex buttons have .24) */
     p->bevel=nested?fminf((float)m*.13f,26.f):fminf((float)m*GLASS_BEVEL,28.f);
@@ -3353,6 +3357,19 @@ static void register_button(App*a,Rect r,int action,bool enabled,int hold){
 }
 static bool pressed(const App*a,int action){return a->pointer_down&&a->pressed_action==action;}
 /* A press eases in over 90 ms (2026-11-28: with the effects on); the maximum adds a rim of the accent. */
+/* The GPU's pane of R is held down (OUTLINE_ALPHA of 170 as the press eases in): the glass sinks toward the page, so its
+   shadow draws in and it bends what lies under it less, and it takes a little of the accent (2026-11-30: under the
+   GPU's glass a press was its veil and outline alone, and a light tile's changed 4 levels of 255). The veil and the
+   outline are drawn over it by the caller as before. */
+static void gg_press(Rect r,unsigned int outline_alpha){
+    if(!gg_mode||gg_count<=0||!outline_alpha)return;
+    GgPane*p=&gg.sh->panes[gg_count-1];
+    if(p->box[0]!=(float)nx(r.x)||p->box[1]!=(float)nx(r.y)||p->box[2]!=(float)nx(r.x+r.w)||p->box[3]!=(float)nx(r.y+r.h))return;
+    float lv=fminf((float)outline_alpha/170.f,1.f),k=.16f*lv;uint32_t ink=ORANGE;
+    p->glow[3]*=1.f-.65f*lv;p->thick*=1.f-.3f*lv;p->band*=1.f-.5f*lv;
+    p->tint[0]+=((float)(ink>>16&255u)/255.f-p->tint[0])*k;p->tint[1]+=((float)(ink>>8&255u)/255.f-p->tint[1])*k;p->tint[2]+=((float)(ink&255u)/255.f-p->tint[2])*k;
+    p->body=fminf(p->body+.10f*lv,1.f);
+}
 static unsigned int press_level(const App*a,unsigned int full){
     if(ui_effects==FX_OFF)return full;
     uint64_t held=a->now>a->pressed_at?a->now-a->pressed_at:0;return held>=90?full:(unsigned int)(full*(held+20)/110);
@@ -14150,7 +14167,10 @@ int main(int argc,char**argv){
                 /* A22X_GPU_PANES=1: the panes as they were handed over, for measuring a render against a reference */
                 if(getenv("A22X_GPU_PANES"))for(int k=0;k<gg_count;k++){const GgPane*q=&gg.sh->panes[k];
                     printf("pane %d kind=%d box=%.0f,%.0f,%.0f,%.0f radius=%.1f bevel=%.1f tint=%.3f,%.3f,%.3f,%.2f lift=%.1f body=%.2f\n",k,(int)q->kind,(double)q->box[0],(double)q->box[1],(double)q->box[2],(double)q->box[3],(double)q->radius,(double)q->bevel,
-                        (double)q->tint[0],(double)q->tint[1],(double)q->tint[2],(double)q->tint[3],(double)q->glow[3],(double)q->body);}}
+                        (double)q->tint[0],(double)q->tint[1],(double)q->tint[2],(double)q->tint[3],(double)q->glow[3],(double)q->body);}
+                /* and where a touch is taken (native pixels, the page's rows): a control's own rectangle, not its shadow's */
+                if(getenv("A22X_GPU_PANES"))for(int k=0;k<a->button_count;k++){const Button*b=&a->buttons[k];
+                    printf("hit %d action=%d enabled=%d box=%d,%d,%d,%d\n",k,b->action,(int)b->enabled,nx(b->r.x),nx(b->r.y),nx(b->r.x+b->r.w),nx(b->r.y+b->r.h));}}
             else render(a);
             gg_client_stop(false);
         }int rc=write_ppm(a,render_path)?0:1;free(a->pixels);free(a);return rc;}
