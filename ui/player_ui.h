@@ -64,7 +64,8 @@ static void render_player_outputs(App*a);
    cover and the buttons away with the queue). Only the list under the player scrolls, in its own part of the page:
    from TOP down to the bars. */
 static void player_list_begin(App*a,int top){
-    int bottom=shell_bottom(a);a->mu.list_top=top;a->mu.list_h=bottom-top>60?bottom-top:60;
+    /* the queue reaches down to the gesture handle, as Files' list (#8, 2026-11-30: an empty band under it) */
+    int bottom=shell_bottom(a)+(foot_drop(a)>42?foot_drop(a)-42:0);a->mu.list_top=top;a->mu.list_h=bottom-top>60?bottom-top:60;
     a->clip_active=true;a->clip=(Rect){28,top,664,a->mu.list_h};
 }
 /* ROWS: the height of all the list holds. */

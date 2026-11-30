@@ -5220,21 +5220,22 @@ static void render_file_volume(App*a){
     bool android_locked=android_unmounted;
     bool android_open=!strcmp(v->id,"userdata")&&v->mounted&&!strcmp(v->decrypt_state,"mounted");
     bool can_rw=can_mount&&(android_locked?(v->access_modes_known?v->access_rw:v->decrypt_write_supported):v->write_supported)&&!android_open;
+    int d=foot_drop(a);   /* the buttons and the note come down to the gesture handle (#8, 2026-11-30) */
     if(v->mounted){
         bool open_ok=!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested;
         /* 2026-11-19, a tester: Android shows /data/media/0 as its internal storage; offer it directly. */
         if(!strcmp(v->id,"userdata")){
-            button(a,(Rect){28,1000,320,90},"Open files",A_FS_OPEN,open_ok,false,0);
-            button(a,(Rect){372,1000,320,90},"Internal storage",A_FS_OPEN_MEDIA,open_ok,true,0);
-        }else button(a,(Rect){28,1000,664,90},"Open files",A_FS_OPEN,open_ok,true,0);
-        button(a,(Rect){28,1120,320,86},android_open?(v->session_reusable?T("Unmount to change mode"):T("Mode after restart")):(v->read_only?"Enable writes":"Read-only"),v->read_only?A_FS_MOUNT_RW:A_FS_MOUNT_RO,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&!android_open&&(!v->read_only||can_rw),false,0);
-        button(a,(Rect){372,1120,320,86},"Unmount",A_FS_UNMOUNT,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested),false,0);
+            button(a,(Rect){28,1000+d,320,90},"Open files",A_FS_OPEN,open_ok,false,0);
+            button(a,(Rect){372,1000+d,320,90},"Internal storage",A_FS_OPEN_MEDIA,open_ok,true,0);
+        }else button(a,(Rect){28,1000+d,664,90},"Open files",A_FS_OPEN,open_ok,true,0);
+        button(a,(Rect){28,1120+d,320,86},android_open?(v->session_reusable?T("Unmount to change mode"):T("Mode after restart")):(v->read_only?"Enable writes":"Read-only"),v->read_only?A_FS_MOUNT_RW:A_FS_MOUNT_RO,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&!android_open&&(!v->read_only||can_rw),false,0);
+        button(a,(Rect){372,1120+d,320,86},"Unmount",A_FS_UNMOUNT,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested),false,0);
     }else{
         bool internal=!strcmp(v->id,"userdata")||!strcmp(v->id,"cache");
         bool admitted=!a->flash_pick&&!a->theme_pick&&(internal||!strncmp(v->id,"sdcard",6)||!strncmp(v->id,"usb-",4));
         if(!admitted){
-            button(a,(Rect){28,1000,664,90},"Mount read-only",A_FS_MOUNT_RO,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&can_mount,true,0);
-            button(a,(Rect){28,1120,664,86},"Mount with write access",A_FS_MOUNT_RW,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&can_rw,false,0);
+            button(a,(Rect){28,1000+d,664,90},"Mount read-only",A_FS_MOUNT_RO,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&can_mount,true,0);
+            button(a,(Rect){28,1120+d,664,86},"Mount with write access",A_FS_MOUNT_RW,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&can_rw,false,0);
         }else{
             button(a,(Rect){28,1000,664,80},"Mount read-only",A_FS_MOUNT_RO,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&can_mount,true,0);
             button(a,(Rect){28,1092,664,76},"Mount with write access",A_FS_MOUNT_RW,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&can_rw,false,0);
@@ -5258,8 +5259,8 @@ static void render_file_volume(App*a){
             return;
         }
     }
-    text_tile(a,1270,0,MUTED,"Encrypted Android data needs a working decryption service. Raw boot images and firmware partitions cannot be browsed as folders.",5);
-    files_note(a,1444);
+    text_tile(a,1270+d,0,MUTED,"Encrypted Android data needs a working decryption service. Raw boot images and firmware partitions cannot be browsed as folders.",5);
+    files_note(a,1444+d>1500?1500:1444+d);
 }
 
 /* Several entries chosen (2026-11-13, the owner: a long press selects, then delete the selected or
@@ -6000,16 +6001,17 @@ static void render_job_banner(App*a){
         /* 2026-11-22, the owner's mock-ups: Collapse first (the operation goes on behind its indicator,
            and the recovery stays usable), Cancel beside it where the step can be stopped. */
         if(!can||a->job_cancelled){
-            Rect r={28,1262,664,76};rounded(a,r,24,PANEL);icon(a,a->job_cancelled?ICON_CLOCK:ICON_LOCK,50,r.y+20,36,MUTED);
+            int d=foot_drop(a);   /* down to the gesture handle (#8, 2026-11-30) */
+            Rect r={28,1262+d,664,76};rounded(a,r,24,PANEL);icon(a,a->job_cancelled?ICON_CLOCK:ICON_LOCK,50,r.y+20,36,MUTED);
             ellipsis(a,104,r.y+24,568,0,MUTED,a->job_cancelled?"Cancelling...":"This step cannot be stopped safely.");
-            button(a,(Rect){28,1352,664,84},"Collapse",A_JOB_COLLAPSE,true,true,0);return;
+            button(a,(Rect){28,1352+d,664,84},"Collapse",A_JOB_COLLAPSE,true,true,0);return;
         }
         if(a->job_cancel_asked){
-            Rect r={28,1232,664,206};rounded(a,r,26,PANEL);text(a,52,r.y+26,1,ORANGE,"Stop this operation?");
+            Rect r={28,1232+foot_drop(a),664,206};rounded(a,r,26,PANEL);text(a,52,r.y+26,1,ORANGE,"Stop this operation?");
             button(a,(Rect){52,r.y+98,296,84},"Keep going",A_JOB_KEEP,true,false,0);button(a,(Rect){372,r.y+98,296,84},"Stop",A_JOB_CANCEL_YES,true,true,0);return;
         }
-        button(a,(Rect){28,1352,320,84},"Cancel",A_JOB_CANCEL,true,false,0);
-        button(a,(Rect){372,1352,320,84},"Collapse",A_JOB_COLLAPSE,true,true,0);return;
+        button(a,(Rect){28,1352+foot_drop(a),320,84},"Cancel",A_JOB_CANCEL,true,false,0);
+        button(a,(Rect){372,1352+foot_drop(a),320,84},"Collapse",A_JOB_COLLAPSE,true,true,0);return;
     }
     /* Elsewhere the operation shows as the shell's compact indicator (render_task). */
     if(a){return;}
