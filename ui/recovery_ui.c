@@ -732,6 +732,10 @@ static int page_height_base(const App*a){
     if(a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_CONFIRM)return 1060;
     return a->screen==LIST?860:(a->screen==USB_FILES?1070:(a->screen==SYSTEMS_SEARCH?1086:(a->screen==SAMSUNG_REVIEW?1074:(a->screen==ANDROID_IMAGE?960:1254))));}
 /* Above the tabs and an operation's indicator, where they show (shell_ui.h). */
+/* How far a page's bottom actions come down when neither the tabs nor an operation's indicator are under them: to
+   just above the gesture handle, as Files' row (2026-11-30, a tester, #8: Backup, Restore and Verify backup kept
+   their buttons where the tabs would be, an empty band under them). */
+static int foot_drop(const App*a){return shell_bottom(a)<1484?0:96;}
 static int page_height(const App*a){int h=page_height_base(a),room=shell_bottom(a)-page_top(a);return a->screen!=WEB_BROWSER&&room<h?room:h;}
 static Rect page_viewport(const App*a){return(Rect){28,page_top(a),664,page_height(a)};}
 static bool page_scrolls(const App*a){return (a->screen==WEB_BROWSER&&(a->web_grid||a->web_page)&&!a->web_menu)||(a->screen==LIST&&a->list_category==1&&!a->install.pick_backup)||a->screen==ANDROID_MENU||a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_DETAIL||a->screen==ANDROID_MODULE_CONFIRM||a->screen==ROOT_PAGE||a->screen==SAMSUNG_REVIEW||a->screen==ANDROID_IMAGE||a->screen==THEME||a->screen==TERMINAL_THEME||a->screen==SYSTEM||a->screen==USB_FILES||a->screen==STORAGE||a->screen==SYSTEMS_CATALOG||a->screen==SYSTEMS_SEARCH||a->screen==SYSTEMS_TIMEZONE||a->screen==WIPE_VOLUMES||a->screen==AUTOMOUNT_SETTINGS
@@ -3935,13 +3939,14 @@ static void render_backup(App*a){
      ellipsis(a,120,r.y+64,500,0,MUTED,"Home, accounts, settings, packages: for another system or device");icon(a,ICON_CHEVRON,640,r.y+44,32,MUTED);register_button(a,r,A_LD,ui_free(a),0);}
     destination(a,930);
     /* 2026-11-13 review: the switch sat above Review backup and said nothing of what it leaves out. */
-    text_tile(a,1106,0,a->backup_encrypt?ORANGE:MUTED,!strcmp(a->profile,"linux")&&!a->linux_backup_available&&a->inventory_ok?"Compact Linux backup tools are unavailable in this recovery. Refresh system status to check availability.":
+    int d=foot_drop(a);
+    text_tile(a,1106+d,0,a->backup_encrypt?ORANGE:MUTED,!strcmp(a->profile,"linux")&&!a->linux_backup_available&&a->inventory_ok?"Compact Linux backup tools are unavailable in this recovery. Refresh system status to check availability.":
               a->backup_encrypt?"The password protects copies of Android, Linux data and archives made in Files. Linux snapshots, the recovery image and EFS and IMEI are saved without it.":
               "Planning measures the compressed size and checks free space on the destination. Userdata stays offline afterward.",5);
-    {Rect r={28,1232,664,74};rounded(a,r,20,a->backup_encrypt?PANEL2:PANEL);int cx=66,cy=r.y+37;
+    {Rect r={28,1232+d,664,74};rounded(a,r,20,a->backup_encrypt?PANEL2:PANEL);int cx=66,cy=r.y+37;
      if(a->backup_encrypt){vector_circle(a,cx,cy,16,16,ORANGE);vector_line(a,cx-7,cy,cx-2,cy+6,3,ON_ORANGE);vector_line(a,cx-2,cy+6,cx+8,cy-6,3,ON_ORANGE);}else vector_circle(a,cx,cy,16,3,LINE);
      ellipsis(a,104,r.y+20,560,1,TEXT,"Protect copies with a password");register_button(a,r,A_BACKUP_ENCRYPT,ui_free(a),0);}
-    button(a,(Rect){28,1322,664,94},"Review backup",A_REVIEW_BACKUP,ui_free(a)&&a->repository_count>0&&(strcmp(a->profile,"linux")||a->linux_backup_available||a->preview),true,0);
+    button(a,(Rect){28,1322+d,664,94},"Review backup",A_REVIEW_BACKUP,ui_free(a)&&a->repository_count>0&&(strcmp(a->profile,"linux")||a->linux_backup_available||a->preview),true,0);
 }
 static bool backup_is_linux_v2(const BackupEntry*e){return !strcmp(e->schema,"a22x.backup.v2")&&!strcmp(e->workflow,"linux-partclone-v2")&&!strcmp(e->profile,"linux");}
 static void render_prepare(App*a){
@@ -3971,10 +3976,10 @@ static void render_list(App*a){
         register_button(a,r,A_BACKUP_ITEM+i,ui_free(a)&&(!a->install.pick_backup||(backup_is_linux_v2(e)&&e->path[0]=='/')),0);
     }
     /* Restore also takes a partition image: a dd copy of userdata, a boot image, plain or compressed. */
-    bool images=!a->install.pick_backup&&!a->list_for_verify;int pager=images?1212:1260;
+    bool images=!a->install.pick_backup&&!a->list_for_verify;int d=foot_drop(a),pager=(images?1212:1260)+d;
     if(a->backup_count>rows){button(a,(Rect){28,pager,320,images?60:72},"Previous",A_LIST_PREV,a->list_page>0,false,0);button(a,(Rect){372,pager,320,images?60:72},"Next",A_LIST_NEXT,(a->list_page+1)*rows<a->backup_count,false,0);}
-    if(images)button(a,(Rect){28,1282,664,76},"Restore a partition image",A_RESTORE_IMAGE,ui_free(a),true,0);
-    button(a,(Rect){28,1370,664,72},a->install.pick_backup?"Cancel backup selection":"Choose storage",a->install.pick_backup?A_INSTALL_CANCEL_PICK:A_STORAGE,ui_free(a),false,0);
+    if(images)button(a,(Rect){28,1282+d,664,76},"Restore a partition image",A_RESTORE_IMAGE,ui_free(a),true,0);
+    button(a,(Rect){28,1370+d,664,72},a->install.pick_backup?"Cancel backup selection":"Choose storage",a->install.pick_backup?A_INSTALL_CANCEL_PICK:A_STORAGE,ui_free(a),false,0);
 }
 /* The rule of the backend's validate_name, and a name that differs from the one it has. */
 static bool backup_name_ok(const App*a,const char*s){

@@ -188,8 +188,9 @@ static void render_copies(App*a,int top){
         else{text(a,52,y+20,0,ORANGE,"NO COPY ON THE MOUNTED CARDS");wrapped(a,52,y+60,616,0,MUTED,"Tap a card above: it is mounted read-only and searched. A copy is made in Backup, Phone partitions.",3);y+=180;}
     }
     a->page_content=y+a->page_scroll-top+16;a->clip_active=false;scroll_indicator(a,(Rect){698,top,5,page_height(a)},a->page_scroll,a->page_content,ORANGE);
-    text_tile(a,1208,0,MUTED,"A copy holds BOOT, super and the other partitions of Android. Recovery and cache are in no copy: a restore leaves them as they are.",4);
-    button(a,(Rect){28,1370,664,72},"Read the cards again",A_COPY_REFRESH,free_ui&&!busy,false,0);
+    int d=foot_drop(a);
+    text_tile(a,1208+d,0,MUTED,"A copy holds BOOT, super and the other partitions of Android. Recovery and cache are in no copy: a restore leaves them as they are.",4);
+    button(a,(Rect){28,1370+d,664,72},"Read the cards again",A_COPY_REFRESH,free_ui&&!busy,false,0);
 }
 static void copy_fact(App*a,int y,const char*label,const char*value){
     text(a,52,y,0,MUTED,label);raw_text(true);ellipsis(a,300,y,370,0,TEXT,value);raw_text(false);
