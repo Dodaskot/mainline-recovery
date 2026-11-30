@@ -2677,7 +2677,12 @@ static void aero_glow(App*a,int x,int y,int w,int h){
    (gg_mode): it draws what lies under it as ever, copies that into UNDER, marks its pixels clear in their top byte
    and notes itself for the GPU; what it holds is drawn after, over it. No helper, or one that fails: the CPU's glass,
    as before. */
-typedef struct{pid_t pid;int sock,mem;GgShared*sh;uint32_t*frame,*under,*out,*outs[2],*dense;int cur;size_t size;bool ready,failed,panel;uint32_t serial;char note[96];GgReply last;}GgClient;
+/* UNDER is the UNDER of the page being drawn: the one of UNDERS the frame last handed over (UNDER_SENT) does not use,
+   so the next page may be drawn while the helper draws that frame. PENDING: a frame was handed over and its answer is
+   not taken yet (PENDING_OUT: where it will be, PENDING_AT: when it was handed over). PANES: the page's panes as they
+   are noted, copied to the shared memory when the frame is handed over. */
+typedef struct{pid_t pid;int sock,mem;GgShared*sh;uint32_t*frame,*under,*unders[2],*out,*outs[2],*dense;int cur,under_sent;size_t size;bool ready,failed,panel;uint32_t serial;char note[96];GgReply last;
+    bool pending;uint32_t pending_serial;const uint32_t*pending_out;uint64_t pending_at;GgPane panes[GG_PANES];}GgClient;
 #define GG_STRIDE ((size_t)gg_stride(NW))   /* a row of the shared frames, pixels */
 static GgClient gg={.sock=-1,.mem=-1};
 /* A theme's glass for the GPU (2026-11-30, measured against the owner's references patch by patch: match/regions.py in
@@ -2725,6 +2730,7 @@ static bool gg_client_start(const char*helper,const char*libs,int card){
     if(gg.sh==MAP_FAILED){gg.sh=NULL;gg_client_stop(true);return false;}
     gg.sh->magic=GG_MAGIC;gg.sh->w=NW;gg.sh->h=NH;gg.sh->pane_count=0;gg.sh->look=gg_look_default;
     gg.frame=(uint32_t*)((uint8_t*)gg.sh+GG_SHARED_HEAD);gg.under=(uint32_t*)((uint8_t*)gg.frame+gg_frame_slot(NW,NH));gg.outs[0]=(uint32_t*)((uint8_t*)gg.under+gg_frame_slot(NW,NH));gg.outs[1]=(uint32_t*)((uint8_t*)gg.outs[0]+gg_frame_slot(NW,NH));gg.out=gg.outs[0];
+    gg.unders[0]=gg.under;gg.unders[1]=(uint32_t*)((uint8_t*)gg.outs[1]+gg_frame_slot(NW,NH));gg.under_sent=1;
     int pair[2];if(socketpair(AF_UNIX,SOCK_SEQPACKET,0,pair)<0){gg_client_stop(true);return false;}
     pid_t pid=fork();
     if(pid<0){close(pair[0]);close(pair[1]);gg_client_stop(true);return false;}
@@ -2751,17 +2757,39 @@ static bool gg_client_start(const char*helper,const char*libs,int card){
 /* A frame to the helper and its answer: FLAGS of GG_*; the light as the glass is lit now. False: the helper failed and
    is ended; the caller draws the frame again with the CPU's glass. */
 static void gg_out_free(const uint32_t*out);
-static bool gg_client_frame(const App*a,unsigned int flags){
-    if(!gg.ready)return false;
-    /* the frame goes to the OUT the last one did not: the presenter may still be copying that one to the panel */
-    if(flags&GG_OUT){gg.cur=1-gg.cur;gg.out=gg.outs[gg.cur];if(gg.cur)flags|=GG_OUT_SECOND;gg_out_free(gg.out);}
-    if(flags&GG_UPLOAD_FRAME)for(int y=0;y<NH;y++)memcpy(gg.frame+(size_t)y*GG_STRIDE,a->pixels+(size_t)y*NW,(size_t)NW*sizeof(uint32_t));
-    if(flags&GG_NEW_PANES){gg.sh->pane_count=(uint32_t)gg_count;gg.sh->look=gg_theme()->look;}
-    GgMsg m={GG_MAGIC,flags,glass_live.azimuth,glass_live.height_exact,glass_live.power_exact,++gg.serial};
-    if(send(gg.sock,&m,sizeof(m),MSG_NOSIGNAL)!=(ssize_t)sizeof(m)||!gg_reply(&gg.last,2000)||gg.last.serial!=m.serial){
+/* The answer to the frame handed over, awaited TIMEOUT_MS: false, and the helper ended, when none or a wrong one came. */
+static bool gg_take(int timeout_ms){
+    if(!gg.ready||!gg.pending)return false;
+    gg.pending=false;
+    if(!gg_reply(&gg.last,timeout_ms)||gg.last.serial!=gg.pending_serial){
         fprintf(stderr,"[recovery-ui:gpu] the GPU helper failed; glass on the CPU\n");gg_client_stop(true);return false;}
     return true;
 }
+/* Whether the answer to the frame handed over has come. */
+static bool gg_answered(void){
+    if(!gg.ready||!gg.pending)return false;
+    struct pollfd pf={gg.sock,POLLIN|POLLHUP,0};return poll(&pf,1,0)>0;
+}
+/* A frame handed to the helper: FLAGS of GG_*; the light as the glass is lit now. The page, its panes and what lies under
+   them go with GG_UPLOAD_FRAME, GG_NEW_PANES and GG_UPLOAD_UNDER. An answer still awaited is taken first (that frame is
+   not shown: the caller that wants it shown takes it itself before). False: the helper failed and is ended. */
+static bool gg_hand(const App*a,unsigned int flags){
+    if(!gg.ready)return false;
+    if(gg.pending&&!gg_take(2000))return false;
+    /* the frame goes to the OUT the last one did not: the presenter may still be copying that one to the panel */
+    if(flags&GG_OUT){gg.cur=1-gg.cur;gg.out=gg.outs[gg.cur];if(gg.cur)flags|=GG_OUT_SECOND;gg_out_free(gg.out);}
+    if(flags&GG_UPLOAD_FRAME)for(int y=0;y<NH;y++)memcpy(gg.frame+(size_t)y*GG_STRIDE,a->pixels+(size_t)y*NW,(size_t)NW*sizeof(uint32_t));
+    if(flags&GG_NEW_PANES){memcpy(gg.sh->panes,gg.panes,(size_t)gg_count*sizeof(GgPane));gg.sh->pane_count=(uint32_t)gg_count;gg.sh->look=gg_theme()->look;}
+    if(flags&GG_UPLOAD_UNDER){gg.under_sent=gg.under==gg.unders[1];if(gg.under_sent)flags|=GG_UNDER_SECOND;}
+    GgMsg m={GG_MAGIC,flags,glass_live.azimuth,glass_live.height_exact,glass_live.power_exact,++gg.serial};
+    if(send(gg.sock,&m,sizeof(m),MSG_NOSIGNAL)!=(ssize_t)sizeof(m)){
+        fprintf(stderr,"[recovery-ui:gpu] the GPU helper failed; glass on the CPU\n");gg_client_stop(true);return false;}
+    gg.pending=true;gg.pending_serial=m.serial;gg.pending_out=gg.out;gg.pending_at=milliseconds();
+    return true;
+}
+/* A frame to the helper and its answer. False: the helper failed and is ended; the caller draws the frame again with the
+   CPU's glass. */
+static bool gg_client_frame(const App*a,unsigned int flags){return gg_hand(a,flags)&&gg_take(2000);}
 static void render(App*a);
 /* The frame as it is shown, for what keeps a copy of it (a transition's ends, a blurred backdrop): the CPU's own
    pixels, or with the GPU's glass the frame read back from the helper (a few times a second at most: a read costs
@@ -2849,7 +2877,7 @@ static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tone,unsigned i
         memcpy(gg.under+(size_t)y*GG_STRIDE+cx0,row+cx0,(size_t)(cx1-cx0)*sizeof(uint32_t));
         for(int x=cx0;x<cx1;x++)row[x]|=0xff000000u;}
     int w=x1-x0,h=y1-y0,m=w<h?w:h;float rad=(float)radius*1.5f;if(rad>(float)m*.5f)rad=(float)m*.5f;
-    GgPane*p=&gg.sh->panes[gg_count++];memset(p,0,sizeof(*p));
+    GgPane*p=&gg.panes[gg_count++];memset(p,0,sizeof(*p));
     p->box[0]=(float)x0;p->box[1]=(float)y0;p->box[2]=(float)x1;p->box[3]=(float)y1;
     /* what may be drawn of it: the page's view, not the pane's own box within it; its shadow falls outside its box (a
        shadow clipped to its pane's box was never seen: 2026-11-30, a pressed tile's lift changed no pixel round it) */
@@ -2869,7 +2897,7 @@ static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tone,unsigned i
     p->glow[3]=nested&&r.h>=70?fminf((float)h*.13f,24.f):0.f;
     if(nested){
         /* the root that holds it is a group's container: one restrained border, the volume is its buttons' */
-        for(int k=gg_count-2;k>=0;k--){GgPane*c=&gg.sh->panes[k];
+        for(int k=gg_count-2;k>=0;k--){GgPane*c=&gg.panes[k];
             if(c->kind<.5f&&c->box[0]<=p->box[0]&&c->box[1]<=p->box[1]&&c->box[2]>=p->box[2]&&c->box[3]>=p->box[3]){
                 float cm=fminf(c->box[2]-c->box[0],c->box[3]-c->box[1]);c->bevel=fminf(cm*GLASS_BEVEL,12.f);c->band=.25f;c->rim=.6f;c->hot=.25f;break;}}
     }
@@ -3380,7 +3408,7 @@ static bool pressed(const App*a,int action){return a->pointer_down&&a->pressed_a
    outline are drawn over it by the caller as before. */
 static void gg_press(Rect r,unsigned int outline_alpha){
     if(!gg_mode||gg_count<=0||!outline_alpha)return;
-    GgPane*p=&gg.sh->panes[gg_count-1];
+    GgPane*p=&gg.panes[gg_count-1];
     if(p->box[0]!=(float)nx(r.x)||p->box[1]!=(float)nx(r.y)||p->box[2]!=(float)nx(r.x+r.w)||p->box[3]!=(float)nx(r.y+r.h))return;
     float lv=fminf((float)outline_alpha/170.f,1.f),k=.16f*lv;uint32_t ink=ORANGE;
     p->glow[3]*=1.f-.65f*lv;p->thick*=1.f-.3f*lv;p->band*=1.f-.5f*lv;
@@ -6074,6 +6102,7 @@ static void w7_frame_begin(App*a);static bool w7_desktop_shown(const App*a);stat
 static void render(App*a){
     a->clip_active=false;a->button_count=0;a->kb_drawn=false;fx_discard();glass_frame_begin();
     gg_mode=gg.ready&&ui_effects==FX_MAX&&!fx_aero();gg_count=0;gg_synced=false;glass_live_fine=gg_mode;
+    if(gg_mode)gg.under=gg.unders[1-gg.under_sent];
     w7_frame_begin(a);
     aero_text_glow=fx_aero()&&fx_light()&&ui_theme->backdrop&&a->backdrop;
     if(a->soft_blanked){memset(a->pixels,0,(size_t)NW*NH*sizeof(uint32_t));return;}
@@ -10103,6 +10132,31 @@ static void animation_tick(App*a){
 /* Hidden visual animations do not need frames. Keep a short service cadence
  * while a child, input hold or a scheduled operation still needs polling; the
  * event fds remain in poll so input and media wake it immediately. */
+/* The frame handed to the helper, shown once its answer has come (awaited when WAIT; else only if it is there):
+   true when it was shown. LIGHT_ONLY and PAGE_CPU_US: what it was, for the five seconds' note of the GPU's frames (how
+   many, what the GPU drew them in, how long from the hand-over to the presenter, what a page's cost the CPU). *FAILED:
+   the helper failed or the frame could not be shown; the caller draws with the CPU's glass. */
+static struct{bool light_only;unsigned int page_cpu_us;}gg_handed;
+static bool gg_show(App*a,Display*d,bool wait,bool*failed){
+    *failed=false;
+    if(!gg.pending||(!wait&&!gg_answered()))return false;
+    const uint32_t*out=gg.pending_out;uint64_t handed=gg.pending_at;
+    if(!gg_take(2000)||gg.last.status){*failed=true;return false;}
+    present_from=out;present_stride=GG_STRIDE;bool shown=present_async(a,d);present_from=NULL;
+    if(!shown){*failed=true;return false;}
+    sweep_light_only=(uint8_t)gg_handed.light_only;sweep_frame();
+    static uint64_t since;static unsigned int frames,lights,draw_sum,draw_max,turn_sum,turn_max,sync_sum,page_sum,page_max,page_draw;
+    uint64_t now=milliseconds();unsigned int turn=(unsigned int)(now-handed);
+    if(!since)since=now;
+    frames++;lights+=gg_handed.light_only;draw_sum+=gg.last.draw_us;sync_sum+=gg.last.upload_us;turn_sum+=turn;
+    if(!gg_handed.light_only){page_sum+=gg_handed.page_cpu_us;page_draw+=gg.last.draw_us;if(gg_handed.page_cpu_us>page_max)page_max=gg_handed.page_cpu_us;}
+    if(gg.last.draw_us>draw_max)draw_max=gg.last.draw_us;
+    if(turn>turn_max)turn_max=turn;
+    if(now-since>=5000u){fprintf(stderr,"[recovery-ui:gpu] frames=%u light_only=%u in_ms=%llu gpu_draw_us mean=%u max=%u sync_us mean=%u handed_to_shown_ms mean=%.1f max=%u page_cpu_us mean=%u max=%u page_gpu_us mean=%u panes=%d\n",
+        frames,lights,(unsigned long long)(now-since),draw_sum/frames,draw_max,sync_sum/frames,(double)turn_sum/frames,turn_max,frames>lights?page_sum/(frames-lights):0u,page_max,frames>lights?page_draw/(frames-lights):0u,gg_count);
+        since=now;frames=lights=draw_sum=draw_max=turn_sum=turn_max=sync_sum=page_sum=page_max=page_draw=0;}
+    return true;
+}
 static bool loop_can_present(const App*a,bool soft_presented){return !(a->display_blank_known&&a->display_blanked)&&(!a->soft_blanked||!soft_presented);}
 /* Keep elapsed time and the progress indicator fresh without repainting the page at display rate.
  * Input, page transitions and received media frames retain their usual presentation cadence. */
@@ -14251,7 +14305,7 @@ int main(int argc,char**argv){
         p[count+5]=(struct pollfd){motion.wake,POLLIN,0};motion_tick(a);
         if((dark||a->soft_blanked)&&(a->tr.active||a->tr.armed))transition_cancel(a);
         int timeout=loop_poll_timeout(a,dark,soft_presented,last_frame,display.drm>0);
-        if(sweep.until&&timeout>1)timeout=1;  /* the swept light moves every turn of the loop */
+        if((sweep.until||gg.pending)&&timeout>1)timeout=1;  /* the swept light moves every turn of the loop; a frame with the helper is shown as soon as it answers */
         unsigned int frame_ms;
         int ready=poll(p,(nfds_t)count+6,timeout);
         if(ready>0&&p[count+5].revents){if(sweep.until){uint64_t drained;if(motion.wake>=0&&read(motion.wake,&drained,sizeof(drained))<0){}}else motion_apply(a);}
@@ -14309,6 +14363,8 @@ int main(int argc,char**argv){
         bool progress_frame=loop_progress_due(a,last_frame);
         frame_ms=web_frame||a->pointer_down||(a->qs.visible&&a->qs.settle_at)||sound_animating(a)||web_animating(a)||recents_animating(a)||a->kinetic.active||a->tr.active||a->tr.armed||(a->screen==FILE_PROMPT&&secret_animating(a))||(a->dirty&&a->job.pid&&job_long(a->job.kind))?(display.drm>0?1u:(a->display_hz==90?11u:16u)):
                  (glass_light_moving(a)?glass_light_frame_ms(a,display.drm>0):70u);
+        /* the frame the helper was handed: shown as soon as it has answered */
+        if(gg.pending){bool failed=false;(void)gg_show(a,&display,false,&failed);if(failed){if(gg.ready)gg_client_stop(true);a->dirty=true;}}
         /* only the light moved and the GPU has the page: it draws the glass again, the CPU draws nothing */
         bool light_only=gg_light_dirty&&!a->dirty&&!web_frame&&!progress_frame&&gg.ready&&gg_mode&&gg_synced&&gg.panel&&!a->tr.active&&!a->tr.armed;
         if(gg_light_dirty&&!light_only){gg_light_dirty=false;a->dirty=true;}
@@ -14319,6 +14375,11 @@ int main(int argc,char**argv){
             bool page_only=web_frame&&!a->dirty&&!progress_frame&&!a->mouse_shown&&!a->tr.armed&&!a->tr.active&&!a->gesture&&!a->nav_settle_end&&!sound_overlay_active(a)&&web_page_direct(a)&&!web_page_covered(a);
             bool light_frame=glass_light_moving(a);struct timespec r0;if(light_frame)clock_gettime(CLOCK_MONOTONIC,&r0);
             bool rendered=false;
+            /* the page is to be drawn again while the light moves: the helper, idle meanwhile, draws the page it has
+               with the light as it is now, shown when the CPU is done (a frame of the light in the gap a page's frame
+               made: 34 ms of nothing, measured, once a second on the home page) */
+            if(!page_only&&!light_only&&light_frame&&gg.ready&&gg_mode&&gg_synced&&gg.panel&&!gg.pending&&!a->tr.active&&!a->tr.armed&&!web_frame&&!progress_frame){
+                gg_handed.light_only=true;gg_handed.page_cpu_us=0;(void)gg_hand(a,GG_OUT);}
             struct timespec cpu0,cpu1;clock_gettime(CLOCK_MONOTONIC,&cpu0);
             if(!page_only&&!light_only){if(a->tr.armed)transition_start(a);if(!a->tr.active||!transition_frame(a,milliseconds())){render(a);rendered=true;}}
             clock_gettime(CLOCK_MONOTONIC,&cpu1);unsigned int cpu_us=(unsigned int)((cpu1.tv_sec-cpu0.tv_sec)*1000000+(cpu1.tv_nsec-cpu0.tv_nsec)/1000);
@@ -14329,30 +14390,31 @@ int main(int argc,char**argv){
             uint64_t fp_render_done=fp_enabled?frame_pacing_clock_ns():0;
             frame_pacing_live.current_wait_us=0;
             bool shown;
+            bool gpu_frame=false;
             if(light_only||(rendered&&gg_mode&&gg.panel)){
-                /* the GPU's frame: the page and its panes when they were drawn anew, else the light alone. A helper that
-                   fails is ended there: the page is drawn again with the CPU's glass and shown as before. */
-                gg_light_dirty=false;
-                shown=gg_client_frame(a,light_only?(unsigned int)GG_OUT:(unsigned int)(GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT))&&!gg.last.status;
-                if(shown){gg_synced=true;present_from=gg.out;present_stride=GG_STRIDE;shown=present_async(a,&display);present_from=NULL;
-                    /* what the GPU's frames cost, noted once in five seconds of them (the whole turn: CPU page, helper, hand-over) */
-                    static uint64_t since;static unsigned int frames,lights,draw_sum,draw_max,turn_sum,turn_max,sync_sum,page_sum,page_max,page_draw;
-                    unsigned int turn=(unsigned int)(milliseconds()-before);
-                    if(!since)since=a->now;
-                    frames++;lights+=light_only;draw_sum+=gg.last.draw_us;sync_sum+=gg.last.upload_us;turn_sum+=turn;
-                    if(!light_only){page_sum+=cpu_us;page_draw+=gg.last.draw_us;if(cpu_us>page_max)page_max=cpu_us;}
-                    if(gg.last.draw_us>draw_max)draw_max=gg.last.draw_us;
-                    if(turn>turn_max)turn_max=turn;
-                    if(a->now-since>=5000u){fprintf(stderr,"[recovery-ui:gpu] frames=%u light_only=%u in_ms=%llu gpu_draw_us mean=%u max=%u sync_us mean=%u turn_ms mean=%.1f max=%u page_cpu_us mean=%u max=%u page_gpu_us mean=%u panes=%d\n",
-                        frames,lights,(unsigned long long)(a->now-since),draw_sum/frames,draw_max,sync_sum/frames,(double)turn_sum/frames,turn_max,frames>lights?page_sum/(frames-lights):0u,page_max,frames>lights?page_draw/(frames-lights):0u,gg_count);
-                        since=a->now;frames=lights=draw_sum=draw_max=turn_sum=turn_max=sync_sum=page_sum=page_max=page_draw=0;}}
-                else{if(gg.ready)gg_client_stop(true);render(a);shown=present_async(a,&display);}
+                /* the GPU's frame: the page and its panes when they were drawn anew, else the light alone. The frame
+                   before it, which the helper drew while this page was drawn, is shown first; this one is handed over
+                   and shown when its answer comes (below, or at the next frame): the CPU and the GPU work at once
+                   (2026-11-30: one after the other a scrolled page had 33 frames a second). A frame of the light
+                   alone is awaited at once: the CPU has nothing to draw meanwhile. A helper that fails is ended there:
+                   the page is drawn again with the CPU's glass and shown as before. */
+                gg_light_dirty=false;bool failed=false;
+                (void)gg_show(a,&display,true,&failed);
+                if(!failed){
+                    gg_handed.light_only=light_only;gg_handed.page_cpu_us=cpu_us;
+                    if(!gg_hand(a,light_only?(unsigned int)GG_OUT:(unsigned int)(GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT)))failed=true;
+                    else{gg_synced=true;if(light_only)(void)gg_show(a,&display,true,&failed);}
+                }
+                if(failed){if(gg.ready)gg_client_stop(true);render(a);shown=present_async(a,&display);}
+                else{shown=true;gpu_frame=true;}
             }else{
+                /* a frame of the CPU's own (a transition's, a page of the browser): the GPU's last is not shown after it */
+                if(gg.pending)(void)gg_take(2000);
                 if(rendered&&gg_mode){gg_client_stop(true);render(a);}   /* a helper without the panel: no GPU glass in the interface */
                 shown=page_only?present_web_slot(a,&display):present_async(a,&display);
             }
             if(!shown){fprintf(stderr,"[recovery-ui] native frame allocation or projection failed\n");a->exit_code=1;break;}
-            sweep_light_only=(uint8_t)light_only;sweep_frame();
+            if(!gpu_frame){sweep_light_only=0;sweep_frame();}
             if(page_only&&web_ring_due(a)){web_ring_draw(a);(void)present_web_ring(a,&display,false);}
             if(fp_enabled){
                 uint64_t fp_end=frame_pacing_clock_ns(),present_ns=fp_end-fp_render_done;

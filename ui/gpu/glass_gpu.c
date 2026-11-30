@@ -30,7 +30,7 @@ static int serve(int sock,int mem,int card){
     GgShared*sh=mmap(NULL,(size_t)st.st_size,PROT_READ|PROT_WRITE,MAP_SHARED,mem,0);
     if(sh==MAP_FAILED||sh->magic!=GG_MAGIC||!sh->w||!sh->h||sh->w>8192u||sh->h>8192u||gg_shared_size(sh->w,sh->h)>(uint64_t)st.st_size){fprintf(stderr,"glass_gpu: shared memory is not the interface's\n");return 2;}
     size_t slot=(size_t)gg_frame_slot(sh->w,sh->h);
-    uint32_t*frame=(uint32_t*)((uint8_t*)sh+GG_SHARED_HEAD),*under=(uint32_t*)((uint8_t*)frame+slot),*outs[2]={(uint32_t*)((uint8_t*)under+slot),(uint32_t*)((uint8_t*)under+2u*slot)};
+    uint32_t*frame=(uint32_t*)((uint8_t*)sh+GG_SHARED_HEAD),*under=(uint32_t*)((uint8_t*)frame+slot),*outs[2]={(uint32_t*)((uint8_t*)under+slot),(uint32_t*)((uint8_t*)under+2u*slot)},*under2=(uint32_t*)((uint8_t*)under+3u*slot);
     GgReply hello;memset(&hello,0,sizeof(hello));hello.magic=GG_MAGIC;
     if(!gg_start_shared(&g,(int)sh->w,(int)sh->h,(int)gg_stride(sh->w),mem,GG_SHARED_HEAD,slot)){hello.status=-1;snprintf(hello.note,sizeof(hello.note),"%.90s",g.error);(void)send(sock,&hello,sizeof(hello),MSG_NOSIGNAL);return 4;}
     GgScan scan;bool shown=card>=0&&gg_scan_open(&g,&scan,card);
@@ -45,7 +45,8 @@ static int serve(int sock,int mem,int card){
         if(m.flags&GG_QUIT)break;
         GgReply r;memset(&r,0,sizeof(r));r.magic=GG_MAGIC;r.serial=m.serial;
         uint64_t t0=now_us();
-        if(m.flags&(GG_UPLOAD_FRAME|GG_UPLOAD_UNDER))gg_upload(&g,m.flags&GG_UPLOAD_FRAME?frame:NULL,m.flags&GG_UPLOAD_UNDER?under:NULL);
+        if(m.flags&GG_UPLOAD_UNDER)g.under_cur=m.flags&GG_UNDER_SECOND?1:0;
+        if(m.flags&(GG_UPLOAD_FRAME|GG_UPLOAD_UNDER))gg_upload(&g,m.flags&GG_UPLOAD_FRAME?frame:NULL,m.flags&GG_UPLOAD_UNDER?(g.under_cur?under2:under):NULL);
         if(m.flags&GG_NEW_PANES)gg_panes(&g,sh->panes,(int)(sh->pane_count>GG_PANES?GG_PANES:sh->pane_count));
         uint64_t t1=now_us();
         g.out=m.flags&GG_OUT_SECOND?1:0;

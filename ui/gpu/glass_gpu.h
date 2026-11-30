@@ -134,7 +134,7 @@ static void(*gg_glEGLImageTargetTexture2DOES)(GgGLenum,void*);
 typedef struct{
     void*egl_lib,*gl_lib;GgEGLDisplay display;GgEGLContext context;bool started,dmabuf;
     int variant;                  /* which variant of a shader is being compiled: GG_PLAIN, GG_ROOT_V (a root pane's rim), GG_INTERIOR (a pane's flat middle) */
-    bool shared;int shared_fd[4];GgEGLImage shared_image[4];   /* FRAME, UNDER and the OUTs are the interface's own memory, imported: no upload, no read back */
+    bool shared;int shared_fd[5];GgEGLImage shared_image[5];GgGLuint under2;int under_cur;   /* FRAME, UNDER and the OUTs are the interface's own memory, imported: no upload, no read back */
     GgGLuint out_tex[2],out_fbo[2];int out;                    /* the two OUTs as what is drawn into, and which this frame goes to */
     int stride;float flip;        /* a row of the shared frames, pixels; -1: drawn top down, straight into OUT */
     int w,h;
@@ -333,7 +333,7 @@ static void gg_shared_sync(Gg*g,int which,bool cpu_wrote);
 /* MEMFD (or -1): the interface's shared memory, whose FRAME and UNDER slots (SLOT bytes each, the first at FIRST) are
    imported as the textures when the kernel and EGL allow it. */
 static bool gg_start_shared(Gg*g,int w,int h,int stride,int memfd,uint64_t first,uint64_t slot){
-    memset(g,0,sizeof(*g));g->w=w;g->h=h;g->stride=stride;g->flip=1.f;g->shared_fd[0]=g->shared_fd[1]=g->shared_fd[2]=g->shared_fd[3]=-1;
+    memset(g,0,sizeof(*g));g->w=w;g->h=h;g->stride=stride;g->flip=1.f;for(int k=0;k<5;k++)g->shared_fd[k]=-1;
     if(!gg_load(g))return false;
     g->display=gg_eglGetPlatformDisplay(GG_EGL_PLATFORM_SURFACELESS_MESA,NULL,NULL);GgEGLint maj,min;
     if(!g->display||!gg_eglInitialize(g->display,&maj,&min)){snprintf(g->error,sizeof(g->error),"no EGL display (0x%x)",(unsigned)gg_eglGetError());g->display=NULL;return false;}
@@ -355,7 +355,7 @@ static bool gg_start_shared(Gg*g,int w,int h,int stride,int memfd,uint64_t first
         if(!g->shared){snprintf(g->error,sizeof(g->error),"framebuffer incomplete");gg_stop(g);return false;}
         /* an OUT cannot be drawn into after all: plain textures, uploads and a read back */
         fprintf(stderr,"glass_gpu: the shared OUT frames are no render targets: frames are uploaded and read back\n");
-        for(int k=0;k<4;k++){gg_eglDestroyImage(g->display,g->shared_image[k]);close(g->shared_fd[k]);g->shared_image[k]=NULL;g->shared_fd[k]=-1;}
+        for(int k=0;k<5;k++){gg_eglDestroyImage(g->display,g->shared_image[k]);close(g->shared_fd[k]);g->shared_image[k]=NULL;g->shared_fd[k]=-1;}
         g->shared=false;g->flip=1.f;g->frame=gg_texture(w,h,NULL,GG_GL_NEAREST);g->under=gg_texture(w,h,NULL,GG_GL_LINEAR);g->back=gg_texture(w,h,NULL,GG_GL_NEAREST);
         gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,g->back_fbo);gg_glFramebufferTexture2D(GG_GL_FRAMEBUFFER,GG_GL_COLOR_ATTACHMENT0,GG_GL_TEXTURE_2D,g->back,0);
         if(gg_glCheckFramebufferStatus(GG_GL_FRAMEBUFFER)!=GG_GL_FRAMEBUFFER_COMPLETE){snprintf(g->error,sizeof(g->error),"framebuffer incomplete");gg_stop(g);return false;}
@@ -379,7 +379,7 @@ static bool gg_start(Gg*g,int w,int h){return gg_start_shared(g,w,h,w,-1,0,0);}
 /* The page and what lies under its panes, as the CPU drew them (W x H pixels of B G R clear, rows top down): uploaded,
    or, shared, only made the GPU's to read (the CPU's caches written out). */
 static void gg_upload(Gg*g,const uint32_t*frame,const uint32_t*under){
-    if(g->shared){if(frame)gg_shared_sync(g,0,true);if(under)gg_shared_sync(g,1,true);return;}
+    if(g->shared){if(frame)gg_shared_sync(g,0,true);if(under)gg_shared_sync(g,g->under_cur?4:1,true);return;}
     gg_glActiveTexture(GG_GL_TEXTURE0);gg_glPixelStorei(GG_GL_UNPACK_ROW_LENGTH,g->stride);
     if(frame){gg_glBindTexture(GG_GL_TEXTURE_2D,g->frame);gg_glTexSubImage2D(GG_GL_TEXTURE_2D,0,0,0,g->w,g->h,GG_GL_RGBA,GG_GL_UNSIGNED_BYTE,frame);}
     if(under){gg_glBindTexture(GG_GL_TEXTURE_2D,g->under);gg_glTexSubImage2D(GG_GL_TEXTURE_2D,0,0,0,g->w,g->h,GG_GL_RGBA,GG_GL_UNSIGNED_BYTE,under);}
@@ -397,7 +397,7 @@ static int gg_skip;  /* a measurement's switch: passes left out (1 the page, 2 t
 static void gg_draw(Gg*g,const GgLook*look,float azimuth,float height,float power){
     float az=azimuth*3.14159265f/180.f,el=height*3.14159265f/180.f,lx=sinf(az)*cosf(el),ly=-cosf(az)*cosf(el),lz=sinf(el);
     gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,g->shared?g->out_fbo[g->out]:g->back_fbo);gg_glViewport(0,0,g->w,g->h);gg_glDisable(GG_GL_BLEND);
-    gg_glActiveTexture(GG_GL_TEXTURE0+1);gg_glBindTexture(GG_GL_TEXTURE_2D,g->under);gg_glActiveTexture(GG_GL_TEXTURE0);gg_glBindTexture(GG_GL_TEXTURE_2D,g->frame);
+    gg_glActiveTexture(GG_GL_TEXTURE0+1);gg_glBindTexture(GG_GL_TEXTURE_2D,g->shared&&g->under_cur?g->under2:g->under);gg_glActiveTexture(GG_GL_TEXTURE0);gg_glBindTexture(GG_GL_TEXTURE_2D,g->frame);
     gg_glBindVertexArray(g->vao);gg_glBindBuffer(GG_GL_ARRAY_BUFFER,g->vbo);
     float abbe=90.f-70.f*look->dispersion,nd=1.52f,dn=(nd-1.f)/abbe,Bc=dn/(1.f/(.4861f*.4861f)-1.f/(.6563f*.6563f)),Ac=nd-Bc/(.5876f*.5876f);
     /* what of the light is the same for every pixel of a frame, worked out here and not in the shaders (2026-11-30: an
@@ -437,29 +437,29 @@ static void gg_draw(Gg*g,const GgLook*look,float azimuth,float height,float powe
 static bool gg_share(Gg*g,int memfd,uint64_t first,uint64_t slot){
     int ud=open("/dev/udmabuf",O_RDWR|O_CLOEXEC);if(ud<0){fprintf(stderr,"glass_gpu: no udmabuf (%s): frames are uploaded\n",strerror(errno));return false;}
     const char*why="";
-    GgGLuint tex[4]={0,0,0,0};bool ok=true;
-    for(int k=0;k<4&&ok;k++){
+    GgGLuint tex[5]={0,0,0,0,0};bool ok=true;
+    for(int k=0;k<5&&ok;k++){   /* FRAME, UNDER 0, OUT 0, OUT 1, UNDER 1 */
         struct udmabuf_create c;memset(&c,0,sizeof(c));c.memfd=(uint32_t)memfd;c.flags=UDMABUF_FLAGS_CLOEXEC;c.offset=first+(uint64_t)k*slot;c.size=slot;
         g->shared_fd[k]=ioctl(ud,UDMABUF_CREATE,&c);
         if(g->shared_fd[k]<0){why=strerror(errno);ok=false;break;}
         /* B G R x in memory: ARGB8888 as DRM names it for the frames (the top byte the front surface's clearness), XRGB8888 for OUT */
-        intptr_t at[]={GG_EGL_WIDTH,g->w,GG_EGL_HEIGHT,g->h,GG_EGL_LINUX_DRM_FOURCC_EXT,(intptr_t)(k<2?0x34325241:0x34325258),
+        intptr_t at[]={GG_EGL_WIDTH,g->w,GG_EGL_HEIGHT,g->h,GG_EGL_LINUX_DRM_FOURCC_EXT,(intptr_t)(k<2||k==4?0x34325241:0x34325258),
             GG_EGL_DMA_BUF_PLANE0_FD_EXT,g->shared_fd[k],GG_EGL_DMA_BUF_PLANE0_OFFSET_EXT,0,GG_EGL_DMA_BUF_PLANE0_PITCH_EXT,(intptr_t)g->stride*4,GG_EGL_NONE};
         g->shared_image[k]=gg_eglCreateImage(g->display,NULL,GG_EGL_LINUX_DMA_BUF_EXT,NULL,at);
         if(!g->shared_image[k]){why="EGL does not take it";ok=false;break;}
         gg_glGenTextures(1,&tex[k]);gg_glBindTexture(GG_GL_TEXTURE_2D,tex[k]);gg_glEGLImageTargetTexture2DOES(GG_GL_TEXTURE_2D,g->shared_image[k]);
         if(gg_glGetError()){why="no texture of it";ok=false;break;}
-        GgGLint filter=k==1?GG_GL_LINEAR:GG_GL_NEAREST;
+        GgGLint filter=k==1||k==4?GG_GL_LINEAR:GG_GL_NEAREST;
         gg_glTexParameteri(GG_GL_TEXTURE_2D,GG_GL_TEXTURE_MIN_FILTER,filter);gg_glTexParameteri(GG_GL_TEXTURE_2D,GG_GL_TEXTURE_MAG_FILTER,filter);
         gg_glTexParameteri(GG_GL_TEXTURE_2D,GG_GL_TEXTURE_WRAP_S,GG_GL_CLAMP_TO_EDGE);gg_glTexParameteri(GG_GL_TEXTURE_2D,GG_GL_TEXTURE_WRAP_T,GG_GL_CLAMP_TO_EDGE);
     }
     close(ud);
-    if(!ok){for(int k=0;k<4;k++){if(g->shared_image[k])gg_eglDestroyImage(g->display,g->shared_image[k]);if(g->shared_fd[k]>=0)close(g->shared_fd[k]);g->shared_image[k]=NULL;g->shared_fd[k]=-1;}
+    if(!ok){for(int k=0;k<5;k++){if(g->shared_image[k])gg_eglDestroyImage(g->display,g->shared_image[k]);if(g->shared_fd[k]>=0)close(g->shared_fd[k]);g->shared_image[k]=NULL;g->shared_fd[k]=-1;}
         while(gg_glGetError()){}
         fprintf(stderr,"glass_gpu: the shared frames are not imported (%s, EGL 0x%x): they are uploaded\n",why,(unsigned)gg_eglGetError());
         return false;}
     /* OUT's memory runs top down and GL's rows bottom up: frames are drawn turned over, so memory has them upright */
-    g->frame=tex[0];g->under=tex[1];g->out_tex[0]=tex[2];g->out_tex[1]=tex[3];g->flip=-1.f;return true;
+    g->frame=tex[0];g->under=tex[1];g->out_tex[0]=tex[2];g->out_tex[1]=tex[3];g->under2=tex[4];g->flip=-1.f;return true;
 }
 /* A shared frame handed over: what the CPU wrote made the GPU's to read (its caches written out), or what the GPU drew
    made the CPU's to read (CPU_WROTE false). */

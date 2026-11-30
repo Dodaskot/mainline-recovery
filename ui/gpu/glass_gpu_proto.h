@@ -4,10 +4,12 @@
    with its CPU glass.
 
    Shared memory (a memfd the interface makes, sealed against shrinking, and the helper maps): a GgShared header, then
-   four frames of W x H pixels, their rows gg_stride(W) pixels long, each in its slot (gg_frame_slot): FRAME (the page
-   as the CPU drew it, B G R clear), UNDER (what lies under each pane) and two OUTs (the frames the helper draws, for the
-   interface to show). Messages over a SOCK_SEQPACKET pair: one GgMsg from the interface, one GgReply back;
-   the interface does not touch FRAME and UNDER between a message that uploads them and its reply. */
+   five frames of W x H pixels, their rows gg_stride(W) pixels long, each in its slot (gg_frame_slot): FRAME (the page
+   as the CPU drew it, B G R clear), UNDER (what lies under each pane), two OUTs (the frames the helper draws, for the
+   interface to show) and a second UNDER. Messages over a SOCK_SEQPACKET pair: one GgMsg from the interface, one
+   GgReply back; the interface does not touch FRAME, the panes and the UNDER a message names between that message and
+   its reply. There are two UNDERs so that the interface may draw its next page (into the other one) while the helper
+   draws this one (2026-11-30: a scrolled page took the CPU's 13 ms and then the GPU's 14, 33 frames a second). */
 #ifndef A22X_GLASS_GPU_PROTO_H
 #define A22X_GLASS_GPU_PROTO_H
 #include <stdint.h>
@@ -39,7 +41,7 @@ typedef struct{
 }GgLook;
 static const GgLook gg_look_default={{.10f,.11f,.14f},{1.f,1.f,1.f},.04f,6.f,.35f,.55f,.5f,.55f,.6f,0.f,.10f,.25f,.5f,.04f,.3f,.04f,.3f};
 
-#define GG_MAGIC 0x47473033u       /* "GG03" */
+#define GG_MAGIC 0x47473034u       /* "GG04" */
 typedef struct{
     uint32_t magic,w,h,pane_count;
     GgLook look;
@@ -52,12 +54,14 @@ _Static_assert(sizeof(GgShared)<=65536u,"the header fits its room");
 /* A row of a shared frame, pixels: the width rounded up to 16 (rows of a multiple of 64 bytes are what the GPU imports). */
 static inline uint32_t gg_stride(uint32_t w){return (w+15u)&~15u;}
 static inline uint64_t gg_frame_slot(uint32_t w,uint32_t h){return (((uint64_t)gg_stride(w)*h*4u)+65535u)&~(uint64_t)65535u;}
-#define GG_SLOTS 4u                /* FRAME, UNDER, OUT 0, OUT 1 */
+#define GG_SLOTS 5u                /* FRAME, UNDER 0, OUT 0, OUT 1, UNDER 1 */
 static inline uint64_t gg_shared_size(uint32_t w,uint32_t h){return (uint64_t)GG_SHARED_HEAD+GG_SLOTS*gg_frame_slot(w,h);}
 /* GG_OUT: the frame drawn is wanted in an OUT (to show through the interface's own presenter, or to keep): OUT 1 with
    GG_OUT_SECOND, else OUT 0. There are two, so the interface may still be copying one to the panel while the next
    frame is drawn into the other. */
-enum{GG_UPLOAD_FRAME=1,GG_UPLOAD_UNDER=2,GG_NEW_PANES=4,GG_PRESENT=8,GG_OUT=16,GG_QUIT=32,GG_OUT_SECOND=64};
+/* GG_UNDER_SECOND (with GG_UPLOAD_UNDER): what lies under the panes is in UNDER 1; it stays the one drawn from until
+   the next GG_UPLOAD_UNDER. */
+enum{GG_UPLOAD_FRAME=1,GG_UPLOAD_UNDER=2,GG_NEW_PANES=4,GG_PRESENT=8,GG_OUT=16,GG_QUIT=32,GG_OUT_SECOND=64,GG_UNDER_SECOND=128};
 typedef struct{uint32_t magic,flags;float azimuth,height,power;uint32_t serial;}GgMsg;
 typedef struct{uint32_t magic,serial;int32_t status;       /* 0: done */
     uint32_t upload_us,draw_us,present_us;                 /* what the helper spent: uploading, drawing (to glFinish), showing */
