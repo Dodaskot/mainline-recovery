@@ -9647,8 +9647,17 @@ static bool status_double_tap(App*a,bool down,int x,int y,uint64_t now){
     if(a->status_tap_at&&now-a->status_tap_at<=STATUS_TAP_MS){a->status_tap_at=0;screen_sleep(a);return true;}
     a->status_tap_at=now;return false;
 }
+/* A new contact that the page does not get, and why, to the log at most every two seconds a reason (2026-11-30, a
+   tester, #19: «the clock changes but nothing responds to touch input»; the log said nothing of the touches). */
+static void touch_note(App*a,bool fresh,const char*why){
+    static const char*last;static uint64_t last_at;
+    if(!fresh||(why==last&&a->now-last_at<2000))return;
+    last=why;last_at=a->now;
+    fprintf(stderr,"[recovery-ui:touch] taken by %s; screen=%d pointer_down=%d job=%d\n",why,(int)a->screen,a->pointer_down,a->job.pid?a->job.kind:0);
+}
 static void pointer(App*a,bool down,int x,int y,uint64_t now){
-    if(a->soft_blanked){a->now=now;return;}
+    bool fresh=down&&!a->pointer_down&&!a->pointer_requires_release;
+    if(a->soft_blanked){a->now=now;touch_note(a,fresh,"the screen kept dark");return;}
     a->now=now;a->pointer_x=x;a->pointer_y=y;a->last_activity=now;if(down)a->touch_seen=true;
     if(down&&!a->pointer_down)transition_cancel(a);
     if(a->screen==LOCKSCREEN&&!a->display_input_blocked&&!(a->display_blank_known&&a->display_blanked)){
@@ -9661,15 +9670,16 @@ static void pointer(App*a,bool down,int x,int y,uint64_t now){
         /* An off-screen contact, including one held through wake, is consumed
          * through its release. It can never activate the newly visible screen. */
         if(a->web_drag)cancel_pointer(a);
+        touch_note(a,fresh,a->display_input_blocked?"input blocked by the display":"the screen off");
         a->pointer_requires_release=down;return;
     }
-    if(a->pointer_requires_release){if(!down)a->pointer_requires_release=false;return;}
+    if(a->pointer_requires_release){if(!down)a->pointer_requires_release=false;else if(!a->pointer_down)touch_note(a,true,"a contact held from before (waits for its release)");return;}
     /* The shade first: it comes down over a full-screen video too (2026-11-22, the owner); a tap on the
        status bar still reaches the video's own controls, as the shade only arms on it. */
-    if(shade_pointer(a,down,x,y))return;
-    if(a->mu.full&&!a->bt.pairing_kind&&pip_pointer(a,down,x,y))return;
-    if(!a->bt.pairing_kind&&pip_pointer(a,down,x,y))return;
-    if(!a->bt.pairing_kind&&web_float_pointer(a,down,x,y))return;
+    if(shade_pointer(a,down,x,y)){touch_note(a,fresh,"the shade");return;}
+    if(a->mu.full&&!a->bt.pairing_kind&&pip_pointer(a,down,x,y)){touch_note(a,fresh,"the full-screen video");return;}
+    if(!a->bt.pairing_kind&&pip_pointer(a,down,x,y)){touch_note(a,fresh,"the video window");return;}
+    if(!a->bt.pairing_kind&&web_float_pointer(a,down,x,y)){touch_note(a,fresh,"the browser's window");return;}
     if(a->screen!=LOCKSCREEN&&status_double_tap(a,down,x,y,now)){a->pointer_down=false;return;}
     if(a->screen==THEME_EDITOR&&editor_touch(a,down,x,y))return;
     if(w7_pointer(a,down,x,y,now))return;  /* Windows 7's window moved by its glass */
