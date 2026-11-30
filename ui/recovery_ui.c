@@ -729,14 +729,14 @@ static int foot_drop(const App*a);
 static int page_height_base(const App*a){
     if(a->screen==WEB_BROWSER)return 1318;
     if(a->screen==PLAYER&&a->mu.list_h>0)return a->mu.list_h;
-    if(a->screen==SYSTEMS_CATALOG)return 1484-page_top(a);
+    if(a->screen==SYSTEMS_CATALOG)return 1484+foot_drop(a)-page_top(a);
     if(a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_CONFIRM)return 1060;
     return a->screen==LIST?860:(a->screen==USB_FILES?1070+foot_drop(a):(a->screen==SYSTEMS_SEARCH?1086:(a->screen==SAMSUNG_REVIEW?1074:(a->screen==ANDROID_IMAGE?960:1254))));}
 /* Above the tabs and an operation's indicator, where they show (shell_ui.h). */
 /* How far a page's bottom actions come down when neither the tabs nor an operation's indicator are under them: to
    just above the gesture handle, as Files' row (2026-11-30, a tester, #8: Backup, Restore and Verify backup kept
    their buttons where the tabs would be, an empty band under them). */
-static int foot_drop(const App*a){return shell_bottom(a)<1484?0:96;}
+static int foot_drop(const App*a){return shell_bottom(a)<1484?0:(a->nav_mode==1?58:96);}  /* above the three buttons' bar (NAV_BUTTONS) there */
 static int page_height(const App*a){int h=page_height_base(a),room=shell_bottom(a)-page_top(a);return a->screen!=WEB_BROWSER&&room<h?room:h;}
 static Rect page_viewport(const App*a){return(Rect){28,page_top(a),664,page_height(a)};}
 static bool page_scrolls(const App*a){return (a->screen==WEB_BROWSER&&(a->web_grid||a->web_page)&&!a->web_menu)||(a->screen==LIST&&a->list_category==1&&!a->install.pick_backup)||a->screen==ANDROID_MENU||a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_DETAIL||a->screen==ANDROID_MODULE_CONFIRM||a->screen==ROOT_PAGE||a->screen==SAMSUNG_REVIEW||a->screen==ANDROID_IMAGE||a->screen==THEME||a->screen==TERMINAL_THEME||a->screen==SYSTEM||a->screen==USB_FILES||a->screen==STORAGE||a->screen==SYSTEMS_CATALOG||a->screen==SYSTEMS_SEARCH||a->screen==SYSTEMS_TIMEZONE||a->screen==WIPE_VOLUMES||a->screen==AUTOMOUNT_SETTINGS
@@ -3481,6 +3481,10 @@ static bool button_two_lines(App*a,Rect r,uint32_t fg,const char*label){
     raw_text(false);return true;
 }
 static void button(App*a,Rect r,const char*label,int action,bool enabled,bool primary,int asked){
+    /* The pages' one wide button at the bottom (28,1320, 664 wide, about 104 high: hold to confirm, review, wipe...)
+       comes down to just above the gesture handle when no bar is under it (2026-11-30, a tester, #8: Partition a card,
+       Dalvik/ART cache, Android factory reset, Format a volume, Wipe cache and more left an empty band under it). */
+    if(r.x==28&&r.y==1320&&r.w==664&&r.h>=100&&r.h<=108)r.y+=foot_drop(a);
     int hold=hold_time(asked);  /* drawn with the hold it registers (register_button shortens ASKED itself) */
     uint32_t bg=enabled?(primary?ORANGE:PANEL2):(primary?ORANGE_DARK:PANEL),fg=enabled?(primary?ON_ORANGE:TEXT):(primary?TEXT:MUTED);
     int radius=r.w<120?14:(r.h/2>44?44:r.h/2);bool down=enabled&&pressed(a,action);if(down&&ui_theme->bento)radius=radius*3/5; /* The shape answers the touch. */
@@ -5627,8 +5631,9 @@ static void render_file_text(App*a,bool editing){
     char info[160];snprintf(info,sizeof(info),"%zu %s%s%s%s",a->fs_length,tr("bytes"),a->fs_truncated?tr(" / preview truncated"):"",a->fs_dirty?tr(" / unsaved"):"",outside?tr(" / tap text to move cursor"):"");ellipsis(a,34,editing?824:1180+dt,652,0,a->fs_truncated?ORANGE:MUTED,info);
     if(editing){
         cursor_buttons(a,856);render_keyboard(a);
-        button(a,(Rect){28,1370,256,84},"Cancel",A_FS_CANCEL_EDIT,ui_free(a),false,0);
-        button(a,(Rect){304,1370,388,84},"Review save",A_FS_SAVE,ui_free(a)&&!a->fs_truncated&&(a->fs_dirty||a->fs_new_file),true,0);
+        int de=foot_drop(a)>0?foot_drop(a)-12:0;   /* the row ends where Files' does (#8, 2026-11-30) */
+        button(a,(Rect){28,1370+de,256,84},"Cancel",A_FS_CANCEL_EDIT,ui_free(a),false,0);
+        button(a,(Rect){304,1370+de,388,84},"Review save",A_FS_SAVE,ui_free(a)&&!a->fs_truncated&&(a->fs_dirty||a->fs_new_file),true,0);
     }else{
         button(a,(Rect){28,1230+dt,320,74},"↑",A_FS_PAGE_UP,ui_free(a)&&a->fs_scroll>0,false,0);
         button(a,(Rect){372,1230+dt,320,74},"↓",A_FS_PAGE_DOWN,ui_free(a)&&(int64_t)a->fs_scroll<text_max_scroll(a,false,text_box(a)),false,0);
@@ -5978,7 +5983,7 @@ static void render_file_confirmation(App*a){
     bool android_write=q->kind==J_FS_MOUNT&&!strcmp(q->volume,"userdata")&&current_volume(a)&&!current_volume(a)->mounted&&current_volume(a)->credential_required;
     const char*confirm=android_write?(T("Confirm write access")):(erase?"Hold 1 second to delete":"Hold 1 second to confirm");
     bool measured=q->kind!=J_FS_DELETE_MANY||a->fs_delete_known;
-    button(a,(Rect){28,1330,664,108},confirm,A_FS_CONFIRM,ui_free(a)&&measured&&a->fs_confirm_page+1>=pages,true,android_write?0:(erase?3000:2000));
+    button(a,(Rect){28,1330+foot_drop(a),664,108},confirm,A_FS_CONFIRM,ui_free(a)&&measured&&a->fs_confirm_page+1>=pages,true,android_write?0:(erase?3000:2000));
 }
 /* Long work shows one banner. Only work that can stop without damage offers Cancel. */
 static bool job_long(int kind){return !terminal_job(kind)&&!job_quiet(kind)&&kind!=J_NONE&&kind!=J_INVENTORY&&kind!=J_DISPLAY_SET&&kind!=J_USB_BACKUP&&kind!=J_USB_EJECT;}
