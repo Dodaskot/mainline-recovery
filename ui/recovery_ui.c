@@ -2795,15 +2795,21 @@ static void gg_device_start(int card){
 /* The light swept by the program (a measurement, 2026-11-30): a number of seconds written to
    /run/a22x-recovery/glass-sweep (root's) turns the light as a tilt does for that long, whatever the phone's sensors say,
    and every frame's time is kept: at the end one line says how many frames were shown and how they were spaced
-   (p50, p95, p99, the longest, and how many came later than a frame and a half of the panel's rate). */
+   (p50, p95, p99, the longest, and how many came later than a frame and a half of the panel's rate). Every frame is
+   also written to /run/a22x-recovery/glass-sweep.csv: when it was handed to the presenter (CLOCK_MONOTONIC, ns), where
+   the light stood in it and what the GPU spent on it, for laying a recording of the panel beside it. */
 #define SWEEP_FRAMES 8192
-static struct{uint64_t from,until,checked,last_ns;unsigned int count,late;uint32_t gap_us[SWEEP_FRAMES];unsigned int hz;}sweep;
+static struct{uint64_t from,until,checked,last_ns;unsigned int count,late;uint32_t gap_us[SWEEP_FRAMES];unsigned int hz;
+    unsigned int rows;struct{uint64_t ns;float az,el,power;uint32_t draw_us;uint8_t light_only;}row[SWEEP_FRAMES];}sweep;
+static uint8_t sweep_light_only;   /* the frame being shown was the GPU's alone (only the light moved) */
 static int sweep_order(const void*a,const void*b){uint32_t x=*(const uint32_t*)a,y=*(const uint32_t*)b;return x<y?-1:x>y;}
 static void sweep_frame(void){
     if(!sweep.until)return;
     struct timespec ts;clock_gettime(CLOCK_MONOTONIC,&ts);uint64_t now=(uint64_t)ts.tv_sec*1000000000ull+(uint64_t)ts.tv_nsec;
     if(sweep.last_ns&&sweep.count<SWEEP_FRAMES){uint32_t gap=(uint32_t)((now-sweep.last_ns)/1000u);sweep.gap_us[sweep.count++]=gap;
         if(sweep.hz&&gap>1500000u/sweep.hz)sweep.late++;}
+    if(sweep.rows<SWEEP_FRAMES){sweep.row[sweep.rows].ns=now;sweep.row[sweep.rows].az=glass_live.azimuth;sweep.row[sweep.rows].el=glass_live.height_exact;sweep.row[sweep.rows].power=glass_live.power_exact;
+        sweep.row[sweep.rows].draw_us=gg.last.draw_us;sweep.row[sweep.rows].light_only=sweep_light_only;sweep.rows++;}
     sweep.last_ns=now;
 }
 static void sweep_tick(App*a){
@@ -2811,12 +2817,16 @@ static void sweep_tick(App*a){
     if(!sweep.until&&a->now-sweep.checked>=1000u){
         sweep.checked=a->now;FILE*f=fopen("/run/a22x-recovery/glass-sweep","r");
         if(f){int seconds=0;if(fscanf(f,"%d",&seconds)!=1)seconds=0;fclose(f);(void)unlink("/run/a22x-recovery/glass-sweep");
-            if(seconds>0&&seconds<=120){sweep.from=a->now;sweep.until=a->now+(uint64_t)seconds*1000u;sweep.count=sweep.late=0;sweep.last_ns=0;sweep.hz=a->display_hz;
+            if(seconds>0&&seconds<=120){sweep.from=a->now;sweep.until=a->now+(uint64_t)seconds*1000u;sweep.count=sweep.late=0;sweep.rows=0;sweep.last_ns=0;sweep.hz=a->display_hz;
                 fprintf(stderr,"[recovery-ui:sweep] begin seconds=%d gpu=%d theme=%s hz=%u\n",seconds,gg.ready&&gg.panel,ui_theme->code,a->display_hz);}}
     }
     if(!sweep.until)return;
     if(a->now>=sweep.until){
         unsigned int n=sweep.count;uint64_t total=0;for(unsigned int i=0;i<n;i++)total+=sweep.gap_us[i];
+        {FILE*csv=fopen("/run/a22x-recovery/glass-sweep.csv","w");
+         if(csv){fprintf(csv,"frame,monotonic_ns,gap_us,azimuth_deg,height_deg,power,gpu_draw_us,light_only\n");
+             for(unsigned int i=0;i<sweep.rows;i++)fprintf(csv,"%u,%llu,%u,%.3f,%.3f,%.3f,%u,%u\n",i,(unsigned long long)sweep.row[i].ns,i&&i-1<n?sweep.gap_us[i-1]:0u,(double)sweep.row[i].az,(double)sweep.row[i].el,(double)sweep.row[i].power,sweep.row[i].draw_us,(unsigned int)sweep.row[i].light_only);
+             fclose(csv);}}
         qsort(sweep.gap_us,n,sizeof(sweep.gap_us[0]),sweep_order);
         fprintf(stderr,"[recovery-ui:sweep] end frames=%u in_ms=%llu fps=%.1f gap_ms p50=%.2f p95=%.2f p99=%.2f max=%.2f late=%u (later than 1.5 frames of %u Hz) gpu=%d panes=%d\n",
             n+1,(unsigned long long)(a->now-sweep.from),total?(double)n*1e6/(double)total:0.,n?sweep.gap_us[n/2]/1e3:0.,n?sweep.gap_us[n*95/100]/1e3:0.,n?sweep.gap_us[n*99/100]/1e3:0.,n?sweep.gap_us[n-1]/1e3:0.,
@@ -3118,8 +3128,11 @@ static void text_glow(App*a,int x,int y,int font,const char*s){
     }
     if((tries&&hits*2>tries)||(a->w7.framed&&y+h/2<a->w7.client_top&&y>=a->w7.win.y))aero_glow(a,x,y,w,h);
 }
+static FILE*text_trace;   /* A22X_GPU_PANES=1 with a preview: every string drawn, where (native pixels) and how large */
 static void text(App *a,int x,int y,int font,uint32_t color,const char *s){
     s=tr(s);
+    if(text_trace&&s[0]){int w=0;{const char*q=s;while(*q)w+=codepoint_advance(utf8_next(&q),font);}
+        fprintf(text_trace,"text %d %d %d %d %d %s\n",nx(x),nx(y),(w+32)/64,nx((int[]){28,36,46,64}[font]),font,s);}
     if(aero_text_glow)text_glow(a,x,y,font,s);  /* (wrapped() calls text only to draw) */
     Bounds b=canvas_bounds(a);int pen=nx(x)*64,top=nx(y);
     while(*s){uint32_t cp=utf8_next(&s);draw_glyph(a,b,pen,top,font,color,cp);pen+=codepoint_advance(cp,font);}
@@ -14156,6 +14169,7 @@ int main(int argc,char**argv){
         if(preview_press>0){a->pointer_down=true;a->pressed_action=preview_press;a->pressed_at=a->now>1000?a->now-1000:0;if(a->now<1000)a->now=1000;}
         /* --gpu HELPER: the frame as the GPU's glass shows it, read back from the helper (a preview has no panel) */
         if(gpu_helper)(void)gg_client_start(gpu_helper,gpu_libs,-1);
+        if(getenv("A22X_GPU_PANES"))text_trace=stdout;
         /* --light: the glass lit from there, as the phone's turn would light it (the GPU's glass takes it exactly) */
         if(preview_light){float az=glass_light.azimuth,el=glass_light.height,pw=glass_light.power;
             if(sscanf(preview_light,"%f,%f,%f",&az,&el,&pw)<1){fprintf(stderr,"--light AZIMUTH[,HEIGHT[,POWER]]\n");return 2;}
@@ -14301,7 +14315,9 @@ int main(int argc,char**argv){
             bool page_only=web_frame&&!a->dirty&&!progress_frame&&!a->mouse_shown&&!a->tr.armed&&!a->tr.active&&!a->gesture&&!a->nav_settle_end&&!sound_overlay_active(a)&&web_page_direct(a)&&!web_page_covered(a);
             bool light_frame=glass_light_moving(a);struct timespec r0;if(light_frame)clock_gettime(CLOCK_MONOTONIC,&r0);
             bool rendered=false;
+            struct timespec cpu0,cpu1;clock_gettime(CLOCK_MONOTONIC,&cpu0);
             if(!page_only&&!light_only){if(a->tr.armed)transition_start(a);if(!a->tr.active||!transition_frame(a,milliseconds())){render(a);rendered=true;}}
+            clock_gettime(CLOCK_MONOTONIC,&cpu1);unsigned int cpu_us=(unsigned int)((cpu1.tv_sec-cpu0.tv_sec)*1000000+(cpu1.tv_nsec-cpu0.tv_nsec)/1000);
             /* what a frame with the light moving costs, for the pace of the next ones */
             if(light_frame&&!page_only){struct timespec r1;clock_gettime(CLOCK_MONOTONIC,&r1);
                 float cost=(float)(r1.tv_sec-r0.tv_sec)*1e3f+(float)(r1.tv_nsec-r0.tv_nsec)/1e6f;
@@ -14316,22 +14332,23 @@ int main(int argc,char**argv){
                 shown=gg_client_frame(a,light_only?(unsigned int)GG_OUT:(unsigned int)(GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT))&&!gg.last.status;
                 if(shown){gg_synced=true;present_from=gg.out;present_stride=GG_STRIDE;shown=present_async(a,&display);present_from=NULL;
                     /* what the GPU's frames cost, noted once in five seconds of them (the whole turn: CPU page, helper, hand-over) */
-                    static uint64_t since;static unsigned int frames,lights,draw_sum,draw_max,turn_sum,turn_max,sync_sum;
+                    static uint64_t since;static unsigned int frames,lights,draw_sum,draw_max,turn_sum,turn_max,sync_sum,page_sum,page_max,page_draw;
                     unsigned int turn=(unsigned int)(milliseconds()-before);
                     if(!since)since=a->now;
                     frames++;lights+=light_only;draw_sum+=gg.last.draw_us;sync_sum+=gg.last.upload_us;turn_sum+=turn;
+                    if(!light_only){page_sum+=cpu_us;page_draw+=gg.last.draw_us;if(cpu_us>page_max)page_max=cpu_us;}
                     if(gg.last.draw_us>draw_max)draw_max=gg.last.draw_us;
                     if(turn>turn_max)turn_max=turn;
-                    if(a->now-since>=5000u){fprintf(stderr,"[recovery-ui:gpu] frames=%u light_only=%u in_ms=%llu gpu_draw_us mean=%u max=%u sync_us mean=%u turn_ms mean=%.1f max=%u panes=%d\n",
-                        frames,lights,(unsigned long long)(a->now-since),draw_sum/frames,draw_max,sync_sum/frames,(double)turn_sum/frames,turn_max,gg_count);
-                        since=a->now;frames=lights=draw_sum=draw_max=turn_sum=turn_max=sync_sum=0;}}
+                    if(a->now-since>=5000u){fprintf(stderr,"[recovery-ui:gpu] frames=%u light_only=%u in_ms=%llu gpu_draw_us mean=%u max=%u sync_us mean=%u turn_ms mean=%.1f max=%u page_cpu_us mean=%u max=%u page_gpu_us mean=%u panes=%d\n",
+                        frames,lights,(unsigned long long)(a->now-since),draw_sum/frames,draw_max,sync_sum/frames,(double)turn_sum/frames,turn_max,frames>lights?page_sum/(frames-lights):0u,page_max,frames>lights?page_draw/(frames-lights):0u,gg_count);
+                        since=a->now;frames=lights=draw_sum=draw_max=turn_sum=turn_max=sync_sum=page_sum=page_max=page_draw=0;}}
                 else{if(gg.ready)gg_client_stop(true);render(a);shown=present_async(a,&display);}
             }else{
                 if(rendered&&gg_mode){gg_client_stop(true);render(a);}   /* a helper without the panel: no GPU glass in the interface */
                 shown=page_only?present_web_slot(a,&display):present_async(a,&display);
             }
             if(!shown){fprintf(stderr,"[recovery-ui] native frame allocation or projection failed\n");a->exit_code=1;break;}
-            sweep_frame();
+            sweep_light_only=(uint8_t)light_only;sweep_frame();
             if(page_only&&web_ring_due(a)){web_ring_draw(a);(void)present_web_ring(a,&display,false);}
             if(fp_enabled){
                 uint64_t fp_end=frame_pacing_clock_ns(),present_ns=fp_end-fp_render_done;
