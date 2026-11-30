@@ -432,14 +432,24 @@ static void home_tool(App*a,Rect r,int tone,int action,int glyph,const char*labe
     uint32_t fill=tone<0?ICON_FILL:ui_theme->tile_fill[tone],ink=tone<0?ORANGE:ui_theme->tile_ink[tone];
     /* the icon and the label as one block in the middle of the tile, whatever its height */
     int top=r.y+(r.h>108?(r.h-108)/2:0);
-    if(!compact){
+    if(!compact&&r.h<108){
+        /* a tile lower than the block (the page is full: a task's row, many systems): a smaller icon and the block
+           still in its middle. The label of the common block ended at the tile's very edge, on its glass's rim
+           (2026-11-30: 6 pixels from it on the phone's home page with a task). */
+        int t2=r.y+(r.h-84)/2;
+        if(!w7_icon_box(a,glyph,(Rect){r.x+r.w/2-22,t2,44,44},enabled)){icon_chip(a,(Rect){r.x+r.w/2-22,t2,44,44},15,fill);icon(a,glyph,r.x+r.w/2-14,t2+8,28,enabled?ink:MUTED);}
+        centered(a,(Rect){r.x+4,t2+52,r.w-8,30},0,enabled?TEXT:MUTED,label);
+    }else if(!compact){
         if(!w7_icon_box(a,glyph,(Rect){r.x+r.w/2-26,top+12,52,52},enabled)){icon_chip(a,(Rect){r.x+r.w/2-26,top+12,52,52},18,fill);icon(a,glyph,r.x+r.w/2-16,top+22,32,enabled?ink:MUTED);}
         centered(a,(Rect){r.x+4,top+70,r.w-8,30},0,enabled?TEXT:MUTED,label);
     }else{
-        /* the icon 40 from the top 8; under it two lines 25 apart, a single one in their middle */
-        if(!w7_icon_box(a,glyph,(Rect){r.x+r.w/2-20,top+8,40,40},enabled)){icon_chip(a,(Rect){r.x+r.w/2-20,top+8,40,40},14,fill);icon(a,glyph,r.x+r.w/2-13,top+15,26,enabled?ink:MUTED);}
-        int width=r.w-2*TOOL_LABEL_INSET+4,lines=text_block_lines(a,width,0,label,2);
-        text_block_spaced(a,r.x+TOOL_LABEL_INSET-2,top+52+(lines==1?12:0),width,0,25,enabled?TEXT:MUTED,label,2,1,true);
+        /* the icon 40 from the top 8; under it two lines 25 apart, a single one in their middle. A single line on a
+           tile no higher than the block: the icon and the line as one block in the tile's middle, so the line keeps
+           off the glass's rim */
+        int width=r.w-2*TOOL_LABEL_INSET+4,lines=text_block_lines(a,width,0,label,2);bool low=lines==1&&r.h<=108;
+        int iy=low?r.y+(r.h-74)/2:top+8,ly=low?iy+46:top+52+(lines==1?12:0);
+        if(!w7_icon_box(a,glyph,(Rect){r.x+r.w/2-20,iy,40,40},enabled)){icon_chip(a,(Rect){r.x+r.w/2-20,iy,40,40},14,fill);icon(a,glyph,r.x+r.w/2-13,iy+7,26,enabled?ink:MUTED);}
+        text_block_spaced(a,r.x+TOOL_LABEL_INSET-2,ly,width,0,25,enabled?TEXT:MUTED,label,2,1,true);
     }
     register_button(a,r,action,enabled,0);button_glyph(a,action,glyph);
 }

@@ -2885,6 +2885,9 @@ static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tone,unsigned i
     p->radius=rad;p->thick=.9f;p->kind=nested?(float)GG_BUTTON:(float)GG_ROOT;
     /* the rim as the references draw it: a button's about an eighth of its smaller side (the CPU's convex buttons have .24) */
     p->bevel=nested?fminf((float)m*.13f,26.f):fminf((float)m*GLASS_BEVEL,28.f);
+    /* a tile that stands on the page itself (the tools' page): a button's rim, not a container's; with the wider one
+       its name stood on the rim's bright line (2026-11-30, seen on the phone) */
+    if(!nested&&m>=120&&m<200&&(w>h?w:h)<420)p->bevel=fminf((float)m*.13f,26.f);
     const GgTheme*th=gg_theme();uint32_t tint=tone_alpha?tone:(nested?(th->plain?th->plain:PANEL):(th->root?th->root:PANEL));
     if(tone_alpha&&fx_tone>=0&&fx_tone<6&&th->tone[fx_tone])tint=th->tone[fx_tone];  /* the tone's glass as the reference has it */
     if(tone_alpha&&fx_glow){
