@@ -35,10 +35,15 @@
 #define MOTION_MOST_DEG 42.f           /* the light is turned by this much at most, however far the phone is tilted */
 #define MOTION_NEWS_DEG 1.5f           /* the interface hears of a turn this large, read through sysfs */
 #define MOTION_NEWS_FINE_DEG .3f       /* and of one this small from the buffer: its noise at rest, smoothed, is a tenth of it */
-/* A turn smaller than that is told too, but no oftener than once in MOTION_REST_MS: so the light comes to rest where the
-   phone is held, whichever way it was turned there, and not anywhere within the news' width of it (2026-11-30, the
-   owner's goal: «no hysteresis»). MOTION_REST_DEG is over the smoothed noise of a phone lying still. */
+/* A turn smaller than that is told too, once the phone is still: where it is held then, smoothed over MOTION_CALM_S
+   (CALM; the quick smoothing's noise is as large as such a turn, and told four times a second it made the light tremble
+   3.7 times a second on a phone lying still, measured). So the light comes to rest where the phone is held, whichever
+   way it was turned there, and not anywhere within the news' width of it (2026-11-30, the owner's goal: «no
+   hysteresis»). The light's strength is told as before, in steps of 0.05 (the light sensor in a dark room steps by
+   more than half of that). */
 #define MOTION_REST_DEG .05f
+#define MOTION_CALM_S .5f
+#define MOTION_STILL_DEG .15f          /* the quick and the slow smoothing agree this closely: the phone is still */
 #define MOTION_REST_MS 250u
 
 typedef struct{
@@ -156,7 +161,7 @@ static void motion_axes(float x,float y,float z,float*s){
 }
 static void*motion_main(void*unused){
     (void)unused;
-    float up[3]={0,0,1},told_up[3]={0,0,1},lux=-1.f,told_power=-1.f;bool first=true,told=false,tried=false;uint64_t light_at=0,told_at=0;
+    float up[3]={0,0,1},calm[3]={0,0,1},told_up[3]={0,0,1},lux=-1.f,told_power=-1.f;bool first=true,told=false,tried=false;uint64_t light_at=0,told_at=0;
     for(;;){
         pthread_mutex_lock(&motion.lock);bool on=motion.on,quit=motion.quit;pthread_mutex_unlock(&motion.lock);
         if(quit)break;
@@ -169,12 +174,12 @@ static void*motion_main(void*unused){
             struct pollfd p={motion.buffer,POLLIN,0};
             if(poll(&p,1,250)>0){
                 unsigned char data[6*32];ssize_t got=read(motion.buffer,data,sizeof(data));
-                float take=1.f-expf(-1.f/((float)MOTION_RATE*MOTION_SETTLE_S));
+                float take=1.f-expf(-1.f/((float)MOTION_RATE*MOTION_SETTLE_S)),slow=1.f-expf(-1.f/((float)MOTION_RATE*MOTION_CALM_S));
                 for(ssize_t k=0;k+6<=got;k+=6){
                     int16_t v[3];for(int i=0;i<3;i++)v[i]=(int16_t)(motion.big_endian?(data[k+2*i]<<8|data[k+2*i+1]):(data[k+2*i+1]<<8|data[k+2*i]));
                     float s[3];motion_axes((float)v[0],(float)v[1],(float)v[2],s);
-                    if(first){memcpy(up,s,sizeof(up));first=false;}
-                    else{for(int i=0;i<3;i++)up[i]+=(s[i]-up[i])*take;motion_unit(up);}
+                    if(first){memcpy(up,s,sizeof(up));memcpy(calm,s,sizeof(calm));first=false;}
+                    else{for(int i=0;i<3;i++){up[i]+=(s[i]-up[i])*take;calm[i]+=(s[i]-calm[i])*slow;}motion_unit(up);motion_unit(calm);}
                 }
                 if(got<0&&errno!=EAGAIN&&errno!=EINTR){motion_buffer_stop();}
             }
@@ -182,8 +187,8 @@ static void*motion_main(void*unused){
             double x,y,z;
             if(motion_number(motion.accel,"in_accel_x_raw",&x)&&motion_number(motion.accel,"in_accel_y_raw",&y)&&motion_number(motion.accel,"in_accel_z_raw",&z)){
                 float s[3];motion_axes((float)x,(float)y,(float)z,s);
-                if(first){memcpy(up,s,sizeof(up));first=false;}
-                else{for(int i=0;i<3;i++)up[i]+=(s[i]-up[i])*MOTION_SMOOTH;motion_unit(up);}
+                if(first){memcpy(up,s,sizeof(up));memcpy(calm,s,sizeof(calm));first=false;}
+                else{for(int i=0;i<3;i++){up[i]+=(s[i]-up[i])*MOTION_SMOOTH;calm[i]+=(s[i]-calm[i])*MOTION_SMOOTH*.3f;}motion_unit(up);motion_unit(calm);}
             }
             usleep(MOTION_EVERY_US);
         }
@@ -191,8 +196,10 @@ static void*motion_main(void*unused){
         uint64_t now=milliseconds();
         if(motion.light_found&&now-light_at>=1000u){light_at=now;double v;if(motion_number(motion.light,"in_illuminance_raw",&v)){float seen=(float)v*motion.lux_scale;lux=lux<0.f?seen:lux+(seen-lux)*.3f;}}
         float power=motion_power(lux);
-        bool rest=told&&now-told_at>=MOTION_REST_MS&&(motion_angle(up,told_up)>MOTION_REST_DEG||fabsf(power-told_power)>=.005f);
+        bool rest=told&&now-told_at>=MOTION_REST_MS&&motion_angle(up,calm)<MOTION_STILL_DEG&&motion_angle(calm,told_up)>MOTION_REST_DEG;
         if(!first&&(!told||rest||motion_angle(up,told_up)>news||fabsf(power-told_power)>=.05f)){
+            /* still: where it is held (the slow smoothing); moving: where it is now */
+            if(rest&&motion_angle(up,told_up)<=news)memcpy(up,calm,sizeof(up));
             memcpy(told_up,up,sizeof(up));told_power=power;told=true;told_at=now;
             pthread_mutex_lock(&motion.lock);memcpy(motion.up,up,sizeof(up));motion.lux=lux;pthread_mutex_unlock(&motion.lock);
             uint64_t one=1;if(write(motion.wake,&one,sizeof(one))<0){}
