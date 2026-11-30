@@ -3,6 +3,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: es\n"
 
+msgid "  --light AZIMUTH[,HEIGHT[,POWER]] (with --preview: where the glass's light stands, degrees; as the phone's turn would put it)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n"
+msgstr ""
+
 msgid "  /  skip-identical"
 msgstr "  /  omitir idénticos"
 
@@ -2829,6 +2832,9 @@ msgstr "Formateando userdata para Android"
 msgid "frame "
 msgstr ""
 
+msgid "frame,monotonic_ns,gap_us,azimuth_deg,height_deg,power,gpu_draw_us,light_only\n"
+msgstr ""
+
 msgid "Free in super: %s"
 msgstr "Libre en super: %s"
 
@@ -2898,6 +2904,9 @@ msgstr "Git"
 msgid "GitHub"
 msgstr ""
 
+msgid "Glass on the GPU"
+msgstr ""
+
 msgid "Glass sample"
 msgstr "Muestra de cristal"
 
@@ -2924,6 +2933,9 @@ msgstr "GSI de Google con apps de Google"
 
 msgid "Google's GSI, plain AOSP"
 msgstr "GSI de Google, AOSP puro"
+
+msgid "gpu/glass_gpu_proto.h"
+msgstr ""
 
 msgid "Graphic effects"
 msgstr "Efectos gráficos"
@@ -3791,6 +3803,9 @@ msgstr "Coincide con la suma de verificación guardada con ella: %s"
 
 msgid "Maximum"
 msgstr "Máximo"
+
+msgid "Maximum effects: the graphics chip draws the glass"
+msgstr ""
 
 msgid "May"
 msgstr "mayo"
@@ -6399,6 +6414,9 @@ msgstr "Colores del terminal añadidos"
 msgid "Terminal text is hard to read"
 msgstr ""
 
+msgid "text %d %d %d %d %d %s\n"
+msgstr ""
+
 msgid "Text and icons lie under the glass"
 msgstr "El texto y los iconos quedan bajo el cristal"
 
@@ -6870,8 +6888,14 @@ msgstr ""
 msgid "The full installer status was not confirmed. Refresh before choosing an operation."
 msgstr "No se confirmó el estado completo del instalador. Actualiza antes de elegir una operación."
 
+msgid "The GPU renderer failed: drawn by the CPU"
+msgstr ""
+
 msgid "The header differs from the usual A22x boot layout"
 msgstr "La cabecera difiere del formato de arranque habitual del A22x"
+
+msgid "the helper did not answer"
+msgstr ""
 
 msgid "The helper did not describe the image."
 msgstr "La herramienta no describió la imagen."
@@ -7805,6 +7829,9 @@ msgstr "Este BOOT ya tiene otro root: primero vuelve a flashear el BOOT de fábr
 
 msgid "This BOOT already has another root: remove it first."
 msgstr "Este BOOT ya tiene otro root: quítalo primero."
+
+msgid "This build has no GPU renderer"
+msgstr ""
 
 msgid "This build of the recovery has no APatch"
 msgstr "Esta compilación del recovery no incluye APatch"

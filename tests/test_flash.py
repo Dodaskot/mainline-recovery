@@ -583,7 +583,7 @@ class Settings(unittest.TestCase):
     def test_defaults_then_saved_values(self):
         self.assertEqual(json.loads(self.call('status')[1]), {'language': 'en', 'theme': 'graphite', 'terminal': 'auto', 'storage': 'sd', 'vibration': 2, 'timeout': 2, 'utc_offset': 0,
                                                        'refresh': 0, 'brightness': 0, 'animation': 'off', 'lock': 1, 'access': 1,
-                                                       'navigation': 0, 'timezone': '', 'effects': 1, 'glass_light': 315, 'glass_height': 45, 'glass_power': 100, 'glass_dispersion': 70, 'glass_motion': 1, 'glass_style': 0, 'glass_mirror': 1, 'aero_color': '', 'aero_intensity': 0, 'torch': 0, 'volume': -1, 'android_log': '', 'files_sort': 'name', 'tap_wake': 0, 'android_password_policy': 'each_mount',
+                                                       'navigation': 0, 'timezone': '', 'effects': 1, 'glass_light': 315, 'glass_height': 45, 'glass_power': 100, 'glass_dispersion': 70, 'glass_motion': 1, 'glass_style': 0, 'glass_mirror': 1, 'glass_gpu': 1, 'aero_color': '', 'aero_intensity': 0, 'torch': 0, 'volume': -1, 'android_log': '', 'files_sort': 'name', 'tap_wake': 0, 'android_password_policy': 'each_mount',
                                                        'mount_cards': 'rw', 'mount_data': 'rw', 'mount_others': 'off', 'mount_list': '',
                                                        'web_downloads': 'auto', 'web_dark': 0, 'web_keep': 1,
                                                        'password': False, 'password_digits': False})

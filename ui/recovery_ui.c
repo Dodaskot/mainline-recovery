@@ -147,7 +147,7 @@ enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_
     A_TERMINAL=500,A_TERM_REFRESH,A_TERM_START,A_TERM_CLOSE,A_TERM_LIVE,A_TERM_TAB,A_TERM_ESCAPE,A_TERM_INTERRUPT,A_TERM_EOF,A_TERM_LEFT,A_TERM_UP,A_TERM_DOWN,A_TERM_RIGHT,
     A_SYSTEMS=600,A_SYS_REFRESH,A_SYS_FILES,A_SYS_IMPORT,A_SYS_USE_MANIFEST,A_SYS_CANCEL_PICK,A_SYS_PLAN_CONFIRM,A_SYS_PLAN_PREV,A_SYS_PLAN_NEXT,A_SYS_RESUME,A_SYS_ROLLBACK,A_SYS_RECOVER_CONFIRM,A_SYS_REMOVE,A_SYS_REMOVE_CONFIRM,A_SYS_SLOT=700,
     A_INSTALL=800,A_INSTALL_REFRESH,A_INSTALL_BOOT,A_INSTALL_STOCK,A_INSTALL_SOURCE,A_INSTALL_BACKUP,A_INSTALL_REVIEW,A_INSTALL_USE_SOURCE,A_INSTALL_CANCEL_PICK,A_INSTALL_PATH_PREV,A_INSTALL_PATH_NEXT,A_INSTALL_CONFIRM,A_INSTALL_FILES,A_INSTALL_RESULT_DONE,A_INSTALL_POWER,A_INSTALL_PENDING=900,
-    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_PHOTO,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_GLASS=5546,A_GLASS_RESET,A_GLASS_MOTION,A_GLASS_MIRROR,A_GLASS_DOWN=5550/*..5553*/,A_GLASS_UP=5554/*..5557*/,A_GLASS_STYLE=5558/*..5559*/,A_W7_MIN=5560,A_W7_MAX,A_W7_CLOSE,A_W7_START,A_W7_TASK=5570/*..5573*/,A_W7_DESK=5575/*..5578*/,A_W7_MENU=5580/*..5596*/,A_W7_TRAY=5597,A_W7_SHOW_DESKTOP=5598,A_W7_COLOR=5660,A_W7_SWATCH=5661/*..5676*/,A_W7_INTENSITY=5677,A_W7_COLOR_SAVE,A_W7_COLOR_CANCEL,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_TERMINAL,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
+    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_PHOTO,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_GLASS=5546,A_GLASS_RESET,A_GLASS_MOTION,A_GLASS_MIRROR,A_GLASS_DOWN=5550/*..5553*/,A_GLASS_UP=5554/*..5557*/,A_GLASS_STYLE=5558/*..5559*/,A_GLASS_GPU=5560/*..5559*/,A_W7_MIN=5560,A_W7_MAX,A_W7_CLOSE,A_W7_START,A_W7_TASK=5570/*..5573*/,A_W7_DESK=5575/*..5578*/,A_W7_MENU=5580/*..5596*/,A_W7_TRAY=5597,A_W7_SHOW_DESKTOP=5598,A_W7_COLOR=5660,A_W7_SWATCH=5661/*..5676*/,A_W7_INTENSITY=5677,A_W7_COLOR_SAVE,A_W7_COLOR_CANCEL,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_TERMINAL,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
     A_PH_BACK=10400,A_PH_PREV,A_PH_NEXT,A_PH_ROTATE,A_PH_ZOOM,A_PH_INFO,A_PH_SLIDE,A_PH_QUEUE,A_PH_FULL,A_PH_TAB,A_PH_VIEW,A_PH_TAP,A_PH_BACKGROUND,
     ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,ICON_IMAGE,ICON_ROTATE,ICON_ZOOM,
     /* a theme may draw these as icons of their own (aero_ui.h); drawn otherwise as the icon each stands in for */
@@ -336,6 +336,7 @@ typedef struct {
     bool theme_photo;   /* the theme being saved has a picture chosen as its background */
     W7State w7;         /* Windows 7's desktop, with the aero look (aero_ui.h) */
     bool glass_motion;  /* the glass's light follows how the phone is held (motion_ui.h) */
+    bool glass_gpu;     /* the setting: the maximum's glass drawn by the GPU where the image has its renderer */
     char aero_color[8];int aero_intensity;  /* Windows 7's look: the glass's colour chosen in Window Color (empty, 0: the theme's) */
     bool web_desktop,web_dark,web_keep,web_settings_dirty,web_kb_shown;pid_t signins_pid;uint64_t signins_at;bool signins_wanted,signins_told;int web_page,web_downloads,kb_offset;uint64_t web_menu_at,web_grid_at,web_kb_at,web_menu_out_at;int web_file_sheet;char web_done_name[256];bool web_snack_download,web_done_follow;uint32_t*web_menu_plain;
     struct WebFile {char name[256],where[48];uint64_t size;int64_t mtime;} web_files[64];int web_file_count;
@@ -2705,6 +2706,8 @@ static bool gg_mode;       /* this frame's liquid glass is the GPU's */
 static int gg_count;       /* the panes noted in this frame */
 static bool gg_synced;     /* the helper has this frame's page, panes and what lies under them */
 static bool gg_light_dirty;/* only the light moved: the helper draws again, the CPU draws nothing */
+static bool gg_wanted=true;/* the setting «glass on the GPU» */
+static bool gg_panel_ok;   /* the panel can show the helper's frames (known once the display is opened) */
 static void gg_client_stop(bool failed){
     if(gg.sock>=0){GgMsg m={GG_MAGIC,GG_QUIT,0,0,0,0};(void)send(gg.sock,&m,sizeof(m),MSG_NOSIGNAL|MSG_DONTWAIT);close(gg.sock);}
     if(gg.pid>0){int status;if(failed)kill(gg.pid,SIGKILL);for(int n=0;n<50&&waitpid(gg.pid,&status,WNOHANG)==0;n++)usleep(2000);if(waitpid(gg.pid,&status,WNOHANG)==0){kill(gg.pid,SIGKILL);waitpid(gg.pid,&status,0);}}
@@ -2804,9 +2807,15 @@ static const uint32_t*frame_shown(App*a){
 }
 /* On the phone: the GPU's driver bound (the image's own module, as the browser loads it), and the helper started on
    the panel's card. Nothing of it is there, or A22X_GLASS_GPU=0: the CPU's glass. */
+/* Whether this image has the GPU's renderer of the glass (the helper and its libraries). */
+static bool gg_available(void){
+    const char*helper=getenv("A22X_GLASS_GPU"),*libs=getenv("A22X_GLASS_GPU_LIBS");
+    if(helper&&!strcmp(helper,"0"))return false;
+    return !access(helper?helper:"/opt/a22x-recovery/gpu/glass_gpu",X_OK)&&!access(libs?libs:"/opt/a22x-recovery/gpu/lib",R_OK);
+}
 static void gg_device_start(int card){
     const char*helper=getenv("A22X_GLASS_GPU"),*libs=getenv("A22X_GLASS_GPU_LIBS");
-    if(helper&&!strcmp(helper,"0"))return;
+    if(!gg_wanted||(helper&&!strcmp(helper,"0")))return;
     if(!helper)helper="/opt/a22x-recovery/gpu/glass_gpu";
     if(!libs)libs="/opt/a22x-recovery/gpu/lib";
     if(access(helper,X_OK)||access(libs,R_OK))return;
@@ -4785,6 +4794,14 @@ static void render_glass_settings(App*a){
      ellipsis(a,130,y+68,420,0,MUTED,sensor?"Tilt the phone: the light turns":"No motion sensor found");
      Rect sw={572,y+36,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,on);else{rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
      register_button(a,r,A_GLASS_MOTION,sensor,0);
+     y+=136;}
+    /* the glass on the GPU (2026-11-30): where the image has the renderer; off, or with none, the CPU draws it */
+    {bool have=gg_available()||a->preview,on=a->glass_gpu&&have&&!gg.failed;Rect r={28,y,664,124};rounded(a,r,26,PANEL);
+     icon_tile(a,ICON_CPU,46,y+30,64,ICON_FILL);
+     ellipsis(a,130,y+20,420,1,have?TEXT:MUTED,"Glass on the GPU");
+     ellipsis(a,130,y+68,420,0,MUTED,!have?"This build has no GPU renderer":(gg.failed?"The GPU renderer failed: drawn by the CPU":"Maximum effects: the graphics chip draws the glass"));
+     Rect sw={572,y+36,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,on);else{rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
+     register_button(a,r,A_GLASS_GPU,have&&!gg.failed,0);
      y+=136;}
     bool changed=!a->glass_motion||!glass_mirror_wanted||glass_light.style!=GLASS_REAL;for(int k=0;k<GLASS_SETTING_COUNT;k++)changed|=glass_setting(k)!=glass_ranges[k].initial;
     button(a,(Rect){28,y+8,664,84},"Reset light and glass",A_GLASS_RESET,changed,false,0);y+=108;
@@ -8692,6 +8709,7 @@ static void settings_load(App*a){
     {static const char*const keys[GLASS_SETTING_COUNT]={"glass_light","glass_height","glass_power","glass_dispersion"};
      for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,(int)json_uint(&j,json_get(&j,0,keys[k]),(uint64_t)glass_ranges[k].initial));
      a->glass_motion=json_uint(&j,json_get(&j,0,"glass_motion"),1)!=0;
+     a->glass_gpu=json_uint(&j,json_get(&j,0,"glass_gpu"),1)!=0;gg_wanted=a->glass_gpu;if(!gg_wanted&&gg.ready){gg_client_stop(false);a->dirty=true;}
      a->aero_color[0]=0;jstring(&j,0,"aero_color",a->aero_color,sizeof(a->aero_color));a->aero_intensity=(int)json_uint(&j,json_get(&j,0,"aero_intensity"),0);
      glass_style_set((int)json_uint(&j,json_get(&j,0,"glass_style"),GLASS_REAL));
      {bool mirror=json_uint(&j,json_get(&j,0,"glass_mirror"),1)!=0;if(mirror!=glass_mirror_wanted){glass_mirror_wanted=mirror;glass_live.stamp++;}}}
@@ -8771,7 +8789,7 @@ static void settings_save(App*a,bool wait){
     char torch[8];snprintf(torch,sizeof(torch),"%u",a->torch_saved>255?0u:a->torch_saved);
     char volume[8];snprintf(volume,sizeof(volume),"%d",a->sound_saved>=0&&a->sound_saved<=100?a->sound_saved:-1);
     char glass[GLASS_SETTING_COUNT][8];for(int k=0;k<GLASS_SETTING_COUNT;k++)snprintf(glass[k],sizeof(glass[k]),"%d",glass_setting(k));
-    char*args[96]={a->python,"-B",(char*)settings_helper,"set","--glass-motion",a->glass_motion?"1":"0","--glass-style",glass_light.style==GLASS_RAINBOW?"1":"0","--glass-mirror",glass_mirror_wanted?"1":"0","--glass-light",glass[0],"--glass-height",glass[1],"--glass-power",glass[2],"--glass-dispersion",glass[3],"--navigation",navigation,"--effects",effects,"--animation",(char*)animation_codes[a->animation],"--lock",lock,"--access",access,"--language",(char*)language_codes[ui_language],"--theme",(char*)ui_theme->code,"--terminal",(char*)ui_terminal->code,"--storage",a->storage_prefers_usb?"usb":"sd","--refresh",refresh,"--brightness",brightness,"--vibration",vibration,"--timeout",timeout,"--utc-offset",offset,"--timezone",recovery_zone(a)?(char*)tz_zones[a->recovery_tz].id:"","--torch",torch,"--volume",volume,"--android-log",a->alog_seen,NULL};
+    char*args[96]={a->python,"-B",(char*)settings_helper,"set","--glass-motion",a->glass_motion?"1":"0","--glass-gpu",a->glass_gpu?"1":"0","--glass-style",glass_light.style==GLASS_RAINBOW?"1":"0","--glass-mirror",glass_mirror_wanted?"1":"0","--glass-light",glass[0],"--glass-height",glass[1],"--glass-power",glass[2],"--glass-dispersion",glass[3],"--navigation",navigation,"--effects",effects,"--animation",(char*)animation_codes[a->animation],"--lock",lock,"--access",access,"--language",(char*)language_codes[ui_language],"--theme",(char*)ui_theme->code,"--terminal",(char*)ui_terminal->code,"--storage",a->storage_prefers_usb?"usb":"sd","--refresh",refresh,"--brightness",brightness,"--vibration",vibration,"--timeout",timeout,"--utc-offset",offset,"--timezone",recovery_zone(a)?(char*)tz_zones[a->recovery_tz].id:"","--torch",torch,"--volume",volume,"--android-log",a->alog_seen,NULL};
     /* Windows 7's glass colour (2026-11-29): empty and 0 give the theme's own */
     char aero_intensity[8];snprintf(aero_intensity,sizeof(aero_intensity),"%d",a->aero_intensity>0&&a->aero_intensity<=255?a->aero_intensity:0);
     {size_t n=0;while(args[n])n++;args[n++]="--aero-color";args[n++]=a->aero_color;args[n++]="--aero-intensity";args[n++]=aero_intensity;args[n]=NULL;}
@@ -9156,6 +9174,10 @@ static void action_run(App*a,int id){
     if(id==A_GLASS_MIRROR){glass_mirror_wanted=!glass_mirror_wanted;glass_live.stamp++;settings_changed(a);a->dirty=true;return;}
     if(id>=A_GLASS_STYLE&&id<A_GLASS_STYLE+GLASS_STYLE_COUNT){glass_style_set(id-A_GLASS_STYLE);settings_changed(a);a->dirty=true;return;}
     if(id==A_GLASS_MOTION){a->glass_motion=!a->glass_motion;motion_tick(a);settings_changed(a);a->dirty=true;return;}
+    if(id==A_GLASS_GPU){a->glass_gpu=!a->glass_gpu;gg_wanted=a->glass_gpu;
+        if(!gg_wanted&&gg.ready)gg_client_stop(false);
+        else if(gg_wanted&&!gg.ready&&a->device){gg_device_start(-1);gg.panel=gg.ready&&gg_panel_ok;}
+        settings_changed(a);a->dirty=true;return;}
     if((id>=A_GLASS_DOWN&&id<A_GLASS_DOWN+GLASS_SETTING_COUNT)||(id>=A_GLASS_UP&&id<A_GLASS_UP+GLASS_SETTING_COUNT)){
         bool up=id>=A_GLASS_UP;int k=up?id-A_GLASS_UP:id-A_GLASS_DOWN;
         glass_setting_set(k,glass_setting(k)+(up?glass_ranges[k].step:-glass_ranges[k].step));settings_changed(a);a->dirty=true;return;
@@ -10652,7 +10674,7 @@ static void initialize(App*a){
        a password never locked the screen and a computer was let in without asking). */
     a->lock_mode=1;a->access_mode=1;a->mount_cards=a->mount_data=2;a->pixels=calloc((size_t)NW*NH,sizeof(uint32_t));if(!a->pixels){perror("canvas");exit(1);}a->running=true;a->dirty=true;a->focus=-1;
     a->systems_locale=a->systems_tz=a->recovery_tz=-1;  /* The recovery's language and clock until others are picked. */
-    a->web_fd=a->web_frames_fd=a->web_frame_source=-1;a->web_keep=true;a->glass_motion=true;a->ph.fd=a->ph.picture_fd=-1;a->ph.zoom=1.f;a->ph.cx=a->ph.cy=-1.f;a->mu.svc_fd=a->mu.player_fd=-1;a->mu.device_index=-1;a->mu.volume=80;a->web_download=-2;copy(a->python,sizeof(a->python),"/usr/bin/python3");copy(a->backend,sizeof(a->backend),"/opt/a22x-recovery/backend/recoveryctl.py");copy(a->workdir,sizeof(a->workdir),"/run/a22x-recovery/plans/ui");copy(a->fb_path,sizeof(a->fb_path),"/dev/fb0");copy(a->profile,sizeof(a->profile),"linux");
+    a->web_fd=a->web_frames_fd=a->web_frame_source=-1;a->web_keep=true;a->glass_motion=true;a->glass_gpu=true;a->ph.fd=a->ph.picture_fd=-1;a->ph.zoom=1.f;a->ph.cx=a->ph.cy=-1.f;a->mu.svc_fd=a->mu.player_fd=-1;a->mu.device_index=-1;a->mu.volume=80;a->web_download=-2;copy(a->python,sizeof(a->python),"/usr/bin/python3");copy(a->backend,sizeof(a->backend),"/opt/a22x-recovery/backend/recoveryctl.py");copy(a->workdir,sizeof(a->workdir),"/run/a22x-recovery/plans/ui");copy(a->fb_path,sizeof(a->fb_path),"/dev/fb0");copy(a->profile,sizeof(a->profile),"linux");
     copy(a->filesystem_helper,sizeof(a->filesystem_helper),"/opt/a22x-recovery/filesystem.py");copy(a->management_helper,sizeof(a->management_helper),"/opt/a22x-recovery/management.py");copy(a->fs_path,sizeof(a->fs_path),"/");
     const char*display_helper=getenv("A22X_RECOVERY_DISPLAY_HELPER");copy(a->display_helper,sizeof(a->display_helper),display_helper&&*display_helper?display_helper:"/opt/a22x-recovery/display.py");
     {const char*wifi_helper=getenv("A22X_RECOVERY_WIFI_HELPER");copy(a->wifi_helper,sizeof(a->wifi_helper),wifi_helper&&*wifi_helper?wifi_helper:"/opt/a22x-recovery/wifi.py");
@@ -13351,6 +13373,7 @@ static int test_glass_settings(void){
      a->glass_motion=true;a->settings_dirty=false;action(a,A_GLASS_MOTION);assert(!a->glass_motion&&a->settings_dirty);
      screen(a,GLASS_SETTINGS);render(a);assert(test_button(a,A_GLASS_RESET)->enabled);
      action(a,A_GLASS_RESET);assert(a->glass_motion);
+     a->glass_gpu=true;a->settings_dirty=false;action(a,A_GLASS_GPU);assert(!a->glass_gpu&&!gg_wanted&&a->settings_dirty);action(a,A_GLASS_GPU);assert(a->glass_gpu&&gg_wanted);
      /* The two styles of glass, kept with the settings; and the room mirrored in the panes: a band of each pane's
         own (a square tile's aslant, a long row's along it), gone with its switch, back with the reset. */
      assert(glass_light.style==GLASS_REAL&&test_button(a,A_GLASS_STYLE)&&test_button(a,A_GLASS_STYLE+1));
@@ -14281,7 +14304,8 @@ int main(int argc,char**argv){
     if(a->device){(void)unlink(WEB_HOLD_PATH);prefer_fast_cores();settings_load(a);tap_wake_apply(a);a->screen=SPLASH;render(a);(void)present(a,&display);a->dirty=true;}
     /* A stick already in the port produced its uevents before this loop started. */
     motion_start(a);
-    if(a->device){gg_device_start(display.drm>0?display.drm:-1);gg.panel=gg.ready&&present_direct(&display);}
+    gg_panel_ok=present_direct(&display);
+    if(a->device){gg_device_start(display.drm>0?display.drm:-1);gg.panel=gg.ready&&gg_panel_ok;}
     a->repository_base=a->repository_count;int hotplug=a->device?hotplug_open():-1;if(a->device&&access("/sys/block/sda",F_OK)==0){a->hotplug_pending=true;a->hotplug_at=milliseconds()+1500;}
     /* Line 1: the general text (translated); line 2, when present: the helper's own reason. */
     {FILE*f=fopen("/run/a22x-recovery/power-message","r");if(f){char note[320]={0},reason[320]={0};if(fgets(note,sizeof(note),f)){note[strcspn(note,"\n")]=0;

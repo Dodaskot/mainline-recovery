@@ -131,6 +131,27 @@ def kernel_identity(data):
             'abi_config_binding': 'exact-qualified-base-sha256', 'base_sha256': BASE_SHA}
 
 
+GPU_GLASS_FILES = ('glass_gpu', 'lib/libEGL.so.1', 'lib/libGLESv2.so.2', 'lib/libgbm.so.1', 'lib/libdrm.so.2', 'lib/gbm/dri_gbm.so')
+GPU_GLASS_BUDGET = 24 << 20
+
+
+def gpu_glass_files(folder):
+    """The image's files of the glass's GPU renderer from FOLDER (ui/gpu/build_runtime.sh): exactly the helper, the
+    five libraries and one libgallium, each a regular aarch64 ELF file, together within the budget."""
+    folder, total, found = Path(folder), 0, {}
+    names = sorted(str(item.relative_to(folder)) for item in folder.rglob('*') if not item.is_dir())
+    gallium = [name for name in names if re.fullmatch(r'lib/libgallium-[0-9.]+\.so', name)]
+    require(len(gallium) == 1 and names == sorted([*GPU_GLASS_FILES, gallium[0]]), 'GPU glass file set')
+    for name in names:
+        payload = regular_input(folder / name, GPU_GLASS_BUDGET)
+        require(payload[:6] == b'\x7fELF\x02\x01' and struct.unpack_from('<H', payload, 18)[0] == 183,
+                'GPU glass architecture: ' + name)
+        total += len(payload)
+        found['opt/a22x-recovery/gpu/' + name] = (payload, 0o100755 if name == 'glass_gpu' else 0o100644)
+    require(total <= GPU_GLASS_BUDGET, 'GPU glass is larger than its budget')
+    return found
+
+
 def elf_module(data, expected_vermagic):
     """Read the real ELF64 .modinfo section, not an unchecked strings result."""
     require(64 <= len(data) <= 32 << 20, 'Module size bound')
@@ -445,6 +466,8 @@ def main():
     parser.add_argument('--quota-module-dir', type=Path, help='Exact pinned #145 quota modules for the Evolution CE write candidate')
     parser.add_argument('--panfrost-module', type=Path, help='Exact A22x recovery Panfrost module for the browser')
     parser.add_argument('--wayland-compositor', type=Path, help='ARM64 off-screen compositor for the browser')
+    parser.add_argument('--gpu-glass', type=Path,
+                        help="The GPU renderer of the interface's glass: glass_gpu and lib/ (ui/gpu/build_runtime.sh)")
     parser.add_argument('--exfat-tools', type=Path,
                         help="mkfs.exfat, fsck.exfat and libblkid.so.1 from Arch Linux ARM's exfatprogs and util-linux-libs")
     parser.add_argument('--sound-modules', type=Path, action='append', default=[],
@@ -571,6 +594,11 @@ def main():
         require(64 <= len(compositor) <= 256 << 10 and compositor[:6] == b'\x7fELF\x02\x01'
                 and struct.unpack_from('<H',compositor,18)[0] == 183, 'Browser compositor architecture')
         additions['opt/a22x-recovery/web-compositor'] = (compositor, 0o100755)
+    # The glass on the GPU (2026-11-30, the owner: the three themes in a real GPU renderer): the interface's helper
+    # and a Mesa with the Panfrost driver alone (no LLVM, no window system), built by ui/gpu/build_runtime.sh. The
+    # interface starts it with the maximum effects and draws the glass itself when it is absent or fails.
+    if getattr(args, 'gpu_glass', None) is not None:
+        additions.update(gpu_glass_files(args.gpu_glass))
     for path in getattr(args, 'touch_firmware', None) or []:
         payload = regular_input(path, 4 << 20)
         require(TOUCH_FIRMWARE.get(path.name) == sha(payload), 'Touch firmware is not allowlisted: ' + path.name)

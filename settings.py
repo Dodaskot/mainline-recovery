@@ -61,6 +61,7 @@ DEFAULTS = {'language': 'en', 'theme': 'graphite', 'terminal': 'auto', 'storage'
             'glass_motion': 1,  # 1: the glass's light turns as the phone is held (its accelerometer and light sensor)
             'glass_style': 0,  # the maximum's glass: 0 realistic, 1 with the rainbow drawn wide
             'glass_mirror': 1,  # 1: a window's light mirrored in each pane's flat face
+            'glass_gpu': 1,  # 1: the maximum's glass drawn by the GPU where the image has its renderer (0: by the CPU)
             # Windows 7's look (2026-11-29, the owner: its palettes of colour): the glass's colour, RRGGBB, and its
             # intensity (the alpha of Windows 7's ColorizationColor); empty and 0: the theme's own
             'aero_color': '', 'aero_intensity': 0,
@@ -157,7 +158,7 @@ def valid(key, value):
             'lock': 0 <= number <= 2, 'access': number in (0, 1), 'navigation': 0 <= number <= 2, 'effects': 0 <= number <= 2,
             'glass_light': 0 <= number <= 359, 'glass_height': 15 <= number <= 75, 'glass_power': 0 <= number <= 200,
             'glass_dispersion': 0 <= number <= 100,
-            'torch': 0 <= number <= 255, 'web_dark': number in (0, 1), 'web_keep': number in (0, 1), 'tap_wake': number in (0, 1), 'glass_motion': number in (0, 1), 'glass_style': number in (0, 1), 'glass_mirror': number in (0, 1),
+            'torch': 0 <= number <= 255, 'web_dark': number in (0, 1), 'web_keep': number in (0, 1), 'tap_wake': number in (0, 1), 'glass_motion': number in (0, 1), 'glass_style': number in (0, 1), 'glass_mirror': number in (0, 1), 'glass_gpu': number in (0, 1),
             'volume': -1 <= number <= 100, 'aero_intensity': 0 <= number <= 255}.get(key, False)
 
 
