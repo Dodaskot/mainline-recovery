@@ -53,6 +53,14 @@ static void media_player_send(App*a,const char*line){
     if(a->mu.player_fd<0)return;
     if(send(a->mu.player_fd,line,strlen(line),MSG_NOSIGNAL)<0){close(a->mu.player_fd);a->mu.player_fd=-1;}
 }
+/* A player just reached: its volume, and the output chosen while it was not running (2026-11-30, a tester, #19: the
+   earbuds connected before the player started, the line naming them went nowhere, and the MP3 played aloud while the
+   page showed the earbuds). */
+static void media_player_hello(App*a){
+    char v[32];snprintf(v,sizeof(v),"volume %d\n",a->sound_available?100:(a->mu.volume?a->mu.volume:80));media_player_send(a,v);
+    if(a->mu.output[0]&&strcmp(a->mu.output,"default")){char line[160];snprintf(line,sizeof(line),"output %s\n",a->mu.output);media_player_send(a,line);}
+    fprintf(stderr,"[recovery-ui:media] player connected%s\n",strstr(a->mu.output,"DEV=")?"; output Bluetooth":"");
+}
 /* Connects what is there, once a second; starts the service when something needs it. */
 static void media_link(App*a,bool needed){
     if(!media_wanted(a)||a->now<a->mu.retry_at)return;
@@ -68,7 +76,7 @@ static void media_link(App*a,bool needed){
     if(a->mu.player_fd<0&&a->mu.svc_fd>=0&&access(MEDIA_PLAYER_SOCKET,F_OK)==0){
         a->mu.player_fd=media_connect_socket(MEDIA_PLAYER_SOCKET);a->mu.pl_len=0;
         /* With the recovery's volume, the player's own gain stays whole: one volume, the keys' (#19) */
-        if(a->mu.player_fd>=0){char v[32];snprintf(v,sizeof(v),"volume %d\n",a->sound_available?100:(a->mu.volume?a->mu.volume:80));media_player_send(a,v);fprintf(stderr,"[recovery-ui:media] player connected\n");}
+        if(a->mu.player_fd>=0)media_player_hello(a);
     }
     if(a->mu.spawned&&!a->mu.known&&a->now-a->mu.spawned_at>MEDIA_SPAWN_WAIT_MS){a->mu.known=a->bt.known=true;a->mu.available=a->bt.available=false;copy(a->mu.reason,sizeof(a->mu.reason),tr("The media service did not start"));copy(a->bt.reason,sizeof(a->bt.reason),a->mu.reason);a->mu.progress[0]=0;a->dirty=true;}
 }

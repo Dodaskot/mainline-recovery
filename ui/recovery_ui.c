@@ -13233,6 +13233,19 @@ static int test_file_details(void){
    at once and kept with the settings. */
 /* The Player page's sliders take a finger in a wide zone and follow it, and the page does not scroll under it
    (2026-11-30, a tester, #19: «slider touch targets are too small»). */
+static int test_player_told_the_output_chosen_before_it_ran(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);a->sound_available=true;
+    /* the earbuds connected while no player ran: the line went nowhere */
+    media_output(a,"bluealsa:DEV=AA:BB:CC:DD:EE:01,PROFILE=a2dp","Buds");assert(a->mu.player_fd<0);
+    int pair[2];assert(!socketpair(AF_UNIX,SOCK_STREAM|SOCK_CLOEXEC,0,pair));a->mu.player_fd=pair[0];
+    media_player_hello(a);
+    char got[256]={0};ssize_t n=recv(pair[1],got,sizeof(got)-1,MSG_DONTWAIT);assert(n>0);
+    assert(strstr(got,"volume 100\n")&&strstr(got,"output bluealsa:DEV=AA:BB:CC:DD:EE:01,PROFILE=a2dp\n"));
+    /* the phone's own output is the player's default: nothing to say */
+    media_output(a,"default","");(void)recv(pair[1],got,sizeof(got)-1,MSG_DONTWAIT);memset(got,0,sizeof(got));
+    media_player_hello(a);n=recv(pair[1],got,sizeof(got)-1,MSG_DONTWAIT);assert(n>0&&!strstr(got,"output "));
+    close(pair[1]);close(pair[0]);a->mu.player_fd=-1;free(a->pixels);free(a);return 1;
+}
 static int test_player_sliders_follow_a_finger(void){
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);assert(preview(a,"player-paused"));a->sound_available=false;a->mu.volume=50;render(a);
     assert(a->mu.vol_zone[2]>8&&a->mu.seek_zone[2]>8);
@@ -13882,7 +13895,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_player_sliders_follow_a_finger();tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_glass_pacing();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_player_sliders_follow_a_finger();tests+=test_player_told_the_output_chosen_before_it_ran();tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_glass_pacing();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;
