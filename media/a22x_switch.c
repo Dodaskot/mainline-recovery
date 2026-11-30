@@ -52,8 +52,14 @@ typedef struct {
 	unsigned long long written, played;
 	unsigned long long slave_base;	/* the browser's frames written before the slave open now was opened */
 	snd_pcm_uframes_t primed;	/* the silence that slave was given before them */
+	/* whether the output open now takes the sound: looked at once, WATCH_MS after it began to play */
+	unsigned long long watch_at;
+	bool watched;
+	unsigned int reopened;		/* outputs opened again for taking nothing, in this stream */
 	int event_fd;
 } Switch;
+
+#define WATCH_MS 1500u
 
 static unsigned long long now_ms(void)
 {
@@ -190,6 +196,8 @@ static int reopen(Switch *s, const char *name)
 				s->slave = pcm;
 				s->slave_buffer = buffer;
 				s->slave_base = s->written;
+		s->watch_at = 0;
+		s->watched = false;
 				s->primed = 0;
 				copy_name(s->current, s->fallback);
 				if (running)
@@ -202,6 +210,8 @@ static int reopen(Switch *s, const char *name)
 		s->slave = pcm;
 		s->slave_buffer = buffer;
 		s->slave_base = s->written;
+		s->watch_at = 0;
+		s->watched = false;
 		s->primed = 0;
 		if (running)
 			start_moved(s, pcm, buffer, old_delay);
@@ -228,6 +238,8 @@ static int reopen(Switch *s, const char *name)
 				s->slave = pcm;
 				s->slave_buffer = buffer;
 				s->slave_base = s->written;
+		s->watch_at = 0;
+		s->watched = false;
 				s->primed = 0;
 				copy_name(s->current, was);
 				if (running)
@@ -245,6 +257,8 @@ static int reopen(Switch *s, const char *name)
 	s->slave = pcm;
 	s->slave_buffer = buffer;
 	s->slave_base = s->written;
+		s->watch_at = 0;
+		s->watched = false;
 	s->primed = 0;
 	copy_name(s->current, name);
 	if (running)
@@ -329,6 +343,9 @@ static int sw_prepare(snd_pcm_ioplug_t *io)
 	Switch *s = io->private_data;
 	s->written = s->played = s->slave_base = 0;
 	s->primed = 0;
+	s->watch_at = 0;
+	s->watched = false;
+	s->reopened = 0;
 	if (!s->slave)
 		return -EBADFD;
 	snd_pcm_drop(s->slave);
@@ -379,6 +396,29 @@ static snd_pcm_sframes_t sw_pointer(snd_pcm_ioplug_t *io)
 	if (extra < 0)
 		extra = 0;
 	long long played = (long long)s->slave_base + (taken > 0 ? taken : 0) - extra;
+	/* An output that took nothing of the sound in its first WATCH_MS of playing is opened again, twice in a stream at
+	   most (2026-11-30, a tester, #19: the browser's sound moved to the earbuds right after the Player let them go and
+	   stayed silent until the earbuds were chosen again, which opens the output anew; on a computer the same move
+	   plays). What it took goes to the log either way. */
+	if (!s->watched && s->io.state == SND_PCM_STATE_RUNNING) {
+		unsigned long long t = now_ms();
+		if (!s->watch_at)
+			s->watch_at = t;
+		else if (t - s->watch_at >= WATCH_MS) {
+			s->watched = true;
+			char took[NAME_MAX_LEN + 64];
+			snprintf(took, sizeof(took), "%s %lld frames in its first %u ms;", s->current, taken > 0 ? taken : 0, WATCH_MS);
+			if (taken <= 0 && s->reopened < 2) {
+				s->reopened++;
+				char name[NAME_MAX_LEN];
+				copy_name(name, s->current);
+				int err = reopen(s, name);
+				note(took, err < 0 ? "cannot open it again" : "opened again", err);
+				return err < 0 ? err : (snd_pcm_sframes_t)(s->played % io->buffer_size);
+			}
+			note(took, "it plays", 0);
+		}
+	}
 	if (played > (long long)s->played)
 		s->played = (unsigned long long)played;
 	return (snd_pcm_sframes_t)(s->played % io->buffer_size);
