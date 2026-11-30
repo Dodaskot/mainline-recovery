@@ -2676,11 +2676,11 @@ typedef struct{GgLook look;float root_body,button_body,plain_body,card_body,card
    /* TONE: the six tones' glass (0: the theme's own tile colour) */
 }GgTheme;
 static const GgTheme*gg_theme(void){
-    static const GgTheme daylight={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.10f,.55f,.45f,.03f},.25f,.45f,.35f,.45f,.5f,0u,{0xe2e9ffu,0xffebcau,0xd6ffdeu,0xe1e0f7u,0xd5f0f6u,0xffd6e9u},0u,{0xc7ecffu,0,0,0xe3e0ffu,0,0}};
-    static const GgTheme aurora={{{.03f,.05f,.09f},{.75f,.90f,1.f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.10f,.55f,.45f,.04f},.12f,.40f,.25f,.40f,0.f,0x235c81u,{0x16538cu,0x53583cu,0x0c6266u,0x513c89u,0x01585bu,0x643b51u},0x1f8c64u,{0,0,0,0,0,0}};
-    static const GgTheme amoled={{{0.f,0.f,0.f},{.50f,.50f,.50f},.02f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.08f,.55f,.45f,.02f},.30f,.60f,.30f,.50f,0.f,0u,{0x0c1725u,0x1e1912u,0x0c1c17u,0x1b1128u,0x082121u,0x251217u},0u,{0,0,0,0,0,0}};
-    static const GgTheme light={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.10f,.15f,.60f,.03f},.25f,.55f,.35f,.40f,.3f,0u,{0,0,0,0,0,0},0u,{0,0,0,0,0,0}};
-    static const GgTheme dark={{{.03f,.04f,.06f},{.70f,.80f,.90f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.10f,.20f,.50f,.04f},.15f,.55f,.25f,.45f,0.f,0u,{0,0,0,0,0,0},0u,{0,0,0,0,0,0}};
+    static const GgTheme daylight={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.12f,.55f,.45f,.03f,.50f,0.f,.60f},.25f,.45f,.35f,.45f,.5f,0u,{0xe2e9ffu,0xffebcau,0xd6ffdeu,0xe1e0f7u,0xd5f0f6u,0xffd6e9u},0u,{0xc7ecffu,0,0,0xe3e0ffu,0,0}};
+    static const GgTheme aurora={{{.03f,.05f,.09f},{.75f,.90f,1.f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.125f,.55f,.45f,.04f,.45f,.02f,.60f},.12f,.40f,.25f,.40f,0.f,0x235c81u,{0x16538cu,0x53583cu,0x0c6266u,0x513c89u,0x01585bu,0x643b51u},0x1f8c64u,{0,0,0,0,0,0}};
+    static const GgTheme amoled={{{0.f,0.f,0.f},{.50f,.50f,.50f},.02f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.10f,.55f,.45f,.02f,.45f,.015f,.60f},.30f,.60f,.30f,.50f,0.f,0u,{0x0c1725u,0x1e1912u,0x0c1c17u,0x1b1128u,0x082121u,0x251217u},0u,{0,0,0,0,0,0}};
+    static const GgTheme light={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,4.f,.25f,.50f,.55f,.30f,.6f,.10f,.12f,.15f,.60f,.03f,.50f,0.f,.60f},.25f,.55f,.35f,.40f,.3f,0u,{0,0,0,0,0,0},0u,{0,0,0,0,0,0}};
+    static const GgTheme dark={{{.03f,.04f,.06f},{.70f,.80f,.90f},.03f,6.f,.30f,.70f,.65f,.50f,.6f,0.f,.125f,.20f,.50f,.04f,.45f,.02f,.60f},.15f,.55f,.25f,.45f,0.f,0u,{0,0,0,0,0,0},0u,{0,0,0,0,0,0}};
     if(!strcmp(ui_theme->code,"daylight"))return &daylight;
     if(!strcmp(ui_theme->code,"aurora"))return &aurora;
     if(!strcmp(ui_theme->code,"amoled"))return &amoled;

@@ -34,10 +34,12 @@ typedef struct{
     float edge_dark;                  /* a darker line round a pane, for a light ground */
     float band,band_at,band_soft;     /* the wide highlight over a pane toward the light: its strength, where it begins (0 the middle, 1 the edge) and how softly */
     float shade;                      /* the pane's far half a little darker (a convex face turned from the light) */
+    float inner,wall;                 /* a thick slab's second contour (the line where its top face begins) and its side wall's own light */
+    float band_near;                  /* how far from the lit rim the wide highlight reaches, of the pane's smaller side */
 }GgLook;
-static const GgLook gg_look_default={{.10f,.11f,.14f},{1.f,1.f,1.f},.04f,6.f,.35f,.55f,.5f,.55f,.6f,0.f,.10f,.25f,.5f,.04f};
+static const GgLook gg_look_default={{.10f,.11f,.14f},{1.f,1.f,1.f},.04f,6.f,.35f,.55f,.5f,.55f,.6f,0.f,.10f,.25f,.5f,.04f,.3f,.04f,.3f};
 
-#define GG_MAGIC 0x47473032u       /* "GG02" */
+#define GG_MAGIC 0x47473033u       /* "GG03" */
 typedef struct{
     uint32_t magic,w,h,pane_count;
     GgLook look;
