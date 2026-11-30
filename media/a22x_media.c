@@ -122,7 +122,7 @@ static void pcm_close(void)
 /* The sound output NAME, opened for 48 kHz stereo. Bluetooth headphones take one stream at a time (BlueALSA), and the
    phone's own device too: when another program has it (the browser), the interface is told at once ("busy": it moves
    the browser's sound off the headphones) and the output is tried again for five seconds (a browser that paused
-   keeps its stream open for some seconds more) before the player gives up
+   keeps its stream open for some seconds more) before the player gives up; so is a Bluetooth output not there yet
    (2026-11-30, a tester, #19: with the headphones the first file after the browser said "refuses 48 kHz stereo"). */
 static bool pcm_open(const char *name)
 {
@@ -144,9 +144,13 @@ static bool pcm_open(const char *name)
 			return true;
 		}
 		pcm = NULL;
-		if (err != -EBUSY)
+		/* Headphones just connected: BlueZ says so a moment before BlueALSA has their output (2026-11-30, a tester,
+		   #19, beta53's log: the earbuds were chosen as they connected, the MP3 started then and stopped on «No such
+		   device» while BlueALSA did not have them yet). Their output is waited for as a busy one is. */
+		bool coming = err == -ENODEV && !strncmp(name, "a22x_bt:", 8);
+		if (err != -EBUSY && !coming)
 			break;
-		if (!tries)
+		if (!tries && err == -EBUSY)
 			say("busy");
 		struct timespec wait = { 0, 100000000L };
 		nanosleep(&wait, NULL);
