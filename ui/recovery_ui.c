@@ -6191,7 +6191,7 @@ static void render(App*a){
     mouse_draw(a);
     a->dirty=false;
 }
-static void cancel_pointer(App*a){a->sound_swallow=a->sound_bar_drag=a->torch_bar_drag=false;if(a->android_pattern_drag)pattern_wipe(a);web_cancel_touch(a);a->gesture=GESTURE_NONE;a->gesture_ready=a->gesture_terminal=false;a->nav_settle_end=0;stop_inertia(a,"cancel");if(a->pointer_down)a->pointer_requires_release=true;a->pressed_action=0;a->pointer_down=false;a->display_brightness_drag=false;a->editor_drag=0;a->scroll_touch=a->scroll_moved=a->scroll_dragging=a->scroll_stop_tap=false;a->scroll_surface=SCROLL_NONE;a->dirty=true;}
+static void cancel_pointer(App*a){a->sound_swallow=a->sound_bar_drag=a->torch_bar_drag=false;a->mu.slider_drag=0;if(a->android_pattern_drag)pattern_wipe(a);web_cancel_touch(a);a->gesture=GESTURE_NONE;a->gesture_ready=a->gesture_terminal=false;a->nav_settle_end=0;stop_inertia(a,"cancel");if(a->pointer_down)a->pointer_requires_release=true;a->pressed_action=0;a->pointer_down=false;a->display_brightness_drag=false;a->editor_drag=0;a->scroll_touch=a->scroll_moved=a->scroll_dragging=a->scroll_stop_tap=false;a->scroll_surface=SCROLL_NONE;a->dirty=true;}
 /* The page under a finger changed or was read again: what the finger pressed is gone. A navigation
  * gesture belongs to no page and goes on (2026-11-11, on the phone: Home swiped while the volumes
  * were still read was dropped when that read ended). */
@@ -9681,6 +9681,25 @@ static void pointer(App*a,bool down,int x,int y,uint64_t now){
     if(down&&!a->pointer_down&&a->screen==TOOLS&&torch_ready(a)&&a->torch_bar_rect.w>8&&inside(a->torch_bar_rect,x,y)&&inside(page_viewport(a),x,y)){
         stop_inertia(a,"torch");a->pointer_down=a->torch_bar_drag=true;a->pressed_action=0;
         a->torch_drag_x=x;torch_choose(a,torch_slider_level(a,x));a->dirty=true;return;
+    }
+    /* The Player page's sliders follow a finger (2026-11-30, a tester, #19: «slider touch targets are too small»: the
+       page scrolled under a finger that moved, and only a still tap on the thin bar changed anything). The volume
+       changes as the finger moves; the file seeks where the finger lifts. */
+    if(a->mu.slider_drag){
+        if(a->screen!=PLAYER||a->mu.output_sheet){a->mu.slider_drag=0;cancel_pointer(a);return;}
+        if(a->mu.slider_drag==1)player_volume(a,x);else a->mu.seek_drag_x=x;
+        if(!down){
+            if(a->mu.slider_drag==2&&a->mu.local.duration_ms){int x0=a->mu.seek_x0,x1=a->mu.seek_x1,fx=x<x0?x0:(x>x1?x1:x);
+                a->media_seek_ms=(uint32_t)((uint64_t)a->mu.local.duration_ms*(uint64_t)(fx-x0)/(uint64_t)(x1-x0));player_local_control(a,A_QS_MEDIA_SEEK);}
+            a->mu.slider_drag=0;a->pointer_down=false;a->pressed_action=0;}
+        a->dirty=true;return;
+    }
+    if(down&&!a->pointer_down&&a->screen==PLAYER&&a->mu.tab==0&&!a->mu.output_sheet){   /* (the page's scrolling viewport is its queue below them) */
+        Rect vz={a->mu.vol_zone[0],a->mu.vol_zone[1],a->mu.vol_zone[2],a->mu.vol_zone[3]},sz={a->mu.seek_zone[0],a->mu.seek_zone[1],a->mu.seek_zone[2],a->mu.seek_zone[3]};
+        bool volume=vz.w>8&&inside(vz,x,y),seek=!volume&&sz.w>8&&a->mu.local.duration_ms&&inside(sz,x,y);
+        if(volume||seek){stop_inertia(a,"player");a->pointer_down=true;a->pressed_action=0;a->mu.slider_drag=volume?1:2;
+            if(volume)player_volume(a,x);else a->mu.seek_drag_x=x;
+            a->dirty=true;return;}
     }
     if(a->sound_bar_drag){
         if(a->screen!=TOOLS||!a->sound_available){a->sound_bar_drag=false;cancel_pointer(a);return;}
@@ -13212,6 +13231,28 @@ static int test_file_details(void){
 /* The home page after 2026-11-28: every installed system listed, the page scrolling to its last tool;
    the three graphic effects drawn alike in every built-in theme, AMOLED's black kept, and the choice taken
    at once and kept with the settings. */
+/* The Player page's sliders take a finger in a wide zone and follow it, and the page does not scroll under it
+   (2026-11-30, a tester, #19: «slider touch targets are too small»). */
+static int test_player_sliders_follow_a_finger(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);assert(preview(a,"player-paused"));a->sound_available=false;a->mu.volume=50;render(a);
+    assert(a->mu.vol_zone[2]>8&&a->mu.seek_zone[2]>8);
+    int64_t scroll=a->page_scroll;
+    /* the volume: taken left of the bar (in the zone, not on the bar), dragged to its right end, lifted past it */
+    int vy=a->mu.vol_zone[1]+a->mu.vol_zone[3]/2,vx=a->mu.vol_zone[0]+20;
+    pointer(a,true,vx,vy,1000);assert(a->mu.slider_drag==1&&a->mu.volume==1);
+    pointer(a,true,(a->mu.drag_dy+a->mu.drag_dx)/2,vy+30,1016);assert(a->mu.volume>=45&&a->mu.volume<=55);
+    pointer(a,true,a->mu.vol_zone[0]+a->mu.vol_zone[2]-4,vy-40,1032);pointer(a,false,a->mu.vol_zone[0]+a->mu.vol_zone[2]-4,vy-40,1048);
+    assert(a->mu.slider_drag==0&&a->mu.volume==100&&a->page_scroll==scroll&&!a->pointer_down);
+    /* the position: taken 40 points above the thin bar, dragged, seeks where the finger lifts, not before */
+    render(a);a->media_seek_ms=0;
+    int sy=a->mu.seek_zone[1]+4;
+    pointer(a,true,a->mu.seek_x0+20,sy,2000);assert(a->mu.slider_drag==2);
+    pointer(a,true,(a->mu.seek_x0+a->mu.seek_x1)/2,sy+60,2016);render(a);assert(a->media_seek_ms==0);
+    pointer(a,false,(a->mu.seek_x0+a->mu.seek_x1)/2,sy+60,2032);
+    uint32_t half=a->mu.local.duration_ms/2;assert(a->media_seek_ms+a->mu.local.duration_ms/50>=half&&a->media_seek_ms<=half+a->mu.local.duration_ms/50);
+    assert(a->page_scroll==scroll&&a->mu.slider_drag==0);
+    free(a->pixels);free(a);return 1;
+}
 static int test_home_groups_and_effects(void){
     /* the page stays still: two systems listed, the third counted beside the head ("+1", a way to Systems) */
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);assert(preview(a,"home"));render(a);
@@ -13841,7 +13882,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_glass_pacing();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_player_sliders_follow_a_finger();tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_glass_pacing();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;

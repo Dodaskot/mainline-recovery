@@ -50,7 +50,9 @@ static void player_controls(App*a,int y,int size,bool small){
     if(!small){surface(a,(Rect){c+2*gap-38,y+(size-76)/2,76,76},24,chosen_fill(a->mu.repeat,PANEL2),A_PL_REPEAT);icon(a,ICON_REPEAT,c+2*gap-20,y+(size-76)/2+18,40,on_chosen(a->mu.repeat,a->mu.repeat?ORANGE:TEXT));register_button(a,(Rect){c+2*gap-44,y,88,size},A_PL_REPEAT,true,0);}
 }
 static void player_seekbar(App*a,int x0,int x1,int y,uint32_t color_text){
-    uint32_t position=media_position_of(a,&a->mu.local),duration=a->mu.local.duration_ms;char left[24],right[24];player_time(left,sizeof(left),position);player_time(right,sizeof(right),duration);
+    uint32_t position=media_position_of(a,&a->mu.local),duration=a->mu.local.duration_ms;
+    /* a finger dragging the Player page's bar: where it would go (the file seeks when the finger lifts) */
+    if(a->mu.slider_drag==2&&duration&&x0==a->mu.seek_x0&&x1==a->mu.seek_x1){int fx=a->mu.seek_drag_x<x0?x0:(a->mu.seek_drag_x>x1?x1:a->mu.seek_drag_x);position=(uint32_t)((uint64_t)duration*(uint64_t)(fx-x0)/(uint64_t)(x1-x0));}char left[24],right[24];player_time(left,sizeof(left),position);player_time(right,sizeof(right),duration);
     rounded(a,(Rect){x0,y,x1-x0,10},5,PANEL2);
     int k=duration?x0+(int)((uint64_t)position*(uint64_t)(x1-x0)/duration):x0;if(k>x1)k=x1;
     if(duration){rounded(a,(Rect){x0,y,k-x0,10},5,ORANGE);vector_circle(a,k,y+5,14,14,ORANGE);}
@@ -114,14 +116,18 @@ static void render_player(App*a){
     raw_text(true);ellipsis(a,52,cy,616,2,TEXT,title);raw_text(false);
     char sub[160];snprintf(sub,sizeof(sub),"%s",current?(a->mu.local.subtitle[0]?a->mu.local.subtitle:tr("Local file")):tr("Add music or videos from Files"));
     raw_text(true);ellipsis(a,52,cy+62,616,0,MUTED,sub);raw_text(false);cy+=124;
-    if(current)player_seekbar(a,52,668,cy,MUTED);else rounded(a,(Rect){52,cy,616,10},5,PANEL2);
+    memset(a->mu.seek_zone,0,sizeof(a->mu.seek_zone));memset(a->mu.vol_zone,0,sizeof(a->mu.vol_zone));
+    if(current){a->mu.seek_x0=52;a->mu.seek_x1=668;player_seekbar(a,52,668,cy,MUTED);int z[4]={28,cy-44,664,100};memcpy(a->mu.seek_zone,z,sizeof(z));}
+    else rounded(a,(Rect){52,cy,616,10},5,PANEL2);
     cy+=76;player_controls(a,cy,112,false);cy+=140;
     /* the recovery's volume, the one of the keys and Quick Settings (2026-11-29, a tester, #19: the two moved apart);
        the player's own gain only where there is no sound card's */
     {int vol=a->sound_available?a->sound_volume:(a->mu.volume?a->mu.volume:80);
      Rect v={48,cy,624,92};rounded(a,v,26,PANEL2);icon(a,vol==0?ICON_MUTE:ICON_SPEAKER,68,cy+24,44,TEXT);text(a,128,cy+28,0,TEXT,sound_volume_label());char p[12];snprintf(p,sizeof(p),"%d%%",vol);text(a,652-text_width(p,0),cy+28,0,MUTED,p);
      int x0=332,x1=560,k=x0+(x1-x0)*vol/100;if(!w7_trackbar(a,x0,x1,cy+45,k,true,false)){rounded(a,(Rect){x0,cy+40,x1-x0,10},5,PANEL);rounded(a,(Rect){x0,cy+40,k-x0,10},5,ORANGE);vector_circle(a,k,cy+45,13,13,ORANGE);}
-     register_button(a,(Rect){x0-20,cy,x1-x0+40,92},A_PL_VOLUME,true,0);a->mu.drag_dy=x0;a->mu.drag_dx=x1;}
+     register_button(a,(Rect){x0-20,cy,x1-x0+40,92},A_PL_VOLUME,true,0);a->mu.drag_dy=x0;a->mu.drag_dx=x1;
+     /* the finger's zone: the row's height and more, from just after the label to the percent */
+     int z[4]={x0-60,cy-8,x1-x0+120,108};memcpy(a->mu.vol_zone,z,sizeof(z));}
     cy+=108;
     {Rect o={48,cy,624,96};surface(a,o,26,PANEL2,A_PL_OUTPUT);bool bt=media_output_bt(a->mu.output);
      gradient(a,(Rect){64,cy+16,64,64},32,ORANGE_DARK,ORANGE_DARK);icon(a,bt?ICON_HEADPHONES:ICON_SPEAKER,76,cy+28,40,ORANGE);
