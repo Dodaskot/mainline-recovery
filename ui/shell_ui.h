@@ -28,12 +28,12 @@ static bool w7_on(void);
    (2026-11-29, the owner: «make the bottom bar thinner when the navigation is off, as Windows 7's»). */
 /* The bar of tabs where a theme's reference has it (2026-11-30: Aurora's is higher and taller, AMOLED's larger; measured
    in the glass artifacts' match/GEOMETRY.uk.md). NULL: the common place. */
-typedef struct{int x,y,w,h;}TabBox;
+typedef struct{int x,y,w,h,label_dy;}TabBox;   /* LABEL_DY: the tabs' names lower by this much, as the reference has them */
 static const TabBox*tab_own(const App*a){
-    static const TabBox aurora={15,1419,687,103},amoled={17,1443,687,101};
+    static const TabBox aurora={15,1419,687,103,-7},amoled={17,1443,687,101,-3},daylight={20,TAB_TOP,680,TAB_HEIGHT,2};
     if(a->nav_mode==NAV_BUTTONS||fx_aero())return NULL;
     if(ui_effects==FX_MAX&&!strcmp(ui_theme->code,"aurora"))return &aurora;
-    return !strcmp(ui_theme->code,"amoled")?&amoled:NULL;
+    return !strcmp(ui_theme->code,"amoled")?&amoled:(!strcmp(ui_theme->code,"daylight")?&daylight:NULL);
 }
 static int tab_top(const App*a){const TabBox*own=tab_own(a);return a->nav_mode==NAV_BUTTONS?1418:(a->nav_mode==NAV_OFF&&w7_on()?CH-W7_BAR_THIN:(own?own->y:TAB_TOP));}
 static int tab_height(const App*a){const TabBox*own=tab_own(a);return own?own->h:TAB_HEIGHT;}
@@ -94,7 +94,7 @@ static void render_tab_bar(App*a){
         if(on)rounded(a,pill,21,ORANGE_DARK);
         if(pressed(a,A_TAB+t))veil(a,pill,21,TEXT,36);
         icon(a,tab_glyph[t],cx-17,cell.y+16+down,34,on?ORANGE:MUTED);
-        centered(a,(Rect){cell.x+4,cell.y+60+down,w-8,30},0,on?TEXT:MUTED,tab_label[t]);
+        centered(a,(Rect){cell.x+4,cell.y+60+down+(own?own->label_dy:0),w-8,30},0,on?TEXT:MUTED,tab_label[t]);
         register_button(a,cell,A_TAB+t,true,0);button_glyph(a,A_TAB+t,tab_glyph[t]);
     }
 }
@@ -313,12 +313,19 @@ typedef struct{int card_x,card2_x,card_w,tile_x,tile_step,tile_w,list_x,list_w;
     /* down the page: the state card's shift; before each of the four groups, its head and the room under its buttons;
        the install cards' least height, the pair cards' height; the systems' rows as buttons of their own (ROW_H, 0: one
        card of LIST_ROW rows) and the gap between them; the two rows of tools and the gap between them */
-    int stats_dy,gap[4],head[4],pad[4],install_h,pair_h,row_h[2],row_gap,tile_h[2],tile_gap;}HomeProfile;
+    int stats_dy,gap[4],head[4],pad[4],install_h,pair_h,row_h[2],row_gap,tile_h[2],tile_gap;
+    /* its strings lower by this much, measured against the theme's reference (the glass artifacts' match/fit_text.py):
+       the page's title and the date under it, each group's head (with its icon and link), the install cards' text,
+       the second line of a pair card's note (a wider pitch), the two systems' rows, the two rows of tools' names */
+    int t_title,t_date,t_head[4],t_install,t_pair_line,t_row[2],t_tile[2],t_stat,t_status;}HomeProfile;   /* T_STAT: the state card's three names; T_STATUS: its word for the temperature */
 static const HomeProfile*home_profile(void){
 #define HOME_DOWN 0,{14,14,14,14},{52,52,52,52},{14,14,14,14},172,112,{0,0},0,{122,122},12
-    static const HomeProfile own={28,368,324,28,170,154,28,664,HOME_DOWN},amoled={25,367,330,25,171,159,25,672,HOME_DOWN},daylight={20,363,331,22,172,158,21,677,HOME_DOWN};
+    static const HomeProfile own={28,368,324,28,170,154,28,664,HOME_DOWN,0,0,{0,0,0,0},0,0,{0,0},{0,0},0,0},
+        amoled={25,367,330,25,171,159,25,672,HOME_DOWN,0,0,{0,0,0,0},2,2,{-1,-3},{0,-1},0,0},
+        daylight={20,363,331,22,172,158,21,677,HOME_DOWN,0,0,{0,0,0,0},2,3,{0,0},{3,4},0,0};
     /* Aurora's reference: its lower half has measures of its own (the systems two buttons, lower tools) */
-    static const HomeProfile aurora={28,368,324,28,170,154,28,664,-2,{16,26,20,27},{49,36,49,47},{14,8,7,8},174,117,{87,82},5,{117,119},12};
+    static const HomeProfile aurora={28,368,324,28,170,154,28,664,-2,{16,26,20,27},{49,36,49,47},{14,8,7,8},174,117,{87,82},5,{117,119},12,
+        -4,-2,{-2,-7,-6,-4},-4,0,{0,0},{0,0},1,-3};
 #undef HOME_DOWN
     if(ui_effects==FX_MAX&&!fx_aero()&&!strcmp(ui_theme->code,"aurora"))return &aurora;
     return !strcmp(ui_theme->code,"amoled")?&amoled:(!strcmp(ui_theme->code,"daylight")?&daylight:&own);
@@ -344,9 +351,10 @@ static void list_row(App*a,int y,int index,int rows,int glyph,int tone,const cha
     int badge_w=badge&&badge[0]?text_width(badge,0)+32:0,width=500;
     if(badge_w)width=(r.w-60-badge_w)-96-16;
     raw_text(raw);
+    int nudge_was=text_nudge;if(a->screen==HOME&&index<2)text_nudge+=home_profile()->t_row[index];
     ellipsis(a,r.x+96,r.y+(sub&&sub[0]?16:30),width,1,enabled?TEXT:MUTED,title);
     if(sub&&sub[0])ellipsis(a,r.x+96,r.y+56,width,0,MUTED,sub);
-    raw_text(false);
+    raw_text(false);text_nudge=nudge_was;
     /* the system that starts carries a play sign (2026-11-27, the owner's mock-ups) */
     bool starts=badge_w&&(!strcmp(badge,"Starts")||!strcmp(badge,tr("Starts")));if(starts)badge_w+=26;
     if(badge_w){Rect b={r.x+r.w-60-badge_w,r.y+30,badge_w,36};rounded(a,b,18,ORANGE_DARK);
@@ -595,12 +603,12 @@ static void home_stats_card(App*a,int y){
     for(int k=1;k<3;k++)rectangle(a,(Rect){HOME_GROUP_X+k*col,y+24,1,HOME_STATS_H-48},LINE);
     char number[16],detail[64],a1[16],a2[16];
     /* the processor: its load, the fastest cluster's clock against the highest */
-    {int x=HOME_GROUP_X;uint32_t ink=ui_theme->bento?ui_theme->tile_ink[1]:ORANGE;icon(a,ICON_CPU,x+18,y+16,34,ink);text(a,x+62,y+20,0,MUTED,"CPU");
+    {int x=HOME_GROUP_X;uint32_t ink=ui_theme->bento?ui_theme->tile_ink[1]:ORANGE;icon(a,ICON_CPU,x+18,y+16,34,ink);text(a,x+62,y+20+home_profile()->t_stat,0,MUTED,"CPU");
      if(s->cpu_known)snprintf(number,sizeof(number),"%d",s->cpu_percent);else copy(number,sizeof(number),"--");home_reading(a,x+20,y+54,number,"%");
      if(s->max_khz){home_decimal(a1,sizeof(a1),s->cur_khz/1e6);home_decimal(a2,sizeof(a2),s->max_khz/1e6);snprintf(detail,sizeof(detail),"%s / %s %s",a1,a2,tr("GHz"));raw_text(true);ellipsis(a,x+20,y+102,col-30,0,MUTED,detail);raw_text(false);}
      home_meter(a,x+20,y+HOME_STATS_H-24,col-40,s->cpu_known?s->shown_cpu:0,s->cpu_percent>=85?RED:ink);}
     /* the memory in use */
-    {int x=HOME_GROUP_X+col;uint32_t ink=ui_theme->bento?ui_theme->tile_ink[4]:ORANGE;icon(a,ICON_RAM,x+18,y+16,34,ink);text(a,x+62,y+20,0,MUTED,"RAM");
+    {int x=HOME_GROUP_X+col;uint32_t ink=ui_theme->bento?ui_theme->tile_ink[4]:ORANGE;icon(a,ICON_RAM,x+18,y+16,34,ink);text(a,x+62,y+20+home_profile()->t_stat,0,MUTED,"RAM");
      int used=s->mem_known&&s->mem_total_kb?(int)(((s->mem_total_kb-s->mem_avail_kb)*100+s->mem_total_kb/2)/s->mem_total_kb):0;
      if(s->mem_known)snprintf(number,sizeof(number),"%d",used);else copy(number,sizeof(number),"--");home_reading(a,x+20,y+54,number,"%");
      if(s->mem_known){home_decimal(a1,sizeof(a1),(double)(s->mem_total_kb-s->mem_avail_kb)/1048576.0);home_decimal(a2,sizeof(a2),(double)s->mem_total_kb/1048576.0);
@@ -608,10 +616,10 @@ static void home_stats_card(App*a,int y){
      home_meter(a,x+20,y+HOME_STATS_H-24,col-40,s->mem_known?s->shown_mem:0,used>=90?RED:ink);}
     /* the chip's temperature, the warmest of its zones, and what that means */
     {int x=HOME_GROUP_X+2*col;int c=s->temp_known?(s->temp_mc+500)/1000:0;uint32_t state=c>=70?RED:(c>=50?ORANGE:GREEN);
-     icon(a,ICON_THERMO,x+18,y+16,34,s->temp_known?state:MUTED);text(a,x+62,y+20,0,MUTED,"SoC");
+     icon(a,ICON_THERMO,x+18,y+16,34,s->temp_known?state:MUTED);text(a,x+62,y+20+home_profile()->t_stat,0,MUTED,"SoC");
      if(s->temp_known)snprintf(number,sizeof(number),"%d",c);else copy(number,sizeof(number),"--");home_reading(a,x+20,y+54,number,"°C");
      if(s->temp_known){const char*word=c>=70?"Hot":(c>=50?"Warm":"Normal");int w=text_width(word,0)+60;if(w>col-34)w=col-34;Rect pill={x+18,y+HOME_STATS_H-46,w,34};
-         veil(a,pill,17,state,fx_light()?60u:46u);icon(a,ICON_LEAF,pill.x+12,pill.y+6,22,state);ellipsis(a,pill.x+42,pill.y+5,w-52,0,state,word);}}
+         veil(a,pill,17,state,fx_light()?60u:46u);icon(a,ICON_LEAF,pill.x+12,pill.y+6,22,state);ellipsis(a,pill.x+42,pill.y+5+home_profile()->t_status,w-52,0,state,word);}}
 }
 /* The top of the home page: the flashlight and About phone as round buttons by the title, the phone's
    model under them, and the recovery's version by the date. */
@@ -658,7 +666,7 @@ static void home_pair_card(App*a,Rect r,int tone,int action,const char*title,con
     Rect tile={r.x+18,r.y+(r.h-60)/2,60,60};if(!w7_icon_box(a,action,tile,true)){gradient(a,tile,18,t.tile,t.tile);icon(a,action,tile.x+14,tile.y+14,32,t.glyph);}
     int x=r.x+94,w=r.w-94-16,y=r.y+(r.h-block)/2;
     int lines=text_block_lines(a,w,1,title,title_lines);text_block(a,x,y+(title_lines-lines)*font_line[1],w,1,TEXT,title,lines,0);
-    text_block_spaced(a,x,y+title_lines*font_line[1]+2,w,0,26,t.tinted?mix_rgb(TEXT,t.top,40):MUTED,note,note_lines,0,true);
+    text_block_spaced(a,x,y+title_lines*font_line[1]+2,w,0,26+home_profile()->t_pair_line,t.tinted?mix_rgb(TEXT,t.top,40):MUTED,note,note_lines,0,true);
     register_button(a,r,action,ui_free(a),0);button_glyph(a,action,action);
 }
 /* A group of the home page (2026-11-28, the owner): its head and its tiles on one glass container; the
@@ -667,12 +675,14 @@ static void home_pair_card(App*a,Rect r,int tone,int action,const char*title,con
 #define HOME_GROUP_PAD 14
 /* A group's head is HOME_HEAD high, its title 20 down; a profile's shorter head keeps the title in its middle. */
 static int home_group_head=HOME_HEAD;
+static int home_group_dy;   /* the head's line (its icon, title and link) lower by this much: HomeProfile.t_head */
 static void home_group(App*a,int y,int h,int glyph,const char*title,const char*link,int action){
     rounded(a,(Rect){HOME_GROUP_X,y,HOME_GROUP_W,h},HOME_GROUP_R,PANEL);
-    home_section(a,y+20-(HOME_HEAD-home_group_head)/2,glyph,title,link,action);
+    home_section(a,y+20-(HOME_HEAD-home_group_head)/2+home_group_dy,glyph,title,link,action);
 }
 static void render_home_shell(App*a){
-    char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));heading(a,"Mainline Recovery",date,false);
+    char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));
+    {const HomeProfile*first=home_profile();heading_title_dy=first->t_title;heading_sub_dy=first->t_date;heading(a,"Mainline Recovery",date,false);heading_title_dy=heading_sub_dy=0;}
     home_top(a,date);
     bool plan=a->aplan_valid;char ready[160]="";
     if(plan){snprintf(ready,sizeof(ready),T("Ready from the Android app: %s"),a->aplan_name);}
@@ -716,12 +726,14 @@ static void render_home_shell(App*a){
     int y=view.y+6+hp->stats_dy-(int)a->home_scroll;
     if(stats){home_stats_card(a,y);y+=HOME_STATS_H+HOME_GAP(0);}
     int h=hp->head[0]+install_h+hp->pad[0];
-    home_group_head=hp->head[0];home_group(a,y,h,ICON_INSTALL,"INSTALL OR CHANGE",NULL,0);fx_nested=true;
+    home_group_head=hp->head[0];home_group_dy=hp->t_head[0];home_group(a,y,h,ICON_INSTALL,"INSTALL OR CHANGE",NULL,0);fx_nested=true;
+    text_nudge=hp->t_install;
     home_install_card(a,(Rect){hp->card_x,y+hp->head[0],hp->card_w,install_h},0,A_SYSTEMS,ICON_INSTALL_LINUX,false,titles[0],notes[0],raws[0],&cards);
     home_install_card(a,(Rect){hp->card2_x,y+hp->head[0],hp->card_w,install_h},3,A_ANDROID,ICON_INSTALL_ANDROID,true,titles[1],notes[1],raws[1],&cards);
+    text_nudge=0;
     fx_nested=false;y+=h+HOME_GAP(1);
     h=hp->head[1]+hp->pair_h+hp->pad[1];
-    home_group_head=hp->head[1];home_group(a,y,h,ICON_SHIELD,"BACKUP AND RESTORE",NULL,0);fx_nested=true;
+    home_group_head=hp->head[1];home_group_dy=hp->t_head[1];home_group(a,y,h,ICON_SHIELD,"BACKUP AND RESTORE",NULL,0);fx_nested=true;
     {static const char*const pt[2]={"Backup","Restore"},*const pn[2]={"Save a system snapshot","Return to a saved state"};
      int width=hp->card_w-94-16,tl=1,nl=1;
      for(int i=0;i<2;i++){int tt=text_block_lines(a,width,1,pt[i],2),n=text_block_lines(a,width,0,pn[i],2);if(tt>tl)tl=tt;if(n>nl)nl=n;}
@@ -731,10 +743,10 @@ static void render_home_shell(App*a){
      home_pair_card(a,(Rect){hp->card2_x,y+hp->head[1],hp->card_w,hp->pair_h},2,A_RESTORE,pt[1],pn[1],tl,nl,block);}
     fx_nested=false;y+=h+HOME_GAP(2);
     h=hp->head[2]+HOME_LIST_H(rows)+hp->pad[2];
-    home_group_head=hp->head[2];home_group(a,y,h,A_OS,"INSTALLED SYSTEMS","Manage systems",A_TAB+TAB_SYSTEMS);
+    home_group_head=hp->head[2];home_group_dy=hp->t_head[2];home_group(a,y,h,A_OS,"INSTALLED SYSTEMS","Manage systems",A_TAB+TAB_SYSTEMS);
     if(hidden>0){
         /* the systems not listed: "+2" beside the head, which opens the Systems tab like the link */
-        char more[12];snprintf(more,sizeof(more),"+%d",hidden);int w=text_width(more,0)+28;Rect pill={74+text_width("INSTALLED SYSTEMS",0)+14,y+20-(HOME_HEAD-hp->head[2])/2-6,w,36};
+        char more[12];snprintf(more,sizeof(more),"+%d",hidden);int w=text_width(more,0)+28;Rect pill={74+text_width("INSTALLED SYSTEMS",0)+14,y+20-(HOME_HEAD-hp->head[2])/2-6+hp->t_head[2],w,36};
         if(pressed(a,A_TAB+TAB_SYSTEMS))veil(a,pill,18,TEXT,30);
         rounded(a,pill,18,ORANGE_DARK);raw_text(true);centered(a,pill,0,ORANGE,more);raw_text(false);
         register_button(a,(Rect){pill.x-8,pill.y-8,pill.w+16,pill.h+16},A_TAB+TAB_SYSTEMS,true,0);
@@ -744,7 +756,7 @@ static void render_home_shell(App*a){
     fx_nested=false;y+=h+HOME_GAP(3);
     int tile_h[2]={hp->tile_h[0]-tile_less,hp->tile_h[1]-tile_less};
     h=hp->head[3]+tile_h[0]+tile_h[1]+hp->tile_gap+hp->pad[3];
-    home_group_head=hp->head[3];home_group(a,y,h,ICON_OVERVIEW,"TOOLS","All tools",A_TAB+TAB_TOOLS);fx_nested=true;
+    home_group_head=hp->head[3];home_group_dy=hp->t_head[3];home_group(a,y,h,ICON_OVERVIEW,"TOOLS","All tools",A_TAB+TAB_TOOLS);fx_nested=true;
     bool free_ui=ui_free(a),joined=a->wifi_connected&&a->wifi_ssid[0];
     static const int glyphs[8]={ICON_WIFI,ICON_LINUX,ICON_BROWSER,ICON_MUSIC,ICON_BLUETOOTH,A_VERIFY,ICON_USB,A_POWER};
     static const int actions[8]={A_WIFI,A_TERMINAL,A_HOME_CATALOG,A_PLAYER,A_BLUETOOTH,A_VERIFY,A_USB_FILES,A_POWER};
@@ -754,10 +766,10 @@ static void render_home_shell(App*a){
         Rect r={hp->tile_x+(i%4)*hp->tile_step,y+hp->head[3]+(i/4)*(tile_h[0]+hp->tile_gap),hp->tile_w,tile_h[i/4]};
         /* the player, Bluetooth and the browser work beside an operation; the others wait for it */
         bool enabled=actions[i]==A_PLAYER||actions[i]==A_BLUETOOTH||actions[i]==A_HOME_CATALOG?true:free_ui;
-        home_tool(a,r,i%6,actions[i],glyphs[i],labels[i],enabled,compact);
+        text_nudge=hp->t_tile[i/4];home_tool(a,r,i%6,actions[i],glyphs[i],labels[i],enabled,compact);text_nudge=0;
         if(i==0&&joined){vector_circle(a,r.x+r.w-30,r.y+28,6,6,GREEN);}  /* inside the flat of the glass, off its bevel */
     }
-    fx_nested=false;y+=h;home_group_head=HOME_HEAD;
+    fx_nested=false;y+=h;home_group_head=HOME_HEAD;home_group_dy=0;
     #undef HOME_GAP
     #undef HOME_LIST_H
     /* the height the page took, for its scrolling; a bar shows where it is when it scrolls */

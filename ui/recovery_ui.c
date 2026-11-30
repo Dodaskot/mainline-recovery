@@ -3129,8 +3129,12 @@ static void text_glow(App*a,int x,int y,int font,const char*s){
     if((tries&&hits*2>tries)||(a->w7.framed&&y+h/2<a->w7.client_top&&y>=a->w7.win.y))aero_glow(a,x,y,w,h);
 }
 static FILE*text_trace;   /* A22X_GPU_PANES=1 with a preview: every string drawn, where (native pixels) and how large */
+/* Text drawn lower by this much (points of the canvas) while it is set: a theme's home page has its strings where its
+   reference has them (shell_ui.h, HomeProfile; 2026-11-30, the owner's goal: baselines within 2 pixels). */
+static int text_nudge;
+static int heading_title_dy,heading_sub_dy;   /* the same for a page's title and the line under it */
 static void text(App *a,int x,int y,int font,uint32_t color,const char *s){
-    s=tr(s);
+    s=tr(s);y+=text_nudge;
     if(text_trace&&s[0]){int w=0;{const char*q=s;while(*q)w+=codepoint_advance(utf8_next(&q),font);}
         fprintf(text_trace,"text %d %d %d %d %d %s\n",nx(x),nx(y),(w+32)/64,nx((int[]){28,36,46,64}[font]),font,s);}
     if(aero_text_glow)text_glow(a,x,y,font,s);  /* (wrapped() calls text only to draw) */
@@ -3549,8 +3553,8 @@ static void heading(App*a,const char*title,const char*subtitle,bool back){
         else{vector_circle(a,54,126,32,32,pressed(a,A_BACK)?LINE:PANEL2);icon(a,ICON_BACK,36,108,36,TEXT);}
         register_button(a,(Rect){16,84,76,84},A_BACK,enabled,0);
     }
-    int title_x=back?102:32,room=(a->w7.framed?w7_caption_left(a):CW)-title_x-28;text(a,title_x,text_width(title,3)<=room?91:100,text_width(title,3)<=room?3:2,TEXT,title);
-    if(subtitle)wrapped(a,back?104:34,164,CW-(back?134:66),0,MUTED,subtitle,2);
+    int title_x=back?102:32,room=(a->w7.framed?w7_caption_left(a):CW)-title_x-28;text(a,title_x,(text_width(title,3)<=room?91:100)+heading_title_dy,text_width(title,3)<=room?3:2,TEXT,title);
+    if(subtitle)wrapped(a,back?104:34,164+heading_sub_dy,CW-(back?134:66),0,MUTED,subtitle,2);
 }
 static void footer(App*a){
     if(terminal_screen(a)&&terminal_session_open(a))text(a,32,1492,0,MUTED,a->terminal_busy?"Command running / it continues after you exit":"Local terminal / storage lease held");
