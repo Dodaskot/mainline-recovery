@@ -384,7 +384,13 @@ def start(argv, nice=5, idle_io=False, env=None):
 # Music only, A2DP: with SBC the stream played and the earbuds stayed silent while they had their call profile (HFP)
 # open beside it (#19, beta45's log); the recovery has no use for call audio.
 # --loglevel=info: its log tells each stream it opened (#19).
-BLUEALSA_ARGV = ['/usr/bin/bluealsa', '--loglevel=info', '--codec=AAC', '--codec=LDAC', '-p', 'a2dp-source']
+# --keep-alive=5: the A2DP transport stays open 5 s after its last program closed the PCM (2026-11-30, a tester, #19,
+# beta51's log: the Player let the earbuds go and the browser's sound moved to them at once; BlueALSA took it in real
+# time, 71680 frames in 1.5 s, and nothing was heard until the earbuds were chosen again, seconds later. Closed with
+# the player's PCM, the transport was suspended and started again in the same moment.) A hand-over between the Player
+# and the browser keeps it running.
+BLUEALSA_ARGV = ['/usr/bin/bluealsa', '--loglevel=info', '--codec=AAC', '--codec=LDAC', '--keep-alive=5', '-p', 'a2dp-source']
+BLUEALSA_OPTIONAL = ('--codec=', '--keep-alive=')   # left out by a BlueALSA that refuses them
 
 
 def start_bluealsa(wait=0.5):
@@ -396,8 +402,8 @@ def start_bluealsa(wait=0.5):
         time.sleep(0.05)
     if process.poll() is None:
         return process
-    log('bluealsa refused --codec=AAC --codec=LDAC (exit %s): started with its own codecs' % process.returncode)
-    return start([arg for arg in BLUEALSA_ARGV if not arg.startswith('--codec=')])
+    log('bluealsa refused its options (exit %s): started with its own codecs, no keep-alive' % process.returncode)
+    return start([arg for arg in BLUEALSA_ARGV if not arg.startswith(BLUEALSA_OPTIONAL)])
 
 
 def stream_kind(path):

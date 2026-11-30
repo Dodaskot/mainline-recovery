@@ -237,6 +237,8 @@ class CodecTests(unittest.TestCase):
     def test_bluealsa_offers_ldac_and_keeps_aac(self):
         self.assertIn('--codec=LDAC', media_service.BLUEALSA_ARGV)
         self.assertIn('--codec=AAC', media_service.BLUEALSA_ARGV)
+        # the transport outlives a hand-over between the Player and the browser (#19, beta51)
+        self.assertIn('--keep-alive=5', media_service.BLUEALSA_ARGV)
         self.assertNotIn('--codec=-AAC', media_service.BLUEALSA_ARGV)
         self.assertEqual(media_service.BLUEALSA_ARGV[0], '/usr/bin/bluealsa')
         # music only: no call profile beside it (#19, beta45)
@@ -262,8 +264,8 @@ class CodecTests(unittest.TestCase):
         with mock.patch.object(media_service, 'start', start), mock.patch.object(media_service, 'log'):
             self.assertIsInstance(media_service.start_bluealsa(wait=0.2), Running)
         self.assertEqual(started[0], media_service.BLUEALSA_ARGV)
-        self.assertFalse([a for a in started[1] if a.startswith('--codec=')])
-        self.assertEqual(started[1], [a for a in media_service.BLUEALSA_ARGV if not a.startswith('--codec=')])
+        self.assertFalse([a for a in started[1] if a.startswith(('--codec=', '--keep-alive='))])
+        self.assertEqual(started[1], ['/usr/bin/bluealsa', '--loglevel=info', '-p', 'a2dp-source'])
 
     def test_one_that_takes_it_is_kept(self):
         class Running:
