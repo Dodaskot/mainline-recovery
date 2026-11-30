@@ -2876,9 +2876,39 @@ SHARED_ACTIONS = frozenset(('inventory', 'list', 'read', 'stat', 'resolve', 'wri
                             'copy', 'copy-tree', 'delete', 'delete-many', 'preview-delete', 'chmod', 'chown'))
 
 
+def usb_shared_volumes(context):
+    """The ids of the volumes USB files shares now, from its record; None when it shares nothing or that is not
+    known for sure (starting, an unreadable record)."""
+    try:
+        mode = context.mode
+        path = (Path(context.root) / '.usb-files' / 'state.json') if mode == 'fixture' else RAM_STATE / 'usb-files' / 'state.json'
+        record = json.loads(path.read_text())
+    except (AttributeError, TypeError, OSError, ValueError):
+        return None
+    if not isinstance(record, dict):
+        return None
+    if record.get('state') != 'active' or record.get('mode') != mode:
+        return None
+    ids = {e.get('id') for e in record.get('exports') or [] if isinstance(e, dict) and e.get('id')}
+    return ids or None
+
+
+def lease_is_shared(context, args):
+    """Work on files runs beside USB files and the terminal. So does mounting or unmounting a volume other than the
+    one USB files shares while it shares (2026-11-30, a tester, #19: «I tried stopping MTP so I could mount /product
+    as mandated by the recovery although it's quite bizarre»; stopping it then went wrong). The volume shared, and
+    any mount while nothing is shared, keep the lease to themselves as before."""
+    if args.operation in SHARED_ACTIONS:
+        return True
+    if args.operation in ('mount', 'unmount') and getattr(args, 'credential_fd', None) is None:   # never Android's unlock
+        shared = usb_shared_volumes(context)
+        return bool(shared) and getattr(args, 'volume', None) not in shared
+    return False
+
+
 def dispatch(context, args):
     action = args.operation
-    with context.operation_lock(shared=action in SHARED_ACTIONS):
+    with context.operation_lock(shared=lease_is_shared(context, args)):
         if action in ('format-authorize', 'format-cancel'):
             if context.mode != 'device':
                 fail('FIXTURE_CREDENTIAL_REFUSED', 'Android format authorization requires a qualified device session.')

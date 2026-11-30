@@ -113,6 +113,25 @@ class FilesystemFixtureTest(FilesystemFixtureSupport):
                                   newest['selection_sha256'])['deleted'], 1)
         self.assertTrue(self.text.exists())
 
+    def test_another_volume_mounts_beside_usb_sharing_but_the_shared_one_waits(self):
+        # #19 (2026-11-30): mounting /product asked for USB sharing (MTP) to be stopped first
+        import fcntl
+        state = self.root / '.usb-files'
+        state.mkdir()
+        (state / 'state.json').write_text(json.dumps({'state': 'active', 'mode': 'fixture', 'exports': [{'id': 'sdcard-p1'}]}))
+        lock = os.open(self.root / '.operation.lock', os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)   # the share's lease
+            self.cli('mount', '--volume', 'userdata', '--mode', 'ro')
+            self.cli('mount', '--volume', 'userdata', '--mode', 'rw', '--confirm')
+            busy = self.cli('mount', '--volume', 'sdcard-p1', '--mode', 'ro', ok=False)
+            self.assertEqual(busy['error']['code'], 'OPERATION_BUSY')
+            (state / 'state.json').write_text(json.dumps({'state': 'stopping', 'mode': 'fixture', 'exports': [{'id': 'sdcard-p1'}]}))
+            busy = self.cli('mount', '--volume', 'userdata', '--mode', 'ro', ok=False)   # not sure of it: alone, as before
+            self.assertEqual(busy['error']['code'], 'OPERATION_BUSY')
+        finally:
+            os.close(lock)
+
     def test_end_to_end_cli_roundtrip(self):
         self.cli('mount', '--volume', 'userdata', '--mode', 'ro')
         denied = self.cli('mkdir', '--volume', 'userdata', '--path', '/test', '--confirm', ok=False)
