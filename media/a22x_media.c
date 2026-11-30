@@ -431,8 +431,11 @@ static void *player(void *unused)
 	uint64_t last_report = 0;
 	for (;;) {
 		pthread_mutex_lock(&lock);
+		/* a pause asked is done before waiting (2026-11-30, a tester, #19, beta54's log: the interface paused the player
+		   for the browser and the player never said it paused; the thread went to wait at once, so the output was not
+		   let go and the pause never told, and the headphones stayed the player's) */
 		while (!want_quit && !want_open && !want_stop && want_seek < 0 && !atomic_load(&output_changed) &&
-		       !(p.fmt && want_playing))
+		       !(p.fmt && want_playing) && !(p.playing && !want_playing))
 			pthread_cond_wait(&wake, &lock);
 		if (want_quit) {
 			pthread_mutex_unlock(&lock);
@@ -489,12 +492,13 @@ static void *player(void *unused)
 			}
 		}
 		if (playing != p.playing) {
-			if (!playing)
-				pcm_close();
 			if (playing && !p.audio)
 				p.wall_base = now_us() - (uint64_t)(p.clock_us > 0 ? p.clock_us : 0);
 			p.playing = playing;
+			/* told first, then the output let go: the interface frees the headphones for the browser at once */
 			report(&p);
+			if (!playing)
+				pcm_close();
 		}
 		if (!p.playing)
 			continue;
