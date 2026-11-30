@@ -109,12 +109,13 @@ static void complete_wipe_job(App*a,const Json*j,int kind,bool ok){
 }
 static void render_wipe(App*a){
     heading(a,"Wipe","Erase what is no longer needed. Nothing is erased before you hold the button.",true);
-    os_card(a,242,150,ICON_TRASH,"Cache","Update packages, logs and temporary files",A_WIPE_CACHE,PANEL);
-    os_card(a,408,150,ICON_ERASE,"A whole volume","Format userdata, cache, an SD card or a USB drive",A_WIPE_VOLUMES,PANEL);
-    os_card(a,574,150,ICON_PHONE,"Android factory reset","Erase apps and data, keep the installed firmware",A_WIPE_ANDROID,PANEL);
-    os_card(a,740,150,ICON_TRASH,"Dalvik / ART cache","Remove compiled Android runtime files",A_WIPE_DALVIK,PANEL);
-    os_card(a,906,150,A_STORAGE,"Partition a card","Files, Linux and swap on an SD card",A_CARD,PANEL);
-    text_tile(a,1088,0,MUTED,"Erasing userdata removes every Linux system and every saved image.",4);
+    /* rows as tall as Files' and the Systems tab's (2026-11-30, a tester, #8: «the list items appear too large») */
+    os_card(a,242,116,ICON_TRASH,"Cache","Update packages, logs and temporary files",A_WIPE_CACHE,PANEL);
+    os_card(a,370,116,ICON_ERASE,"A whole volume","Format userdata, cache, an SD card or a USB drive",A_WIPE_VOLUMES,PANEL);
+    os_card(a,498,116,ICON_PHONE,"Android factory reset","Erase apps and data, keep the installed firmware",A_WIPE_ANDROID,PANEL);
+    os_card(a,626,116,ICON_TRASH,"Dalvik / ART cache","Remove compiled Android runtime files",A_WIPE_DALVIK,PANEL);
+    os_card(a,754,116,A_STORAGE,"Partition a card","Files, Linux and swap on an SD card",A_CARD,PANEL);
+    text_tile(a,894,0,MUTED,"Erasing userdata removes every Linux system and every saved image.",4);
 }
 static void render_wipe_dalvik(App*a){
     const FileVolume*v=dalvik_target(a);
