@@ -994,6 +994,22 @@ class EndpointTransport:
                     os.close(fd)
 
 
+def read_event(control, size=12):
+    """One FunctionFS event from ep0, waited for with select and read without blocking: a blocking read keeps the
+    function's mutex while it waits, and the UDC's unbind (USB files switching to MTP and back) waits for that mutex,
+    for good when no event comes, the cable being out (2026-11-30, a tester's kept logs, #19 and #15: «task python3
+    blocked for more than 120 seconds ... functionfs_unbind ... gadget_dev_desc_UDC_store», the mutex «owned by
+    Thread-1 (serve)» in ffs_ep0_read; sharing stayed «stopping», the recovery refused to restart and touch seemed
+    dead). None when nothing came."""
+    readable, _, _ = select.select([control], [], [], 1.0)
+    if not readable:
+        return None
+    try:
+        return os.read(control, size)
+    except BlockingIOError:
+        return None
+
+
 def serve_ffs(folder, keys, approve, log=None, gate=None, ready=None):
     """Publish the adb interface on FUNCTIONFS FOLDER, then serve a computer whenever the USB
     configuration is enabled; a disable or unbind ends that connection."""
@@ -1001,6 +1017,7 @@ def serve_ffs(folder, keys, approve, log=None, gate=None, ready=None):
     control = os.open(folder / 'ep0', os.O_RDWR | os.O_CLOEXEC)
     os.write(control, ffs_descriptors())
     os.write(control, ffs_strings())
+    os.set_blocking(control, False)   # events are waited for with select (read_event)
     if ready:
         ready()
     session = {'enabled': False, 'current': None, 'thread': None}
@@ -1022,8 +1039,8 @@ def serve_ffs(folder, keys, approve, log=None, gate=None, ready=None):
             session['current'] = None
             time.sleep(0.2)
     while True:
-        event = os.read(control, 12)
-        if len(event) < 12:
+        event = read_event(control)
+        if event is None or len(event) < 12:
             continue
         kind, request_type = event[8], event[0]
         if kind == FFS_ENABLE and not session['enabled']:

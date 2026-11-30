@@ -717,3 +717,27 @@ class ChecksumTest(unittest.TestCase):
     def test_the_sum_only_for_an_old_computer(self):
         self.assertEqual(self.sent(adbd.VERSION), 0)
         self.assertEqual(self.sent(0x01000000), 6)
+
+
+class Ep0Events(unittest.TestCase):
+    """#19/#15 (2026-11-30): a blocking read of ep0 kept FunctionFS's mutex and the UDC's unbind waited for good."""
+
+    def test_an_event_is_waited_for_without_a_blocking_read(self):
+        read, write = os.pipe()
+        os.set_blocking(read, False)
+        try:
+            started = time.monotonic()
+            self.assertIsNone(adbd.read_event(read))           # nothing: back within the wait, no read blocked
+            self.assertLess(time.monotonic() - started, 2.5)
+            threading.Timer(0.2, lambda: os.write(write, bytes(range(12)))).start()
+            self.assertEqual(adbd.read_event(read), bytes(range(12)))
+        finally:
+            os.close(read)
+            os.close(write)
+
+    def test_serve_ffs_sets_ep0_non_blocking_after_the_descriptors(self):
+        source = Path(adbd.__file__).read_text()
+        body = source[source.index('def serve_ffs('):source.index('def serve_tcp(')]
+        self.assertLess(body.index('ffs_strings()'), body.index('os.set_blocking(control, False)'))
+        self.assertIn('read_event(control)', body)
+        self.assertNotIn('os.read(control, 12)', body)
