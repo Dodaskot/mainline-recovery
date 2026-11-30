@@ -407,6 +407,28 @@ class Flash(unittest.TestCase):
         self.assertEqual((code, result['error']['code']), (2, 'IMAGE_CHANGED'))
         self.assertEqual((self.root / 'targets/vbmeta').read_bytes(), before)
 
+    def test_a_partition_is_written_beside_usb_file_sharing_but_boot_waits(self):
+        # #22 (2026-11-30): «cannot flash recovery.img while MTP is active»; USB sharing holds a shared lease
+        import fcntl
+        path = self.image(vbmeta(b'v' * 100))
+        _, checked, _ = self.check('vbmeta', path)
+        boot_path = self.image(boot_image(), 'boot.img')
+        _, boot_checked, _ = self.check('boot', boot_path)
+        lock = os.open(self.root / '.operation.lock', os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            code, result, _ = self.write('vbmeta', path, checked)
+            self.assertEqual(code, 0, result)
+            self.assertTrue(result['verified'])
+            code, result, _ = self.write('boot', boot_path, boot_checked)
+            self.assertEqual((code, result['error']['code']), (2, 'OPERATION_BUSY'))
+            # another writer holding storage to itself still keeps a partition's write out
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            code, result, _ = self.write('vbmeta', path, checked)
+            self.assertEqual((code, result['error']['code']), (2, 'OPERATION_BUSY'))
+        finally:
+            os.close(lock)
+
     def test_pending_installation_blocks_a_flash(self):
         path = self.image(vbmeta(b'v' * 100))
         _, checked, _ = self.check('vbmeta', path)

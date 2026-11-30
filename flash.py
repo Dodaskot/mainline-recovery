@@ -1260,7 +1260,13 @@ def write(context, args, progress):
     if name:
         return write_logical(context, args, progress, name)
     require(args.confirm, 'CONFIRMATION_REQUIRED', 'Writing a partition must be confirmed')
-    with operation_lock(context.lock_path, context.mode):
+    # A partition of its own (recovery, dtbo, vbmeta...) is written under a shared lease, beside USB file sharing, the
+    # terminal and the Files page (2026-11-30, a tester, #22: «cannot flash recovery.img while MTP is active»: the share
+    # holds a shared lease and the write wanted storage to itself). Nothing of a filesystem is touched but the old
+    # content's copy, written as Files writes; another write of a partition, a backup or an installation still takes
+    # the lease to itself and so waits for this one, and this one for it. BOOT keeps the exclusive lease: its old one is
+    # kept on cache first, which is remounted for that.
+    with operation_lock(context.lock_path, context.mode, shared=args.target != 'boot'):
         require(not context.guard_path.exists(), 'INSTALL_PENDING', 'Finish the unfinished installation first')
         target = context.target(args.target)
         context.check_offline([target])
