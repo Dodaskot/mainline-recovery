@@ -133,15 +133,15 @@ static void(*gg_glEGLImageTargetTexture2DOES)(GgGLenum,void*);
 
 typedef struct{
     void*egl_lib,*gl_lib;GgEGLDisplay display;GgEGLContext context;bool started,dmabuf;
-    bool root_variant;            /* while the root panes' variant of the glass shader is compiled */
+    int variant;                  /* which variant of a shader is being compiled: GG_PLAIN, GG_ROOT_V (a root pane's rim), GG_INTERIOR (a pane's flat middle) */
     bool shared;int shared_fd[4];GgEGLImage shared_image[4];   /* FRAME, UNDER and the OUTs are the interface's own memory, imported: no upload, no read back */
     GgGLuint out_tex[2],out_fbo[2];int out;                    /* the two OUTs as what is drawn into, and which this frame goes to */
     int stride;float flip;        /* a row of the shared frames, pixels; -1: drawn top down, straight into OUT */
     int w,h;
     GgGLuint frame,under,back,back_fbo,frame_fbo,scan_tex,scan_fbo,vao,vbo;GgEGLImage scan_image;
-    GgGLuint prog_copy,prog_shadow,prog_glass,prog_root;
-    GgGLint u_light[3],u_power[3],u_spread[3];
-    GgGLint u_env0[3],u_env1[3],u_mat0[3],u_mat1[3],u_mat2[3],u_mat3[3],u_eta[2],u_shadow;
+    GgGLuint prog_copy,prog_shadow,prog_glass,prog_root,prog_in;
+    struct{GgGLint L,power,mode,env0,env1,mat0,mat1,matb,matc,eta,lite,hh,sun,nf;}u[4];   /* of prog_shadow, prog_glass, prog_root, prog_in */
+    GgGLint u_shadow;
     char renderer[96],version[64],error[160];
     int roots,buttons;            /* the vertex buffer holds the roots, then the buttons */
 }Gg;
@@ -162,26 +162,68 @@ static bool gg_load(Gg*g){
     return true;
 }
 
-/* One quad a pane (instanced); for a shadow (SPREAD 1) four strips round it, as far as the shadow reaches. The pane's data
-   go on flat, and what is the same all over its flat middle is worked out here, once a pane and not once a pixel: the
-   glass there is UNDER * FLAT_A + FLAT_B (what its colour absorbs over its thickness, its own colour, the room
-   mirrored by a level face); the wide highlight is added per pixel. */
-static const char*GG_VS="#version 300 es\n"
+/* A pane's quads (instanced), by MODE: 1 its shadow (four strips round it, as far as the shadow reaches); 2 its rim
+   (four corner squares and four strips along its edges, the rim's width: where the glass's whole shader is wanted);
+   3 its flat middle (three rectangles: the rest of it). The pane's data go on flat, and what is the same all over its
+   flat middle is worked out here, once a pane and not once a pixel: the glass there is UNDER * FLAT_A + FLAT_B (what
+   its colour absorbs over its thickness, its own colour, the room mirrored by a level face); the wide highlight is
+   added per pixel. The flat middle has a shader of its own with four values handed on in place of nine (INTERIOR,
+   2026-11-30: on the Mali-G57 a pane's pixel cost five times a copied one before any of its sums, and most of a
+   pane is its flat middle). LITE: the light's direction along the screen, how far a lift of one pixel throws a shadow,
+   and the light's height. */
+static const char*GG_VS=
     "layout(location=0) in vec4 a_box;layout(location=1) in vec4 a_clip;layout(location=2) in vec4 a_prm;layout(location=3) in vec4 a_tint;layout(location=4) in vec4 a_glow;layout(location=5) in vec4 a_look;\n"
-    "uniform vec2 res;uniform float spread,flip,power;uniform vec3 L,env0,env1;uniform vec4 mat0,mat1,matb,matc;\n"
+    "uniform vec2 res;uniform float mode,flip,power;uniform vec3 L,env0,env1;uniform vec4 mat0,mat1,matb,matc,lite;\n"
+    "#ifdef INTERIOR\n"
+    "out vec3 uvt;out vec4 e;flat out vec4 fa,fb;\n"
+    "#else\n"
     "out vec2 uv;flat out vec4 box,prm,tint,glow,look;flat out vec3 flat_a,flat_b,sig;\n"
+    "#endif\n"
     "void main(){int v=gl_VertexID%6,part=gl_VertexID/6;vec2 c=vec2(float(v==1||v==2||v==4),float(v>=2&&v!=3));\n"
-    "  float el=asin(clamp(L.z,.05,1.)),up=a_glow.a*cos(el)/max(sin(el),.25),reach=spread*(up+8.+up*.65+2.);\n"
-    "  vec4 b=a_box+vec4(-reach,-reach,reach,reach);\n"
-    "  if(spread>0.){vec4 in_=a_box+vec4(a_prm.x,a_prm.x,-a_prm.x,-a_prm.x);\n"
-    "    if(part==0)b.w=in_.y;else if(part==1)b.y=in_.w;else if(part==2){b.y=in_.y;b.w=in_.w;b.z=in_.x;}else{b.y=in_.y;b.w=in_.w;b.x=in_.z;}}\n"
+    "  vec4 b=a_box;\n"
+    "  if(mode==1.){\n"
+    /* a shadow's strips reach as far as it does: the box moved away from the light by the lift's throw, and its blur
+       round that (not the throw and the blur on every side: the shadows were a third of their fragments, 2026-11-30) */
+    "    float up=a_glow.a*lite.z,reach=8.+up*.65+2.;vec2 throw_=-lite.xy*up;\n"
+    "    b=a_box+vec4(min(throw_,vec2(0.))-reach,max(throw_,vec2(0.))+reach);\n"
+    "    vec4 in_=a_box+vec4(a_prm.x,a_prm.x,-a_prm.x,-a_prm.x);\n"
+    "    if(part==0)b.w=in_.y;else if(part==1)b.y=in_.w;else if(part==2){b.y=in_.y;b.w=in_.w;b.z=in_.x;}else{b.y=in_.y;b.w=in_.w;b.x=in_.z;}\n"
+    "  }else if(mode>=2.){\n"
+    /* I: the box less its corners' squares (a corner is as large as its radius, or the rim where that is wider);
+       E: the box less its rim */
+    "    float B=a_prm.y,cr=max(a_prm.x,B);vec4 o=a_box,i=a_box+vec4(cr,cr,-cr,-cr),e_=a_box+vec4(B,B,-B,-B);i.zw=max(i.zw,i.xy);\n"
+    "    if(mode==2.){\n"
+    "      if(part==0)b=vec4(o.x,o.y,i.x,i.y);else if(part==1)b=vec4(i.z,o.y,o.z,i.y);else if(part==2)b=vec4(o.x,i.w,i.x,o.w);else if(part==3)b=vec4(i.z,i.w,o.z,o.w);\n"
+    "      else if(part==4)b=vec4(i.x,o.y,i.z,e_.y);else if(part==5)b=vec4(i.x,e_.w,i.z,o.w);else if(part==6)b=vec4(o.x,i.y,e_.x,i.w);else b=vec4(e_.z,i.y,o.z,i.w);\n"
+    "    }else{\n"
+    "      if(part==0)b=vec4(i.x,e_.y,i.z,e_.w);else if(part==1)b=vec4(e_.x,i.y,i.x,i.w);else b=vec4(i.z,i.y,e_.z,i.w);}\n"
+    "    b=vec4(max(b.xy,a_box.xy),min(b.zw,a_box.zw));\n"
+    "  }\n"
     "  b=vec4(max(b.xy,a_clip.xy),min(b.zw,a_clip.zw));b.zw=max(b.zw,b.xy);vec2 p=mix(b.xy,b.zw,c);\n"
-    "  box=a_box;prm=a_prm;tint=a_tint;glow=a_glow;look=a_look;\n"
-    "  float T=a_prm.y*a_prm.z;sig=-log(clamp(a_tint.rgb,.02,1.))/max(T,1.)*a_tint.a;\n"
-    "  float sky=.5+.5*L.z;vec3 trans=exp(-sig*T);\n"
-    "  flat_a=trans*(1.-a_look.x)*(1.-mat0.x);\n"
-    "  flat_b=(a_tint.rgb*a_look.x)*(1.-mat0.x)+mix(env0,env1,sky*sky)*mat0.x;\n"
-    "  uv=p/res;gl_Position=vec4(p.x/res.x*2.-1.,(1.-p.y/res.y*2.)*flip,0.,1.);}\n";
+    "  float T=a_prm.y*a_prm.z;vec3 sg=-log(clamp(a_tint.rgb,.02,1.))/max(T,1.)*a_tint.a;\n"
+    "  float sky=.5+.5*L.z;vec3 trans=exp(-sg*T);\n"
+    "  vec3 fa_=trans*(1.-a_look.x)*(1.-mat0.x);\n"
+    "  vec3 fb_=(a_tint.rgb*a_look.x)*(1.-mat0.x)+mix(env0,env1,sky*sky)*mat0.x;\n"
+    "#ifdef INTERIOR\n"
+    /* T: across the pane toward the light (0 at its middle, 1 at its edge); E: how far inside the rim, from each side */
+    "  uvt=vec3(p/res,dot((p-(a_box.xy+a_box.zw)*.5)/((a_box.zw-a_box.xy)*.5),lite.xy));\n"
+    "  e=vec4(p-a_box.xy-a_prm.y,a_box.zw-a_prm.y-p);\n"
+    "  fa=vec4(fa_,a_look.y*mat1.z*power);fb=vec4(fb_,1./(matb.w*min(a_box.z-a_box.x,a_box.w-a_box.y)));\n"
+    "#else\n"
+    "  box=a_box;prm=a_prm;tint=a_tint;glow=a_glow;look=a_look;sig=sg;flat_a=fa_;flat_b=fb_;uv=p/res;\n"
+    "#endif\n"
+    "  gl_Position=vec4(p.x/res.x*2.-1.,(1.-p.y/res.y*2.)*flip,0.,1.);}\n";
+/* A pane's flat middle: FRAME + clear * (UNDER * (FLAT_A - 1) + FLAT_B + the wide highlight), as the glass's whole
+   shader has it there. */
+static const char*GG_IN_FS=
+    "precision highp float;precision mediump sampler2D;\n"
+    "in vec3 uvt;in vec4 e;flat in mediump vec4 fa,fb;out mediump vec4 o;\n"
+    "uniform sampler2D frame,under;uniform vec4 mat1,matb;\n"
+    "void main(){\n"
+    "  mediump vec4 fr=PX(texture(frame,uvt.xy));mediump vec3 un=PX(texture(under,uvt.xy)).rgb;\n"
+    "  mediump float t=uvt.z,wide=-mat1.w*smoothstep(.1,1.2,-t);\n"
+    "  if(t>matb.x){float d=min(min(e.x,e.y),min(e.z,e.w));wide+=fa.a*smoothstep(matb.x,matb.x+matb.y,t)*exp(-max(d,0.)*fb.a);}\n"
+    "  o=vec4(fr.rgb+fr.a*(un*(fa.rgb-1.)+fb.rgb+wide),1.);}\n";
 /* The page as the CPU drew it (its bytes are B G R x). */
 static const char*GG_COPY_VS="#version 300 es\n"
     "uniform float flip;out vec2 uv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=vec2(p.x,1.-p.y);gl_Position=vec4(p.x*2.-1.,(p.y*2.-1.)*flip,0.,1.);}\n";
@@ -191,10 +233,10 @@ static const char*GG_COPY_FS=
 static const char*GG_SHADOW_FS="#version 300 es\n"
     "precision highp float;\n"
     "in vec2 uv;flat in vec4 box,prm,tint,glow,look;out vec4 o;\n"
-    "uniform vec2 res;uniform vec3 L;uniform float shadow;\n"
+    "uniform vec2 res;uniform vec4 lite;uniform float shadow;\n"
     "float sdb(vec2 p,vec4 b,float r){vec2 c=(b.xy+b.zw)*.5,h=(b.zw-b.xy)*.5-r,q=abs(p-c)-h;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}\n"
     "void main(){vec2 p=uv*res;float self=sdb(p,box,prm.x);if(self<0.){o=vec4(1.);return;}\n"
-    "  vec2 lxy=normalize(L.xy);float el=asin(clamp(L.z,.05,1.)),up=glow.a*cos(el)/max(sin(el),.25),blur=8.+up*.65;\n"
+    "  vec2 lxy=lite.xy;float up=glow.a*lite.z,blur=8.+up*.65;\n"
     "  float s=(1.-smoothstep(-blur,blur,sdb(p+lxy*up,box,prm.x)))*smoothstep(0.,2.,self);\n"
     "  o=vec4(1.-s*shadow*mix(vec3(1.),1.-tint.rgb*.6,.6),1.);}\n";
 /* A pane's glass: UNDER bent per colour through a slab with a rounded rim (Snell, Cauchy), Beer-Lambert in the glass's
@@ -205,8 +247,8 @@ static const char*GG_SHADOW_FS="#version 300 es\n"
 static const char*GG_GLASS_FS=
     "precision highp float;precision mediump sampler2D;\n"
     "in vec2 uv;flat in vec4 box,prm;flat in mediump vec4 tint,glow,look;flat in mediump vec3 flat_a,flat_b;flat in vec3 sig;out mediump vec4 o;\n"
-    "uniform sampler2D frame,under;uniform vec2 res;uniform vec3 L;uniform float power;\n"   /* the vertex shader's too: the same precision */
-    "uniform vec3 env0,env1,eta;uniform vec4 mat0,mat1,matb,matc;\n"   /* mat0: fresnel0 glint sheen caustic; mat1: rim edge_dark band shade; matb: band_at band_soft inner band_near; matc: wall */
+    "uniform sampler2D frame,under;uniform vec2 res;uniform float power;\n"   /* the vertex shader's too: the same precision */
+    "uniform vec3 env0,env1,eta,hh3,sun;uniform vec4 mat0,mat1,matb,matc,lite;uniform vec2 nf;\n"   /* lite: the light along the screen, a lift's throw, its height; hh3: the half vector of the light and the eye; sun: the light's direction for the mirrored room; nf: the flat face's two glints (what a rim's are less); mat0: fresnel0 glint sheen caustic; mat1: rim edge_dark band shade; matb: band_at band_soft inner band_near; matc: wall */
     "float sdb(vec2 p,vec4 b,float r,out vec2 g){vec2 c=(b.xy+b.zw)*.5,h=(b.zw-b.xy)*.5-r,q=abs(p-c)-h;"
     "  vec2 s=sign(p-c);vec2 m=max(q,0.);float out_=length(m);float in_=min(max(q.x,q.y),0.);"
     "  if(out_>0.)g=s*m/out_;else g=(q.x>q.y)?vec2(s.x,0.):vec2(0.,s.y);return out_+in_-r;}\n"
@@ -219,26 +261,27 @@ static const char*GG_GLASS_FS=
     "  if(d<0.){discard;}\n"
     "#endif\n"
     "  mediump vec3 un=PX(texture(under,uv)).rgb;\n"
-    "  float B=prm.y;vec2 lxy=normalize(L.xy);\n"
+    "  float B=prm.y;vec2 lxy=lite.xy;\n"
     /* the wide highlight: across the pane toward the light (t 0 at its middle, 1 at its edge), and the far half a little darker */
     "  mediump float t=dot((p-(box.xy+box.zw)*.5)/((box.zw-box.xy)*.5),lxy);\n"
     /* it hugs the lit rim: strongest where the top face begins, fading inward over a share of the pane's smaller side */
     "  mediump float wide=-mat1.w*smoothstep(.1,1.2,-t);\n"
     "  if(t>matb.x){mediump float side=min(box.z-box.x,box.w-box.y);wide+=look.y*mat1.z*smoothstep(matb.x,matb.x+matb.y,t)*exp(-max(d-B,0.)/(matb.w*side))*power;}\n"
     "  if(d>=B){o=vec4(fr.rgb+fr.a*(un*(flat_a-1.)+flat_b+wide),1.);return;}\n"
-    "  float T=B*prm.z;float el=asin(clamp(L.z,.05,1.));\n"
-    "  vec3 Hh=normalize(vec3(lxy*cos(el),sin(el))+vec3(0.,0.,1.));\n"
+    "  float T=B*prm.z;\n"
     /* the rim: a quarter superellipse (k 2.5) from the edge to the flat */
     "  float q=1.-d/B,qk=q*q*sqrt(q),base=max(1.-qk,1e-4),root=pow(base,.4),hh=T*root;\n"
     "  float slope=min(T/B*q*sqrt(q)*root/base,6.);\n"
-    "  vec3 N=normalize(vec3(g*slope,1.)),V=vec3(0.,0.,-1.);\n"
-    "  vec3 Rr=refract(V,N,eta.r),Rg=refract(V,N,eta.g),Rb=refract(V,N,eta.b);vec2 inv=1./res;mediump vec3 col;\n"
-    "  col.r=PX(texture(under,uv+Rr.xy*(hh/max(-Rr.z,.05))*inv)).r;\n"
-    "  float path=hh/max(-Rg.z,.05);col.g=texture(under,uv+Rg.xy*path*inv).g;\n"
-    "  col.b=PX(texture(under,uv+Rb.xy*(hh/max(-Rb.z,.05))*inv)).b;\n"
+    /* the normal, and a ray straight down the screen bent into the glass (Snell, a colour at a time): with the eye's
+       ray (0, 0, -1) the refracted one is (A * N.xy, A * N.z - eta), A = eta * N.z - sqrt(1 - eta^2 (1 - N.z^2)) */
+    "  float cz=inversesqrt(1.+slope*slope);vec3 N=vec3(g*(slope*cz),cz);\n"
+    "  vec3 ra=eta*cz-sqrt(1.-eta*eta*(1.-cz*cz)),len=hh/max(eta-ra*cz,.05),off=ra*len;vec2 inv=N.xy/res;mediump vec3 col;\n"
+    "  col.r=PX(texture(under,uv+off.r*inv)).r;\n"
+    "  float path=len.g;col.g=texture(under,uv+off.g*inv).g;\n"
+    "  col.b=PX(texture(under,uv+off.b*inv)).b;\n"
     "  mediump float m1=1.-N.z,m2=m1*m1,F=mat0.x+(1.-mat0.x)*m2*m2*m1;\n"
-    "  vec3 Rf=reflect(V,N);mediump float sky=.5+.5*dot(normalize(Rf+vec3(0.,0.,.2)),normalize(vec3(lxy,L.z)));\n"
-    "  float nh=max(dot(N,Hh),0.),n0=Hh.z;\n"
+    "  vec3 Rf=vec3(N.xy*(2.*cz),2.*cz*cz-.8);mediump float sky=.5+.5*dot(normalize(Rf),sun);\n"
+    "  float nh=max(dot(N,hh3),0.);\n"
     "  mediump float far=max(dot(-g,lxy),0.),bd=(d/B-.35)/.22,fq=far*far,caus=fq*fq*exp(-bd*bd)*2.7;\n"
     "  mediump vec3 cc=mix(glow.rgb,vec3(1.,.95,.86),clamp(caus-.6,0.,1.));\n"
     "  mediump float lit=max(dot(g,lxy),0.);\n"
@@ -248,16 +291,18 @@ static const char*GG_GLASS_FS=
     "  mediump float ic=(d-(B-3.))/1.5,inner=exp(-ic*ic)*matb.z*look.z*power,wall=matc.x*(1.-smoothstep(B*.6,B,d));\n"
     "  mediump vec3 extra=cc*(caus*power*mat0.w*look.w)+edge+mix(glow.rgb,vec3(1.),.25+.75*lit)*(inner*(.05+.95*lit*lit+.22*far))+vec3(wall)-vec3(smoothstep(2.4,.8,d)*mat1.y);\n"
     "  float n2=nh*nh,n4=n2*n2,n8=n4*n4,n16=n8*n8,n32=n16*n16,n64=n32*n32,n128=n64*n64;\n"
-    "  float f2=n0*n0,f4=f2*f2,f8=f4*f4,f16=f8*f8,f32=f16*f16,f64=f32*f32,f128=f64*f64;\n"
+
     "  col*=exp(-sig*path);\n"
     "  col=mix(col,tint.rgb,look.x);\n"
-    "  col=mix(col,mix(env0,env1,sky*sky),F)+max(n128*n32-f128*f32,0.)*mat0.y*power+max(n16*n8-f16*f8,0.)*mat0.z*power+extra+wide;\n"
+    "  col=mix(col,mix(env0,env1,sky*sky),F)+max(n128*n32-nf.x,0.)*mat0.y*power+max(n16*n8-nf.y,0.)*mat0.z*power+extra+wide;\n"
     "  col=clamp(col,0.,1.);\n"
     "  o=vec4(fr.rgb+fr.a*(col-un),1.);}\n";
 /* The frames' texels: uploaded, their bytes B G R x are read as r g b a and turned here; imported as dma-bufs they come
    in their own order. */
+enum{GG_PLAIN,GG_ROOT_V,GG_INTERIOR};
 static const char*gg_px_define(const Gg*g){
-    if(g->root_variant)return g->shared?"#version 300 es\n#define PX(t) (t)\n#define ROOT 1\n":"#version 300 es\n#define PX(t) (t).bgra\n#define ROOT 1\n";
+    if(g->variant==GG_ROOT_V)return g->shared?"#version 300 es\n#define PX(t) (t)\n#define ROOT 1\n":"#version 300 es\n#define PX(t) (t).bgra\n#define ROOT 1\n";
+    if(g->variant==GG_INTERIOR)return g->shared?"#version 300 es\n#define PX(t) (t)\n#define INTERIOR 1\n":"#version 300 es\n#define PX(t) (t).bgra\n#define INTERIOR 1\n";
     return g->shared?"#version 300 es\n#define PX(t) (t)\n":"#version 300 es\n#define PX(t) (t).bgra\n";}
 static GgGLuint gg_shader(Gg*g,GgGLenum type,const char*body){
     const char*src[2]={body,body};int parts=1;
@@ -315,17 +360,18 @@ static bool gg_start_shared(Gg*g,int w,int h,int stride,int memfd,uint64_t first
         gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,g->back_fbo);gg_glFramebufferTexture2D(GG_GL_FRAMEBUFFER,GG_GL_COLOR_ATTACHMENT0,GG_GL_TEXTURE_2D,g->back,0);
         if(gg_glCheckFramebufferStatus(GG_GL_FRAMEBUFFER)!=GG_GL_FRAMEBUFFER_COMPLETE){snprintf(g->error,sizeof(g->error),"framebuffer incomplete");gg_stop(g);return false;}
     }
-    g->prog_copy=gg_program(g,GG_COPY_VS,GG_COPY_FS);g->prog_shadow=gg_program(g,GG_VS,GG_SHADOW_FS);g->root_variant=false;g->prog_glass=gg_program(g,GG_VS,GG_GLASS_FS);
-    g->root_variant=true;g->prog_root=gg_program(g,GG_VS,GG_GLASS_FS);g->root_variant=false;
-    if(!g->prog_copy||!g->prog_shadow||!g->prog_glass||!g->prog_root){gg_stop(g);return false;}
+    g->prog_copy=gg_program(g,GG_COPY_VS,GG_COPY_FS);g->variant=GG_PLAIN;g->prog_shadow=gg_program(g,GG_VS,GG_SHADOW_FS);g->prog_glass=gg_program(g,GG_VS,GG_GLASS_FS);
+    g->variant=GG_ROOT_V;g->prog_root=gg_program(g,GG_VS,GG_GLASS_FS);g->variant=GG_INTERIOR;g->prog_in=gg_program(g,GG_VS,GG_IN_FS);g->variant=GG_PLAIN;
+    if(!g->prog_copy||!g->prog_shadow||!g->prog_glass||!g->prog_root||!g->prog_in){gg_stop(g);return false;}
     gg_glGenVertexArrays(1,&g->vao);gg_glBindVertexArray(g->vao);gg_glGenBuffers(1,&g->vbo);gg_glBindBuffer(GG_GL_ARRAY_BUFFER,g->vbo);
     for(GgGLuint k=0;k<GG_ATTRS;k++){gg_glEnableVertexAttribArray(k);gg_glVertexAttribPointer(k,4,GG_GL_FLOAT,0,(GgGLsizei)sizeof(GgPane),(const void*)(uintptr_t)gg_attr_offset[k]);gg_glVertexAttribDivisor(k,1);}
     gg_glUseProgram(g->prog_copy);gg_glUniform1i(gg_glGetUniformLocation(g->prog_copy,"frame"),0);gg_glUniform1f(gg_glGetUniformLocation(g->prog_copy,"flip"),g->flip);
-    GgGLuint ps[3]={g->prog_shadow,g->prog_glass,g->prog_root};
-    for(int k=0;k<3;k++){gg_glUseProgram(ps[k]);gg_glUniform2f(gg_glGetUniformLocation(ps[k],"res"),(float)w,(float)h);gg_glUniform1f(gg_glGetUniformLocation(ps[k],"flip"),g->flip);
-        g->u_light[k]=gg_glGetUniformLocation(ps[k],"L");g->u_power[k]=gg_glGetUniformLocation(ps[k],"power");g->u_spread[k]=gg_glGetUniformLocation(ps[k],"spread");
-        g->u_env0[k]=gg_glGetUniformLocation(ps[k],"env0");g->u_env1[k]=gg_glGetUniformLocation(ps[k],"env1");g->u_mat0[k]=gg_glGetUniformLocation(ps[k],"mat0");g->u_mat1[k]=gg_glGetUniformLocation(ps[k],"mat1");g->u_mat2[k]=gg_glGetUniformLocation(ps[k],"matb");g->u_mat3[k]=gg_glGetUniformLocation(ps[k],"matc");
-        if(k){gg_glUniform1i(gg_glGetUniformLocation(ps[k],"frame"),0);gg_glUniform1i(gg_glGetUniformLocation(ps[k],"under"),1);g->u_eta[k-1]=gg_glGetUniformLocation(ps[k],"eta");}}
+    GgGLuint ps[4]={g->prog_shadow,g->prog_glass,g->prog_root,g->prog_in};
+    for(int k=0;k<4;k++){gg_glUseProgram(ps[k]);gg_glUniform2f(gg_glGetUniformLocation(ps[k],"res"),(float)w,(float)h);gg_glUniform1f(gg_glGetUniformLocation(ps[k],"flip"),g->flip);
+#define GG_U(name) g->u[k].name=gg_glGetUniformLocation(ps[k],#name)
+        GG_U(L);GG_U(power);GG_U(mode);GG_U(env0);GG_U(env1);GG_U(mat0);GG_U(mat1);GG_U(matb);GG_U(matc);GG_U(eta);GG_U(lite);GG_U(sun);GG_U(nf);g->u[k].hh=gg_glGetUniformLocation(ps[k],"hh3");
+#undef GG_U
+        if(k){gg_glUniform1i(gg_glGetUniformLocation(ps[k],"frame"),0);gg_glUniform1i(gg_glGetUniformLocation(ps[k],"under"),1);}}
     g->u_shadow=gg_glGetUniformLocation(g->prog_shadow,"shadow");
     gg_glViewport(0,0,w,h);g->started=true;return true;
 }
@@ -354,23 +400,32 @@ static void gg_draw(Gg*g,const GgLook*look,float azimuth,float height,float powe
     gg_glActiveTexture(GG_GL_TEXTURE0+1);gg_glBindTexture(GG_GL_TEXTURE_2D,g->under);gg_glActiveTexture(GG_GL_TEXTURE0);gg_glBindTexture(GG_GL_TEXTURE_2D,g->frame);
     gg_glBindVertexArray(g->vao);gg_glBindBuffer(GG_GL_ARRAY_BUFFER,g->vbo);
     float abbe=90.f-70.f*look->dispersion,nd=1.52f,dn=(nd-1.f)/abbe,Bc=dn/(1.f/(.4861f*.4861f)-1.f/(.6563f*.6563f)),Ac=nd-Bc/(.5876f*.5876f);
-    GgGLuint ps[3]={g->prog_shadow,g->prog_glass,g->prog_root};
-    for(int k=0;k<3;k++){gg_glUseProgram(ps[k]);gg_glUniform3f(g->u_light[k],lx,ly,lz);gg_glUniform1f(g->u_power[k],power);gg_glUniform1f(g->u_spread[k],k?0.f:1.f);
-        gg_glUniform3f(g->u_env0[k],look->env_dark[0],look->env_dark[1],look->env_dark[2]);gg_glUniform3f(g->u_env1[k],look->env_light[0],look->env_light[1],look->env_light[2]);
-        gg_glUniform4f(g->u_mat0[k],look->fresnel0,look->glint,look->sheen,look->caustic);gg_glUniform4f(g->u_mat1[k],look->rim,look->edge_dark,look->band,look->shade);
-        gg_glUniform4f(g->u_mat2[k],look->band_at,look->band_soft,look->inner,look->band_near);gg_glUniform4f(g->u_mat3[k],look->wall,0.f,0.f,0.f);
-        if(k)gg_glUniform3f(g->u_eta[k-1],1.f/(Ac+Bc/(.610f*.610f)),1.f/(Ac+Bc/(.550f*.550f)),1.f/(Ac+Bc/(.465f*.465f)));}
+    /* what of the light is the same for every pixel of a frame, worked out here and not in the shaders (2026-11-30: an
+       arcsine, a sine, a cosine and three square roots a rim's pixel): its direction along the screen, a lift's throw,
+       the half vector of the light and the eye and the flat face's share of the two glints */
+    float ll=sqrtf(lx*lx+ly*ly),ux=ll>1e-6f?lx/ll:0.f,uy=ll>1e-6f?ly/ll:-1.f,sz=lz<.05f?.05f:(lz>1.f?1.f:lz),elc=asinf(sz),ce=cosf(elc),se=sinf(elc);
+    float hx=ux*ce,hy=uy*ce,hz=se+1.f,hl=sqrtf(hx*hx+hy*hy+hz*hz);hx/=hl;hy/=hl;hz/=hl;
+    float sl=sqrtf(ux*ux+uy*uy+lz*lz),f2=hz*hz,f4=f2*f2,f8=f4*f4,f16=f8*f8,f32=f16*f16,f64=f32*f32,f128=f64*f64;
+    GgGLuint ps[4]={g->prog_shadow,g->prog_glass,g->prog_root,g->prog_in};
+    for(int k=0;k<4;k++){gg_glUseProgram(ps[k]);gg_glUniform3f(g->u[k].L,lx,ly,lz);gg_glUniform1f(g->u[k].power,power);gg_glUniform1f(g->u[k].mode,k==0?1.f:(k==3?3.f:2.f));
+        gg_glUniform4f(g->u[k].lite,ux,uy,ce/(se>.25f?se:.25f),lz);gg_glUniform3f(g->u[k].hh,hx,hy,hz);gg_glUniform3f(g->u[k].sun,ux/sl,uy/sl,lz/sl);gg_glUniform2f(g->u[k].nf,f128*f32,f16*f8);
+        gg_glUniform3f(g->u[k].env0,look->env_dark[0],look->env_dark[1],look->env_dark[2]);gg_glUniform3f(g->u[k].env1,look->env_light[0],look->env_light[1],look->env_light[2]);
+        gg_glUniform4f(g->u[k].mat0,look->fresnel0,look->glint,look->sheen,look->caustic);gg_glUniform4f(g->u[k].mat1,look->rim,look->edge_dark,look->band,look->shade);
+        gg_glUniform4f(g->u[k].matb,look->band_at,look->band_soft,look->inner,look->band_near);gg_glUniform4f(g->u[k].matc,look->wall,0.f,0.f,0.f);
+        gg_glUniform3f(g->u[k].eta,1.f/(Ac+Bc/(.610f*.610f)),1.f/(Ac+Bc/(.550f*.550f)),1.f/(Ac+Bc/(.465f*.465f)));}
     /* the page, then the roots' glass over it: a root's shader throws no fragment away (outside its rounded corners it
        writes the page again), so the GPU may drop the copy's fragments it covers (a depth buffer to keep the copy from
        under the roots cost more than it saved on the Mali-G57: 16.6 ms a frame for 12.8) */
     if(!(gg_skip&1)){gg_glUseProgram(g->prog_copy);gg_glDrawArrays(GG_GL_TRIANGLES,0,3);}
-    if(g->roots&&!(gg_skip&2)){gg_glUseProgram(g->prog_root);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,6,g->roots);}
+    if(g->roots&&!(gg_skip&2)){gg_glUseProgram(g->prog_root);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,48,g->roots);
+        gg_glUseProgram(g->prog_in);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,18,g->roots);}
     if(g->buttons){
         /* the buttons' data begin after the roots': the attributes' offsets moved to them */
         for(GgGLuint k=0;k<GG_ATTRS;k++)gg_glVertexAttribPointer(k,4,GG_GL_FLOAT,0,(GgGLsizei)sizeof(GgPane),(const void*)(uintptr_t)((size_t)g->roots*sizeof(GgPane)+gg_attr_offset[k]));
         gg_glUseProgram(g->prog_shadow);gg_glUniform1f(g->u_shadow,look->shadow);
         if(!(gg_skip&4)){gg_glEnable(GG_GL_BLEND);gg_glBlendFunc(GG_GL_ZERO,GG_GL_SRC_COLOR);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,24,g->buttons);gg_glDisable(GG_GL_BLEND);}
-        if(!(gg_skip&8)){gg_glUseProgram(g->prog_glass);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,6,g->buttons);}
+        if(!(gg_skip&8)){gg_glUseProgram(g->prog_glass);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,48,g->buttons);
+            gg_glUseProgram(g->prog_in);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,18,g->buttons);}
         for(GgGLuint k=0;k<GG_ATTRS;k++)gg_glVertexAttribPointer(k,4,GG_GL_FLOAT,0,(GgGLsizei)sizeof(GgPane),(const void*)(uintptr_t)gg_attr_offset[k]);
     }
 }
