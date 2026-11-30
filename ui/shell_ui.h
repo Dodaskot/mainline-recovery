@@ -306,6 +306,9 @@ static uint64_t overview_wait_until(const App*a){
 /* --- full-width rows ------------------------------------------------------------------------------------------- */
 /* One group of rows: a panel, then rows of ROW high with a hairline between them. */
 #define LIST_ROW 96
+/* The rows' height where a page asks for roomier ones: the Systems tab's are as tall as Files' rows (2026-11-30, a
+   tester, #8: «the list under the Systems page is very dense compared to other pages»); the overview keeps its own. */
+static int list_row_h=LIST_ROW;
 /* The home page's measures that a theme may have its own (2026-11-30, the owner: the three themes one to one with their
    references; the references' buttons are not where one layout can have them: measured in the glass artifacts'
    match/GEOMETRY.uk.md). Points of the canvas. */
@@ -332,9 +335,9 @@ static const HomeProfile*home_profile(void){
 }
 /* Set while the home page lists the systems with a profile whose rows are buttons of their own. */
 static const HomeProfile*list_own_rows;
-static void list_group(App*a,int y,int rows){const HomeProfile*hp=home_profile();if(list_own_rows)return;rounded(a,(Rect){hp->list_x,y,hp->list_w,rows*LIST_ROW},28,PANEL);}
+static void list_group(App*a,int y,int rows){const HomeProfile*hp=home_profile();if(list_own_rows)return;rounded(a,(Rect){hp->list_x,y,hp->list_w,rows*list_row_h},28,PANEL);}
 static void list_row(App*a,int y,int index,int rows,int glyph,int tone,const char*title,const char*sub,const char*badge,int action,bool enabled,bool raw){
-    const HomeProfile*hp=home_profile();Rect r={hp->list_x,y+index*LIST_ROW,hp->list_w,LIST_ROW};
+    const HomeProfile*hp=home_profile();Rect r={hp->list_x,y+index*list_row_h,hp->list_w,list_row_h};
     if(list_own_rows&&index<2){
         /* a row that is a button of its own: its glass, what it holds centred in its own height */
         r.y=y+(index?list_own_rows->row_h[0]+list_own_rows->row_gap:0);r.h=list_own_rows->row_h[index];
@@ -344,6 +347,8 @@ static void list_row(App*a,int y,int index,int rows,int glyph,int tone,const cha
         if(action)register_button(a,whole,action,enabled,0);
     }else
     if(pressed(a,action)){int radius=(index==0||index==rows-1)?28:0;veil(a,r,radius,TEXT,20);}
+    /* a taller row: what it holds keeps the 96-point layout, centred; the touch and the line take the whole row */
+    Rect whole_row=r;if(r.h>LIST_ROW&&!(list_own_rows&&index<2)){r.y+=(r.h-LIST_ROW)/2;r.h=LIST_ROW;}
     uint32_t fill=tone<0?ICON_FILL:ui_theme->tile_fill[tone],ink=tone<0?ORANGE:ui_theme->tile_ink[tone];
     if(!w7_icon_box(a,glyph,(Rect){r.x+20,r.y+20,56,56},enabled)){icon_chip(a,(Rect){r.x+20,r.y+20,56,56},18,fill);icon(a,glyph,r.x+32,r.y+32,32,enabled?ink:MUTED);}
     /* The title ends before the badge: a fixed width let a long badge ("Запускається") cover the end
@@ -360,8 +365,8 @@ static void list_row(App*a,int y,int index,int rows,int glyph,int tone,const cha
     if(badge_w){Rect b={r.x+r.w-60-badge_w,r.y+30,badge_w,36};rounded(a,b,18,ORANGE_DARK);
         if(starts){icon(a,ICON_PLAY,b.x+10,b.y+7,22,ORANGE);Rect rest={b.x+26,b.y,b.w-26,b.h};centered(a,rest,0,ORANGE,badge);}else centered(a,b,0,ORANGE,badge);}
     if(action)icon(a,ICON_CHEVRON,r.x+r.w-48,r.y+32,32,MUTED);
-    if(index<rows-1)rectangle(a,(Rect){r.x+96,r.y+r.h-1,r.w-116,1},LINE);
-    if(action&&!(list_own_rows&&index<2))register_button(a,r,action,enabled,0);
+    if(index<rows-1)rectangle(a,(Rect){whole_row.x+96,whole_row.y+whole_row.h-1,whole_row.w-116,1},LINE);
+    if(action&&!(list_own_rows&&index<2))register_button(a,whole_row,action,enabled,0);
 }
 
 /* --- the installed systems (home, Systems tab) ----------------------------------------------------------- */
@@ -380,7 +385,7 @@ static int render_installed_list(App*a,int y,int max_rows,bool aside){
     int order[OVERVIEW_LINUX_MAX],count=0;
     for(int pass=0;pass<2;pass++)for(int i=0;i<s->linux_count;i++)if(!aside?pass==0:(pass==0)==s->linux_active[i])order[count++]=i;
     list_group(a,y,rows);
-    if(!s->ov_known){list_row(a,y,0,1,ICON_PHONE,-1,a->device?"Reading the phone...":"Android  ·  Linux","",NULL,0,true,false);return rows*LIST_ROW;}
+    if(!s->ov_known){list_row(a,y,0,1,ICON_PHONE,-1,a->device?"Reading the phone...":"Android  ·  Linux","",NULL,0,true,false);return rows*list_row_h;}
     int n=0;
     if(s->android_data||!strcmp(s->boot_kind,"android")){
         char title[64],sub[200]="";
@@ -410,7 +415,7 @@ static int render_installed_list(App*a,int y,int max_rows,bool aside){
         list_row(a,y,0,1,ICON_LINUX_SYSTEM,3,"Linux",tr("In BOOT; mount userdata to see its systems"),badge,A_HOME_SYSTEM+1,free_ui,true);n++;
     }
     if(!n)list_row(a,y,0,1,A_OS,-1,"No system installed","Install Android or Linux",NULL,A_OS,free_ui,false);
-    return rows*LIST_ROW;
+    return rows*list_row_h;
 }
 static int render_installed(App*a,int y,int max_rows){return render_installed_list(a,y,max_rows,false);}
 
@@ -806,6 +811,7 @@ static void render_systems_tab(App*a){
     a->page_scroll=(int64_t)scroll_clamp((double)a->page_scroll,(double)page_max_scroll(a));int y=242-(int)a->page_scroll;
     a->clip_active=true;a->clip=page_viewport(a);bool free_ui=ui_free(a);
     y=render_aplan_card(a,y);
+    list_row_h=116;
     text(a,40,y,0,ORANGE,"INSTALLED");y+=40;
     y+=render_installed(a,y,8)+30;
     text(a,40,y,0,ORANGE,"INSTALL OR CHANGE");y+=40;
@@ -815,11 +821,11 @@ static void render_systems_tab(App*a){
     list_row(a,y,2,4,ICON_FLASH,4,"Flash a partition","BOOT, DTBO, vbmeta and other images",NULL,A_FLASH,free_ui,false);
     list_row(a,y,3,4,ICON_PHONE,1,ad_l("Switch Android","Перемкнути Android","Android wechseln"),
              ad_l("Save it, install another, bring the data back","Зберегти, встановити інший, повернути дані","Sichern, ein anderes installieren, Daten zurückholen"),NULL,A_SWITCH,free_ui,false);
-    y+=4*LIST_ROW+24;
+    y+=4*list_row_h+24;
     text(a,40,y,0,ORANGE,"MAINTENANCE");y+=40;
     list_group(a,y,1);
     list_row(a,y,0,1,ICON_TRASH,5,"Wipe","Cache, or a whole volume before an installation",NULL,A_WIPE,free_ui,false);
-    y+=LIST_ROW+24;
+    y+=list_row_h+24;list_row_h=LIST_ROW;
     a->page_content=y+(int)a->page_scroll-230;a->clip_active=false;
     scroll_indicator(a,(Rect){698,230,5,page_height(a)},a->page_scroll,a->page_content,ORANGE);
     if(a->source_sheet)render_source_sheet(a);
