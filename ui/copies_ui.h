@@ -224,9 +224,10 @@ static void render_copy_detail(App*a){
     else if(with_data)text_tile(a,y,0,ORANGE,"userdata and metadata are written whole: everything on userdata now, Linux systems too, is replaced. Android opens the data only while this phone's secure chip keeps the same keys.",5);
     else text_tile(a,y,0,MUTED,"Recovery and cache are in no copy and stay. The copy is checked first; only what differs is written, and each partition is read back.",4);
     bool verify_first=a->list_for_verify;
-    button(a,(Rect){28,1088,664,80},"Hold 1 second: delete this copy",A_COPY_DELETE,free_ui&&c->writable,false,3000);
-    button(a,(Rect){28,1192,664,92},"Verify this copy",A_COPY_VERIFY,free_ui,verify_first,0);
-    button(a,(Rect){28,1318,664,96},"Hold 1 second: restore Android",A_COPY_RESTORE,free_ui&&c->same&&copy_chosen(a,c)>0&&(c->archive||c->writable),!verify_first,3000);
+    int d=foot_drop(a);   /* the three come down to the gesture handle (#8, 2026-11-30) */
+    button(a,(Rect){28,1088+d,664,80},"Hold 1 second: delete this copy",A_COPY_DELETE,free_ui&&c->writable,false,3000);
+    button(a,(Rect){28,1192+d,664,92},"Verify this copy",A_COPY_VERIFY,free_ui,verify_first,0);
+    button(a,(Rect){28,1318+d,664,96},"Hold 1 second: restore Android",A_COPY_RESTORE,free_ui&&c->same&&copy_chosen(a,c)>0&&(c->archive||c->writable),!verify_first,3000);
 }
 static bool copies_action(App*a,int id){
     if(a->screen==LIST&&!a->install.pick_backup&&(id==A_LIST_CATEGORY||id==A_LIST_CATEGORY+1)){
