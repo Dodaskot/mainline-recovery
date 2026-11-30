@@ -12977,8 +12977,9 @@ static int test_media_parts(void){
     a->mu.local.playing=false;a->mu.local_started_at=a->now;a->mu.local.playing=true;
     web_media_message(a,"{\"p\":true,\"v\":true,\"t\":\"Clip\",\"a\":\"example.org\",\"c\":1500,\"d\":60000}");media_pump(a);
     assert(a->mu.local.playing&&!a->mu.web.playing);
+    a->mu.hold=1;  /* the player held the headphones */
     a->now+=3000;web_media_message(a,"{\"p\":true,\"v\":true,\"t\":\"Clip\",\"a\":\"example.org\",\"c\":1600,\"d\":60000}");media_pump(a);
-    assert(!a->mu.local.playing&&a->mu.web.playing);
+    assert(!a->mu.local.playing&&a->mu.web.playing&&a->mu.hold==2);   /* let go at once (#19, beta54) */
     a->mu.web.playing=false;a->media=a->mu.web;
     /* The player's own page acts on the player's file, whatever the card shows. */
     screen(a,PLAYER);render(a);assert(test_button(a,A_PL_PLAY)->enabled);

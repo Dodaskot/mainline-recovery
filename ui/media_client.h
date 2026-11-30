@@ -342,7 +342,9 @@ static void media_pump(App*a){
         if(a->mu.web.playing&&a->mu.local.playing){
             if(a->mu.local_started_at&&a->now-a->mu.local_started_at<2000){web_send(a,"Jpause");a->mu.web.playing=false;a->mu.web_logged=false;
                 fprintf(stderr,"[recovery-ui:media] the page paused: the player started just now\n");}
-            else{media_player_send(a,"pause\n");a->mu.local.playing=false;fprintf(stderr,"[recovery-ui:media] the player paused for the page\n");}
+            /* the headphones go to the page at once, not when the player says it paused (#19, beta54's log: it never
+               said so, and the page stayed on the silent output) */
+            else{media_player_send(a,"pause\n");a->mu.local.playing=false;media_hold(a,false);fprintf(stderr,"[recovery-ui:media] the player paused for the page\n");}
         }
         media_choose(a);
     }
