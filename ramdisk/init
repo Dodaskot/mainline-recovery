@@ -199,7 +199,9 @@ if [ -n "$udc" ]; then
     echo 0x18d1 > "$g/idVendor"
     echo 0xd001 > "$g/idProduct"
     echo Samsung > "$g/strings/0x409/manufacturer"
-    echo 'SM-A226B RAM Recovery' > "$g/strings/0x409/product"
+    # How a computer names the phone (2026-11-30, a tester, #23: ChromeOS offered «SM-A226B RAM Recovery»): the
+    # phone's name, not its model number, so that the A22 5G's other models fit it too; the same as USB files' (MTP).
+    echo 'Galaxy A22 5G Mainline Recovery' > "$g/strings/0x409/product"
     echo a22x-recovery > "$g/strings/0x409/serialnumber"
     echo NCM > "$g/configs/c.1/strings/0x409/configuration"
     # The USB network (SSH, adb over the network, diagnostics on 172.16.42.1) only when SSH has a key to

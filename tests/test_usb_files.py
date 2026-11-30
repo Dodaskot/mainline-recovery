@@ -481,3 +481,15 @@ class BoundedDisconnectTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class UsbName(unittest.TestCase):
+    """#23 (2026-11-30): a computer named the phone «SM-A226B RAM Recovery»; the gadget and MTP give the same name."""
+
+    def test_the_gadget_and_mtp_name_the_phone_alike(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        name = 'Galaxy A22 5G Mainline Recovery'
+        self.assertIn(f"echo '{name}' > \"$g/strings/0x409/product\"", (root / 'ramdisk/init').read_text())
+        self.assertIn(f'product "{name}"', (root / 'usb_files.py').read_text())
+        self.assertNotIn('RAM Recovery', (root / 'ramdisk/init').read_text().replace('«SM-A226B RAM Recovery»', ''))
