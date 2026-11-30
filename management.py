@@ -114,6 +114,29 @@ MAC = re.compile(rb'(?i)(?<![0-9a-f])[0-9a-f]{2}([:_])(?:[0-9a-f]{2}\1){4}([0-9a
 MEDIA_LOG = 64 * 1024
 
 
+def _add_previous_start(items, records, run):
+    """The previous start's logs that logkeep.py kept on the card (2026-11-30, a tester, #19: a freeze and the
+    restart after it took every log with them), under logs/previous-start/, the newest folder but this start's."""
+    if run != RUN:
+        return
+    try:
+        import logkeep
+        current = json.loads((run / 'logkeep.json').read_text()).get('folder')
+    except (ImportError, OSError, ValueError):
+        current = None
+    try:
+        folder = logkeep.previous(current=current)
+    except (NameError, OSError):
+        return
+    if folder is None:
+        return
+    for path in sorted(folder.iterdir()):
+        if path.is_file() and not path.name.startswith('.'):
+            _add_input(items, records, f'logs/previous-start/{path.name}', path, 256 * 1024)
+    items['logs/previous-start/FOLDER'] = folder.name.encode()
+    records['logs/previous-start/FOLDER'] = {'bytes': len(folder.name), 'sha256': hashlib.sha256(folder.name.encode()).hexdigest(), 'tail_only': False}
+
+
 def _add_media_logs(items, records, run):
     """The media service and the player (2026-11-27, issue 18: a tester's report of a file that would not
     play held nothing of them): the service's log, the player's own, the daemons' with Bluetooth
@@ -217,6 +240,7 @@ def archive_bytes(context):
         _add_input(items, records, 'logs/' + name, run / name)
     _add_input(items, records, 'logs/ssh-server.log', run / 'ssh/server.log')
     _add_media_logs(items, records, run)
+    _add_previous_start(items, records, run)
     report = {'schema': 'a22x.diagnostics.archive.v1',
               'created_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
               'mode': context.mode, 'status': status(context), 'files': records,

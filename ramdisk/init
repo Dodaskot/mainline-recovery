@@ -191,6 +191,13 @@ boot_id=$(cat /proc/sys/kernel/random/boot_id)
 printf '{"schema":"a22x.recovery.boot.v1","boot_id":"%s"}\n' "$boot_id" \
     > /run/a22x-recovery/boot.json
 
+# The logs kept on the SD card while the recovery runs (2026-11-30, a tester, #19: a freeze and the restart after it
+# took every log with them): logkeep.py copies their tails into A22xLogs/ on a removable volume mounted for writing,
+# every 20 s when they changed. It mounts nothing and runs beside the interface, so it goes on when the interface hangs.
+if [ -f /opt/a22x-recovery/logkeep.py ]; then
+    /usr/bin/python3 /opt/a22x-recovery/logkeep.py run >> /run/a22x-recovery/logkeep.log 2>&1 &
+fi
+
 # Reuse the working kernel's NCM gadget; SSH authenticates the staged public key.
 udc=$(ls /sys/class/udc 2>/dev/null | head -n 1)
 if [ -n "$udc" ]; then
