@@ -136,6 +136,8 @@ def main():
     ap.add_argument('--extra-cmdline', default='', help='Test variants only: appended to the header command line')
     ap.add_argument('--sound-modules', type=Path, action='append', default=[],
                     help='RELEASE-BUILD folder of the 11 sound modules of the beta kernel; replaces the base\'s sets')
+    ap.add_argument('--gpu-glass', type=Path,
+                    help="The GPU renderer of the interface's glass, a folder made by ui/gpu/build_runtime.sh (the owner's images)")
     ap.add_argument('--output', type=Path, required=True)
     args = ap.parse_args()
     base = args.base.read_bytes()
@@ -248,6 +250,22 @@ def main():
         entries.append(flag)
         byname[flag[1]] = flag
         changed[flag[1]] = {'before': None, 'after': sha(b''), 'size_bytes': 0}
+
+    # The glass on the GPU (2026-11-30): its helper and Mesa, added here, after the base's Android decryption is
+    # removed: the base has no room for them (44.2 MB of 41.9).
+    if args.gpu_glass is not None:
+        found = b.gpu_glass_files(args.gpu_glass)
+        b.require(not any(name in byname for name in found), 'GPU glass already present')
+        inode = max(e[0][0] for e in entries) + 1
+        folders = sorted({str(Path(name).parents[k]) for name in found for k in range(len(Path(name).parents) - 1)} - set(byname),
+                         key=len)
+        for name in folders:
+            b.require(str(Path(name).parent) in byname or str(Path(name).parent) in folders, 'GPU glass folder outside the tree: ' + name)
+        for name, (data, mode) in [(f, (b'', 0o40755)) for f in folders] + sorted(found.items()):
+            entries.append([[inode, mode, 0, 0, 2 if mode & 0o40000 else 1, 0, len(data), 0, 0, 0, 0, len(name) + 1, 0], name, data])
+            byname[name] = entries[-1]
+            changed[name] = {'before': None, 'after': sha(data), 'size_bytes': len(data)}
+            inode += 1
 
     removed = []
     for name in REMOVED:
