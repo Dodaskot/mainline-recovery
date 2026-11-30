@@ -142,7 +142,7 @@ typedef struct{
     int w,h;
     GgGLuint frame,under,back,back_fbo,frame_fbo,scan_tex,scan_fbo,vao,vbo;GgEGLImage scan_image;
     GgGLuint prog_copy,prog_shadow,prog_glass,prog_root,prog_in;
-    struct{GgGLint L,power,mode,env0,env1,mat0,mat1,matb,matc,matd,mate,matf,eta,lite,hh,sun,nf;}u[4];   /* of prog_shadow, prog_glass, prog_root, prog_in */
+    struct{GgGLint L,power,mode,env0,env1,mat0,mat1,matb,matc,matd,mate,matf,matg,eta,lite,hh,sun,nf;}u[4];   /* of prog_shadow, prog_glass, prog_root, prog_in */
     GgGLint u_shadow;
     char renderer[96],version[64],error[160];
     int roots,buttons;            /* the vertex buffer holds the roots, then the buttons */
@@ -260,7 +260,7 @@ static const char*GG_GLASS_FS=
     "precision highp float;precision mediump sampler2D;\n"
     "in vec2 uv;flat in vec4 box,prm;flat in mediump vec4 tint,glow,look;flat in mediump vec3 flat_a,flat_b;flat in vec3 sig;out mediump vec4 o;\n"
     "uniform sampler2D frame,under;uniform vec2 res;uniform float power;\n"   /* the vertex shader's too: the same precision */
-    "uniform vec3 env0,env1,eta,hh3,sun;uniform vec4 mat0,mat1,matb,matc,matd,mate,lite;uniform vec2 nf;\n"   /* lite: the light along the screen, a lift's throw, its height; hh3: the half vector of the light and the eye; sun: the light's direction for the mirrored room; nf: the flat face's two glints (what a rim's are less); mat0: fresnel0 glint sheen caustic; mat1: rim edge_dark band shade; matb: band_at band_soft inner band_near; matc: wall */
+    "uniform vec3 env0,env1,eta,hh3,sun;uniform vec4 mat0,mat1,matb,matc,matd,mate,matg,lite;uniform vec2 nf;\n"   /* lite: the light along the screen, a lift's throw, its height; hh3: the half vector of the light and the eye; sun: the light's direction for the mirrored room; nf: the flat face's two glints (what a rim's are less); mat0: fresnel0 glint sheen caustic; mat1: rim edge_dark band shade; matb: band_at band_soft inner band_near; matc: wall */
     "float sdb(vec2 p,vec4 b,float r,out vec2 g){vec2 c=(b.xy+b.zw)*.5,h=(b.zw-b.xy)*.5-r,q=abs(p-c)-h;"
     "  vec2 s=sign(p-c);vec2 m=max(q,0.);float out_=length(m);float in_=min(max(q.x,q.y),0.);"
     "  if(out_>0.)g=s*m/out_;else g=(q.x>q.y)?vec2(s.x,0.):vec2(0.,s.y);return out_+in_-r;}\n"
@@ -279,14 +279,19 @@ static const char*GG_GLASS_FS=
     /* it hugs the lit rim: strongest where the top face begins, fading inward over a share of the pane's smaller side */
     "  mediump float wide=-mat1.w*smoothstep(.1,1.2,-t);\n"
     "  if(t>matb.x){mediump float side=min(box.z-box.x,box.w-box.y);wide+=look.y*mat1.z*smoothstep(matb.x,matb.x+matb.y,t)*exp(-max(d-B,0.)/(matb.w*side))*power;}\n"
-    "  if(d>=B){o=vec4(fr.rgb+fr.a*(un*(flat_a-1.)+flat_b+wide),1.);return;}\n"
+    /* the face's own shape: a rounded box whose corners are as round as the rim is wide, its depth D and outward
+       direction G; the outline's own (d, g, corners of the pane's radius) turn abruptly deeper in than that radius, along
+       the corners' diagonals and the edges of their squares, and a drop wider than the radius showed those seams
+       (2026-11-30, the owner: «a sharp turn; it must be a drop, the turn not seen») */
+    "  vec2 G;float D=max(-sdb(p,box,max(prm.x,B),G),0.);\n"
+    "  if(D>=B){o=vec4(fr.rgb+fr.a*(un*(flat_a-1.)+flat_b+wide),1.);return;}\n"
     "  float T=B*prm.z;\n"
     /* the rim: a quarter superellipse (k 2.5) from the edge to the flat */
-    "  float q=1.-d/B,qk=q*q*sqrt(q),base=max(1.-qk,1e-4),root=pow(base,.4),hh=T*root;\n"
+    "  float q=1.-D/B,qk=q*q*sqrt(q),base=max(1.-qk,1e-4),root=pow(base,.4),hh=T*root;\n"
     "  float slope=min(T/B*q*sqrt(q)*root/base,6.);\n"
     /* the normal, and a ray straight down the screen bent into the glass (Snell, a colour at a time): with the eye's
        ray (0, 0, -1) the refracted one is (A * N.xy, A * N.z - eta), A = eta * N.z - sqrt(1 - eta^2 (1 - N.z^2)) */
-    "  float cz=inversesqrt(1.+slope*slope);vec3 N=vec3(g*(slope*cz),cz);\n"
+    "  float cz=inversesqrt(1.+slope*slope);vec3 N=vec3(G*(slope*cz),cz);\n"
     "  vec3 ra=eta*cz-sqrt(1.-eta*eta*(1.-cz*cz)),len=hh/max(eta-ra*cz,.05),off=ra*len;vec2 inv=N.xy/res;mediump vec3 col;\n"
     "  col.r=PX(texture(under,uv+off.r*inv)).r;\n"
     "  float path=len.g;col.g=texture(under,uv+off.g*inv).g;\n"
@@ -297,18 +302,24 @@ static const char*GG_GLASS_FS=
     /* the light itself mirrored by the curved face: a window's worth of it (wide, soft-edged), seen where the face is
        turned halfway to the light. On a drop's shoulder that is a patch that bends round with the face (2026-11-30,
        the owner: «the highlight must bend too») */
-    "  mediump float area=matc.y*smoothstep(matc.z,matc.w,nh)*power*look.y;\n"
-    "  mediump float far=max(dot(-g,lxy),0.),bd=(d/B-matd.y)/matd.z,fq=far*far,caus=fq*fq*exp(-bd*bd)*2.7;\n"
+    /* the key light as a wide source (a window, a softbox): mirrored where the face is tilted toward it by half its
+       angle from the eye (LITE.W, from the CPU), in a band across the rim as wide as MATC.Z (radians of tilt), along
+       every part of the rim that faces it, falling off as its turn from the light to the power MATC.W. On a drop it is
+       an arc round the corner toward the light and along the sides beside it, as the references' buttons have it; a
+       cone round one direction made a dot in the corner (2026-11-30) */
+    "  mediump float tilt=acos(clamp(cz,-1.,1.)),tq=(tilt-lite.w)/max(matc.z,.01),facing=max(dot(G,lxy),0.);\n"
+    "  mediump float area=matc.y*exp(-tq*tq)*pow(facing,max(matc.w,.05))*power*look.y;\n"
+    "  mediump float far=max(dot(-G,lxy),0.),bd=(D/B-matd.y)/matd.z,fq=far*far,caus=fq*fq*exp(-bd*bd)*2.7;\n"
     "  mediump vec3 cc=mix(glow.rgb,mix(vec3(1.,.95,.86),vec3(1.,.80,.52),mate.y),clamp(caus-.6,0.,1.));\n"
     "  mediump float lit=max(dot(g,lxy),0.);\n"
     /* the edge's line: bright toward the light and, where the light leaves the glass, on the far side (MATD.W of it) */
     "  mediump float el_=max(lit,fq*matd.w),l2=lit*lit;\n"
     /* and wider on the corner that faces the light (MATE.X pixels more there): the arc of light the references'
        buttons carry on that corner */
-    "  mediump vec3 edge=mix(glow.rgb,vec3(1.),.2+.8*lit)*(smoothstep(2.2+mate.x*l2*l2,0.,d)*(.35+.65*el_)*power*mat1.x*look.z);\n"
+    "  mediump vec3 edge=mix(glow.rgb,vec3(1.),.2+.8*lit)*(smoothstep(mate.z+mate.x*l2*l2,0.,d)*(.35+.65*el_)*power*mat1.x*look.z);\n"
     /* a thick slab's second contour, where its top face begins (white toward the light, the glass's colour away from
        it), and its side wall a little lighter than its face */
-    "  mediump float ic=(d-(B-3.))/1.5,inner=exp(-ic*ic)*matb.z*look.z*power,wall=matc.x*(1.-smoothstep(B*.6,B,d));\n"
+    "  mediump float ic=(d-(matg.x>0.?matg.x:B-3.))/matg.y,inner=exp(-ic*ic)*matb.z*look.z*power,wall=matc.x*(1.-smoothstep(B*.6,B,D));\n"
     "  mediump vec3 extra=cc*(caus*power*mat0.w*look.w)+edge+mix(glow.rgb,vec3(1.),.25+.75*lit)*(inner*(.05+.95*lit*lit+.22*far))+vec3(wall)-vec3(smoothstep(2.4,.8,d)*mat1.y);\n"
     "  float n2=nh*nh,n4=n2*n2,n8=n4*n4,n16=n8*n8,n32=n16*n16,n64=n32*n32,n128=n64*n64;\n"
 
@@ -389,7 +400,7 @@ static bool gg_start_shared(Gg*g,int w,int h,int stride,int memfd,uint64_t first
     GgGLuint ps[4]={g->prog_shadow,g->prog_glass,g->prog_root,g->prog_in};
     for(int k=0;k<4;k++){gg_glUseProgram(ps[k]);gg_glUniform2f(gg_glGetUniformLocation(ps[k],"res"),(float)w,(float)h);gg_glUniform1f(gg_glGetUniformLocation(ps[k],"flip"),g->flip);
 #define GG_U(name) g->u[k].name=gg_glGetUniformLocation(ps[k],#name)
-        GG_U(L);GG_U(power);GG_U(mode);GG_U(env0);GG_U(env1);GG_U(mat0);GG_U(mat1);GG_U(matb);GG_U(matc);GG_U(matd);GG_U(mate);GG_U(matf);GG_U(eta);GG_U(lite);GG_U(sun);GG_U(nf);g->u[k].hh=gg_glGetUniformLocation(ps[k],"hh3");
+        GG_U(L);GG_U(power);GG_U(mode);GG_U(env0);GG_U(env1);GG_U(mat0);GG_U(mat1);GG_U(matb);GG_U(matc);GG_U(matd);GG_U(mate);GG_U(matf);GG_U(matg);GG_U(eta);GG_U(lite);GG_U(sun);GG_U(nf);g->u[k].hh=gg_glGetUniformLocation(ps[k],"hh3");
 #undef GG_U
         if(k){gg_glUniform1i(gg_glGetUniformLocation(ps[k],"frame"),0);gg_glUniform1i(gg_glGetUniformLocation(ps[k],"under"),1);}}
     g->u_shadow=gg_glGetUniformLocation(g->prog_shadow,"shadow");
@@ -428,10 +439,10 @@ static void gg_draw(Gg*g,const GgLook*look,float azimuth,float height,float powe
     float sl=sqrtf(ux*ux+uy*uy+lz*lz),f2=hz*hz,f4=f2*f2,f8=f4*f4,f16=f8*f8,f32=f16*f16,f64=f32*f32,f128=f64*f64;
     GgGLuint ps[4]={g->prog_shadow,g->prog_glass,g->prog_root,g->prog_in};
     for(int k=0;k<4;k++){gg_glUseProgram(ps[k]);gg_glUniform3f(g->u[k].L,lx,ly,lz);gg_glUniform1f(g->u[k].power,power);gg_glUniform1f(g->u[k].mode,k==0?1.f:(k==3?3.f:2.f));
-        gg_glUniform4f(g->u[k].lite,ux,uy,ce/(se>.25f?se:.25f),lz);gg_glUniform3f(g->u[k].hh,hx,hy,hz);gg_glUniform3f(g->u[k].sun,ux/sl,uy/sl,lz/sl);gg_glUniform2f(g->u[k].nf,f128*f32,f16*f8);
+        gg_glUniform4f(g->u[k].lite,ux,uy,ce/(se>.25f?se:.25f),acosf(hz));gg_glUniform3f(g->u[k].hh,hx,hy,hz);gg_glUniform3f(g->u[k].sun,ux/sl,uy/sl,lz/sl);gg_glUniform2f(g->u[k].nf,f128*f32,f16*f8);
         gg_glUniform3f(g->u[k].env0,look->env_dark[0],look->env_dark[1],look->env_dark[2]);gg_glUniform3f(g->u[k].env1,look->env_light[0],look->env_light[1],look->env_light[2]);
         gg_glUniform4f(g->u[k].mat0,look->fresnel0,look->glint,look->sheen,look->caustic);gg_glUniform4f(g->u[k].mat1,look->rim,look->edge_dark,look->band,look->shade);
-        gg_glUniform4f(g->u[k].matb,look->band_at,look->band_soft,look->inner,look->band_near);gg_glUniform4f(g->u[k].matc,look->wall,look->gloss,look->gloss_at,look->gloss_curve);gg_glUniform4f(g->u[k].matd,look->fres,look->caustic_at,look->caustic_wide,look->edge_far);gg_glUniform4f(g->u[k].mate,look->edge_lit,look->hot_warm,0.f,0.f);gg_glUniform4f(g->u[k].matf,look->spill,look->spill_at,look->spill_wide,0.f);
+        gg_glUniform4f(g->u[k].matb,look->band_at,look->band_soft,look->inner,look->band_near);gg_glUniform4f(g->u[k].matc,look->wall,look->gloss,look->gloss_at,look->gloss_curve);gg_glUniform4f(g->u[k].matd,look->fres,look->caustic_at,look->caustic_wide,look->edge_far);gg_glUniform4f(g->u[k].mate,look->edge_lit,look->hot_warm,look->edge_wide,0.f);gg_glUniform4f(g->u[k].matf,look->spill,look->spill_at,look->spill_wide,0.f);gg_glUniform4f(g->u[k].matg,look->inner_at,look->inner_wide,0.f,0.f);
         gg_glUniform3f(g->u[k].eta,1.f/(Ac+Bc/(.610f*.610f)),1.f/(Ac+Bc/(.550f*.550f)),1.f/(Ac+Bc/(.465f*.465f)));}
     /* the page, then the roots' glass over it: a root's shader throws no fragment away (outside its rounded corners it
        writes the page again), so the GPU may drop the copy's fragments it covers (a depth buffer to keep the copy from

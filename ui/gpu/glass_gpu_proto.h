@@ -49,10 +49,12 @@ typedef struct{
     /* the light a button's glass lets through onto the page inside its shadow: its strength, how far inside the
        shadow's edge its pool lies and how wide it is (both of the shadow's throw) */
     float spill,spill_at,spill_wide;
+    float edge_wide;                  /* the edge's line: how many pixels in from the edge it fades (2.2: one bright pixel's line) */
+    float inner_at,inner_wide;        /* the second contour: how many pixels in from the edge it lies (0: where the rim ends) and how wide */
 }GgLook;
-static const GgLook gg_look_default={{.10f,.11f,.14f},{1.f,1.f,1.f},.04f,6.f,.35f,.55f,.5f,.55f,.6f,0.f,.10f,.25f,.5f,.04f,.3f,.04f,.3f,0.f,.3f,.4f,1.f,.35f,.22f,0.f,0.f,0.f,0.f,.5f,.4f};
+static const GgLook gg_look_default={{.10f,.11f,.14f},{1.f,1.f,1.f},.04f,6.f,.35f,.55f,.5f,.55f,.6f,0.f,.10f,.25f,.5f,.04f,.3f,.04f,.3f,0.f,.3f,.4f,1.f,.35f,.22f,0.f,0.f,0.f,0.f,.5f,.4f,2.2f,0.f,1.5f};
 
-#define GG_MAGIC 0x47473036u       /* "GG06" */
+#define GG_MAGIC 0x47473038u       /* "GG08" */
 typedef struct{
     uint32_t magic,w,h,pane_count;
     GgLook look;
