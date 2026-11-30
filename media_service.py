@@ -556,6 +556,16 @@ class Bluetooth:
                 if 'Running' in changed:
                     parts.append('running %s' % ('yes' if changed['Running'] else 'no'))
                 log('bluealsa: %s:' % stream_kind(path), ', '.join(parts))
+                # A stream to the chosen headphones starts: their own volume full again. Earbuds set their own level
+                # when a stream starts (2026-11-30, a tester's beta47 log, #19: set full when they connected, at half
+                # (0x4040) when the MP3 played, «a lot lower than normal»).
+                if changed.get('Running'):
+                    try:
+                        address = sound.state().get('bluetooth')
+                    except (OSError, ValueError):
+                        address = None
+                    if address:
+                        self.full_volume(address)
                 return
         self.service.changed = True
 
@@ -850,6 +860,8 @@ class Service:
                 address = str(request.get('bluetooth') or '').upper() or None
                 sound.select_output(address, quiet=bool(self.sound_hold and address))
                 sound.save(bluetooth=address)
+                log('sound: the browser to %s%s' % ('the headphones' if address else 'the phone',
+                                                    ' (silent while the player has them)' if self.sound_hold and address else ''))
                 if address and self.bt:
                     self.bt.full_volume(address)
             elif op == 'sound-hold':
@@ -863,6 +875,9 @@ class Service:
                 except (OSError, ValueError):
                     address = None
                 sound.select_output(address or None, quiet=bool(self.sound_hold and address))
+                if address:
+                    log('sound: the player %s the headphones; the browser %s' % (
+                        'has' if self.sound_hold else 'lets go of', 'silent' if self.sound_hold else 'to them again'))
         except (ValueError, KeyError, RuntimeError, dbus_min.DBusError, OSError) as error:
             self.tell({'event': 'error', 'message': str(error)})
 
