@@ -41,7 +41,7 @@
 
 typedef struct {
 	snd_pcm_ioplug_t io;
-	char *select, *fallback;
+	char *select, *fallback, *silent;	/* silent: where the sound goes from an output that takes nothing */
 	char current[NAME_MAX_LEN];
 	char wanted[NAME_MAX_LEN];
 	snd_pcm_t *slave;
@@ -182,7 +182,9 @@ static int reopen(Switch *s, const char *name)
 {
 	snd_pcm_t *pcm;
 	snd_pcm_uframes_t buffer;
-	bool running = s->io.state == SND_PCM_STATE_RUNNING;
+	/* a draining stream plays on as a running one: the new output is started (else a drain moved off an output that
+	   took nothing waited on the new one, never started) */
+	bool running = s->io.state == SND_PCM_STATE_RUNNING || s->io.state == SND_PCM_STATE_DRAINING;
 	snd_pcm_sframes_t old_delay = 0;
 	if (s->slave && (snd_pcm_delay(s->slave, &old_delay) < 0 || old_delay < 0))
 		old_delay = 0;
@@ -400,7 +402,7 @@ static snd_pcm_sframes_t sw_pointer(snd_pcm_ioplug_t *io)
 	   most (2026-11-30, a tester, #19: the browser's sound moved to the earbuds right after the Player let them go and
 	   stayed silent until the earbuds were chosen again, which opens the output anew; on a computer the same move
 	   plays). What it took goes to the log either way. */
-	if (!s->watched && s->io.state == SND_PCM_STATE_RUNNING) {
+	if (!s->watched && (s->io.state == SND_PCM_STATE_RUNNING || s->io.state == SND_PCM_STATE_DRAINING)) {
 		unsigned long long t = now_ms();
 		if (!s->watch_at)
 			s->watch_at = t;
@@ -414,6 +416,18 @@ static snd_pcm_sframes_t sw_pointer(snd_pcm_ioplug_t *io)
 				copy_name(name, s->current);
 				int err = reopen(s, name);
 				note(took, err < 0 ? "cannot open it again" : "opened again", err);
+				return err < 0 ? err : (snd_pcm_sframes_t)(s->played % io->buffer_size);
+			}
+			/* Opened again twice and still taking nothing: the sound goes to the silent output (or the fallback), so
+			   that the browser's writes and its drain never wait for good on it (a write or a drain into an output
+			   that takes nothing waited without end on a computer: a page whose sound hangs freezes; 2026-11-30, a
+			   tester, #19: the screen froze when a second video started with the earbuds connected). The output
+			   chosen is tried again five seconds later. */
+			if (taken <= 0) {
+				const char *away = s->silent ? s->silent : s->fallback;
+				int err = strcmp(away, s->current) ? reopen(s, away) : 0;
+				note(took, "given up for the silent output", err);
+				s->retry_at = now_ms() + 5000ull;
 				return err < 0 ? err : (snd_pcm_sframes_t)(s->played % io->buffer_size);
 			}
 			note(took, "it plays", 0);
@@ -507,6 +521,7 @@ static int sw_close(snd_pcm_ioplug_t *io)
 		close(s->event_fd);
 	free(s->select);
 	free(s->fallback);
+	free(s->silent);
 	free(s);
 	return 0;
 }
@@ -529,7 +544,7 @@ static const snd_pcm_ioplug_callback_t callbacks = {
 SND_PCM_PLUGIN_DEFINE_FUNC(a22x_switch)
 {
 	snd_config_iterator_t i, next;
-	const char *select = NULL, *fallback = NULL;
+	const char *select = NULL, *fallback = NULL, *silent = NULL;
 	(void)root;
 	snd_config_for_each(i, next, conf) {
 		snd_config_t *n = snd_config_iterator_entry(i);
@@ -548,6 +563,11 @@ SND_PCM_PLUGIN_DEFINE_FUNC(a22x_switch)
 				return -EINVAL;
 			continue;
 		}
+		if (!strcmp(id, "silent")) {
+			if (snd_config_get_string(n, &silent) < 0 || strlen(silent) >= NAME_MAX_LEN)
+				return -EINVAL;
+			continue;
+		}
 		SNDERR("Unknown field %s", id);
 		return -EINVAL;
 	}
@@ -562,13 +582,15 @@ SND_PCM_PLUGIN_DEFINE_FUNC(a22x_switch)
 		return -ENOMEM;
 	s->select = strdup(select);
 	s->fallback = strdup(fallback);
+	s->silent = silent ? strdup(silent) : NULL;
 	s->event_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
-	if (!s->select || !s->fallback || s->event_fd < 0) {
+	if (!s->select || !s->fallback || (silent && !s->silent) || s->event_fd < 0) {
 		int err = s->event_fd < 0 ? -errno : -ENOMEM;
 		if (s->event_fd >= 0)
 			close(s->event_fd);
 		free(s->select);
 		free(s->fallback);
+		free(s->silent);
 		free(s);
 		return err;
 	}
@@ -585,6 +607,7 @@ SND_PCM_PLUGIN_DEFINE_FUNC(a22x_switch)
 		close(s->event_fd);
 		free(s->select);
 		free(s->fallback);
+		free(s->silent);
 		free(s);
 		return err;
 	}

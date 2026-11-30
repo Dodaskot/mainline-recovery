@@ -298,6 +298,7 @@ pcm.!default {{
     type a22x_switch
     select "{BROWSER_SELECT}"
     fallback "a22x_phone"
+    silent "a22x_quiet"
 }}
 pcm.a22x_phone {{
     type plug
