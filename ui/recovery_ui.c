@@ -725,12 +725,13 @@ static int page_top(const App*a){
     if(a->screen==SYSTEMS_CATALOG&&a->catalog_list_top>230)return a->catalog_list_top;
     return a->screen==LIST?316:230;
 }
+static int foot_drop(const App*a);
 static int page_height_base(const App*a){
     if(a->screen==WEB_BROWSER)return 1318;
     if(a->screen==PLAYER&&a->mu.list_h>0)return a->mu.list_h;
     if(a->screen==SYSTEMS_CATALOG)return 1484-page_top(a);
     if(a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_CONFIRM)return 1060;
-    return a->screen==LIST?860:(a->screen==USB_FILES?1070:(a->screen==SYSTEMS_SEARCH?1086:(a->screen==SAMSUNG_REVIEW?1074:(a->screen==ANDROID_IMAGE?960:1254))));}
+    return a->screen==LIST?860:(a->screen==USB_FILES?1070+foot_drop(a):(a->screen==SYSTEMS_SEARCH?1086:(a->screen==SAMSUNG_REVIEW?1074:(a->screen==ANDROID_IMAGE?960:1254))));}
 /* Above the tabs and an operation's indicator, where they show (shell_ui.h). */
 /* How far a page's bottom actions come down when neither the tabs nor an operation's indicator are under them: to
    just above the gesture handle, as Files' row (2026-11-30, a tester, #8: Backup, Restore and Verify backup kept
@@ -4929,10 +4930,11 @@ static void render_usb(App*a){
         "The card is still being released from the computer. This page updates by itself.":a->usb_reason;
     rounded(a,(Rect){28,y,664,218},24,PANEL);wrapped(a,52,y+16,616,0,reason[0]?ORANGE:MUTED,reason[0]?reason:"New files belong to root:root (0644; folders 0755). MTP has limited Linux metadata support. The terminal and Files work while it shares; stop sharing before mounting, formatting or an offline snapshot.",6);y+=234;
     button(a,(Rect){28,y,664,78},"Refresh USB status",A_USB_REFRESH,ui_free(a),false,0);y+=94;
-    a->page_content=y+a->page_scroll-230;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,1070},a->page_scroll,a->page_content,ORANGE);
-    if(stopping)button(a,(Rect){28,1320,664,104},"Stopping sharing...",A_USB_STOP,false,true,0);
-    else if(active)button(a,(Rect){28,1320,664,104},"Stop sharing",A_USB_STOP,ui_free(a),true,0);
-    else button(a,(Rect){28,1320,664,104},ro?"Hold 1 second to share read-only":"Hold 1 second to share read / write",A_USB_START,stopped&&a->usb_available&&c&&ui_free(a),true,2000);
+    int d=foot_drop(a);   /* down to the gesture handle with no bar under them (#8, 2026-11-30) */
+    a->page_content=y+a->page_scroll-230;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,1070+d},a->page_scroll,a->page_content,ORANGE);
+    if(stopping)button(a,(Rect){28,1320+d,664,104},"Stopping sharing...",A_USB_STOP,false,true,0);
+    else if(active)button(a,(Rect){28,1320+d,664,104},"Stop sharing",A_USB_STOP,ui_free(a),true,0);
+    else button(a,(Rect){28,1320+d,664,104},ro?"Hold 1 second to share read-only":"Hold 1 second to share read / write",A_USB_START,stopped&&a->usb_available&&c&&ui_free(a),true,2000);
 }
 static const struct { const char*label;unsigned int seconds; } screen_timeouts[]={{"30 s",30},{"1 min",60},{"2 min",120},{"5 min",300},{"10 min",600},{"Never",0}};
 #define SCREEN_TIMEOUT_DEFAULT 2
@@ -5014,7 +5016,7 @@ static void render_tools_export(App*a){
     else button(a,(Rect){28,592,664,88},"Choose next volume",A_TOOLS_DEST_NEXT,ui_free(a)&&v,false,0);
     text_tile(a,760,1,MUTED,v?"A new diagnostic archive will be written to this volume. Existing archives are retained.":"Open Files, select a supported volume and enable write access, then return here.",5);
     text_tile(a,1008,0,MUTED,"Diagnostic logs may include filenames, hardware identifiers and network details. Inspect the archive before sharing it.",4);
-    button(a,(Rect){28,1320,664,104},"Hold 1 second to export",A_TOOLS_EXPORT_CONFIRM,ui_free(a)&&v&&v->mounted&&!v->read_only&&v->write_supported&&v->token[0],true,2000);
+    button(a,(Rect){28,1320+foot_drop(a),664,104},"Hold 1 second to export",A_TOOLS_EXPORT_CONFIRM,ui_free(a)&&v&&v->mounted&&!v->read_only&&v->write_supported&&v->token[0],true,2000);
 }
 static FileVolume*current_volume(App*a){
     if(a->volume_index<0||a->volume_index>=a->volume_count)return NULL;
@@ -5477,7 +5479,7 @@ static void render_file_info(App*a){
         files_note(a,1220);
         if(!files_writable(a))text_tile(a,1260,0,ORANGE,current_volume(a)&&current_volume(a)->write_supported?"Read-only volume. Enable writes in Volume.":"This volume is available for reading only.",2);
     }
-    button(a,(Rect){28,1358,664,82},"Volume settings",A_FS_VOLUME,ui_free(a),false,0);
+    button(a,(Rect){28,1358+foot_drop(a),664,82},"Volume settings",A_FS_VOLUME,ui_free(a),false,0);
     render_file_install_sheet(a);
 }
 typedef struct {size_t end,next;int width;} TextRow;
