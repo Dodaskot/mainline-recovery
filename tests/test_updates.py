@@ -177,6 +177,22 @@ class Updates(unittest.TestCase):
         self.write()
         self.assertEqual(self.call('check')[1]['boot'], {**self.call('check')[1]['boot'], 'kind': 'android', 'newer': False})
 
+    def test_an_update_is_fetched_while_usb_files_shares_a_card(self):
+        # #15 (2026-12-01): «Before updating the recovery, I had to stop MTP»
+        import fcntl
+        sha = self.config['recovery_release']['sha256']
+        lock = os.open(self.root / '.operation.lock', os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+        self.addCleanup(os.close, lock)
+        fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)   # the share's lease
+        # nothing known to be shared: the download waits for the lease alone, as before
+        self.assertEqual(self.call('fetch', '--what', 'recovery', '--sha256', sha)[1]['error']['code'], 'OPERATION_BUSY')
+        state = self.root / '.usb-files'
+        state.mkdir()
+        (state / 'state.json').write_text(json.dumps({'state': 'active', 'mode': 'fixture', 'exports': [{'id': 'sdcard-p1'}, {'id': 'internal'}]}))
+        code, done = self.call('fetch', '--what', 'recovery', '--sha256', sha)
+        self.assertEqual(code, 0, done)
+        self.assertEqual(hashlib.sha256((self.root / 'cache' / done['path'].lstrip('/')).read_bytes()).hexdigest(), sha)
+
     def test_a_fetched_recovery_waits_on_cache_for_flash_a_partition(self):
         sha = self.config['recovery_release']['sha256']
         code, done = self.call('fetch', '--what', 'recovery', '--sha256', sha)
