@@ -11,7 +11,7 @@ static const char*flash_target_label(const App*a){
     if(a->flash_restore)return a->flash_label[0]?a->flash_label:"auto";
     return a->flash_selected>=0&&a->flash_selected<(int)a->flash_target_count?a->flash_targets[a->flash_selected].label:"";
 }
-static enum Screen flash_home(const App*a){return a->flash_restore?LIST:(a->flash_from_file?FILE_INFO:FLASH);}
+static enum Screen flash_home(const App*a){return a->flash_restore?LIST:(a->flash_from_file?FILE_INFO:(a->flash_from_updates?UPDATES:FLASH));}
 /* Files can be visited while a flash runs folded. Return to the source actually
  * selected, only if the same mounted volume is still in the inventory. */
 static void flash_return_file(App*a){
@@ -341,7 +341,11 @@ static bool flash_action(App*a,int id){
         a->flash_after_targets=false;a->flash_after_label[0]=0;a->flash_restore=false;a->flash_pick=a->flash_review_valid=false;
         a->flash_known=false;a->flash_reason[0]=0;a->flash_from_file=true;screen(a,FLASH);start_flash_job(a,J_FLASH_TARGETS);return true;
     }
-    if(id==A_FLASH||(id==A_DONE&&a->result_return==FLASH)){a->flash_from_file=false;a->flash_after_targets=false;a->flash_after_label[0]=0;a->flash_restore=false;a->flash_pick=a->flash_review_valid=false;a->flash_known=false;a->flash_reason[0]=0;screen(a,FLASH);start_flash_job(a,J_FLASH_TARGETS);return true;}
+    /* an update's flash, done: back to Updates, the flash's state cleared (2026-12-01, a tester, #8: «Flashing a
+       recovery update and then going back without rebooting goes to Flash a partition») */
+    if((id==A_DONE||id==A_BACK)&&a->screen==RESULT&&a->flash_from_updates&&a->result_return==UPDATES){
+        a->flash_from_updates=a->flash_after_targets=false;a->flash_after_label[0]=0;a->flash_known=false;screen(a,UPDATES);return true;}
+    if(id==A_FLASH||(id==A_DONE&&a->result_return==FLASH)){a->flash_from_file=false;a->flash_from_updates=false;a->flash_after_targets=false;a->flash_after_label[0]=0;a->flash_restore=false;a->flash_pick=a->flash_review_valid=false;a->flash_known=false;a->flash_reason[0]=0;screen(a,FLASH);start_flash_job(a,J_FLASH_TARGETS);return true;}
     if(id==A_FLASH_SUPER&&a->screen==FLASH){screen(a,FLASH_SUPER);return true;}
     if(id==A_BACK&&a->screen==FLASH_SUPER){screen(a,FLASH);return true;}
     if((a->screen==FLASH||a->screen==FLASH_SUPER)&&id>=A_FLASH_TARGET&&id<A_FLASH_TARGET+(int)a->flash_target_count){

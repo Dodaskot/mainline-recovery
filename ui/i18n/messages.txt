@@ -484,7 +484,6 @@ Changes only this entry. No recursive mode changes.
 Changes only this entry. The kernel may clear setuid, setgid or file capabilities when ownership changes.
 Charging
 Charging screen
-Check again
 Check and repair
 Check and repair: not for this filesystem
 Check backup integrity

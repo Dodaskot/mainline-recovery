@@ -52,7 +52,7 @@ static void complete_updates_job(App*a,const Json*j,int kind,bool ok){
     if(!token[0]||path[0]!='/'){files_problem(a,"UPDATE_FAILED","The helper did not return a result.",UPDATES);return;}
     a->flash_restore=a->flash_pick=a->flash_review_valid=false;a->flash_known=false;a->flash_reason[0]=0;
     copy(a->flash_volume,sizeof(a->flash_volume),"cache");copy(a->flash_volume_token,sizeof(a->flash_volume_token),token);
-    copy(a->flash_path,sizeof(a->flash_path),path);a->flash_member[0]=0;a->flash_after_targets=true;screen(a,FLASH);/* 2026-11-14 review: a list that cannot start drops the pending flash */if(!start_flash_job(a,J_FLASH_TARGETS)&&!a->preview){a->flash_after_targets=false;a->flash_after_label[0]=0;}
+    copy(a->flash_path,sizeof(a->flash_path),path);a->flash_member[0]=0;a->flash_after_targets=true;a->flash_from_updates=true;screen(a,FLASH);/* 2026-11-14 review: a list that cannot start drops the pending flash */if(!start_flash_job(a,J_FLASH_TARGETS)&&!a->preview){a->flash_after_targets=false;a->flash_after_label[0]=0;}
 }
 static void render_updates(App*a){
     heading(a,"Updates","This recovery and the Linux BOOT, from the internet.",true);
@@ -82,7 +82,7 @@ static void render_updates(App*a){
     settings_row(a,868,A_OS,"Update BOOT","From the internet",A_UPDATES_BOOT,free_ui&&boot_ok);
     /* the same 16 px between every box (2026-12-01, a tester, #8: «inconsistent spacing under Updates») */
     int y=1004+text_tile(a,1004,0,MUTED,"The new image is downloaded and checked first. Then Flash a partition shows it: the old content is saved, and a hold writes it.",3);
-    settings_row(a,y,ICON_BROWSER,"Check again","Updates",A_UPDATES_REFRESH,free_ui);y+=120;
+
     /* Betas too (2026-12-01, a tester, #24: «allow OTA updates to beta versions»): the newest pre-release is offered
        when it is the highest version; the stable releases alone otherwise. */
     {Rect r={28,y,664,104};rounded(a,r,26,PANEL);text(a,52,r.y+18,1,TEXT,"Include beta versions");
@@ -90,6 +90,10 @@ static void render_updates(App*a){
      int sx=r.x+r.w-128,sy=r.y+23;bool on=a->updates_beta;   /* the switch, as Bluetooth's (bt_switch) */
      if(fx_aero()&&fx_light())aero_checkbox(a,(Rect){sx,sy,104,58},on);else{rounded(a,(Rect){sx,sy,104,58},29,on?ORANGE:PANEL2);vector_circle(a,on?sx+75:sx+29,sy+29,22,22,on?ON_ORANGE:MUTED);}
      register_button(a,r,A_UPDATES_BETA,free_ui,0);}
+    /* one check for both, the recovery and the Linux BOOT, in the accent colour at the bottom (2026-12-01, a tester,
+       #8: «The Check for updates button should use the accent color as its background and actually check for kernel
+       and recovery updates at once. Pin it to the bottom.») */
+    button(a,(Rect){28,1320,664,104},a->job.pid&&a->job.kind==J_UPDATES_CHECK?"Checking...":"Check for updates",A_UPDATES_REFRESH,free_ui,true,0);
 }
 static bool updates_action(App*a,int id){
     if(id==A_UPDATES){if(!ui_free(a))return true;screen(a,UPDATES);if(!a->updates_known)start_updates_job(a,J_UPDATES_CHECK,"");return true;}

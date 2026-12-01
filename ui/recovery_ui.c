@@ -538,6 +538,7 @@ typedef struct {
     bool android_policy_needs_refresh,android_policy_inventory_pending,android_format_reusable,android_startup_handled;
     enum AndroidStartupStage android_startup_stage;
     bool fs_back_to_web,flash_from_file;  /* Flash originated at a file page until its result or cancellation returns there. */
+    bool flash_from_updates;   /* a downloaded update: its result goes back to Updates (2026-12-01, a tester, #8) */
     FileEntry flash_origin_entry;char flash_origin_dir[PATH_LEN],flash_origin_root[16],flash_origin_volume[128],flash_origin_token[80];
     /* A file installed from its own page (file_install_ui.h): the sheet of ways, Linux waiting for the Systems
        status, the Continue page reached from a file, a script's command for the shell, a download to open. */
@@ -4291,7 +4292,7 @@ static void render_result(App*a){
     const char*storage_state=a->successful?NULL:storage_result_title(a->status);
     heading(a,storage_state?storage_state:(a->successful?"Completed":"Not completed"),NULL,false);
     bool diagnostic=a->result_return==TOOLS||a->result_return==TOOLS_EXPORT,second=!a->successful&&a->systems_remove_offer;
-    second=second||(a->successful&&(a->result_return==FLASH||(a->result_return==FILE_INFO&&a->flash_from_file))&&!a->flash_restore&&a->allow_power&&(!strcmp(flash_target_label(a),"recovery")||!strcmp(flash_target_label(a),"boot")));
+    second=second||(a->successful&&(a->result_return==FLASH||(a->result_return==UPDATES&&a->flash_from_updates)||(a->result_return==FILE_INFO&&a->flash_from_file))&&!a->flash_restore&&a->allow_power&&(!strcmp(flash_target_label(a),"recovery")||!strcmp(flash_target_label(a),"boot")));
     second=second||(a->successful&&a->result_return==ANDROID_MENU&&((a->android_installed&&a->allow_power)||a->stock_boot_path[0]));
     second=second||(a->successful&&a->zip_ran&&(a->allow_power||a->zip_reset));
     second=second||(a->successful&&a->root_app_offer);
@@ -4343,7 +4344,7 @@ static void render_result(App*a){
     else if(busy_terminal)button(a,(Rect){28,1206+fd,664,96},"Close the terminal",A_BUSY_CLOSE_TERMINAL,ui_free(a),false,0);
     /* After a flash of the recovery or BOOT the next step is a restart, as TWRP offers it
        (2026-11-10): the same confirmation with a hold as on the Power page. */
-    if(a->successful&&(a->result_return==FLASH||(a->result_return==FILE_INFO&&a->flash_from_file))&&!a->flash_restore&&a->allow_power){
+    if(a->successful&&(a->result_return==FLASH||(a->result_return==UPDATES&&a->flash_from_updates)||(a->result_return==FILE_INFO&&a->flash_from_file))&&!a->flash_restore&&a->allow_power){
         const char*label=flash_target_label(a);bool recovery=!strcmp(label,"recovery");
         if(recovery||!strcmp(label,"boot"))button(a,(Rect){28,1206+fd,664,96},recovery?"Reboot recovery":"Reboot system",recovery?A_REBOOT_RECOVERY:A_REBOOT,
                                                   ui_free(a)&&(recovery||(!a->systems_reboot_blocked&&!a->install.reboot_blocked)),false,0);

@@ -1461,9 +1461,6 @@ msgstr "Заряджається"
 msgid "Charging screen"
 msgstr "Екран зарядки"
 
-msgid "Check again"
-msgstr "Перевірити ще раз"
-
 msgid "Check and repair"
 msgstr "Перевірка й виправлення"
 

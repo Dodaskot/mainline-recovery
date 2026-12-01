@@ -1461,9 +1461,6 @@ msgstr "Ładowanie"
 msgid "Charging screen"
 msgstr "Ekran ładowania"
 
-msgid "Check again"
-msgstr "Sprawdź ponownie"
-
 msgid "Check and repair"
 msgstr "Sprawdzanie i naprawa"
 
