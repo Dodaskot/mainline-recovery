@@ -203,16 +203,18 @@ static void editor_colors(App*a){
 }
 static void render_theme_editor(App*a){
     heading(a,te_label("Theme editor","Редактор теми","Themeneditor"),NULL,true);
-    button(a,(Rect){40,153,308,48},te_label("Colors","Кольори","Farben"),A_TE_COLORS_TAB,ui_free(a)&&a->editor_shape,!a->editor_shape,0);
-    button(a,(Rect){372,153,308,48},te_label("Tiles","Плитки","Kacheln"),A_TE_TILES_TAB,ui_free(a)&&!a->editor_shape,a->editor_shape,0);
+    /* under the title and Back's circle, not over them (2026-12-01, a tester, #8) */
+    button(a,(Rect){40,164,308,40},te_label("Colors","Кольори","Farben"),A_TE_COLORS_TAB,ui_free(a)&&a->editor_shape,!a->editor_shape,0);
+    button(a,(Rect){372,164,308,40},te_label("Tiles","Плитки","Kacheln"),A_TE_TILES_TAB,ui_free(a)&&!a->editor_shape,a->editor_shape,0);
     editor_preview(a);
     if(a->editor_shape)editor_shapes(a);else editor_colors(a);
     char name[82];
     snprintf(name,sizeof(name),"%s · %s",te_label("Name","Назва","Name"),a->editor.name);
-    button(a,(Rect){28,1332,310,88},name,A_TE_NAME,ui_free(a),false,0);
+    int ny=1332+(dock_shift(a,1420)>0?dock_shift(a,1420):0);  /* at the bottom (#8) */
+    button(a,(Rect){28,ny,310,88},name,A_TE_NAME,ui_free(a),false,0);
     const char*save=a->editor_confirm_contrast?te_label("Save anyway","Зберегти все одно","Trotzdem speichern"):te_label("Save","Зберегти","Speichern");
-    button(a,(Rect){354,1332,338,88},save,A_TE_SAVE,ui_free(a),true,0);
-    if(a->editor_warning[0])wrapped(a,40,1430,640,0,ORANGE,a->editor_warning,2);
+    button(a,(Rect){354,ny,338,88},save,A_TE_SAVE,ui_free(a),true,0);
+    if(a->editor_warning[0])wrapped(a,40,ny-60,640,0,ORANGE,a->editor_warning,2);
 }
 static bool editor_touch(App*a,bool down,int x,int y){
     if(!a->editor_drag){

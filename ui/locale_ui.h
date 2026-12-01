@@ -89,7 +89,7 @@ static void render_systems_timezone(App*a){
     for(unsigned int n=0;n<TZ_REGIONS;n++){
         int w=text_width(tr(tz_region_labels[n]),0)+40;if(x+w>692){x=28;y+=64;}
         Rect r={x,y,w,52};rounded(a,r,26,a->systems_tz_region==n?ORANGE:PANEL);
-        centered(a,r,0,a->systems_tz_region==n?ui_theme->hero_text:TEXT,tz_region_labels[n]);
+        centered(a,r,0,a->systems_tz_region==n?ON_ORANGE:TEXT,tz_region_labels[n]);  /* readable on any accent (#8, 2026-12-01) */
         register_button(a,r,A_TZ_REGION+(int)n,true,0);x+=w+10;
     }
     y+=72;
@@ -101,7 +101,7 @@ static void render_systems_timezone(App*a){
         raw_text(true);ellipsis(a,52,y+22,400,1,on_chosen(on,on?ORANGE:TEXT),z->city);ellipsis(a,460,y+28,210,0,on_chosen_sub(on,MUTED),offsets);raw_text(false);
         register_button(a,r,A_TZ_ITEM+(int)i,ui_free(a),0);y+=98;
     }
-    a->page_content=y+a->page_scroll-230+16;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,1254},a->page_scroll,a->page_content,ORANGE);
+    a->page_content=y+a->page_scroll-230+16;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,page_height(a)},a->page_scroll,a->page_content,ORANGE);
 }
 static bool locale_action(App*a,int id){
     if(a->screen==SYSTEMS_SETUP){

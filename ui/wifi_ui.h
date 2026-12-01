@@ -73,11 +73,12 @@ static void render_wifi(App*a){
         register_button(a,r,A_WIFI_NET+(int)i,usable,0);
     }
     if(a->wifi_error[0])wrapped(a,40,1290,640,0,RED,a->wifi_error,2);
+    int wy=1370+(dock_shift(a,1454)>0?dock_shift(a,1454):0);  /* down to the handle (2026-12-01, a tester, #8) */
     if(pages>1){
-        button(a,(Rect){28,1370,150,84},"‹",A_WIFI_PAGE_PREV,a->wifi_page>0,false,0);
-        button(a,(Rect){542,1370,150,84},"›",A_WIFI_PAGE_NEXT,a->wifi_page+1<pages,false,0);
+        button(a,(Rect){28,wy,150,84},"‹",A_WIFI_PAGE_PREV,a->wifi_page>0,false,0);
+        button(a,(Rect){542,wy,150,84},"›",A_WIFI_PAGE_NEXT,a->wifi_page+1<pages,false,0);
     }
-    button(a,(Rect){pages>1?190:28,1370,pages>1?340:664,84},"Other network",A_WIFI_HIDDEN,free_ui&&wifi_usable(a),false,0);
+    button(a,(Rect){pages>1?190:28,wy,pages>1?340:664,84},"Other network",A_WIFI_HIDDEN,free_ui&&wifi_usable(a),false,0);
 }
 
 /* The join page works like the install Wi-Fi page: one edit buffer, the other field kept aside.

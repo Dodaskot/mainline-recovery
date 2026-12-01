@@ -740,7 +740,14 @@ static int page_height_base(const App*a){
 static int foot_drop(const App*a){return shell_bottom(a)<1484?0:(a->nav_mode==1?58:96);}  /* above the three buttons' bar (NAV_BUTTONS) there */
 /* Pages whose scrolling part is all there is below the heading reach down to the gesture handle when no bar is under
    them (2026-12-01, a tester, #8: Root left an empty band under its last card). */
-static int page_drop(const App*a){int d=foot_drop(a);return a->screen==ROOT_PAGE&&d>42?d-42:0;}
+static int page_drop(const App*a){int d=foot_drop(a);
+    /* and About phone, Mounting at start, the time zones, Terminal colors and Theme (2026-12-01, a tester, #8) */
+    bool whole=a->screen==ROOT_PAGE||a->screen==SYSTEM||a->screen==AUTOMOUNT_SETTINGS||a->screen==SYSTEMS_TIMEZONE||a->screen==TERMINAL_THEME||a->screen==THEME;
+    return whole&&d>42?d-42:0;}
+/* How far down a page's bottom-most control (BOTTOM, where it ends) comes to end where the wide bottom button does
+   (1424, or just above the gesture handle / the three buttons when nothing is under the page), 2026-12-01, a tester,
+   #8: Wi-Fi, Volume, Power, the theme editor, Light and glass and the password pad left an empty band under them. */
+static int dock_shift(const App*a,int bottom){int d=foot_drop(a);return d?1424+d-bottom:0;}
 static int page_height(const App*a){int h=page_height_base(a)+page_drop(a),room=shell_bottom(a)+page_drop(a)-page_top(a);return a->screen!=WEB_BROWSER&&room<h?room:h;}
 static Rect page_viewport(const App*a){return(Rect){28,page_top(a),664,page_height(a)};}
 static bool page_scrolls(const App*a){return (a->screen==WEB_BROWSER&&(a->web_grid||a->web_page)&&!a->web_menu)||(a->screen==LIST&&a->list_category==1&&!a->install.pick_backup)||a->screen==ANDROID_MENU||a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_DETAIL||a->screen==ANDROID_MODULE_CONFIRM||a->screen==ROOT_PAGE||a->screen==SAMSUNG_REVIEW||a->screen==ANDROID_IMAGE||a->screen==THEME||a->screen==TERMINAL_THEME||a->screen==SYSTEM||a->screen==USB_FILES||a->screen==STORAGE||a->screen==SYSTEMS_CATALOG||a->screen==SYSTEMS_SEARCH||a->screen==SYSTEMS_TIMEZONE||a->screen==WIPE_VOLUMES||a->screen==AUTOMOUNT_SETTINGS
@@ -4485,7 +4492,7 @@ static void render_system(App*a){
     ellipsis(a,52,y+160,616,0,a->restore_qualified||a->linux_restore_available?GREEN:ORANGE,a->restore_qualified?"Restore admitted for regular-file fixtures":
              a->linux_restore_available?"Linux snapshots: restore and wipe available":"Linux snapshots: restore unavailable on this phone");y+=224;
     button(a,(Rect){28,y,664,84},"Refresh inventory",A_REFRESH,ui_free(a),false,0);y+=108;
-    a->page_content=y+a->page_scroll-230;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,1254},a->page_scroll,a->page_content,ORANGE);
+    a->page_content=y+a->page_scroll-230;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,page_height(a)},a->page_scroll,a->page_content,ORANGE);
 }
 /* Holding Power: what a phone offers, over a blurred copy of the page. */
 static void render_power_menu(App*a){
@@ -4519,7 +4526,10 @@ static void render_power(App*a){
     const int actions[]={A_REBOOT,A_REBOOT_RECOVERY,A_REBOOT_DOWNLOAD,A_SHUTDOWN},glyphs[]={ICON_LINUX,A_OS,A_RESTORE,A_POWER};
     for(int n=0;n<4;n++)row_card(a,250+n*166,150,glyphs[n],labels[n],notes[n],actions[n],PANEL,a->allow_power&&ui_free(a)&&(n!=0||(!a->systems_reboot_blocked&&!a->install.reboot_blocked)));
     if(a->systems_reboot_blocked||a->install.reboot_blocked)text_tile(a,930,0,RED,a->install.reboot_blocked?"Inspect the pending image installation in Settings before booting.":"Complete or roll back the pending system switch before booting Linux.",3);
-    text_tile(a,1020,0,MUTED,a->allow_power?"Choose the next boot mode, then hold to confirm. Completed writes are synchronized and recovery mounts are unmounted by the supervisor.":"Power actions are disabled in this build configuration.",4);
+    /* pinned to the bottom (2026-12-01, a tester, #8) */
+    const char*hint=a->allow_power?"Choose the next boot mode, then hold to confirm. Completed writes are synchronized and recovery mounts are unmounted by the supervisor.":"Power actions are disabled in this build configuration.";
+    int hy=1020,hs=dock_shift(a,hy+wrapped_height(a,604,0,hint,4)+16);if(hs>0)hy+=hs;
+    text_tile(a,hy,0,MUTED,hint,4);
 }
 static const char*power_confirmation(int intent){
     switch(intent){case 200:return "Restart into the installed system?";case 201:return "Power off the phone?";
@@ -4715,7 +4725,7 @@ static void render_theme(App*a){
     }
     button(a,(Rect){28,y,664,84},"Add a theme from a file",A_THEME_ADD,ui_free(a),false,0);y+=100;
     if(theme_files_hidden){button(a,(Rect){28,y,664,84},"Return removed themes",A_THEME_RESTORE,ui_free(a),false,0);y+=100;}
-    a->page_content=y+a->page_scroll-230+16;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,1254},a->page_scroll,a->page_content,ORANGE);
+    a->page_content=y+a->page_scroll-230+16;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,page_height(a)},a->page_scroll,a->page_content,ORANGE);
 }
 /* Each animation's own picture (2026-11-28, the owner: «fitting icons for the choice of animations, so it looks
    livelier»): what it does to a page, in a tile of its own colour; the chosen one plays it once when chosen. */
@@ -4835,8 +4845,11 @@ static void render_glass_settings(App*a){
      register_button(a,r,A_GLASS_GPU,have&&!gg.failed,0);
      y+=136;}
     bool changed=!a->glass_motion||!glass_mirror_wanted||glass_light.style!=GLASS_REAL;for(int k=0;k<GLASS_SETTING_COUNT;k++)changed|=glass_setting(k)!=glass_ranges[k].initial;
-    button(a,(Rect){28,y+8,664,84},"Reset light and glass",A_GLASS_RESET,changed,false,0);y+=108;
-    if(!max)text_tile(a,y,0,MUTED,"Shown with the Maximum graphic effects.",2);
+    /* the button and its note at the bottom (2026-12-01, a tester, #8: «Reset button floating») */
+    int note=max?0:wrapped_height(a,604,0,"Shown with the Maximum graphic effects.",2)+32+16;
+    int ry=y+8;if(dock_shift(a,ry+84+note)>0)ry+=dock_shift(a,ry+84+note);
+    button(a,(Rect){28,ry,664,84},"Reset light and glass",A_GLASS_RESET,changed,false,0);y=ry+100;
+    if(!max)text_tile(a,y+16,0,MUTED,"Shown with the Maximum graphic effects.",2);
 }
 /* The page is drawn again while the chosen animation's picture plays (the main loop's tick). */
 static void animation_demo_tick(App*a){if(a->screen==ANIMATIONS&&a->anim_demo_at&&a->now>=a->anim_demo_at&&a->now-a->anim_demo_at<ANIMATION_DEMO_MS+40)a->dirty=true;}
@@ -4903,7 +4916,7 @@ static void render_terminal_theme(App*a){
         terminal_card(a,&f->scheme,f,y,A_TERMINAL_THEME_ITEM+TERMINAL_SCHEME_COUNT+(int)n);y+=122;
     }
     button(a,(Rect){28,y,664,84},"Add colors from a file",A_TERMINAL_ADD,ui_free(a),false,0);y+=100;
-    a->page_content=y+a->page_scroll-230+16;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,1254},a->page_scroll,a->page_content,ORANGE);
+    a->page_content=y+a->page_scroll-230+16;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,page_height(a)},a->page_scroll,a->page_content,ORANGE);
 }
 static void render_language(App*a){
     heading(a,"Language",NULL,true);
@@ -5281,7 +5294,9 @@ static void render_file_volume(App*a){
             return;
         }
     }
-    text_tile(a,1270+d,0,MUTED,"Encrypted Android data needs a working decryption service. Raw boot images and firmware partitions cannot be browsed as folders.",5);
+    {const char*about="Encrypted Android data needs a working decryption service. Raw boot images and firmware partitions cannot be browsed as folders.";
+     int h=wrapped_height(a,604,0,about,5),ty=1270+d;if(d&&dock_shift(a,ty+h+16)>0)ty+=dock_shift(a,ty+h+16);  /* at the bottom (#8, 2026-12-01) */
+     text_tile(a,ty,0,MUTED,about,5);}
     files_note(a,1444+d>1500?1500:1444+d);
 }
 
@@ -5767,14 +5782,15 @@ static void render_lock_prompt(App*a){
     bool ready=a->fs_prompt[0]!=0;
     if(a->lock_keyboard){
         render_keyboard(a);
-        button(a,(Rect){28,1418,150,84},"123",A_LOCK_KEYBOARD,true,false,0);button(a,(Rect){190,1418,502,84},lock_button(a),A_FS_PROMPT_NEXT,ready,true,0);
+        int k=1418+dock_shift(a,1502);  /* down to the handle as the pages' bottom button (2026-12-01, a tester, #8) */
+        button(a,(Rect){28,k,150,84},"123",A_LOCK_KEYBOARD,true,false,0);button(a,(Rect){190,k,502,84},lock_button(a),A_FS_PROMPT_NEXT,ready,true,0);
         return;
     }
     a->keyboard_count=0;pad_shadows(a);
     for(int n=0;n<9;n++)pad_key(a,pad_columns[n%3],PAD_TOP+(n/3)*PAD_PITCH,n+1);
     int bottom=PAD_TOP+3*PAD_PITCH;pad_side(a,pad_columns[0],bottom,ICON_KEYBOARD,"Keyboard",A_LOCK_KEYBOARD);pad_key(a,pad_columns[1],bottom,0);
     if(ready)pad_side(a,pad_columns[2],bottom,ICON_ERASE,NULL,A_KB_BACKSPACE);else pad_side(a,pad_columns[2],bottom,0,"Cancel",A_BACK);
-    button(a,(Rect){28,1410,664,92},lock_button(a),A_FS_PROMPT_NEXT,ready,true,0);
+    button(a,(Rect){28,1410+dock_shift(a,1502),664,92},lock_button(a),A_FS_PROMPT_NEXT,ready,true,0);
 }
 /* One field of the new account: the name as typed, the password as dots, large and centred. */
 static void account_field(App*a,int y,const char*label,const char*value,bool secret,bool focused,int action){
@@ -6133,7 +6149,8 @@ static void render_nav(App*a){
             /* over Windows 7's taskbar (it reaches the edge in that look) the buttons are white, as its text */
             bool bar=fx_aero()&&fx_light()&&tab_bar_shown_for_nav(a);
             Rect r={columns[n]-90,1520,180,76};bool enabled=n!=0||back;uint32_t ink=bar?(enabled?0xffffffu:0x9fb3c8u):(enabled?TEXT:MUTED);if(pressed(a,actions[n]))veil(a,r,38,bar?0xffffffu:TEXT,bar?60:30);
-            if(n==0)icon(a,ICON_BACK,columns[n]-22,1536,44,ink);else if(n==1)vector_circle(a,columns[n],1558,17,4,ink);else{int sx=columns[n]-16,sy=1542;vector_line(a,sx,sy,sx+32,sy,4,ink);vector_line(a,sx+32,sy,sx+32,sy+32,4,ink);vector_line(a,sx+32,sy+32,sx,sy+32,4,ink);vector_line(a,sx,sy+32,sx,sy,4,ink);}
+            if(n==0)icon(a,ICON_BACK,columns[n]-22,1536,44,ink);else if(n==1)vector_circle(a,columns[n],1558,17,4,ink);else{/* smaller than the home circle, as Android's (2026-12-01, a tester, #8: «appears oversized») */
+                int sx=columns[n]-13,sy=1545;vector_line(a,sx,sy,sx+26,sy,4,ink);vector_line(a,sx+26,sy,sx+26,sy+26,4,ink);vector_line(a,sx+26,sy+26,sx,sy+26,4,ink);vector_line(a,sx,sy+26,sx,sy,4,ink);}
             register_button(a,r,actions[n],enabled,0);
         }
     }else if(a->nav_mode==NAV_GESTURES){
