@@ -264,12 +264,12 @@ def main(argv=None):
             result = check(context, args.beta)
         else:
             require(re.fullmatch(r'[0-9a-f]{64}', args.sha256), 'INVALID_ARGUMENT', 'A SHA-256 is needed')
-            # Beside USB files (2026-12-01, a tester, #15: «Before updating the recovery, I had to stop MTP»): cache,
-            # where the update is kept, is never shared over USB, so while a share is active the download takes the
-            # lease shared, as mounting a volume that is not shared does (filesystem.lease_is_shared). With nothing
-            # shared, or not sure of it, it keeps the lease to itself as before.
-            shared = fs.usb_shared_volumes(context)
-            with context.operation_lock(shared=bool(shared) and 'cache' not in shared):
+            # Beside USB files and the terminal (2026-12-01, a tester, #15: «Before updating the recovery, I had to stop
+            # MTP», then «I have to kill the terminal before updating»): both hold the lease shared, and cache, where
+            # the update is kept, is never shared over USB. So the download takes the lease shared too, unless USB files
+            # were ever to share cache itself; a backup, a restore or a format (the lease to itself) still makes it wait.
+            shared = fs.usb_shared_volumes(context) or set()
+            with context.operation_lock(shared='cache' not in shared):
                 result = fetch(context, args.what, args.sha256, args.beta)
         print(json.dumps({'ok': True, 'operation': args.command, **result}, separators=(',', ':')), flush=True)
         return 0

@@ -6329,6 +6329,9 @@ static bool nav_stays(enum Screen s){
     case USB_FILES:case TOOLS_EXPORT:case ANDROID_PASSWORD_SETTINGS:case AUTOMOUNT_SETTINGS:case DISPLAY_SETTINGS:case WIFI:case THEME:case TERMINAL_THEME:case ANIMATIONS:case GLASS_SETTINGS:case LANGUAGE:case IDENTITY:
     case WEB_BROWSER:case FILE_VOLUMES:case FILE_VOLUME:case FILE_BROWSER:case TERMINAL:case CARD_PAGE:case PLAYER:case BT_PAGE:return true;
     case WIPE_VOLUMES:case WIPE_VOLUME:case WIPE_DALVIK:return true;
+    /* Updates too: Stop USB sharing or Close the terminal on its «storage in use» page, then Back, comes back to it
+       (2026-12-01, a tester, #15: «going back returns to the home page») */
+    case UPDATES:return true;
     default:return false;
     }
 }
