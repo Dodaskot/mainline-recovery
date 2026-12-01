@@ -628,7 +628,7 @@ def main():
     # The Linux backup engine, whole: its parts call each other (2026-11-20, backups on every filesystem).
     modules += [str(path.relative_to(project)) for path in sorted((project/'backend').glob('*.py'))]
     modules.extend(('themes.py', 'web_cache.py', 'web_launch.py', 'web_session.py', 'web_downloads.py', 'android_twrp.py', 'android_package_registry.py', 'android_preferences.py', 'android_personal.py', 'android_migration.py', 'android_app_restore.py',
-                    'clock.py', 'web_packages.json', 'web_gpu_packages.json', 'android_root_adb.py', 'file_types.py', 'bootimage.py', 'android_first_boot.py', 'root.py', 'migration_agent.dex', 'management.py', 'display.py', 'automount.py', 'logkeep.py', 'updates.py', 'sound.py', 'usb_files.py',
+                    'clock.py', 'web_packages.json', 'web_gpu_packages.json', 'android_root_adb.py', 'file_types.py', 'bootimage.py', 'android_first_boot.py', 'root.py', 'migration_agent.dex', 'management.py', 'display.py', 'automount.py', 'logkeep.py', 'updates.py', 'catalog.json', 'sound.py', 'usb_files.py',
                     # 2026-11-20: backups on every filesystem; the base image's copies knew ext4 only.
                     'storage.py', 'sdcard.py', 'bcb.py', 'a22x_adapter.py', 'operation_lock.py', 'screenshot.py', 'adbd.py', 'apk_queue.py', 'boot_splash.py', 'nofbe.py', 'sysinfo.py', 'android_userdata.py', 'identity_backup.py', 'saved_boot.py',
                     # 2026-11-21: logical partitions sized to the 4 KiB block (#9).

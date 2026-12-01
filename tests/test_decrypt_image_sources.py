@@ -64,7 +64,7 @@ class PythonOverlayTests(unittest.TestCase):
                 shutil.copyfile(path, project / path.name)
             shutil.copytree(ROOT / 'decrypt_runtime', project / 'decrypt_runtime', ignore=shutil.ignore_patterns('__pycache__'))
             (project / 'not_an_overlay.py').write_text('raise RuntimeError("must never enter the image")\n')
-            for name in ('web_packages.json', 'web_gpu_packages.json', 'media_packages.json', 'media_full_packages.json', 'migration_agent.dex'):
+            for name in ('web_packages.json', 'web_gpu_packages.json', 'media_packages.json', 'media_full_packages.json', 'migration_agent.dex', 'catalog.json'):
                 shutil.copyfile(ROOT / name, project / name)
             script = project / 'tools/build_decrypt_image.py'
             shutil.copyfile(builder.__file__, script)
