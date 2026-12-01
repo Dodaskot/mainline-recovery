@@ -159,7 +159,7 @@ class PythonOverlayTests(unittest.TestCase):
             self.assertEqual((sandbox[:4], packed['bin/a22x-mtp-sandbox'][0][1]), (b'\x7fELF', 0o100700))
             packed_runtime = json.loads(packed['etc/a22x-recovery/usb-files-runtime.json'][1])
             self.assertEqual(packed_runtime['sandbox'], {'path': '/bin/a22x-mtp-sandbox', 'sha256': builder.sha(sandbox),
-                                                         'version': 'a22x-mtp-sandbox 3'})
+                                                         'version': 'a22x-mtp-sandbox 4'})
             self.assertEqual(packed_runtime['responder'], usb_runtime['responder'])
             self.assertEqual(packed['opt/a22x-recovery/native-fixture'][1], old_native)
             self.assertNotIn('opt/a22x-recovery/not_an_overlay.py', packed)

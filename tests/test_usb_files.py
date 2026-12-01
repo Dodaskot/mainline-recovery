@@ -247,6 +247,22 @@ class LifecycleTests(unittest.TestCase):
                 pass
         self.assertEqual((self.root / 'data/untouched').read_bytes(), b'original')
 
+    def test_two_volumes_shared_together(self):
+        # #15 (2026-12-01): internal storage and the SD card on the computer at once
+        both = self.cli('status')['candidates']
+        first, second = both[0], both[1]
+        args = ['start', '--volume', first['id'], '--expected-volume-token', first['volume_token'],
+                '--expected-mount-token', first['mount_token'], '--second-volume', second['id'],
+                '--second-expected-volume-token', second['volume_token'], '--second-expected-mount-token', second['mount_token']]
+        active = self.cli(*args)
+        self.assertEqual(active['state'], 'active')
+        self.assertEqual([(e['label'], e['access']) for e in active['exports']], [('userdata', 'rw'), ('sdcard-p1', 'ro')])
+        self.assertEqual(self.stop(active)['state'], 'stopped')
+        same = ['start', '--volume', first['id'], '--expected-volume-token', first['volume_token'],
+                '--expected-mount-token', first['mount_token'], '--second-volume', first['id'],
+                '--second-expected-volume-token', first['volume_token'], '--second-expected-mount-token', first['mount_token']]
+        self.assertEqual(self.cli(*same, success=False)['error']['code'], 'INVALID_ARGUMENT')
+
     def test_stale_mount_and_volume_before_child_start(self):
         selected = self.cli('status')['candidates'][0]
         self.config['volumes'][0]['read_only'] = True

@@ -477,6 +477,8 @@ def main():
     parser.add_argument('--media-player', type=Path, help='a22x-media: the ARM64 musl player (media/build.sh)')
     parser.add_argument('--sound-switch', type=Path,
                         help="libasound_module_pcm_a22x_switch.so: the browser's sound output (media/build-switch.sh)")
+    parser.add_argument('--mtp-responder', type=Path,
+                        help='umtprd: uMTP-Responder 1.8.1 with usb/patch_umtp.py, static AArch64, two export roots (2026-12-01, #15)')
     parser.add_argument('--ce-snapshot-helper', type=Path, help='Verified native Evolution read-only F2FS RAM snapshot candidate')
     parser.add_argument('--touch-firmware', type=Path, action='append', default=[],
                         help='Pinned touch firmware for /lib/firmware (allowlisted names and SHA-256)')
@@ -668,7 +670,20 @@ def main():
     usb_runtime = json.loads(byname[runtime_name][2])
     require(usb_runtime.get('schema') == 'a22x.usb-files.runtime.v1' and usb_runtime['sandbox']['path'] == '/bin/a22x-mtp-sandbox',
             'USB runtime manifest changed')
-    usb_runtime['sandbox'].update(sha256=sha(sandbox), version='a22x-mtp-sandbox 3')
+    usb_runtime['sandbox'].update(sha256=sha(sandbox), version='a22x-mtp-sandbox 4')
+    # The responder rebuilt from the pinned upstream with the worktree's guard: /files and /card, two storages at once
+    # (2026-12-01, a tester, #15). Without it the base's stays, and only one volume can be shared.
+    if getattr(args, 'mtp_responder', None) is not None:
+        responder = regular_input(args.mtp_responder, 4 << 20)
+        require(responder[:6] == b'\x7fELF\x02\x01' and struct.unpack_from('<H', responder, 18)[0] == 183,
+                'The MTP responder must be an AArch64 program')
+        rphoff, = struct.unpack_from('<Q', responder, 32); rphentsize, rphnum = struct.unpack_from('<HH', responder, 54)
+        require(all(struct.unpack_from('<I', responder, rphoff + n * rphentsize)[0] != 3 for n in range(rphnum)),
+                'The MTP responder must be static (no PT_INTERP)')
+        require(b'/card' in responder and b'/files' in responder, 'The MTP responder must know both export roots')
+        require(usb_runtime['responder']['path'] == '/bin/umtprd', 'USB runtime manifest changed')
+        usb_runtime['responder'].update(sha256=sha(responder), version='uMTP-Responder v1.8.1 a22x-fixed-export-v2')
+        additions['bin/umtprd'] = (responder, 0o100755)
     additions['bin/a22x-mtp-sandbox'] = (sandbox, 0o100700)
     additions[runtime_name] = ((json.dumps(usb_runtime, indent=2, sort_keys=True) + '\n').encode(), 0o100644)
     # 2026-11-19: clock.py was left out of this list and the image kept the base's older copy while

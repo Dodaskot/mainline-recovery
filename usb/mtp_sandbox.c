@@ -125,9 +125,10 @@ static void restrict_process(void)
 int main(int argc, char **argv)
 {
     if (argc == 2 && !strcmp(argv[1], "--version")) {
-        puts("a22x-mtp-sandbox 3"); return 0;
+        puts("a22x-mtp-sandbox 4"); return 0;
     }
-    require(argc == 6 && geteuid() == 0, "sandbox arguments/root");
+    /* ROOT SOURCE FFS LEASE ACCESS [SOURCE2 ACCESS2]: a second export, bound at /card (2026-12-01, #15) */
+    require((argc == 6 || argc == 8) && geteuid() == 0, "sandbox arguments/root");
     const char *root = argv[1];
     require(!strncmp(root, "/run/a22x-recovery/usb-files/session-", 37) &&
             !strstr(root, "/../") && strlen(root) < PATH_MAX - 16, "RAM jail path");
@@ -135,10 +136,19 @@ int main(int argc, char **argv)
     require(source != ffs && source != lease && ffs != lease, "distinct descriptors");
     int readonly = !strcmp(argv[5], "ro");
     require(readonly || !strcmp(argv[5], "rw"), "export access");
+    int second = -1, readonly2 = 1;
+    if (argc == 8) {
+        second = number(argv[6]);
+        require(second != source && second != ffs && second != lease, "distinct second descriptor");
+        readonly2 = !strcmp(argv[7], "ro");
+        require(readonly2 || !strcmp(argv[7], "rw"), "second export access");
+    }
     struct stat root_stat, source_stat, ffs_stat, lock_stat;
     require(!lstat(root, &root_stat) && S_ISDIR(root_stat.st_mode) && root_stat.st_uid == 0 &&
             !(root_stat.st_mode & 0022), "private root directory");
     require(!fstat(source, &source_stat) && S_ISDIR(source_stat.st_mode), "pinned source directory");
+    struct stat second_stat;
+    require(second < 0 || (!fstat(second, &second_stat) && S_ISDIR(second_stat.st_mode)), "pinned second directory");
     require(!fstat(ffs, &ffs_stat) && S_ISDIR(ffs_stat.st_mode), "pinned FunctionFS directory");
     /* The supervisor holds the lease shared (2026-11-21): the terminal and copies work on the card while
        it is shared. LOCK_SH on the same open file is a no-op that still fails if anyone holds the lease
@@ -151,13 +161,17 @@ int main(int argc, char **argv)
     require(supervisor > 1, "live supervisor");
     if (prctl(PR_SET_PDEATHSIG, SIGKILL)) die("parent death signal");
     require(getppid() == supervisor, "supervisor disappeared");
-    int source_tree = clone_fd(source), ffs_tree = clone_fd(ffs);
+    int source_tree = clone_fd(source), ffs_tree = clone_fd(ffs), second_tree = second >= 0 ? clone_fd(second) : -1;
     if (unshare(CLONE_NEWNS | CLONE_NEWIPC | CLONE_NEWNET)) die("private namespaces");
     if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL)) die("private mount propagation");
     if (mount(root, root, NULL, MS_BIND, NULL)) die("bind jail root");
     char path[PATH_MAX];
     snprintf(path, sizeof(path), "%s/files", root);
     attach_tree(source_tree, path, MS_NODEV | MS_NOSUID | MS_NOEXEC | (readonly ? MS_RDONLY : 0));
+    if (second_tree >= 0) {
+        snprintf(path, sizeof(path), "%s/card", root);
+        attach_tree(second_tree, path, MS_NODEV | MS_NOSUID | MS_NOEXEC | (readonly2 ? MS_RDONLY : 0));
+    }
     snprintf(path, sizeof(path), "%s/usb", root);
     attach_tree(ffs_tree, path, MS_NODEV | MS_NOSUID | MS_NOEXEC);
     if (mount(NULL, root, NULL, MS_BIND | MS_REMOUNT | MS_RDONLY | MS_NOSUID | MS_NODEV, NULL))

@@ -19,6 +19,12 @@
 #ifndef A22X_EXPORT_ROOT
 #define A22X_EXPORT_ROOT "/files"
 #endif
+/* A second export, when the launcher binds one (2026-12-01, a tester, #15: internal storage and the SD card shared
+   together): each path resolves beneath the one root it names, never across them. */
+#ifndef A22X_EXPORT_ROOT2
+#define A22X_EXPORT_ROOT2 "/card"
+#endif
+static const char *const export_roots[] = {A22X_EXPORT_ROOT, A22X_EXPORT_ROOT2};
 
 int a22x_name_ok(const char *name)
 {
@@ -28,23 +34,25 @@ int a22x_name_ok(const char *name)
     return 1;
 }
 
-static const char *relative_path(const char *path)
+static const char *relative_path(const char *path, const char **root)
 {
-    size_t n = strlen(A22X_EXPORT_ROOT);
-    if (!path || strncmp(path, A22X_EXPORT_ROOT, n) ||
-        (path[n] && path[n] != '/') || strlen(path) >= PATH_MAX) {
-        errno = EACCES; return NULL;
+    if (!path || strlen(path) >= PATH_MAX) { errno = EACCES; return NULL; }
+    for (size_t i = 0; i < sizeof(export_roots) / sizeof(export_roots[0]); ++i) {
+        size_t n = strlen(export_roots[i]);
+        if (strncmp(path, export_roots[i], n) || (path[n] && path[n] != '/')) continue;
+        path += n;
+        while (*path == '/') ++path;
+        *root = export_roots[i];
+        return *path ? path : ".";
     }
-    path += n;
-    while (*path == '/') ++path;
-    return *path ? path : ".";
+    errno = EACCES; return NULL;
 }
 
 static int beneath(const char *path, int flags, mode_t mode)
 {
-    const char *rel = relative_path(path);
+    const char *top = NULL, *rel = relative_path(path, &top);
     if (!rel) return -1;
-    int root = open(A22X_EXPORT_ROOT, O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    int root = open(top, O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (root < 0) return -1;
     struct open_how how = {
         .flags = (unsigned int)(flags | O_CLOEXEC | O_NOFOLLOW),
@@ -61,7 +69,7 @@ static int beneath(const char *path, int flags, mode_t mode)
 
 static int parent(const char *path, char name[NAME_MAX + 1])
 {
-    const char *rel = relative_path(path);
+    const char *top = NULL, *rel = relative_path(path, &top);
     if (!rel || !strcmp(rel, ".")) { errno = EACCES; return -1; }
     char full[PATH_MAX];
     if (strlen(path) >= sizeof(full)) { errno = ENAMETOOLONG; return -1; }

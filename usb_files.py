@@ -366,7 +366,7 @@ def copy_binary(source, destination, expected):
         os.close(verify)
 
 
-def child_start(context, session, pin, lease, access, runtime, gadget):
+def child_start(context, session, pin, lease, access, runtime, gadget, pin2=None, access2=None):
     minimal_env = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'LANG': 'C'}
     if context.mode == 'fixture':
         code = 'import ctypes,signal,time,os; p=os.getppid(); ctypes.CDLL(None).prctl(1,9); assert os.getppid()==p; time.sleep(86400)'
@@ -377,6 +377,8 @@ def child_start(context, session, pin, lease, access, runtime, gadget):
     root.mkdir(mode=0o700)
     (root / 'files').mkdir(mode=0o700)
     (root / 'usb').mkdir(mode=0o700)
+    if pin2:
+        (root / 'card').mkdir(mode=0o700)
     copy_binary(runtime['responder']['path'], root / 'umtprd', runtime['responder']['sha256'])
     config = ('usb_functionfs_mode 0x1\nusb_dev_path "/usb/ep0"\n'
               'usb_epin_path "/usb/ep1"\nusb_epout_path "/usb/ep2"\nusb_epint_path "/usb/ep3"\n'
@@ -385,7 +387,8 @@ def child_start(context, session, pin, lease, access, runtime, gadget):
               # How a computer names the phone; umtprd's defaults read "Viveris Technologies" (2026-11-09).
               # The serial is fixed and not the phone's own.
               'manufacturer "Samsung"\nproduct "Galaxy A22 5G Mainline Recovery"\nserial "a22x-recovery"\nfirmware_version "1.0"\n'
-              f'storage "/files" "{pin.volume["id"]}" "{access}"\n')
+              f'storage "/files" "{pin.volume["id"]}" "{access}"\n'
+              + (f'storage "/card" "{pin2.volume["id"]}" "{access2}"\n' if pin2 else ''))
     config_path = root / 'umtprd.conf'
     fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444)
     try:
@@ -394,8 +397,9 @@ def child_start(context, session, pin, lease, access, runtime, gadget):
         os.close(fd)
     ffs_fd = os.open(gadget.ffs, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
     try:
-        return subprocess.Popen([runtime['sandbox']['path'], str(root), str(pin.fd), str(ffs_fd), str(lease), access],
-                                pass_fds=(pin.fd, ffs_fd, lease), stdin=subprocess.DEVNULL,
+        second = [str(pin2.fd), access2] if pin2 else []
+        return subprocess.Popen([runtime['sandbox']['path'], str(root), str(pin.fd), str(ffs_fd), str(lease), access, *second],
+                                pass_fds=(pin.fd, ffs_fd, lease, *((pin2.fd,) if pin2 else ())), stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=minimal_env)
     finally:
         os.close(ffs_fd)
@@ -538,13 +542,32 @@ def serve(context, args):
             entry = candidate(context, pin)
             entry['access'] = access
             record['exports'] = [entry]
+            pin2, access2 = None, None
+            if getattr(args, 'second_volume', None):
+                require(args.second_volume != args.volume, 'INVALID_ARGUMENT', 'The second volume is the first one')
+                fs.require_hash(args.second_expected_volume_token, 'second-expected-volume-token')
+                fs.require_hash(args.second_expected_mount_token, 'second-expected-mount-token')
+                # only a responder that knows the second root (/card) can serve it
+                require(context.mode == 'fixture' or str(runtime['responder'].get('version', '')).endswith('-v2'),
+                        'USB_SECOND_UNSUPPORTED', 'This recovery shares one volume at a time')
+                pin2 = stack.enter_context(fs.PinnedVolume(context.fs, args.second_volume, args.second_expected_volume_token))
+                require(permitted_volume(pin2.volume), 'VOLUME_NOT_ADMITTED', 'USB accepts userdata or an external SD volume only')
+                require(not context.fs.nested_mounts(pin2.volume, '/'), 'NESTED_MOUNT', 'USB export refuses nested mounts')
+                require(mount_token(context, pin2) == args.second_expected_mount_token, 'MOUNT_CHANGED', 'The second mount changed')
+                access2 = 'ro' if args.second_read_only or pin2.volume['read_only'] else 'rw'
+                require(access2 == 'ro' or pin2.volume['write_supported'], 'VOLUME_READ_ONLY', 'Writes are not qualified for the second volume')
+                entry2 = candidate(context, pin2)
+                entry2['access'] = access2
+                record['exports'] = [entry, entry2]
             session = private_directory(context.base / ('session-' + args.session_token[:32]))
             record['session_dir'] = str(session)
             if context.mode == 'device':
                 gadget = Gadget(session)
                 gadget.prepare()
             pin.recheck()
-            child = child_start(context, session, pin, lease, access, runtime, gadget)
+            if pin2:
+                pin2.recheck()
+            child = child_start(context, session, pin, lease, access, runtime, gadget, pin2, access2)
             thread = threading.Thread(target=drain, args=(child.stdout, retained, session / 'responder.log'),
                                       daemon=True)
             thread.start()
@@ -686,6 +709,12 @@ def start(context, args):
                 '--expected-mount-token', args.expected_mount_token, '--session-token', token]
     if args.read_only:
         command += ['--read-only']
+    if getattr(args, 'second_volume', None):
+        require(args.second_volume != args.volume, 'INVALID_ARGUMENT', 'The second volume is the first one')
+        command += ['--second-volume', args.second_volume, '--second-expected-volume-token', args.second_expected_volume_token or '',
+                    '--second-expected-mount-token', args.second_expected_mount_token or '']
+        if args.second_read_only:
+            command += ['--second-read-only']
     child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True,
                              env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'LANG': 'C'})
@@ -755,6 +784,11 @@ def main(argv=None):
             p.add_argument('--expected-volume-token', required=True)
             p.add_argument('--expected-mount-token', required=True)
             p.add_argument('--read-only', action='store_true')
+            # a second volume shared with it, the computer seeing two storages (2026-12-01, a tester, #15)
+            p.add_argument('--second-volume')
+            p.add_argument('--second-expected-volume-token')
+            p.add_argument('--second-expected-mount-token')
+            p.add_argument('--second-read-only', action='store_true')
             if name == 'serve':
                 p.add_argument('--session-token', required=True)
         p = sub.add_parser('stop')
