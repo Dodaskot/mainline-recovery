@@ -357,6 +357,10 @@ def members(context, args):
                 # The partitions of an update_engine payload (2026-11-22): each is taken out into an image of
                 # its own first (payload-stage), an incremental one built from the partition installed here.
                 found.extend(payload_members(fd, labels))
+        elif os.pread(fd, 5, 257) == b'ustar' and logo_archive(os.pread(fd, 512, 0)):
+            # a tar of JPEG pictures is no firmware: it is up_param's image itself, flashed whole (2026-12-01, a
+            # tester, #8: «Can you recognize .tar extension as a potential up_param»)
+            return {'archive': 'tar', 'members': [], 'whole': 'up_param', **extra}
         elif os.pread(fd, 5, 257) == b'ustar':
             kind = 'tar'
             with shared_offset(fd) as handle, tarfile.open(fileobj=handle, mode='r:') as archive:

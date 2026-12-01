@@ -38,6 +38,8 @@ static int file_options(const App*a,int*out){
     if(zip){wanted[w++]=FO_ROM;wanted[w++]=FO_ZIP;wanted[w++]=FO_MODULE;wanted[w++]=FO_COMPAT;wanted[w++]=FO_FLASH;}
     if(img){wanted[w++]=FO_FLASH;wanted[w++]=FO_ROM;}
     if(sevenz)wanted[w++]=FO_ROM;
+    /* any tar: a firmware's images, or the boot logos' pictures (up_param, 2026-12-01, a tester, #8) */
+    if(file_name_ends(n,".tar"))wanted[w++]=FO_FLASH;
     if(!samsung&&(systems_image_choice(n,(unsigned long long)f->size)||systems_manifest_name(n)))wanted[w++]=FO_LINUX;
     if(file_name_ends(n,".sh"))wanted[w++]=FO_SCRIPT;
     /* An app; the Magisk ZIP is the Magisk app too (2026-11-21, the owner). */

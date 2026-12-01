@@ -99,6 +99,8 @@ static void complete_flash_job(App*a,const Json*j,int kind,bool ok){
         return;
     }
     if(kind==J_FLASH_MEMBERS){
+        /* the boot logos' tar (up_param, #8): the file is the image, checked whole as an up_param.img */
+        if(jequals(j,0,"whole","up_param")){a->flash_member_count=0;a->flash_member[0]=0;start_flash_job(a,J_FLASH_CHECK);return;}
         a->flash_member_count=0;a->flash_members_installer=json_bool(j,json_get(j,0,"installer"),0)==1;
         a->flash_members_rom=json_bool(j,json_get(j,0,"block_ota"),0)==1||json_bool(j,json_get(j,0,"payload"),0)==1;
         int list=json_get(j,0,"members");
