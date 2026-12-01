@@ -10,7 +10,7 @@ msgid "  /  skip-identical"
 msgstr "  /  пропуск однакових"
 
 msgid " (drive)"
-msgstr ""
+msgstr " (накопичувач)"
 
 msgid " / preview truncated"
 msgstr " / перегляд обрізано"
@@ -22,7 +22,7 @@ msgid " / unsaved"
 msgstr " / не збережено"
 
 msgid " and "
-msgstr ""
+msgstr " і "
 
 msgid " and %u more"
 msgstr " і ще %u"
@@ -34,13 +34,13 @@ msgid " bytes skipped / %s"
 msgstr " байтів пропущено / %s"
 
 msgid " MiB"
-msgstr ""
+msgstr " MiB"
 
 msgid " nothing to mount"
-msgstr ""
+msgstr " нічого монтувати"
 
 msgid " over "
-msgstr ""
+msgstr " поверх "
 
 msgid "%.120s / %.24s / %s free"
 msgstr "%.120s / %.24s / вільно %s"
@@ -55,7 +55,7 @@ msgid "%s  /  from the catalog, %s download"
 msgstr "%s  /  з каталогу, завантаження %s"
 
 msgid "%s  ·  %s  ·  Download/"
-msgstr ""
+msgstr "%s  ·  %s  ·  Download/"
 
 msgid "%s %s is in BOOT. The Magisk app that manages root can be installed by Android at its next start: the button below gets it from github.com/topjohnwu/Magisk."
 msgstr "%s %s уже в BOOT. Застосунок Magisk, що керує root, Android може встановити під час наступного запуску: кнопка нижче завантажить його з github.com/topjohnwu/Magisk."
@@ -139,22 +139,22 @@ msgid "5 min"
 msgstr "5 хв"
 
 msgid "7 written"
-msgstr ""
+msgstr "записано 7"
 
 msgid "8 to 63 characters without spaces, with a letter and a digit. It is kept nowhere: remember it."
 msgstr "Від 8 до 63 символів без пробілів, з літерою та цифрою. Він ніде не зберігається: запам’ятайте його."
 
 msgid ":%dx%d"
-msgstr ""
+msgstr ":%dx%d"
 
 msgid "; %u device files left out"
 msgstr "; пропущено файлів пристроїв: %u"
 
 msgid "; output Bluetooth"
-msgstr ""
+msgstr "; вихід Bluetooth"
 
 msgid "\\zxcvbnm,./"
-msgstr ""
+msgstr "\\zxcvbnm,./"
 
 msgid "A backup can still be restored once one is installed"
 msgstr "Копію можна відновити, щойно систему буде встановлено"
@@ -169,7 +169,7 @@ msgid "A block node does not match the kernel"
 msgstr "Вузол блокового пристрою не збігається з даними ядра"
 
 msgid "A boot logo archive holds between 1 and 128 pictures"
-msgstr ""
+msgstr "Архів логотипів завантаження містить від 1 до 128 зображень"
 
 msgid "A bundle made on a computer, with its manifest"
 msgstr "Пакет, підготовлений на комп’ютері, з маніфестом"
@@ -205,7 +205,7 @@ msgid "A computer is connected over SSH or SFTP: close that session, then try ag
 msgstr "До recovery підключено комп'ютер через SSH або SFTP: закрийте той сеанс і спробуйте ще раз"
 
 msgid "a contact held from before (waits for its release)"
-msgstr ""
+msgstr "дотик, утримуваний раніше (чекає відпускання)"
 
 msgid "A copy holds BOOT, super and the other partitions of Android. Recovery and cache are in no copy: a restore leaves them as they are."
 msgstr "Копія містить BOOT, super та інші розділи Android. Recovery і cache в копію не входять: відновлення їх не змінює."
@@ -424,7 +424,7 @@ msgid "A text login for a USB or Bluetooth keyboard. It starts the shell picked 
 msgstr "Текстовий вхід для USB- або Bluetooth-клавіатури. Запускає оболонку, вибрану востаннє."
 
 msgid "A tile icon is hard to see"
-msgstr ""
+msgstr "Значок плитки погано видно"
 
 msgid "A tool that makes filesystems is missing"
 msgstr "Бракує інструмента для створення файлових систем"
@@ -493,7 +493,7 @@ msgid "Accounts made: %s"
 msgstr "Створено облікові записи: %s"
 
 msgid "ACTION=add"
-msgstr ""
+msgstr "ACTION=add"
 
 msgid "active"
 msgstr "активна"
@@ -571,7 +571,7 @@ msgid "Afterwards: stay in recovery"
 msgstr "Після цього: лишитися в recovery"
 
 msgid "Aktuelles Thema bearbeiten"
-msgstr ""
+msgstr "Редагувати поточну тему"
 
 msgid "All"
 msgstr "Усі"
@@ -598,7 +598,7 @@ msgid "Allow"
 msgstr "Дозволити"
 
 msgid "Allow a pair not yet qualified (how a pair is qualified; not offered by the UI)"
-msgstr ""
+msgstr "Дозволити ще не кваліфіковану пару (як пару кваліфікують; в інтерфейсі немає)"
 
 msgid "Allow this computer"
 msgstr "Дозволити комп'ютер"
@@ -634,7 +634,7 @@ msgid "America"
 msgstr "Америка"
 
 msgid "AMOLED"
-msgstr ""
+msgstr "AMOLED"
 
 msgid "An allowed computer is remembered. When the recovery has a password, it is asked as well."
 msgstr "Дозволений комп'ютер запам'ятовується. Якщо recovery має пароль, його теж буде запитано."
@@ -670,7 +670,7 @@ msgid "An SD card or a USB drive. A tap mounts it read-only."
 msgstr "SD-картка або USB-накопичувач. Дотик монтує лише для читання."
 
 msgid "An unfinished archive with this name already exists"
-msgstr ""
+msgstr "Незавершений архів із такою назвою вже є"
 
 msgid "An update of this system that was checked on this phone: only the system is written. The way back is checked before anything is written; data the new system changes after its first start does not go back with it."
 msgstr "Оновлення цієї системи, перевірене на цьому телефоні: записується лише система. Шлях назад перевіряється до будь-якого запису; дані, які нова система змінить після першого запуску, разом із ним не повернуться."
@@ -739,7 +739,7 @@ msgid "Android data is unlocked for this recovery session."
 msgstr "Дані Android розблоковано до перезапуску recovery."
 
 msgid "Android data must be erased once for root on this Samsung: install Magisk first, then KernelSU Next"
-msgstr ""
+msgstr "Для root на цьому Samsung дані Android треба один раз стерти: спершу встановіть Magisk, потім KernelSU Next"
 
 msgid "Android data password"
 msgstr "Запит пароля Android"
@@ -844,7 +844,7 @@ msgid "Android verified the password, but recovery could not finish mounting the
 msgstr "Android перевірив пароль, але recovery не вдалося завершити монтування даних."
 
 msgid "Android wechseln"
-msgstr ""
+msgstr "Перемкнути Android"
 
 msgid "Android's BOOT changed. On this Samsung, Android starts with a changed BOOT only after its data is formatted: everything in Android is erased, the SD card stays."
 msgstr "BOOT Android змінено. На цьому Samsung Android запускається зі зміненим BOOT лише після форматування його даних: усе в Android буде стерто, SD-картка лишиться."
@@ -895,7 +895,7 @@ msgid "AP, with BL, CP and CSC found beside it"
 msgstr "AP; файли BL, CP і CSC шукаються поруч"
 
 msgid "APatch"
-msgstr ""
+msgstr "APatch"
 
 msgid "APatch asks for it in its app in Android."
 msgstr "APatch запитує його у своєму застосунку в Android."
@@ -904,13 +904,13 @@ msgid "APatch is in it"
 msgstr "у ньому APatch"
 
 msgid "App data"
-msgstr ""
+msgstr "Дані застосунків"
 
 msgid "App store"
 msgstr "Магазин"
 
 msgid "App-Daten"
-msgstr ""
+msgstr "Дані застосунків"
 
 msgid "Apply"
 msgstr "Застосувати"
@@ -940,7 +940,7 @@ msgid "Architecture"
 msgstr "Архітектура"
 
 msgid "Archiv wird geprüft"
-msgstr ""
+msgstr "Перевірка архіву"
 
 msgid "ARCHIVE"
 msgstr "АРХІВ"
@@ -973,7 +973,7 @@ msgid "Arrived over adb: %s"
 msgstr "Надійшло через adb: %s"
 
 msgid "artist "
-msgstr ""
+msgstr "artist "
 
 msgid "As above"
 msgstr "Як вище"
@@ -991,7 +991,7 @@ msgid "As taken"
 msgstr "Як знято"
 
 msgid "asdfghjkl;'`"
-msgstr ""
+msgstr "asdfghjkl;'`"
 
 msgid "Asia"
 msgstr "Азія"
@@ -1018,7 +1018,7 @@ msgid "At least 6 characters. It is kept nowhere and asked again after a restart
 msgstr "Щонайменше 6 символів. Він ніде не зберігається й після перезапуску питається знову: без нього копії не відкрити."
 
 msgid "At least 8 characters"
-msgstr ""
+msgstr "Щонайменше 8 символів"
 
 msgid "At start"
 msgstr "При запуску"
@@ -1030,7 +1030,7 @@ msgid "Audio"
 msgstr "Аудіо"
 
 msgid "Auf Android"
-msgstr ""
+msgstr "На Android"
 
 msgid "August"
 msgstr "серпня"
@@ -1039,19 +1039,19 @@ msgid "Aurora"
 msgstr "Аврора"
 
 msgid "Aurora · compact"
-msgstr ""
+msgstr "Аврора · компактно"
 
 msgid "Aurora · connecting"
-msgstr ""
+msgstr "Аврора · підключення"
 
 msgid "Aurora · devices"
-msgstr ""
+msgstr "Аврора · пристрої"
 
 msgid "Aurora · expanded"
-msgstr ""
+msgstr "Аврора · розгорнуто"
 
 msgid "Aurora · music"
-msgstr ""
+msgstr "Аврора · музика"
 
 msgid "Australia"
 msgstr "Австралія"
@@ -1174,7 +1174,7 @@ msgid "Beaver"
 msgstr "Бобер"
 
 msgid "becoming noisy"
-msgstr ""
+msgstr "аудіо стає гучним"
 
 msgid "BEFORE INSTALLING"
 msgstr "ПЕРЕД ВСТАНОВЛЕННЯМ"
@@ -1258,10 +1258,10 @@ msgid "BOOT installation completed and independently verified."
 msgstr "Встановлення BOOT завершено й незалежно перевірено."
 
 msgid "Boot logo and warning pictures"
-msgstr ""
+msgstr "Логотип завантаження й попередження"
 
 msgid "Boot logo pictures (tar)"
-msgstr ""
+msgstr "Зображення логотипа (tar)"
 
 msgid "BOOT must be unmounted and unused. Userdata may remain mounted. Keep microSD mounted with write access. The installer verifies the stored Linux backup, source and phone identity."
 msgstr "BOOT має бути розмонтованим і не використовуватися. Userdata може лишатися змонтованим. Тримайте microSD змонтованою із записом. Інсталятор перевіряє збережену копію Linux, джерело та ідентичність телефона."
@@ -1324,7 +1324,7 @@ msgid "Browser settings"
 msgstr "Налаштування браузера"
 
 msgid "Browser-downloads-"
-msgstr ""
+msgstr "Browser-downloads-"
 
 msgid "Build"
 msgstr "Збірка"
@@ -1411,7 +1411,7 @@ msgid "Cancelling..."
 msgstr "Скасування..."
 
 msgid "Cannot open backup"
-msgstr ""
+msgstr "Не вдалося відкрити копію"
 
 msgid "Cannot prepare authentication pipe."
 msgstr "Не вдалося підготувати захищене передавання пароля."
@@ -1420,7 +1420,7 @@ msgid "Cannot protect Android password in memory."
 msgstr "Не вдалося захистити пароль Android у пам'яті."
 
 msgid "Cannot start backup"
-msgstr ""
+msgstr "Не вдалося почати копіювання"
 
 msgid "Card"
 msgstr "Картка"
@@ -1495,7 +1495,7 @@ msgid "Check the current data state"
 msgstr "Перевірте поточний стан даних"
 
 msgid "Check TWRP / OrangeFox backup"
-msgstr ""
+msgstr "Перевірити копію TWRP / OrangeFox"
 
 msgid "Check: errors repaired"
 msgstr "Перевірка: помилки виправлено"
@@ -1522,7 +1522,7 @@ msgid "Checking status..."
 msgstr "Перевірка стану..."
 
 msgid "Checking the archive"
-msgstr ""
+msgstr "Перевірка архіву"
 
 msgid "Checking the archive and its password"
 msgstr "Перевірка архіву та його пароля"
@@ -1537,7 +1537,7 @@ msgid "Checking the card"
 msgstr "Перевірка картки"
 
 msgid "Checking the Data backup"
-msgstr ""
+msgstr "Перевірка копії Data"
 
 msgid "Checking the filesystem"
 msgstr "Перевірка файлової системи"
@@ -1846,7 +1846,7 @@ msgid "Connect"
 msgstr "Підключитися"
 
 msgid "Connect a keyboard?"
-msgstr ""
+msgstr "Підключити клавіатуру?"
 
 msgid "Connect at least 4 dots."
 msgstr "Потрібно не менше 4 точок."
@@ -1909,7 +1909,7 @@ msgid "Copying"
 msgstr "Копіювання"
 
 msgid "Copying Android data"
-msgstr ""
+msgstr "Копіювання даних Android"
 
 msgid "Copying the system files"
 msgstr "Копіювання файлів системи"
@@ -1933,7 +1933,7 @@ msgid "Could not prepare the selection in RAM."
 msgstr "Не вдалося підготувати вибране в RAM."
 
 msgid "Could not save the theme. Try again."
-msgstr ""
+msgstr "Не вдалося зберегти тему. Спробуйте ще раз."
 
 msgid "Could not start display control."
 msgstr "Не вдалося запустити керування дисплеєм."
@@ -1948,7 +1948,7 @@ msgid "Create this text file. An existing file will not be overwritten."
 msgstr "Створити цей текстовий файл. Наявний файл не буде перезаписано."
 
 msgid "Creating a portable copy"
-msgstr ""
+msgstr "Створення переносимої копії"
 
 msgid "Current"
 msgstr "Струм"
@@ -2050,10 +2050,10 @@ msgid "Data preservation report"
 msgstr "Звіт про збереження даних"
 
 msgid "Data that is kept keeps its encryption"
-msgstr ""
+msgstr "Збережені дані лишаються зашифрованими"
 
 msgid "Data-Sicherung wird geprüft"
-msgstr ""
+msgstr "Перевірка копії Data"
 
 msgid "Date and time"
 msgstr "Дата й час"
@@ -2065,37 +2065,37 @@ msgid "Date modified, oldest first"
 msgstr "Дата зміни, спершу старі"
 
 msgid "Dateien: alle"
-msgstr ""
+msgstr "Файли: усі"
 
 msgid "Dateien: APK"
-msgstr ""
+msgstr "Файли: APK"
 
 msgid "Dateien: Archive"
-msgstr ""
+msgstr "Файли: архіви"
 
 msgid "Dateien: Audio"
-msgstr ""
+msgstr "Файли: аудіо"
 
 msgid "Dateien: Dokumente"
-msgstr ""
+msgstr "Файли: документи"
 
 msgid "Dateien: Fotos und Videos"
-msgstr ""
+msgstr "Файли: фото й відео"
 
 msgid "Daylight"
 msgstr "День"
 
 msgid "Daylight · devices"
-msgstr ""
+msgstr "День · пристрої"
 
 msgid "Daylight · expanded"
-msgstr ""
+msgstr "День · розгорнуто"
 
 msgid "Debian"
 msgstr "Debian"
 
 msgid "Debian GNU/Linux 13 (trixie)"
-msgstr ""
+msgstr "Debian GNU/Linux 13 (trixie)"
 
 msgid "Debian, Ubuntu and more"
 msgstr "Debian, Ubuntu та інші"
@@ -2167,7 +2167,7 @@ msgid "Details"
 msgstr "Деталі"
 
 msgid "DEV="
-msgstr ""
+msgstr "DEV="
 
 msgid "Device"
 msgstr "Пристрій"
@@ -2182,7 +2182,7 @@ msgid "Devices and Printers"
 msgstr "Пристрої та принтери"
 
 msgid "DEVNAME=input/event"
-msgstr ""
+msgstr "DEVNAME=input/event"
 
 msgid "Diagnostic logs may include filenames, hardware identifiers and network details. Inspect the archive before sharing it."
 msgstr "Діагностичні журнали можуть містити назви файлів, ідентифікатори обладнання та дані мережі. Перегляньте архів, перш ніж ділитися ним."
@@ -2248,7 +2248,7 @@ msgid "Documents"
 msgstr "Документи"
 
 msgid "does not play"
-msgstr ""
+msgstr "не грає"
 
 msgid "Don't mount"
 msgstr "Не монтувати"
@@ -2260,7 +2260,7 @@ msgid "Done"
 msgstr "Готово"
 
 msgid "done / total"
-msgstr ""
+msgstr "готово / усього"
 
 msgid "Done: %u packages"
 msgstr "Готово: пакетів %u"
@@ -2314,7 +2314,7 @@ msgid "DURABLE JOURNAL"
 msgstr "СТІЙКИЙ ЖУРНАЛ"
 
 msgid "duration="
-msgstr ""
+msgstr "duration="
 
 msgid "Each file up to 4 GiB"
 msgstr "Кожен файл до 4 ГіБ"
@@ -2332,7 +2332,7 @@ msgid "Each ZIP's own script decides what is written. They can reach only these 
 msgstr "Що записати, вирішує власний скрипт кожного ZIP. Вони дістають лише до цих розділів:"
 
 msgid "Edit current theme"
-msgstr ""
+msgstr "Редагувати поточну тему"
 
 msgid "Edit text"
 msgstr "Редагування тексту"
@@ -2401,7 +2401,7 @@ msgid "Enter a file or folder path without '.' or '..' components."
 msgstr "Введіть шлях до файла чи теки без компонентів «.» та «..»."
 
 msgid "Enter a name up to 47 UTF-8 bytes."
-msgstr ""
+msgstr "Введіть назву до 47 байтів UTF-8."
 
 msgid "Enter a path relative to the volume root."
 msgstr "Введіть шлях відносно кореня тому."
@@ -2467,7 +2467,7 @@ msgid "Erasing userdata removes every Linux system and every saved image."
 msgstr "Стирання userdata видаляє всі системи Linux і всі збережені образи."
 
 msgid "error "
-msgstr ""
+msgstr "error "
 
 msgid "Estimating the size"
 msgstr "Оцінка розміру"
@@ -2515,10 +2515,10 @@ msgid "Exact write targets"
 msgstr "Точні цілі запису"
 
 msgid "Example module %u (synthetic)"
-msgstr ""
+msgstr "Приклад модуля %u (синтетичний)"
 
 msgid "example_module_%u"
-msgstr ""
+msgstr "example_module_%u"
 
 msgid "Executable"
 msgstr "Виконуваний"
@@ -2527,7 +2527,7 @@ msgid "Execution was not confirmed. Refresh installation status and inspect its 
 msgstr "Виконання не підтверджено. Оновіть стан встановлення й перегляньте журнал. Старий запит не повторюватиметься."
 
 msgid "exFAT"
-msgstr ""
+msgstr "exFAT"
 
 msgid "Existing Linux / not yet adopted"
 msgstr "Наявний Linux / ще не прийнятий"
@@ -2539,7 +2539,7 @@ msgid "Exit terminal"
 msgstr "Вийти з термінала"
 
 msgid "expandable details"
-msgstr ""
+msgstr "розгортані подробиці"
 
 msgid "Explicitly select a Linux v2 snapshot for this installation."
 msgstr "Явно виберіть знімок Linux v2 для цього встановлення."
@@ -2563,7 +2563,7 @@ msgid "Extracts into a new folder beside the archive, named after it. Nothing ou
 msgstr "Розпаковує в нову теку поруч з архівом, названу як він. Поза цією текою нічого не записується."
 
 msgid "F2FS"
-msgstr ""
+msgstr "F2FS"
 
 msgid "F2FS filesystem image"
 msgstr "Образ ФС F2FS"
@@ -2575,7 +2575,7 @@ msgid "failed"
 msgstr "помилка"
 
 msgid "FAT32"
-msgstr ""
+msgstr "FAT32"
 
 msgid "February"
 msgstr "лютого"
@@ -2635,22 +2635,22 @@ msgid "Files: %s  /  %s to write"
 msgstr "Файли: %s  /  до запису %s"
 
 msgid "Files: all"
-msgstr ""
+msgstr "Файли: усі"
 
 msgid "Files: APK"
-msgstr ""
+msgstr "Файли: APK"
 
 msgid "Files: archives"
-msgstr ""
+msgstr "Файли: архіви"
 
 msgid "Files: audio"
-msgstr ""
+msgstr "Файли: аудіо"
 
 msgid "Files: documents"
-msgstr ""
+msgstr "Файли: документи"
 
 msgid "Files: photos and videos"
-msgstr ""
+msgstr "Файли: фото й відео"
 
 msgid "FILESYSTEM"
 msgstr "ФАЙЛОВА СИСТЕМА"
@@ -2698,13 +2698,13 @@ msgid "FITS THIS PHONE"
 msgstr "ПІДХОДИТЬ ЦЬОМУ ТЕЛЕФОНУ"
 
 msgid "fix the shade during a video"
-msgstr ""
+msgstr "виправити шторку під час відео"
 
 msgid "Fixed offset (%s)"
 msgstr "Фіксований зсув (%s)"
 
 msgid "Fixture targets stay beneath their owned directory"
-msgstr ""
+msgstr "Цілі фікстур лишаються в межах своєї теки"
 
 msgid "Fixtures run script installers only"
 msgstr "Тестові стенди запускають лише інсталятори-скрипти"
@@ -2848,10 +2848,10 @@ msgid "Formatting userdata for Android"
 msgstr "Форматування userdata для Android"
 
 msgid "frame "
-msgstr ""
+msgstr "frame "
 
 msgid "frame,monotonic_ns,gap_us,azimuth_deg,height_deg,power,gpu_draw_us,light_only\n"
-msgstr ""
+msgstr "frame,monotonic_ns,gap_us,azimuth_deg,height_deg,power,gpu_draw_us,light_only\n"
 
 msgid "Free in super: %s"
 msgstr "Вільно в super: %s"
@@ -2896,16 +2896,16 @@ msgid "GB"
 msgstr "ГБ"
 
 msgid "Gemeinsame Dateien"
-msgstr ""
+msgstr "Спільні файли"
 
 msgid "Gemeinsame Dateien werden wiederhergestellt"
-msgstr ""
+msgstr "Відновлення спільних файлів"
 
 msgid "Generate a bootstrap script for booted Android"
 msgstr "Створити скрипт початкового налаштування для запущеного Android"
 
 msgid "Geringer Kontrast. Text kann schwer lesbar sein."
-msgstr ""
+msgstr "Низький контраст. Текст може бути важко прочитати."
 
 msgid "Gestures"
 msgstr "Жести"
@@ -2914,13 +2914,13 @@ msgid "GHz"
 msgstr "ГГц"
 
 msgid "Gib einen Namen bis 47 UTF-8-Bytes ein."
-msgstr ""
+msgstr "Введіть назву до 47 байтів UTF-8."
 
 msgid "Git"
 msgstr "Git"
 
 msgid "GitHub"
-msgstr ""
+msgstr "GitHub"
 
 msgid "Glass on the GPU"
 msgstr "Скло на GPU"
@@ -2953,7 +2953,7 @@ msgid "Google's GSI, plain AOSP"
 msgstr "GSI від Google, чистий AOSP"
 
 msgid "gpu/glass_gpu_proto.h"
-msgstr ""
+msgstr "gpu/glass_gpu_proto.h"
 
 msgid "Graphic effects"
 msgstr "Графічні ефекти"
@@ -2965,7 +2965,7 @@ msgid "Green"
 msgstr "Зелений"
 
 msgid "grid-%u.rgb"
-msgstr ""
+msgstr "grid-%u.rgb"
 
 msgid "Grow to fill"
 msgstr "Розширення на весь розділ"
@@ -2986,7 +2986,7 @@ msgid "Headphones, keyboards and other devices"
 msgstr "Навушники, клавіатури та інші пристрої"
 
 msgid "height="
-msgstr ""
+msgstr "height="
 
 msgid "Help and Support"
 msgstr "Довідка та підтримка"
@@ -3151,22 +3151,22 @@ msgid "How one page gives way to the next."
 msgstr "Як одна сторінка змінює іншу."
 
 msgid "http://"
-msgstr ""
+msgstr "http://"
 
 msgid "https://"
-msgstr ""
+msgstr "https://"
 
 msgid "https://github.com"
-msgstr ""
+msgstr "https://github.com"
 
 msgid "https://m.youtube.com"
-msgstr ""
+msgstr "https://m.youtube.com"
 
 msgid "https://www.google.com"
-msgstr ""
+msgstr "https://www.google.com"
 
 msgid "https://www.wikipedia.org"
-msgstr ""
+msgstr "https://www.wikipedia.org"
 
 msgid "Hz"
 msgstr "Гц"
@@ -3208,7 +3208,7 @@ msgid "In BOOT; mount userdata to see its systems"
 msgstr "У BOOT; змонтуйте userdata, щоб побачити його системи"
 
 msgid "In der Themenliste gespeichert"
-msgstr ""
+msgstr "Збережено в списку тем"
 
 msgid "In RAM, waiting for the card"
 msgstr "У RAM, чекає на карту"
@@ -3220,7 +3220,7 @@ msgid "In the repositories of %s"
 msgstr "У репозиторіях %s"
 
 msgid "in the same look"
-msgstr ""
+msgstr "у тому ж вигляді"
 
 msgid "Include beta versions"
 msgstr "Включати бета-версії"
@@ -3229,10 +3229,10 @@ msgid "Incompatible"
 msgstr "Несумісно"
 
 msgid "Incomplete editor backdrop"
-msgstr ""
+msgstr "Неповне тло редактора"
 
 msgid "Incomplete editor draft"
-msgstr ""
+msgstr "Неповна чернетка редактора"
 
 msgid "Incorrect Android password"
 msgstr "Неправильний пароль Android"
@@ -3241,13 +3241,13 @@ msgid "Incorrect Android password or PIN. Restart recovery before another attemp
 msgstr "Неправильний пароль або PIN Android. Перед новою спробою перезапустіть recovery. Форматування не почалося."
 
 msgid "index:value,..."
-msgstr ""
+msgstr "index:value,..."
 
 msgid "Indian Ocean"
 msgstr "Індійський океан"
 
 msgid "input blocked by the display"
-msgstr ""
+msgstr "введення заблоковано дисплеєм"
 
 msgid "Input delivery was not confirmed. Pending input was discarded and will not be replayed. Refresh to inspect the shell."
 msgstr "Доставку введення не підтверджено. Очікуване введення відкинуто й не повторюватиметься. Оновіть, щоб перевірити оболонку."
@@ -3421,13 +3421,13 @@ msgid "INTO"
 msgstr "КУДИ"
 
 msgid "Invalid backdrop dimensions"
-msgstr ""
+msgstr "Недійсні розміри тла"
 
 msgid "Invalid custom theme identifier"
-msgstr ""
+msgstr "Недійсний ідентифікатор власної теми"
 
 msgid "Invalid editor draft"
-msgstr ""
+msgstr "Недійсна чернетка редактора"
 
 msgid "Invalid pictures"
 msgstr "Недійсні зображення"
@@ -3487,10 +3487,10 @@ msgid "Journal step %u of %u"
 msgstr "Крок журналу %u з %u"
 
 msgid "Jpause"
-msgstr ""
+msgstr "Jpause"
 
 msgid "Jseek %u"
-msgstr ""
+msgstr "Jseek %u"
 
 msgid "July"
 msgstr "липня"
@@ -3499,7 +3499,7 @@ msgid "June"
 msgstr "червня"
 
 msgid "KBackspace"
-msgstr ""
+msgstr "KBackspace"
 
 msgid "KDE's login screen with Qt's virtual keyboard."
 msgstr "Екран входу KDE з віртуальною клавіатурою Qt."
@@ -3529,7 +3529,7 @@ msgid "Keep the verified Linux backup on the microSD card: Restore brings Linux 
 msgstr "Зберігайте перевірену копію Linux на microSD: Відновлення поверне Linux."
 
 msgid "KEnter"
-msgstr ""
+msgstr "KEnter"
 
 msgid "KEPT"
 msgstr "ЛИШАЄТЬСЯ"
@@ -3550,10 +3550,10 @@ msgid "Kernel and ramdisk"
 msgstr "Ядро та ramdisk"
 
 msgid "KernelSU"
-msgstr ""
+msgstr "KernelSU"
 
 msgid "KernelSU Next"
-msgstr ""
+msgstr "KernelSU Next"
 
 msgid "KEY FINGERPRINT"
 msgstr "ВІДБИТОК КЛЮЧА"
@@ -3748,7 +3748,7 @@ msgid "Looking for devices. Put a device into pairing mode."
 msgstr "Пошук пристроїв. Переведіть пристрій у режим створення пари."
 
 msgid "Low contrast. Some text may be hard to read."
-msgstr ""
+msgstr "Низький контраст. Частину тексту може бути важко прочитати."
 
 msgid "Made for newer vendors, level 6 and up: it may not start here. You can try it: this recovery stays, and stock Android can be flashed again."
 msgstr "Зроблено для новіших vendor, рівня 6 і вище: тут може не запуститися. Спробувати можна: Recovery лишається, а стоковий Android можна прошити знову."
@@ -3793,7 +3793,7 @@ msgid "Main shell: %s"
 msgstr "Основна оболонка: %s"
 
 msgid "Mains"
-msgstr ""
+msgstr "Mains"
 
 msgid "MAINTENANCE"
 msgstr "ОБСЛУГОВУВАННЯ"
@@ -3880,7 +3880,7 @@ msgid "microSD, partition %s"
 msgstr "microSD, розділ %s"
 
 msgid "Mindestens 8 Zeichen"
-msgstr ""
+msgstr "Щонайменше 8 символів"
 
 msgid "minimal"
 msgstr "мінімальний"
@@ -3913,10 +3913,10 @@ msgid "Module state saved. Refreshing the list."
 msgstr "Стан модуля збережено. Оновлюється список."
 
 msgid "Module ZIP"
-msgstr ""
+msgstr "ZIP модуля"
 
 msgid "Module ZIP installation is not available in recovery yet. "
-msgstr ""
+msgstr "Встановлення ZIP модулів у recovery поки недоступне. "
 
 msgid "Monday"
 msgstr "Понеділок"
@@ -4048,7 +4048,7 @@ msgid "NETWORK NAME"
 msgstr "НАЗВА МЕРЕЖІ"
 
 msgid "Neues System: Root, adb, Apps"
-msgstr ""
+msgstr "Нова система: root, adb, програми"
 
 msgid "Never"
 msgstr "Ніколи"
@@ -4093,7 +4093,7 @@ msgid "New system"
 msgstr "Нова система"
 
 msgid "New system: root, adb, apps"
-msgstr ""
+msgstr "Нова система: root, adb, програми"
 
 msgid "New tab"
 msgstr "Нова вкладка"
@@ -4144,7 +4144,7 @@ msgid "No completed backups"
 msgstr "Завершених копій немає"
 
 msgid "no completed copies"
-msgstr ""
+msgstr "немає завершених копій"
 
 msgid "No copy of Android found"
 msgstr "Копій Android не знайдено"
@@ -4264,7 +4264,7 @@ msgid "No recent screens"
 msgstr "Немає нещодавніх екранів"
 
 msgid "No release has a file this recovery can use"
-msgstr ""
+msgstr "Жоден випуск не має файлу, придатного для цього Recovery"
 
 msgid "No retry is started automatically. Inspect the backend result before another operation."
 msgstr "Автоматичний повтор не запускається. Перегляньте результат бекенда перед наступною операцією."
@@ -4297,7 +4297,7 @@ msgid "No valid export reported"
 msgstr "Дійсний експорт не повідомлено"
 
 msgid "No vendor fstab could be reviewed for a no-FBE install"
-msgstr ""
+msgstr "Не вдалося переглянути fstab у vendor для встановлення no-FBE"
 
 msgid "No verified report is available. Refresh or choose another package."
 msgstr "Перевіреного звіту немає. Оновіть або виберіть інший пакет."
@@ -4339,7 +4339,7 @@ msgid "Not a device tree"
 msgstr "Це не дерево пристроїв"
 
 msgid "Not a JPEG picture: "
-msgstr ""
+msgstr "Не зображення JPEG: "
 
 msgid "not a partition this recovery writes"
 msgstr "не розділ, який пише цей recovery"
@@ -4453,7 +4453,7 @@ msgid "Nothing plays"
 msgstr "Нічого не відтворюється"
 
 msgid "nothing to play"
-msgstr ""
+msgstr "нічого відтворювати"
 
 msgid "November"
 msgstr "листопада"
@@ -4537,7 +4537,7 @@ msgid "Only cache is wiped this way. Erase other volumes in Files"
 msgstr "Так очищується лише кеш. Інші томи стирайте у «Файлах»"
 
 msgid "Only files of these kinds: "
-msgstr ""
+msgstr "Лише файли цих видів: "
 
 msgid "Only media with 512-byte sectors are partitioned here"
 msgstr "Тут розбиваються лише носії із секторами по 512 байтів"
@@ -4612,10 +4612,10 @@ msgid "Open Wipe > Data for Android, verify the current Android password, then c
 msgstr "Відкрийте Очищення > Дані для Android, перевірте поточний пароль Android і підтвердьте форматування. Потім поверніться до встановлення."
 
 msgid "openfd-paused\n"
-msgstr ""
+msgstr "openfd-paused\n"
 
 msgid "openfd\n"
-msgstr ""
+msgstr "openfd\n"
 
 msgid "Opening Samsung Download"
 msgstr "Перехід у Samsung Download"
@@ -4660,10 +4660,10 @@ msgid "Other partitions"
 msgstr "Інші розділи"
 
 msgid "Out of memory"
-msgstr ""
+msgstr "Бракує пам'яті"
 
 msgid "output %s\n"
-msgstr ""
+msgstr "output %s\n"
 
 msgid "Output sequence or encoding changed. Refresh the shell state; input has been paused."
 msgstr "Послідовність або кодування виводу змінилися. Оновіть стан оболонки; введення призупинено."
@@ -4819,10 +4819,10 @@ msgid "Pattern transfer is not yet verified."
 msgstr "Передачу ключа ще не перевірено."
 
 msgid "pause\n"
-msgstr ""
+msgstr "pause\n"
 
 msgid "payload.bin/"
-msgstr ""
+msgstr "payload.bin/"
 
 msgid "Performance cores"
 msgstr "Продуктивні ядра"
@@ -4867,7 +4867,7 @@ msgid "Photos (%d)"
 msgstr "Фото (%d)"
 
 msgid "photos,videos"
-msgstr ""
+msgstr "photos,videos"
 
 msgid "Pick a partition, then an image from SD, USB stick or phone storage."
 msgstr "Виберіть розділ, а потім образ із SD, флешки чи пам'яті телефона."
@@ -4909,7 +4909,7 @@ msgid "Player"
 msgstr "Плеєр"
 
 msgid "playing="
-msgstr ""
+msgstr "playing="
 
 msgid "Please wait"
 msgstr "Зачекайте"
@@ -4918,10 +4918,10 @@ msgid "Podcasts"
 msgstr "Подкасти"
 
 msgid "Portable Kopie wird erstellt"
-msgstr ""
+msgstr "Створення переносимої копії"
 
 msgid "position="
-msgstr ""
+msgstr "position="
 
 msgid "Power"
 msgstr "Живлення"
@@ -5011,10 +5011,10 @@ msgid "Quit browser"
 msgstr "Вийти з браузера"
 
 msgid "qwertyuiop[]"
-msgstr ""
+msgstr "qwertyuiop[]"
 
 msgid "QWERTYUIOP{}"
-msgstr ""
+msgstr "QWERTYUIOP{}"
 
 msgid "Rainbow"
 msgstr "Веселка"
@@ -5161,7 +5161,7 @@ msgid "Reading the system on userdata..."
 msgstr "Читання системи на userdata..."
 
 msgid "Reading the vendor on the phone"
-msgstr ""
+msgstr "Читання vendor на телефоні"
 
 msgid "Reading USB status..."
 msgstr "Читання стану USB..."
@@ -5173,7 +5173,7 @@ msgid "Reading..."
 msgstr "Читання..."
 
 msgid "Ready"
-msgstr ""
+msgstr "Готово"
 
 msgid "Ready from the Android app: %s"
 msgstr "Готово із застосунку Android: %s"
@@ -5359,7 +5359,7 @@ msgid "Remove"
 msgstr "Вилучити"
 
 msgid "Remove a custom theme first"
-msgstr ""
+msgstr "Спершу видаліть власну тему"
 
 msgid "Remove compiled Android runtime files"
 msgstr "Видалення скомпільованих файлів середовища Android"
@@ -5434,16 +5434,16 @@ msgid "Restart into Android"
 msgstr "Перезапустити в Android"
 
 msgid "Restart into Android."
-msgstr ""
+msgstr "Перезапустіть в Android."
 
 msgid "Restart into Android. The first start takes several minutes."
 msgstr "Перезапустіть в Android. Перший запуск триває кілька хвилин."
 
 msgid "Restart into Android. To return to the earlier system: its image in Files, Flash to a partition, "
-msgstr ""
+msgstr "Перезапустіть в Android. Щоб повернути попередню систему: її образ у «Файлах», «Прошити в розділ», "
 
 msgid "Restart into Android. To return to the earlier system: Restore, this copy of the partitions"
-msgstr ""
+msgstr "Перезапустіть в Android. Щоб повернути попередню систему: «Відновлення», ця копія розділів"
 
 msgid "Restart into Samsung Download mode?"
 msgstr "Перезапустити в Samsung Download?"
@@ -5509,13 +5509,13 @@ msgid "Restore the previous root filesystem using the saved transaction. Shared 
 msgstr "Відновити попередню кореневу ФС за збереженою транзакцією. Спільний /home лишається на місці."
 
 msgid "Restore to Android"
-msgstr ""
+msgstr "На Android"
 
 msgid "Restored into %s."
 msgstr "Відновлено в %s."
 
 msgid "Restoring Android data"
-msgstr ""
+msgstr "Відновлення даних Android"
 
 msgid "Restoring BOOT"
 msgstr "Відновлення BOOT"
@@ -5524,7 +5524,7 @@ msgid "Restoring identity partitions must be confirmed"
 msgstr "Відновлення розділів треба підтвердити"
 
 msgid "Restoring shared files"
-msgstr ""
+msgstr "Відновлення спільних файлів"
 
 msgid "Restoring userdata"
 msgstr "Відновлення userdata"
@@ -5536,7 +5536,7 @@ msgid "Resume switch"
 msgstr "Продовжити перемикання"
 
 msgid "Resumption is a no go"
-msgstr ""
+msgstr "Продовження не працює"
 
 msgid "Retry available in %u s"
 msgstr "Повторна спроба через %u с"
@@ -5719,7 +5719,7 @@ msgid "Save downloads to"
 msgstr "Куди зберігати завантаження"
 
 msgid "Save it, install another, bring the data back"
-msgstr ""
+msgstr "Зберегти, встановити інший, повернути дані"
 
 msgid "Save or discard edits before changing storage mounts."
 msgstr "Збережіть або скасуйте зміни перед зміною монтування."
@@ -5800,7 +5800,7 @@ msgid "saved system"
 msgstr "збережена система"
 
 msgid "Saved to the theme list"
-msgstr ""
+msgstr "Збережено в списку тем"
 
 msgid "Saved until reboot: no writable storage"
 msgstr "Збережено до перезавантаження: немає носія із записом"
@@ -5896,10 +5896,10 @@ msgid "Security patch"
 msgstr "Патч безпеки"
 
 msgid "seek %u\n"
-msgstr ""
+msgstr "seek %u\n"
 
 msgid "seek 0\n"
-msgstr ""
+msgstr "seek 0\n"
 
 msgid "Select a completed snapshot."
 msgstr "Виберіть завершений знімок."
@@ -5988,14 +5988,17 @@ msgstr "Скрипт налаштування має бути на зовніш�
 msgid "sh in a shell, in this file's folder"
 msgstr "Запустити sh в оболонці у папці цього файлу"
 
+msgid "Share both volumes"
+msgstr "Спільний доступ до обох томів"
+
 msgid "Share one mounted volume with this computer."
 msgstr "Поділіться одним змонтованим томом із цим комп'ютером."
 
 msgid "share,most,height"
-msgstr ""
+msgstr "share,most,height"
 
 msgid "Shared files"
-msgstr ""
+msgstr "Спільні файли"
 
 msgid "Shared files require the same group names and GIDs"
 msgstr "Спільні файли вимагають тих самих назв і номерів груп"
@@ -6037,7 +6040,7 @@ msgid "Shut down"
 msgstr "Завершити роботу"
 
 msgid "Sichern, ein anderes installieren, Daten zurückholen"
-msgstr ""
+msgstr "Зберегти, встановити інший, повернути дані"
 
 msgid "Sign-in"
 msgstr "Вхід"
@@ -6172,7 +6175,7 @@ msgid "State"
 msgstr "Стан"
 
 msgid "state "
-msgstr ""
+msgstr "state "
 
 msgid "Status unavailable"
 msgstr "Стан недоступний"
@@ -6244,7 +6247,7 @@ msgid "Stop USB sharing"
 msgstr "Зупинити спільний доступ USB"
 
 msgid "stop\n"
-msgstr ""
+msgstr "stop\n"
 
 msgid "Stopping sharing..."
 msgstr "Зупинення спільного доступу..."
@@ -6316,7 +6319,7 @@ msgid "Swipe up to unlock"
 msgstr "Проведіть вгору, щоб розблокувати"
 
 msgid "Switch Android"
-msgstr ""
+msgstr "Перемкнути Android"
 
 msgid "Switch system"
 msgstr "Перемкнути систему"
@@ -6337,7 +6340,7 @@ msgid "Symbolic link"
 msgstr "Символьне посилання"
 
 msgid "Synthetic preview: this is not a phone capture."
-msgstr ""
+msgstr "Синтетичний перегляд: це не дані з телефона."
 
 msgid "SYSTEM"
 msgstr "СИСТЕМА"
@@ -6454,10 +6457,10 @@ msgid "Terminal colors added"
 msgstr "Кольори термінала додано"
 
 msgid "Terminal text is hard to read"
-msgstr ""
+msgstr "Текст термінала важко читати"
 
 msgid "text %d %d %d %d %d %s\n"
-msgstr ""
+msgstr "text %d %d %d %d %d %s\n"
 
 msgid "Text and icons lie under the glass"
 msgstr "Текст та іконки лежать під склом"
@@ -6544,7 +6547,7 @@ msgid "The archive holds no image this recovery can flash."
 msgstr "В архіві немає образу, який цей recovery може прошити."
 
 msgid "The archive holds something other than pictures: "
-msgstr ""
+msgstr "В архіві є не лише зображення: "
 
 msgid "The archive holds something that is not a plain file"
 msgstr "В архіві є щось, що не є звичайним файлом"
@@ -6646,7 +6649,7 @@ msgid "The BOOT in the firmware is damaged: its AVB hash does not match"
 msgstr "BOOT у прошивці пошкоджено: його AVB-хеш не збігається"
 
 msgid "The boot logo and the warning screens are replaced by these pictures"
-msgstr ""
+msgstr "Логотип завантаження й екрани попереджень буде замінено цими зображеннями"
 
 msgid "The BOOT that was there is kept on cache:"
 msgstr "BOOT, що був там, збережено в кеші:"
@@ -6667,7 +6670,7 @@ msgid "The bootloader, the modem, this recovery, Android's data and the recovery
 msgstr "Завантажувач, модем, це рекавері, дані Android і налаштування рекавері в cache йому недоступні. Наявний BOOT спершу зберігається в cache."
 
 msgid "the browser's window"
-msgstr ""
+msgstr "вікно браузера"
 
 msgid "The card cannot be partitioned now. Read it again."
 msgstr "Зараз картку розбити не можна. Прочитайте її ще раз."
@@ -6744,6 +6747,9 @@ msgstr "Стиснений файл розпаковується надто до
 msgid "The compressed file unpacks larger than a BOOT can be"
 msgstr "Стиснений файл розпаковується більшим, ніж може бути BOOT"
 
+msgid "The computer sees two storages"
+msgstr "Комп’ютер бачить два сховища"
+
 msgid "The confirmation expired. Data is unchanged. Verify the current Android password again."
 msgstr "Підтвердження прострочено. Дані не змінено. Введіть правильний пароль Android знову."
 
@@ -6757,7 +6763,7 @@ msgid "The copy helper did not return a result."
 msgstr "Помічник копій не повернув результату."
 
 msgid "The copy of this system could not be verified: nothing was written"
-msgstr ""
+msgstr "Копію цієї системи не вдалося перевірити: нічого не записано"
 
 msgid "The current access mode is unchanged. Unmount data and restart recovery to choose another mode."
 msgstr "Поточний режим доступу збережено. Відмонтуйте дані та перезапустіть recovery, щоб вибрати інший режим."
@@ -6814,10 +6820,10 @@ msgid "The download is larger than its release says"
 msgstr "Завантаження більше, ніж вказано у випуску"
 
 msgid "The download is no AnyKernel3 ZIP with a kernel"
-msgstr ""
+msgstr "Завантажене — не ZIP AnyKernel3 з ядром"
 
 msgid "The download is no ZIP"
-msgstr ""
+msgstr "Завантажене — не ZIP"
 
 msgid "The downloaded image differs from the catalog. Try again."
 msgstr "Завантажений образ відрізняється від каталогу. Спробуйте ще раз."
@@ -6850,7 +6856,7 @@ msgid "The existing shell session is still starting..."
 msgstr "Наявний сеанс оболонки ще запускається..."
 
 msgid "The facts beside this copy are missing"
-msgstr ""
+msgstr "Бракує відомостей поряд із цією копією"
 
 msgid "The file changed after it was checked"
 msgstr "Файл змінився після перевірки"
@@ -6940,7 +6946,7 @@ msgid "The full installer status was not confirmed. Refresh before choosing an o
 msgstr "Повний стан інсталятора не підтверджено. Оновіть перед вибором операції."
 
 msgid "the full-screen video"
-msgstr ""
+msgstr "повноекранне відео"
 
 msgid "The GPU renderer failed: drawn by the CPU"
 msgstr "Збій GPU: скло малює процесор"
@@ -6949,7 +6955,7 @@ msgid "The header differs from the usual A22x boot layout"
 msgstr "Заголовок відрізняється від звичайної структури boot для A22x"
 
 msgid "the helper did not answer"
-msgstr ""
+msgstr "помічник не відповів"
 
 msgid "The helper did not describe the image."
 msgstr "Помічник не описав образ."
@@ -6958,7 +6964,7 @@ msgid "The helper did not return a result."
 msgstr "Помічник не повернув результат."
 
 msgid "The helper did not say where the image was put."
-msgstr ""
+msgstr "Помічник не повідомив, куди поклав образ."
 
 msgid "The helper returned an incomplete result. Refresh before continuing."
 msgstr "Помічник повернув неповний результат. Оновіть стан."
@@ -7138,7 +7144,7 @@ msgid "The kernel keeps this partition read-only"
 msgstr "Ядро тримає цей розділ лише для читання"
 
 msgid "The kernel ZIP is larger than this recovery takes"
-msgstr ""
+msgstr "ZIP ядра більший, ніж приймає це recovery"
 
 msgid "THE KERNEL'S LAST LINES"
 msgstr "ОСТАННІ РЯДКИ ЯДРА"
@@ -7408,7 +7414,7 @@ msgid "The path is hidden. After drawing, tap Unlock."
 msgstr "Лінію приховано. Після жесту натисніть «Розблокувати»."
 
 msgid "The payload has no such partition"
-msgstr ""
+msgstr "У payload немає такого розділу"
 
 msgid "The phone details are not available yet."
 msgstr "Дані про телефон поки недоступні."
@@ -7564,10 +7570,10 @@ msgid "The screen goes dark when the phone is off."
 msgstr "Екран згасне, коли телефон вимкнеться."
 
 msgid "the screen kept dark"
-msgstr ""
+msgstr "екран лишався темним"
 
 msgid "the screen off"
-msgstr ""
+msgstr "екран вимкнено"
 
 msgid "The screen turns off when the phone is not touched. Press Power to wake it; operations keep running."
 msgstr "Екран вимикається, коли телефона не торкаються. Кнопка живлення вмикає його; операції тривають."
@@ -7621,7 +7627,7 @@ msgid "The setup script must be a text file"
 msgstr "Скрипт налаштування має бути текстовим файлом"
 
 msgid "the shade"
-msgstr ""
+msgstr "шторка"
 
 msgid "The shell has not stopped completely. The terminal remains open."
 msgstr "Оболонка не зупинилася повністю. Термінал лишається відкритим."
@@ -7648,7 +7654,7 @@ msgid "The switch is journaled, not fully atomic. If interrupted, return to Syst
 msgstr "Перемикання журнальоване, але не повністю атомарне. Якщо його перервано, поверніться до Систем і виберіть продовження чи відкат. Запуск Linux заблоковано до завершення журналу."
 
 msgid "The system image exceeds the automatic 64 MiB rollback limit. A complete previous image set is required."
-msgstr ""
+msgstr "Образ системи перевищує автоматичну межу відкату 64 МіБ. Потрібен повний набір попередніх образів."
 
 msgid "The system manager did not return a valid result."
 msgstr "Менеджер систем не повернув дійсного результату."
@@ -7660,7 +7666,7 @@ msgid "The system on userdata could not be read"
 msgstr "Систему на userdata не вдалося прочитати"
 
 msgid "The system or the image changed since the review. Review it again"
-msgstr ""
+msgstr "Система або образ змінилися після перегляду. Перегляньте знову"
 
 msgid "The system transaction completed. Read the refreshed active system before restarting Linux."
 msgstr "Транзакцію системи завершено. Перегляньте оновлену активну систему перед перезапуском Linux."
@@ -7672,7 +7678,7 @@ msgid "The system was written and checked; apps, their data and root stay. The f
 msgstr "Систему записано й перевірено; застосунки, їхні дані й root лишаються. Перший запуск триває кілька хвилин."
 
 msgid "The target build has no qualified recovery decrypt profile."
-msgstr ""
+msgstr "Цільова збірка не має кваліфікованого профілю розшифрування в recovery."
 
 msgid "The terminal helper did not return a valid response."
 msgstr "Помічник термінала не повернув дійсної відповіді."
@@ -7690,7 +7696,7 @@ msgid "The theme helper did not return a valid result."
 msgstr "Помічник тем не повернув правильного результату."
 
 msgid "The theme was removed"
-msgstr ""
+msgstr "Тему видалено"
 
 msgid "The unlocked session was not confirmed. Refresh the volume state."
 msgstr "Розблокування сесії не підтверджено. Оновіть стан розділу."
@@ -7726,7 +7732,7 @@ msgid "The vendor's fstab is changed to ask for no encryption: anyone holding th
 msgstr "fstab у vendor змінюється, щоб не просити шифрування: будь-хто з телефоном у руках зможе прочитати дані Android, а це recovery копіює їх без пароля."
 
 msgid "the video window"
-msgstr ""
+msgstr "вікно відео"
 
 msgid "The volume changed while this page was open. Refreshing its current state. Review it before trying again."
 msgstr "Розділ змінився, поки ця сторінка була відкрита. Оновлюємо його стан. Перевірте його перед новою спробою."
@@ -7792,7 +7798,7 @@ msgid "THEIR INSTALLERS RUN AS ROOT"
 msgstr "ІНСТАЛЯТОРИ ПРАЦЮЮТЬ З ПРАВАМИ ROOT"
 
 msgid "Thema konnte nicht gespeichert werden."
-msgstr ""
+msgstr "Не вдалося зберегти тему."
 
 msgid "Theme"
 msgstr "Тема"
@@ -7804,13 +7810,13 @@ msgid "Theme file"
 msgstr "Файл теми"
 
 msgid "Theme name"
-msgstr ""
+msgstr "Назва теми"
 
 msgid "Theme removed"
 msgstr "Тему вилучено"
 
 msgid "Themenname"
-msgstr ""
+msgstr "Назва теми"
 
 msgid "There is no Android boot image header"
 msgstr "Немає заголовка образу boot Android"
@@ -7831,7 +7837,7 @@ msgid "There is no Linux system on userdata"
 msgstr "На userdata немає системи Linux"
 
 msgid "There is no room on this volume for the image of this partition"
-msgstr ""
+msgstr "На цьому томі немає місця для образу цього розділу"
 
 msgid "There is no room to keep the old content first: free space on cache or insert a card"
 msgstr "Немає місця, щоб спершу зберегти старий вміст: звільніть місце на cache або вставте картку"
@@ -7963,7 +7969,7 @@ msgid "This file is not a 7z archive"
 msgstr "Цей файл не є архівом 7z"
 
 msgid "This file is not a boot logo archive (up_param): a tar of JPEG pictures"
-msgstr ""
+msgstr "Цей файл не архів логотипів завантаження (up_param): tar із зображеннями JPEG"
 
 msgid "This file is not a DTBO image"
 msgstr "Це не образ DTBO"
@@ -7999,7 +8005,7 @@ msgid "This filesystem has no qualified POSIX permissions interface"
 msgstr "Ця файлова система не має перевіреного інтерфейсу дозволів POSIX"
 
 msgid "This filesystem is not offered for files"
-msgstr ""
+msgstr "Ця файлова система не пропонується для файлів"
 
 msgid "This firmware cannot be installed"
 msgstr "Цю прошивку неможливо встановити"
@@ -8053,7 +8059,7 @@ msgid "This is not a backup of this kind"
 msgstr "Це не копія цього виду"
 
 msgid "This is not a boot logo archive (up_param): "
-msgstr ""
+msgstr "Це не архів логотипів завантаження (up_param): "
 
 msgid "This is not a complete ZIP archive"
 msgstr "Це не цілий архів ZIP"
@@ -8095,7 +8101,7 @@ msgid "This network is not saved."
 msgstr "Цю мережу не збережено."
 
 msgid "This pair of Android builds has not passed hardware qualification."
-msgstr ""
+msgstr "Ця пара збірок Android не пройшла апаратної кваліфікації."
 
 msgid "This pair was checked with another BOOT, vendor or encryption than this phone has now: install it with the data erased."
 msgstr "Цю пару перевірено з іншим BOOT, vendor або шифруванням, ніж зараз на телефоні: встановіть її зі стиранням даних."
@@ -8110,7 +8116,7 @@ msgid "This partition is too large to save first"
 msgstr "Цей розділ завеликий для попереднього збереження"
 
 msgid "This partition of the payload is not written by this recovery"
-msgstr ""
+msgstr "Цей розділ payload це recovery не записує"
 
 msgid "This phone"
 msgstr "Цей телефон"
@@ -8191,7 +8197,7 @@ msgid "This theme has the glass of Windows 7"
 msgstr "У цій темі скло як у Windows 7"
 
 msgid "This update cannot keep the data"
-msgstr ""
+msgstr "Це оновлення не може зберегти дані"
 
 msgid "This uses a normal unmount. Busy filesystems are refused. The backup destination stays mounted and userdata remains offline until you choose to mount it again in Files."
 msgstr "Використовується звичайне розмонтування. Зайняті ФС відхиляються. Місце для копій лишається змонтованим, а userdata — розмонтованим, поки ви знову не змонтуєте його у Файлах."
@@ -8239,7 +8245,7 @@ msgid "Time zone"
 msgstr "Часовий пояс"
 
 msgid "title "
-msgstr ""
+msgstr "title "
 
 msgid "TO"
 msgstr "КУДИ"
@@ -8320,7 +8326,7 @@ msgid "Two files bring the same partition. Keep one firmware in the folder."
 msgstr "Два файли містять той самий розділ. Залиште в теці одну прошивку."
 
 msgid "TWRP- / OrangeFox-Sicherung prüfen"
-msgstr ""
+msgstr "Перевірити копію TWRP / OrangeFox"
 
 msgid "Type"
 msgstr "Тип"
@@ -8359,7 +8365,7 @@ msgid "Unknown kind of backup"
 msgstr "Невідомий вид копії"
 
 msgid "Unknown kind of files"
-msgstr ""
+msgstr "Невідомий вид файлів"
 
 msgid "Unknown phone"
 msgstr "Невідомий телефон"
@@ -8458,7 +8464,7 @@ msgid "Uptime"
 msgstr "Час роботи"
 
 msgid "USB"
-msgstr ""
+msgstr "USB"
 
 msgid "USB address unavailable"
 msgstr "Адреса USB недоступна"
@@ -8503,7 +8509,7 @@ msgid "Use exactly four octal digits, for example 0644 or 0755."
 msgstr "Використовуйте рівно чотири вісімкові цифри, наприклад 0644 або 0755."
 
 msgid "Use the installed framework's Android app. The recovery module manager "
-msgstr ""
+msgstr "Використовуйте застосунок Android встановленого framework. Менеджер модулів recovery "
 
 msgid "Use the verified APatch Manager APK"
 msgstr "Використати перевірений APK APatch Manager"
@@ -8716,13 +8722,13 @@ msgid "Video"
 msgstr "Відео"
 
 msgid "video %d %d\n"
-msgstr ""
+msgstr "video %d %d\n"
 
 msgid "Video player"
 msgstr "Відеоплеєр"
 
 msgid "video="
-msgstr ""
+msgstr "video="
 
 msgid "Videos you add from Files show here."
 msgstr "Тут з’являються відео, додані з «Файлів»."
@@ -8749,7 +8755,7 @@ msgid "Volume"
 msgstr "Том"
 
 msgid "volume %d\n"
-msgstr ""
+msgstr "volume %d\n"
 
 msgid "Volume settings"
 msgstr "Параметри тому"
@@ -8761,7 +8767,7 @@ msgid "Volume unmounted"
 msgstr "Том розмонтовано"
 
 msgid "wait a moment"
-msgstr ""
+msgstr "зачекайте хвилинку"
 
 msgid "Wait before trying again"
 msgstr "Зачекайте перед новою спробою"
@@ -8851,10 +8857,10 @@ msgid "Wi-Fi: %s  /  script: %s"
 msgstr "Wi-Fi: %s  /  скрипт: %s"
 
 msgid "width="
-msgstr ""
+msgstr "width="
 
 msgid "Wikipedia"
-msgstr ""
+msgstr "Wikipedia"
 
 msgid "WILL BE ERASED"
 msgstr "БУДЕ ВИДАЛЕНО"
@@ -8965,7 +8971,7 @@ msgid "Your photo as the background"
 msgstr "Ваше фото як фон"
 
 msgid "YouTube"
-msgstr ""
+msgstr "YouTube"
 
 msgid "ZIP with an installer"
 msgstr "ZIP з інсталятором"
@@ -8977,26 +8983,26 @@ msgid "Zoom with blur"
 msgstr "Зум із блюром"
 
 msgid "|ZXCVBNM<>?"
-msgstr ""
+msgstr "|ZXCVBNM<>?"
 
 msgid "Введіть назву до 47 байтів UTF-8."
-msgstr ""
+msgstr "Введіть назву до 47 байтів UTF-8."
 
 msgid "На Android"
-msgstr ""
+msgstr "На Android"
 
 msgid "Нова система: root, adb, програми"
-msgstr ""
+msgstr "Нова система: root, adb, програми"
 
 msgid "Перевірити копію TWRP / OrangeFox"
-msgstr ""
+msgstr "Перевірити копію TWRP / OrangeFox"
 
 msgid "Перевірка копії Data"
-msgstr ""
+msgstr "Перевірка копії Data"
 
 msgid "Перемкнути Android"
-msgstr ""
+msgstr "Перемкнути Android"
 
 msgid "Файли: APK"
-msgstr ""
+msgstr "Файли: APK"
 

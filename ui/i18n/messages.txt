@@ -1993,6 +1993,7 @@ Setup script
 Setup script source
 Setup scripts must be on external SD/USB storage
 sh in a shell, in this file's folder
+Share both volumes
 Share one mounted volume with this computer.
 share,most,height
 Shared files
@@ -2245,6 +2246,7 @@ The complete UTF-8 text and file hash were not returned. Editing is disabled.
 The compressed file is damaged
 The compressed file takes too long to unpack
 The compressed file unpacks larger than a BOOT can be
+The computer sees two storages
 The confirmation expired. Data is unchanged. Verify the current Android password again.
 The cookies of sites you are signed in to are kept on the phone's own storage, never on a card, and come back after a restart. The page cache stays in RAM. Clearing removes all of them now.
 The copy changed after it was listed

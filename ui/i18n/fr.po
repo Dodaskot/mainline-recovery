@@ -10,7 +10,7 @@ msgid "  /  skip-identical"
 msgstr "  /  ignorer les identiques"
 
 msgid " (drive)"
-msgstr ""
+msgstr " (lecteur)"
 
 msgid " / preview truncated"
 msgstr " / aperçu tronqué"
@@ -22,7 +22,7 @@ msgid " / unsaved"
 msgstr " / non enregistré"
 
 msgid " and "
-msgstr ""
+msgstr " et "
 
 msgid " and %u more"
 msgstr " et %u de plus"
@@ -34,13 +34,13 @@ msgid " bytes skipped / %s"
 msgstr " octets ignorés / %s"
 
 msgid " MiB"
-msgstr ""
+msgstr " MiB"
 
 msgid " nothing to mount"
-msgstr ""
+msgstr " rien à monter"
 
 msgid " over "
-msgstr ""
+msgstr " par "
 
 msgid "%.120s / %.24s / %s free"
 msgstr "%.120s / %.24s / %s libres"
@@ -49,13 +49,13 @@ msgid "%s  /  for %s"
 msgstr "%s  /  pour %s"
 
 msgid "%s  /  for %s, an update of the one installed"
-msgstr ""
+msgstr "%s  /  pour %s, mise à jour de celui installé"
 
 msgid "%s  /  from the catalog, %s download"
 msgstr "%s  /  du catalogue, %s à télécharger"
 
 msgid "%s  ·  %s  ·  Download/"
-msgstr ""
+msgstr "%s  ·  %s  ·  Download/"
 
 msgid "%s %s is in BOOT. The Magisk app that manages root can be installed by Android at its next start: the button below gets it from github.com/topjohnwu/Magisk."
 msgstr "%s %s est dans le BOOT. Android peut installer l'application Magisk qui gère le root à son prochain démarrage : le bouton ci-dessous la récupère sur github.com/topjohnwu/Magisk."
@@ -139,22 +139,22 @@ msgid "5 min"
 msgstr "5 min"
 
 msgid "7 written"
-msgstr ""
+msgstr "7 écrites"
 
 msgid "8 to 63 characters without spaces, with a letter and a digit. It is kept nowhere: remember it."
 msgstr "De 8 à 63 caractères sans espaces, avec une lettre et un chiffre. Elle n’est conservée nulle part : retenez-la."
 
 msgid ":%dx%d"
-msgstr ""
+msgstr ":%dx%d"
 
 msgid "; %u device files left out"
 msgstr "; %u fichiers de périphérique ignorés"
 
 msgid "; output Bluetooth"
-msgstr ""
+msgstr "; sortie Bluetooth"
 
 msgid "\\zxcvbnm,./"
-msgstr ""
+msgstr "\\zxcvbnm,./"
 
 msgid "A backup can still be restored once one is installed"
 msgstr "Une sauvegarde pourra être restaurée dès qu’un système sera installé"
@@ -169,7 +169,7 @@ msgid "A block node does not match the kernel"
 msgstr "Un nœud de périphérique bloc ne correspond pas au noyau"
 
 msgid "A boot logo archive holds between 1 and 128 pictures"
-msgstr ""
+msgstr "Une archive de logos de démarrage contient de 1 à 128 images"
 
 msgid "A bundle made on a computer, with its manifest"
 msgstr "Un paquet préparé sur un ordinateur, avec son manifeste"
@@ -205,7 +205,7 @@ msgid "A computer is connected over SSH or SFTP: close that session, then try ag
 msgstr "Un ordinateur est connecté en SSH ou SFTP : fermez cette session, puis réessayez"
 
 msgid "a contact held from before (waits for its release)"
-msgstr ""
+msgstr "un contact maintenu d’avant (attend qu’il soit relâché)"
 
 msgid "A copy holds BOOT, super and the other partitions of Android. Recovery and cache are in no copy: a restore leaves them as they are."
 msgstr "Une copie contient BOOT, super et les autres partitions d’Android. Recovery et cache ne sont dans aucune copie : une restauration les laisse en l’état."
@@ -322,7 +322,7 @@ msgid "A new folder A22xIdentityBackups is written with every partition and its 
 msgstr "Un nouveau dossier est écrit dans A22xIdentityBackups avec chaque partition et sa somme de contrôle. Gardez-le aussi hors du téléphone : aucune image ni aucun firmware ne le contient."
 
 msgid "A new Linux system from this image or archive; its plan comes first"
-msgstr ""
+msgstr "Un nouveau système Linux depuis cette image ou archive ; son plan d’abord"
 
 msgid "A new partition table for an SD card or a USB drive."
 msgstr "Une nouvelle table de partitions pour une carte SD ou une clé USB."
@@ -364,7 +364,7 @@ msgid "A private RAM directory is required for this reviewed plan."
 msgstr "Ce plan vérifié nécessite un répertoire privé en RAM."
 
 msgid "A private recovery directory is required for this script."
-msgstr ""
+msgstr "Ce script nécessite un répertoire privé du recovery."
 
 msgid "A private runtime directory is required for reviewed plans."
 msgstr "Les plans vérifiés nécessitent un répertoire d'exécution privé."
@@ -382,13 +382,13 @@ msgid "A qualified stock profile is not available in this recovery."
 msgstr "Aucun profil stock qualifié n'est disponible dans ce recovery."
 
 msgid "A reboot is required before another attempt."
-msgstr ""
+msgstr "Un redémarrage est nécessaire avant une nouvelle tentative."
 
 msgid "A recovery ZIP, as in TWRP: kernels, Magisk, add-ons"
-msgstr ""
+msgstr "Un ZIP de recovery, comme dans TWRP : noyaux, Magisk, extensions"
 
 msgid "A report that changes nothing: device, partitions, Android version"
-msgstr ""
+msgstr "Un rapport qui ne modifie rien : appareil, partitions, version d’Android"
 
 msgid "A required rootfs directory is missing or symlinked"
 msgstr "Un répertoire requis du système racine manque ou est un lien"
@@ -397,7 +397,7 @@ msgid "A reset restores the default theme, terminal colours, animation, navigati
 msgstr "Rétablit le thème, les couleurs du terminal, l’animation, la navigation, la vibration, la mise en veille, la luminosité et la fréquence de rafraîchissement. La langue, le fuseau horaire, le mot de passe et le verrouillage, les réseaux Wi-Fi et les clés sont conservés."
 
 msgid "A ROM ZIP, a GSI or Samsung firmware, reviewed before anything is written"
-msgstr ""
+msgstr "Un ZIP de ROM, une GSI ou un firmware Samsung, examiné avant toute écriture"
 
 msgid "A running shell was not confirmed. No additional session was started."
 msgstr "Aucun shell actif n'a été confirmé. Aucune autre session n'a été lancée."
@@ -424,7 +424,7 @@ msgid "A text login for a USB or Bluetooth keyboard. It starts the shell picked 
 msgstr "Connexion en mode texte pour un clavier USB ou Bluetooth. Elle lance l'interface choisie en dernier."
 
 msgid "A tile icon is hard to see"
-msgstr ""
+msgstr "Une icône de tuile est peu visible"
 
 msgid "A tool that makes filesystems is missing"
 msgstr "Un outil de création de systèmes de fichiers est absent"
@@ -472,10 +472,10 @@ msgid "Access stays open until the phone locks or restarts. The computer never s
 msgstr "L'accès reste ouvert jusqu'au verrouillage ou redémarrage. L'ordinateur ne voit jamais le mot de passe."
 
 msgid "Access: read and write"
-msgstr ""
+msgstr "Accès : lecture et écriture"
 
 msgid "Access: read-only"
-msgstr ""
+msgstr "Accès : lecture seule"
 
 msgid "ACCOUNT"
 msgstr "COMPTE"
@@ -493,7 +493,7 @@ msgid "Accounts made: %s"
 msgstr "Comptes créés : %s"
 
 msgid "ACTION=add"
-msgstr ""
+msgstr "ACTION=add"
 
 msgid "active"
 msgstr "actif"
@@ -559,10 +559,10 @@ msgid "Africa"
 msgstr "Afrique"
 
 msgid "After Android first boots, restoring old images may not restore migrated data or hardware-backed keys."
-msgstr ""
+msgstr "Après le premier démarrage d’Android, restaurer d’anciennes images peut ne pas rétablir les données migrées ni les clés matérielles."
 
 msgid "After verification, erasing needs a separate confirmation."
-msgstr ""
+msgstr "Après vérification, l’effacement exige une confirmation distincte."
 
 msgid "Afterwards: restart the system"
 msgstr "Ensuite : redémarrer le système"
@@ -571,13 +571,13 @@ msgid "Afterwards: stay in recovery"
 msgstr "Ensuite : rester dans le recovery"
 
 msgid "Aktuelles Thema bearbeiten"
-msgstr ""
+msgstr "Modifier le thème actuel"
 
 msgid "All"
 msgstr "Tout"
 
 msgid "All modules"
-msgstr ""
+msgstr "Tous les modules"
 
 msgid "All phones"
 msgstr "Tous les téléphones"
@@ -598,7 +598,7 @@ msgid "Allow"
 msgstr "Autoriser"
 
 msgid "Allow a pair not yet qualified (how a pair is qualified; not offered by the UI)"
-msgstr ""
+msgstr "Autoriser une paire pas encore qualifiée (comment une paire est qualifiée ; non proposé par l’interface)"
 
 msgid "Allow this computer"
 msgstr "Autoriser cet ordinateur"
@@ -616,7 +616,7 @@ msgid "Already fills the partition: %s"
 msgstr "Occupe déjà toute la partition : %s"
 
 msgid "Already on the partition"
-msgstr ""
+msgstr "Déjà sur la partition"
 
 msgid "Already the same: %s."
 msgstr "Déjà identiques : %s."
@@ -634,13 +634,13 @@ msgid "America"
 msgstr "Amérique"
 
 msgid "AMOLED"
-msgstr ""
+msgstr "AMOLED"
 
 msgid "An allowed computer is remembered. When the recovery has a password, it is asked as well."
 msgstr "Un ordinateur autorisé est mémorisé. Si le recovery a un mot de passe, il est aussi demandé."
 
 msgid "An Android system volume is in use. Close the operation using it and try again."
-msgstr ""
+msgstr "Un volume système Android est utilisé. Fermez l’opération qui l’utilise et réessayez."
 
 msgid "An ARM64 ISO, disk image (raw, qcow2, VHD), Vagrant box or rootfs archive."
 msgstr "Une ISO, une image disque (raw, qcow2, VHD), une box Vagrant ou une archive rootfs ARM64."
@@ -670,13 +670,13 @@ msgid "An SD card or a USB drive. A tap mounts it read-only."
 msgstr "Une carte SD ou une clé USB. Un appui la monte en lecture seule."
 
 msgid "An unfinished archive with this name already exists"
-msgstr ""
+msgstr "Une archive inachevée porte déjà ce nom"
 
 msgid "An update of this system that was checked on this phone: only the system is written. The way back is checked before anything is written; data the new system changes after its first start does not go back with it."
 msgstr "Une mise à jour de ce système vérifiée sur ce téléphone : seul le système est écrit. Le retour est vérifié avant toute écriture ; les données que le nouveau système modifie après son premier démarrage ne reviennent pas avec lui."
 
 msgid "an update this recovery cannot apply"
-msgstr ""
+msgstr "une mise à jour que ce recovery ne peut pas appliquer"
 
 msgid "An X11 login screen with an on-screen keyboard, made for Xfce."
 msgstr "Un écran de connexion X11 avec clavier à l'écran, conçu pour Xfce."
@@ -718,46 +718,46 @@ msgid "ANDROID DATA IS ERASED"
 msgstr "LES DONNÉES ANDROID SONT EFFACÉES"
 
 msgid "Android data is in use. Close file operations or USB sharing and try again."
-msgstr ""
+msgstr "Les données Android sont utilisées. Fermez les opérations sur les fichiers ou le partage USB et réessayez."
 
 msgid "Android data is mounted for writing."
 msgstr "Les données Android sont montées en écriture."
 
 msgid "Android data is mounted in Files. Unmount it there before planning a new Linux installation. Android data is never adopted as a Linux system."
-msgstr ""
+msgstr "Les données Android sont montées dans Fichiers. Démontez-les là avant de planifier une nouvelle installation Linux. Les données Android ne sont jamais reprises comme système Linux."
 
 msgid "Android data is mounted read-only."
 msgstr "Les données Android sont montées en lecture seule."
 
 msgid "Android data is read-only. Reopen it with write access before changing module state."
-msgstr ""
+msgstr "Les données Android sont en lecture seule. Rouvrez-les en écriture avant de modifier l’état des modules."
 
 msgid "Android data is unavailable."
-msgstr ""
+msgstr "Les données Android sont indisponibles."
 
 msgid "Android data is unlocked for this recovery session."
-msgstr ""
+msgstr "Les données Android sont déverrouillées pour cette session du recovery."
 
 msgid "Android data must be erased once for root on this Samsung: install Magisk first, then KernelSU Next"
-msgstr ""
+msgstr "Sur ce Samsung, le root exige d’effacer une fois les données Android : installez d’abord Magisk, puis KernelSU Next"
 
 msgid "Android data password"
-msgstr ""
+msgstr "Mot de passe des données Android"
 
 msgid "Android data was erased, but cache cleanup failed. Use Wipe cache separately. Do not repeat the data reset."
-msgstr ""
+msgstr "Les données Android ont été effacées, mais le nettoyage du cache a échoué. Utilisez Vider le cache séparément. Ne répétez pas la réinitialisation des données."
 
 msgid "Android data was reset, but cache could not be cleared. Do not repeat the data reset."
-msgstr ""
+msgstr "Les données Android ont été réinitialisées, mais le cache n’a pas pu être vidé. Ne répétez pas la réinitialisation des données."
 
 msgid "Android data: use Files / mounts to unmount"
-msgstr ""
+msgstr "Données Android : démontez-les dans Fichiers / montage"
 
 msgid "Android did not start"
 msgstr "Android n’a pas démarré"
 
 msgid "Android factory reset"
-msgstr ""
+msgstr "Réinitialisation d’usine d’Android"
 
 msgid "Android image"
 msgstr "Image Android"
@@ -769,7 +769,7 @@ msgid "Android images"
 msgstr "Images Android"
 
 msgid "Android installs the app after it starts; Magisk, KernelSU or APatch runs the step"
-msgstr ""
+msgstr "Android installe l’app après son démarrage ; Magisk, KernelSU ou APatch exécute l’étape"
 
 msgid "Android kernel"
 msgstr "Noyau Android"
@@ -781,10 +781,10 @@ msgid "Android matches the copy"
 msgstr "Android correspond déjà à la copie"
 
 msgid "Android modules"
-msgstr ""
+msgstr "Modules Android"
 
 msgid "Android mount was not verified. Refreshing state."
-msgstr ""
+msgstr "Le montage Android n’a pas été vérifié. Actualisation de l’état."
 
 msgid "Android partition inside super; opened for reading only"
 msgstr "Partition Android dans super ; ouverte en lecture seule"
@@ -799,19 +799,19 @@ msgid "Android partitions saved"
 msgstr "Partitions Android enregistrées"
 
 msgid "Android password"
-msgstr ""
+msgstr "Mot de passe Android"
 
 msgid "Android password verified. Confirmation lasts two minutes."
-msgstr ""
+msgstr "Mot de passe Android vérifié. La confirmation dure deux minutes."
 
 msgid "Android pattern"
-msgstr ""
+msgstr "Schéma Android"
 
 msgid "Android rebuilds these files during its next startup."
-msgstr ""
+msgstr "Android reconstruit ces fichiers à son prochain démarrage."
 
 msgid "Android removes the module on its next boot. Its uninstall script is not run in recovery."
-msgstr ""
+msgstr "Android supprime le module à son prochain démarrage. Son script de désinstallation n’est pas exécuté dans le recovery."
 
 msgid "Android restarted the phone itself %s seconds after its start."
 msgstr "Android a redémarré le téléphone de lui-même %s secondes après son démarrage."
@@ -829,7 +829,7 @@ msgid "Android system partitions"
 msgstr "Partitions système Android"
 
 msgid "Android unlock unavailable"
-msgstr ""
+msgstr "Déverrouillage Android indisponible"
 
 msgid "Android updated, data kept"
 msgstr "Android mis à jour, données conservées"
@@ -841,10 +841,10 @@ msgid "Android verified filesystem; writes are not qualified"
 msgstr "Système de fichiers Android vérifié ; l'écriture n'est pas qualifiée"
 
 msgid "Android verified the password, but recovery could not finish mounting the data."
-msgstr ""
+msgstr "Android a vérifié le mot de passe, mais le recovery n’a pas pu terminer le montage des données."
 
 msgid "Android wechseln"
-msgstr ""
+msgstr "Changer d’Android"
 
 msgid "Android's BOOT changed. On this Samsung, Android starts with a changed BOOT only after its data is formatted: everything in Android is erased, the SD card stays."
 msgstr "Le BOOT d'Android a changé. Sur ce Samsung, Android ne démarre avec un BOOT modifié qu'après le formatage de ses données : tout ce qui est dans Android est effacé, la carte SD reste."
@@ -886,16 +886,16 @@ msgid "Antarctica"
 msgstr "Antarctique"
 
 msgid "Any date"
-msgstr ""
+msgstr "Toute date"
 
 msgid "AOSP"
 msgstr "AOSP"
 
 msgid "AP, with BL, CP and CSC found beside it"
-msgstr ""
+msgstr "AP, avec BL, CP et CSC trouvés à côté"
 
 msgid "APatch"
-msgstr ""
+msgstr "APatch"
 
 msgid "APatch asks for it in its app in Android."
 msgstr "APatch la demande dans son app sous Android."
@@ -904,13 +904,13 @@ msgid "APatch is in it"
 msgstr "APatch y est"
 
 msgid "App data"
-msgstr ""
+msgstr "Données des apps"
 
 msgid "App store"
 msgstr "Logithèque"
 
 msgid "App-Daten"
-msgstr ""
+msgstr "Données des apps"
 
 msgid "Apply"
 msgstr "Appliquer"
@@ -940,7 +940,7 @@ msgid "Architecture"
 msgstr "Architecture"
 
 msgid "Archiv wird geprüft"
-msgstr ""
+msgstr "Vérification de l’archive"
 
 msgid "ARCHIVE"
 msgstr "ARCHIVE"
@@ -973,7 +973,7 @@ msgid "Arrived over adb: %s"
 msgstr "Reçu par adb : %s"
 
 msgid "artist "
-msgstr ""
+msgstr "artist "
 
 msgid "As above"
 msgstr "Comme ci-dessus"
@@ -991,16 +991,16 @@ msgid "As taken"
 msgstr "Tel que pris"
 
 msgid "asdfghjkl;'`"
-msgstr ""
+msgstr "asdfghjkl;'`"
 
 msgid "Asia"
 msgstr "Asie"
 
 msgid "Ask after recovery starts. Later mounts in this recovery session need no password."
-msgstr ""
+msgstr "Demander au démarrage du recovery. Les montages suivants de cette session n’exigent aucun mot de passe."
 
 msgid "Ask on the first mount. Later mounts in this recovery session need no password."
-msgstr ""
+msgstr "Demander au premier montage. Les montages suivants de cette session n’exigent aucun mot de passe."
 
 msgid "Asked at start and after the screen turns off"
 msgstr "Au démarrage et après l'extinction de l'écran"
@@ -1018,7 +1018,7 @@ msgid "At least 6 characters. It is kept nowhere and asked again after a restart
 msgstr "Au moins 6 caractères. Il n’est conservé nulle part et redemandé après un redémarrage : sans lui, les copies ne peuvent pas être ouvertes."
 
 msgid "At least 8 characters"
-msgstr ""
+msgstr "Au moins 8 caractères"
 
 msgid "At start"
 msgstr "Au démarrage"
@@ -1030,7 +1030,7 @@ msgid "Audio"
 msgstr "Audio"
 
 msgid "Auf Android"
-msgstr ""
+msgstr "Sur Android"
 
 msgid "August"
 msgstr "août"
@@ -1039,19 +1039,19 @@ msgid "Aurora"
 msgstr "Aurore"
 
 msgid "Aurora · compact"
-msgstr ""
+msgstr "Aurore · compact"
 
 msgid "Aurora · connecting"
-msgstr ""
+msgstr "Aurore · connexion"
 
 msgid "Aurora · devices"
-msgstr ""
+msgstr "Aurore · appareils"
 
 msgid "Aurora · expanded"
-msgstr ""
+msgstr "Aurore · déplié"
 
 msgid "Aurora · music"
-msgstr ""
+msgstr "Aurore · musique"
 
 msgid "Australia"
 msgstr "Australie"
@@ -1174,7 +1174,7 @@ msgid "Beaver"
 msgstr "Castor"
 
 msgid "becoming noisy"
-msgstr ""
+msgstr "becoming noisy"
 
 msgid "BEFORE INSTALLING"
 msgstr "AVANT L’INSTALLATION"
@@ -1258,10 +1258,10 @@ msgid "BOOT installation completed and independently verified."
 msgstr "Installation du BOOT terminée et vérifiée de façon indépendante."
 
 msgid "Boot logo and warning pictures"
-msgstr ""
+msgstr "Logo de démarrage et images d’avertissement"
 
 msgid "Boot logo pictures (tar)"
-msgstr ""
+msgstr "Images du logo de démarrage (tar)"
 
 msgid "BOOT must be unmounted and unused. Userdata may remain mounted. Keep microSD mounted with write access. The installer verifies the stored Linux backup, source and phone identity."
 msgstr "BOOT doit être démonté et inutilisé. Userdata peut rester monté. Gardez la microSD montée en écriture. L'installateur vérifie la sauvegarde Linux enregistrée, la source et l'identité du téléphone."
@@ -1285,7 +1285,7 @@ msgid "BOOT, DTBO, vbmeta and other images"
 msgstr "BOOT, DTBO, vbmeta et autres images"
 
 msgid "boot, recovery, vbmeta, super/system ... or an image inside an archive"
-msgstr ""
+msgstr "boot, recovery, vbmeta, super/system ... ou une image dans une archive"
 
 msgid "BOOT, super and the others, and Android's data as it lies there"
 msgstr "BOOT, super et les autres, et les données d’Android telles quelles"
@@ -1318,13 +1318,13 @@ msgid "Browser"
 msgstr "Navigateur"
 
 msgid "Browser connection busy"
-msgstr ""
+msgstr "Connexion du navigateur occupée"
 
 msgid "Browser settings"
 msgstr "Réglages du navigateur"
 
 msgid "Browser-downloads-"
-msgstr ""
+msgstr "Browser-downloads-"
 
 msgid "Build"
 msgstr "Build"
@@ -1354,7 +1354,7 @@ msgid "Cache has no room to keep this BOOT"
 msgstr "Pas de place dans le cache pour garder ce BOOT"
 
 msgid "Cache is in use. Close the operation using it and try again."
-msgstr ""
+msgstr "Le cache est utilisé. Fermez l’opération qui l’utilise et réessayez."
 
 msgid "Cache wiped"
 msgstr "Cache vidé"
@@ -1384,43 +1384,43 @@ msgid "Cancel image selection"
 msgstr "Annuler le choix de l'image"
 
 msgid "Cancel pending removal"
-msgstr ""
+msgstr "Annuler la suppression prévue"
 
 msgid "Cancel requires a fresh recovery boot."
-msgstr ""
+msgstr "L’annulation exige un nouveau démarrage du recovery."
 
 msgid "Cancel selection"
 msgstr "Annuler la sélection"
 
 msgid "Cancellation could not be started. Check state and restart recovery."
-msgstr ""
+msgstr "L’annulation n’a pas pu être lancée. Vérifiez l’état et redémarrez le recovery."
 
 msgid "Cancellation was not verified. Check recovery state."
-msgstr ""
+msgstr "L’annulation n’a pas été vérifiée. Vérifiez l’état du recovery."
 
 msgid "Cancelled. Restart recovery before unlocking again."
-msgstr ""
+msgstr "Annulé. Redémarrez le recovery avant de déverrouiller à nouveau."
 
 msgid "Cancelled. The recovery session remains available."
-msgstr ""
+msgstr "Annulé. La session du recovery reste disponible."
 
 msgid "Cancelling leaves the recovery session available."
-msgstr ""
+msgstr "L’annulation laisse la session du recovery disponible."
 
 msgid "Cancelling..."
 msgstr "Annulation..."
 
 msgid "Cannot open backup"
-msgstr ""
+msgstr "Impossible d’ouvrir la sauvegarde"
 
 msgid "Cannot prepare authentication pipe."
-msgstr ""
+msgstr "Impossible de préparer le canal d’authentification."
 
 msgid "Cannot protect Android password in memory."
-msgstr ""
+msgstr "Impossible de protéger le mot de passe Android en mémoire."
 
 msgid "Cannot start backup"
-msgstr ""
+msgstr "Impossible de lancer la sauvegarde"
 
 msgid "Card"
 msgstr "Carte"
@@ -1474,13 +1474,13 @@ msgid "Check backup integrity"
 msgstr "Vérifier l'intégrité"
 
 msgid "Check data preservation"
-msgstr ""
+msgstr "Vérifier la conservation des données"
 
 msgid "Check for updates"
-msgstr ""
+msgstr "Rechercher des mises à jour"
 
 msgid "Check if it suits this phone"
-msgstr ""
+msgstr "Vérifier s’il convient à ce téléphone"
 
 msgid "Check it before you rely on it."
 msgstr "Vérifiez-la avant de vous y fier."
@@ -1492,10 +1492,10 @@ msgid "Check that the device shows the same code"
 msgstr "Vérifiez que l'appareil affiche le même code"
 
 msgid "Check the current data state"
-msgstr ""
+msgstr "Vérifier l’état actuel des données"
 
 msgid "Check TWRP / OrangeFox backup"
-msgstr ""
+msgstr "Vérifier une sauvegarde TWRP / OrangeFox"
 
 msgid "Check: errors repaired"
 msgstr "Vérification : erreurs réparées"
@@ -1522,7 +1522,7 @@ msgid "Checking status..."
 msgstr "Vérification de l'état..."
 
 msgid "Checking the archive"
-msgstr ""
+msgstr "Vérification de l’archive"
 
 msgid "Checking the archive and its password"
 msgstr "Vérification de l'archive et de son mot de passe"
@@ -1537,7 +1537,7 @@ msgid "Checking the card"
 msgstr "Vérification de la carte"
 
 msgid "Checking the Data backup"
-msgstr ""
+msgstr "Vérification de la sauvegarde Data"
 
 msgid "Checking the filesystem"
 msgstr "Vérification du système de fichiers"
@@ -1588,7 +1588,7 @@ msgid "Chocolate"
 msgstr "Chocolat"
 
 msgid "Choose a filesystem. Android may ask you to verify its password."
-msgstr ""
+msgstr "Choisissez un système de fichiers. Android peut demander de vérifier son mot de passe."
 
 msgid "Choose a folder inside %s"
 msgstr "Choisissez un dossier dans %s"
@@ -1621,7 +1621,7 @@ msgid "Choose a theme file"
 msgstr "Choisir un fichier de thème"
 
 msgid "Choose a volume to format."
-msgstr ""
+msgstr "Choisissez un volume à formater."
 
 msgid "Choose an already mounted writable volume."
 msgstr "Choisissez un volume déjà monté en écriture."
@@ -1717,7 +1717,7 @@ msgid "Choose what to set up in the new system."
 msgstr "Choisissez ce qu'il faut configurer dans le nouveau système."
 
 msgid "Choose when to unlock Android data."
-msgstr ""
+msgstr "Choisissez quand déverrouiller les données Android."
 
 msgid "Choose where the image is stored."
 msgstr "Choisissez où se trouve l'image."
@@ -1735,7 +1735,7 @@ msgid "Chromium"
 msgstr "Chromium"
 
 msgid "Clean Android installation erases userdata. Check data preservation is a separate report and does not install anything."
-msgstr ""
+msgstr "Une installation propre d’Android efface userdata. Vérifier la conservation des données est un rapport distinct et n’installe rien."
 
 msgid "Clean install"
 msgstr "Installation propre"
@@ -1744,7 +1744,7 @@ msgid "Clean install: userdata is erased first"
 msgstr "Installation propre : userdata est d’abord effacé"
 
 msgid "Clear"
-msgstr ""
+msgstr "Effacer"
 
 msgid "Clear all"
 msgstr "Tout effacer"
@@ -1753,10 +1753,10 @@ msgid "Clear browsing data"
 msgstr "Effacer les données de navigation"
 
 msgid "Clear filters"
-msgstr ""
+msgstr "Effacer les filtres"
 
 msgid "Clears the Dalvik and ART runtime cache directories in Android Data."
-msgstr ""
+msgstr "Vide les répertoires du cache d’exécution Dalvik et ART dans les données Android."
 
 msgid "Clock"
 msgstr "Horloge"
@@ -1804,7 +1804,7 @@ msgid "Complete or roll back the pending system switch before booting Linux."
 msgstr "Terminez ou annulez le changement de système en attente avant de démarrer Linux."
 
 msgid "Complete system-image rollback before the first Android boot has not been verified."
-msgstr ""
+msgstr "Le retour arrière complet de l’image système avant le premier démarrage d’Android n’a pas été vérifié."
 
 msgid "Complete: %s  /  verified: %s  /  same device: %s"
 msgstr "Complète : %s  /  vérifiée : %s  /  même appareil : %s"
@@ -1831,25 +1831,25 @@ msgid "Confirm"
 msgstr "Confirmer"
 
 msgid "Confirm write access"
-msgstr ""
+msgstr "Confirmer l’accès en écriture"
 
 msgid "Confirmation expired"
-msgstr ""
+msgstr "Confirmation expirée"
 
 msgid "Confirmation lasts two minutes. Cancelling does not erase data."
-msgstr ""
+msgstr "La confirmation dure deux minutes. Annuler n’efface aucune donnée."
 
 msgid "Confirmation no longer valid"
-msgstr ""
+msgstr "Confirmation plus valable"
 
 msgid "Connect"
 msgstr "Se connecter"
 
 msgid "Connect a keyboard?"
-msgstr ""
+msgstr "Connecter un clavier ?"
 
 msgid "Connect at least 4 dots."
-msgstr ""
+msgstr "Reliez au moins 4 points."
 
 msgid "Connect from the computer attached by USB."
 msgstr "Connectez-vous depuis l'ordinateur relié en USB."
@@ -1909,7 +1909,7 @@ msgid "Copying"
 msgstr "Copie"
 
 msgid "Copying Android data"
-msgstr ""
+msgstr "Copie des données Android"
 
 msgid "Copying the system files"
 msgstr "Copie des fichiers système"
@@ -1924,7 +1924,7 @@ msgid "Could not launch the terminal client. No input will be retried automatica
 msgstr "Impossible de lancer le client du terminal. Aucune saisie ne sera renvoyée automatiquement."
 
 msgid "Could not open the Android password prompt."
-msgstr ""
+msgstr "Impossible d’ouvrir la demande du mot de passe Android."
 
 msgid "Could not prepare the complete edited text in RAM."
 msgstr "Impossible de préparer en RAM le texte modifié complet."
@@ -1933,13 +1933,13 @@ msgid "Could not prepare the selection in RAM."
 msgstr "Impossible de préparer la sélection en RAM."
 
 msgid "Could not save the theme. Try again."
-msgstr ""
+msgstr "Impossible d’enregistrer le thème. Réessayez."
 
 msgid "Could not start display control."
 msgstr "Impossible de lancer le contrôle d'affichage."
 
 msgid "Could not start the password check. Refresh the volume state."
-msgstr ""
+msgstr "Impossible de lancer la vérification du mot de passe. Actualisez l’état du volume."
 
 msgid "Create empty ext4 filesystem"
 msgstr "Créer un ext4 vide"
@@ -1948,16 +1948,16 @@ msgid "Create this text file. An existing file will not be overwritten."
 msgstr "Créer ce fichier texte. Un fichier existant ne sera pas écrasé."
 
 msgid "Creating a portable copy"
-msgstr ""
+msgstr "Création d’une copie portable"
 
 msgid "Current"
 msgstr "Courant"
 
 msgid "Current Android password required"
-msgstr ""
+msgstr "Mot de passe Android actuel requis"
 
 msgid "Current build"
-msgstr ""
+msgstr "Version actuelle"
 
 msgid "CURRENT DISPLAY MODE"
 msgstr "MODE D'AFFICHAGE ACTUEL"
@@ -1987,10 +1987,10 @@ msgid "Custom ROM"
 msgstr "ROM personnalisée"
 
 msgid "Dalvik / ART cache"
-msgstr ""
+msgstr "Cache Dalvik / ART"
 
 msgid "Dalvik / ART cache cleared"
-msgstr ""
+msgstr "Cache Dalvik / ART vidé"
 
 msgid "Dark and calm, the classic look"
 msgstr "Sombre et calme, le style classique"
@@ -2002,13 +2002,13 @@ msgid "Dark sites"
 msgstr "Sites sombres"
 
 msgid "Data could not be mounted. Refresh its current state."
-msgstr ""
+msgstr "Les données n’ont pas pu être montées. Actualisez leur état actuel."
 
 msgid "Data could not be unmounted safely. Formatting was not started. Close file operations and USB sharing, then inspect the current mount state."
-msgstr ""
+msgstr "Les données n’ont pas pu être démontées sans risque. Le formatage n’a pas été lancé. Fermez les opérations sur les fichiers et le partage USB, puis vérifiez l’état du montage."
 
 msgid "Data erased; cache needs cleanup"
-msgstr ""
+msgstr "Données effacées ; cache à nettoyer"
 
 msgid "Data for Android"
 msgstr "Données pour Android"
@@ -2017,43 +2017,43 @@ msgid "Data formatted for Android"
 msgstr "Données formatées pour Android"
 
 msgid "Data has not been changed."
-msgstr ""
+msgstr "Les données n’ont pas été modifiées."
 
 msgid "Data is already mounted. Its current access mode is shown below."
-msgstr ""
+msgstr "Les données sont déjà montées. Leur mode d’accès actuel est indiqué ci-dessous."
 
 msgid "Data is already unlocked. Restart recovery, then verify the current Android password before formatting."
-msgstr ""
+msgstr "Les données sont déjà déverrouillées. Redémarrez le recovery, puis vérifiez le mot de passe Android actuel avant le formatage."
 
 msgid "Data is mounted. Unmount it in Files before formatting."
-msgstr ""
+msgstr "Les données sont montées. Démontez-les dans Fichiers avant le formatage."
 
 msgid "Data is still mounted. Open Files to unmount it."
-msgstr ""
+msgstr "Les données sont encore montées. Ouvrez Fichiers pour les démonter."
 
 msgid "Data is unavailable. Refresh the volume list."
-msgstr ""
+msgstr "Les données sont indisponibles. Actualisez la liste des volumes."
 
 msgid "Data is unmounted. Enter the Android password to mount it again."
-msgstr ""
+msgstr "Les données sont démontées. Saisissez le mot de passe Android pour les remonter."
 
 msgid "Data is unmounted. The next mount will ask for its password."
-msgstr ""
+msgstr "Les données sont démontées. Le prochain montage demandera leur mot de passe."
 
 msgid "Data is unmounted. This session is unlocked, so it can be mounted again without a password."
-msgstr ""
+msgstr "Les données sont démontées. Cette session est déverrouillée : elles peuvent être remontées sans mot de passe."
 
 msgid "Data on userdata"
 msgstr "Données sur userdata"
 
 msgid "Data preservation report"
-msgstr ""
+msgstr "Rapport de conservation des données"
 
 msgid "Data that is kept keeps its encryption"
-msgstr ""
+msgstr "Les données conservées gardent leur chiffrement"
 
 msgid "Data-Sicherung wird geprüft"
-msgstr ""
+msgstr "Vérification de la sauvegarde Data"
 
 msgid "Date and time"
 msgstr "Date et heure"
@@ -2065,37 +2065,37 @@ msgid "Date modified, oldest first"
 msgstr "Date de modification, anciens d'abord"
 
 msgid "Dateien: alle"
-msgstr ""
+msgstr "Fichiers : tous"
 
 msgid "Dateien: APK"
-msgstr ""
+msgstr "Fichiers : APK"
 
 msgid "Dateien: Archive"
-msgstr ""
+msgstr "Fichiers : archives"
 
 msgid "Dateien: Audio"
-msgstr ""
+msgstr "Fichiers : audio"
 
 msgid "Dateien: Dokumente"
-msgstr ""
+msgstr "Fichiers : documents"
 
 msgid "Dateien: Fotos und Videos"
-msgstr ""
+msgstr "Fichiers : photos et vidéos"
 
 msgid "Daylight"
 msgstr "Lumière du jour"
 
 msgid "Daylight · devices"
-msgstr ""
+msgstr "Lumière du jour · appareils"
 
 msgid "Daylight · expanded"
-msgstr ""
+msgstr "Lumière du jour · déplié"
 
 msgid "Debian"
 msgstr "Debian"
 
 msgid "Debian GNU/Linux 13 (trixie)"
-msgstr ""
+msgstr "Debian GNU/Linux 13 (trixie)"
 
 msgid "Debian, Ubuntu and more"
 msgstr "Debian, Ubuntu et plus"
@@ -2167,7 +2167,7 @@ msgid "Details"
 msgstr "Détails"
 
 msgid "DEV="
-msgstr ""
+msgstr "DEV="
 
 msgid "Device"
 msgstr "Appareil"
@@ -2182,7 +2182,7 @@ msgid "Devices and Printers"
 msgstr "Périphériques et imprimantes"
 
 msgid "DEVNAME=input/event"
-msgstr ""
+msgstr "DEVNAME=input/event"
 
 msgid "Diagnostic logs may include filenames, hardware identifiers and network details. Inspect the archive before sharing it."
 msgstr "Les journaux de diagnostic peuvent contenir des noms de fichiers, des identifiants matériels et des informations réseau. Examinez l'archive avant de la partager."
@@ -2203,13 +2203,13 @@ msgid "Did not start on this phone"
 msgstr "N’a pas démarré sur ce téléphone"
 
 msgid "Disable all modules"
-msgstr ""
+msgstr "Désactiver tous les modules"
 
 msgid "Disable module"
-msgstr ""
+msgstr "Désactiver le module"
 
 msgid "Disabling a module does not undo changes it already made. Removal is completed by its framework on the next Android boot."
-msgstr ""
+msgstr "Désactiver un module n’annule pas les modifications déjà faites. La suppression est achevée par son framework au prochain démarrage d’Android."
 
 msgid "Discard (hold)"
 msgstr "Abandonner (maintenir)"
@@ -2248,7 +2248,7 @@ msgid "Documents"
 msgstr "Documents"
 
 msgid "does not play"
-msgstr ""
+msgstr "ne joue pas"
 
 msgid "Don't mount"
 msgstr "Ne pas monter"
@@ -2260,7 +2260,7 @@ msgid "Done"
 msgstr "Terminé"
 
 msgid "done / total"
-msgstr ""
+msgstr "fait / total"
 
 msgid "Done: %u packages"
 msgstr "Terminé : %u paquets"
@@ -2308,13 +2308,13 @@ msgid "Downloads"
 msgstr "Téléchargements"
 
 msgid "Draw your pattern through at least 4 dots."
-msgstr ""
+msgstr "Tracez votre schéma par au moins 4 points."
 
 msgid "DURABLE JOURNAL"
 msgstr "JOURNAL DURABLE"
 
 msgid "duration="
-msgstr ""
+msgstr "duration="
 
 msgid "Each file up to 4 GiB"
 msgstr "Chaque fichier jusqu'à 4 Gio"
@@ -2332,7 +2332,7 @@ msgid "Each ZIP's own script decides what is written. They can reach only these 
 msgstr "Le script de chaque ZIP décide de ce qui est écrit. Ils n’atteignent que ces partitions :"
 
 msgid "Edit current theme"
-msgstr ""
+msgstr "Modifier le thème actuel"
 
 msgid "Edit text"
 msgstr "Modifier le texte"
@@ -2365,7 +2365,7 @@ msgid "Empty userdata: ready for a clean install"
 msgstr "userdata vide : prête pour une installation propre"
 
 msgid "Enable module"
-msgstr ""
+msgstr "Activer le module"
 
 msgid "Enable write access"
 msgstr "Autoriser l’écriture"
@@ -2401,7 +2401,7 @@ msgid "Enter a file or folder path without '.' or '..' components."
 msgstr "Saisissez un chemin de fichier ou de dossier sans « . » ni « .. »."
 
 msgid "Enter a name up to 47 UTF-8 bytes."
-msgstr ""
+msgstr "Saisissez un nom de 47 octets UTF-8 au plus."
 
 msgid "Enter a path relative to the volume root."
 msgstr "Saisissez un chemin relatif à la racine du volume."
@@ -2425,10 +2425,10 @@ msgid "Enter password"
 msgstr "Saisissez le mot de passe"
 
 msgid "Enter the Android password before each new mount."
-msgstr ""
+msgstr "Saisir le mot de passe Android avant chaque nouveau montage."
 
 msgid "Enter the current Android password."
-msgstr ""
+msgstr "Saisissez le mot de passe Android actuel."
 
 msgid "Enter the recovery password."
 msgstr "Saisissez le mot de passe recovery."
@@ -2440,10 +2440,10 @@ msgid "Enter the Unix mode as four octal digits."
 msgstr "Saisissez le mode Unix en quatre chiffres octaux."
 
 msgid "Erase a volume"
-msgstr ""
+msgstr "Effacer un volume"
 
 msgid "Erase apps and data, keep the installed firmware"
-msgstr ""
+msgstr "Effacer apps et données, garder le firmware installé"
 
 msgid "Erase userdata, then install from the internet or a file"
 msgstr "Effacer userdata, puis installer depuis Internet ou un fichier"
@@ -2467,7 +2467,7 @@ msgid "Erasing userdata removes every Linux system and every saved image."
 msgstr "Effacer userdata supprime chaque système Linux et chaque image enregistrée."
 
 msgid "error "
-msgstr ""
+msgstr "error "
 
 msgid "Estimating the size"
 msgstr "Estimation de la taille"
@@ -2476,7 +2476,7 @@ msgid "Europe"
 msgstr "Europe"
 
 msgid "Every file and installed system on this volume."
-msgstr ""
+msgstr "Tous les fichiers et systèmes installés sur ce volume."
 
 msgid "Every other partition this recovery can mount."
 msgstr "Toutes les autres partitions que ce recovery peut monter."
@@ -2485,7 +2485,7 @@ msgid "Every partition already holds what the copy holds: nothing was written."
 msgstr "Chaque partition contient déjà ce que contient la copie : rien n’a été écrit."
 
 msgid "Every time data is mounted"
-msgstr ""
+msgstr "À chaque montage des données"
 
 msgid "Everything else on cache is deleted: update packages, logs and temporary files."
 msgstr "Tout le reste du cache est supprimé : paquets de mise à jour, journaux et fichiers temporaires."
@@ -2515,10 +2515,10 @@ msgid "Exact write targets"
 msgstr "Cibles d'écriture exactes"
 
 msgid "Example module %u (synthetic)"
-msgstr ""
+msgstr "Module d’exemple %u (synthétique)"
 
 msgid "example_module_%u"
-msgstr ""
+msgstr "example_module_%u"
 
 msgid "Executable"
 msgstr "Exécutable"
@@ -2527,7 +2527,7 @@ msgid "Execution was not confirmed. Refresh installation status and inspect its 
 msgstr "Exécution non confirmée. Actualisez l'état de l'installation et consultez son journal. L'ancienne demande ne sera pas répétée."
 
 msgid "exFAT"
-msgstr ""
+msgstr "exFAT"
 
 msgid "Existing Linux / not yet adopted"
 msgstr "Linux existant / pas encore adopté"
@@ -2539,7 +2539,7 @@ msgid "Exit terminal"
 msgstr "Quitter le terminal"
 
 msgid "expandable details"
-msgstr ""
+msgstr "détails dépliables"
 
 msgid "Explicitly select a Linux v2 snapshot for this installation."
 msgstr "Choisissez explicitement un instantané Linux v2 pour cette installation."
@@ -2551,7 +2551,7 @@ msgid "ext4 filesystem image"
 msgstr "Image de système de fichiers ext4"
 
 msgid "External storage"
-msgstr ""
+msgstr "Stockage externe"
 
 msgid "Extract here"
 msgstr "Extraire ici"
@@ -2563,7 +2563,7 @@ msgid "Extracts into a new folder beside the archive, named after it. Nothing ou
 msgstr "Extrait dans un nouveau dossier à côté de l'archive, portant son nom. Rien n'est écrit en dehors de ce dossier."
 
 msgid "F2FS"
-msgstr ""
+msgstr "F2FS"
 
 msgid "F2FS filesystem image"
 msgstr "Image de système de fichiers F2FS"
@@ -2575,7 +2575,7 @@ msgid "failed"
 msgstr "échec"
 
 msgid "FAT32"
-msgstr ""
+msgstr "FAT32"
 
 msgid "February"
 msgstr "février"
@@ -2605,7 +2605,7 @@ msgid "FILE TRANSFER / MTP"
 msgstr "TRANSFERT DE FICHIERS / MTP"
 
 msgid "File type"
-msgstr ""
+msgstr "Type de fichier"
 
 msgid "FILES"
 msgstr "FICHIERS"
@@ -2623,7 +2623,7 @@ msgid "Files of the same name are replaced; nothing else in the system is remove
 msgstr "Les fichiers de même nom sont remplacés ; rien d’autre n’est retiré du système. Les comptes manquants sont créés avec leurs mots de passe. Les paquets sont installés par Wi-Fi sous les noms que ce système leur donne."
 
 msgid "Files only"
-msgstr ""
+msgstr "Fichiers seulement"
 
 msgid "FILES, IN THIS ORDER"
 msgstr "FICHIERS, DANS CET ORDRE"
@@ -2635,22 +2635,22 @@ msgid "Files: %s  /  %s to write"
 msgstr "Fichiers : %s  /  %s à écrire"
 
 msgid "Files: all"
-msgstr ""
+msgstr "Fichiers : tous"
 
 msgid "Files: APK"
-msgstr ""
+msgstr "Fichiers : APK"
 
 msgid "Files: archives"
-msgstr ""
+msgstr "Fichiers : archives"
 
 msgid "Files: audio"
-msgstr ""
+msgstr "Fichiers : audio"
 
 msgid "Files: documents"
-msgstr ""
+msgstr "Fichiers : documents"
 
 msgid "Files: photos and videos"
-msgstr ""
+msgstr "Fichiers : photos et vidéos"
 
 msgid "FILESYSTEM"
 msgstr "SYSTÈME DE FICHIERS"
@@ -2692,19 +2692,19 @@ msgid "Firmware or service partition; file access is not admitted"
 msgstr "Partition de firmware ou de service ; l'accès aux fichiers n'est pas admis"
 
 msgid "First verify the current Android password. Erasing then needs a separate confirmation."
-msgstr ""
+msgstr "Vérifiez d’abord le mot de passe Android actuel. L’effacement exige ensuite une confirmation distincte."
 
 msgid "FITS THIS PHONE"
 msgstr "CONVIENT À CE TÉLÉPHONE"
 
 msgid "fix the shade during a video"
-msgstr ""
+msgstr "corriger le voile pendant une vidéo"
 
 msgid "Fixed offset (%s)"
 msgstr "Décalage fixe (%s)"
 
 msgid "Fixture targets stay beneath their owned directory"
-msgstr ""
+msgstr "Les cibles de test restent sous leur propre répertoire"
 
 msgid "Fixtures run script installers only"
 msgstr "Les environnements de test n’exécutent que des installateurs scripts"
@@ -2758,7 +2758,7 @@ msgid "Folder tree copied"
 msgstr "Arborescence copiée"
 
 msgid "Folders only"
-msgstr ""
+msgstr "Dossiers seulement"
 
 msgid "For each, the package of the new system is installed."
 msgstr "Pour chacune, le paquet du nouveau système est installé."
@@ -2782,22 +2782,22 @@ msgid "Forget this device"
 msgstr "Oublier cet appareil"
 
 msgid "Format a volume"
-msgstr ""
+msgstr "Formater un volume"
 
 msgid "Format data"
-msgstr ""
+msgstr "Formater les données"
 
 msgid "Format data for Android"
 msgstr "Formater les données pour Android"
 
 msgid "Format ext4"
-msgstr ""
+msgstr "Formater en ext4"
 
 msgid "Format F2FS"
-msgstr ""
+msgstr "Formater en F2FS"
 
 msgid "Format userdata, cache, an SD card or a USB drive"
-msgstr ""
+msgstr "Formater userdata, cache, une carte SD ou une clé USB"
 
 msgid "Formatted"
 msgstr "Formaté"
@@ -2815,31 +2815,31 @@ msgid "Formatting"
 msgstr "Formatage"
 
 msgid "Formatting always requires the current Android password and a separate confirmation."
-msgstr ""
+msgstr "Le formatage exige toujours le mot de passe Android actuel et une confirmation distincte."
 
 msgid "Formatting data must be confirmed"
 msgstr "Le formatage des données doit être confirmé"
 
 msgid "Formatting data requires the current Android password. Open Data formatting, verify the password, then review the erase confirmation."
-msgstr ""
+msgstr "Le formatage des données exige le mot de passe Android actuel. Ouvrez Formatage des données, vérifiez le mot de passe, puis examinez la confirmation d’effacement."
 
 msgid "Formatting erases every file on this volume."
-msgstr ""
+msgstr "Le formatage efface tous les fichiers de ce volume."
 
 msgid "Formatting erases everything on this volume, including backups."
 msgstr "Le formatage efface tout sur ce volume, y compris les sauvegardes."
 
 msgid "Formatting needs a fresh password check. Unmount data, restart recovery, and open formatting again."
-msgstr ""
+msgstr "Le formatage exige une nouvelle vérification du mot de passe. Démontez les données, redémarrez le recovery et rouvrez le formatage."
 
 msgid "Formatting needs the current Android password or PIN. Preparation was cancelled."
-msgstr ""
+msgstr "Le formatage exige le mot de passe ou le PIN Android actuel. La préparation a été annulée."
 
 msgid "Formatting requires a supported current Android password or PIN."
-msgstr ""
+msgstr "Le formatage exige un mot de passe ou un PIN Android actuel pris en charge."
 
 msgid "Formatting requires a supported current Android password or PIN. This data was not authorized for erasing."
-msgstr ""
+msgstr "Le formatage exige un mot de passe ou un PIN Android actuel pris en charge. L’effacement de ces données n’a pas été autorisé."
 
 msgid "Formatting userdata"
 msgstr "Formatage de userdata"
@@ -2848,10 +2848,10 @@ msgid "Formatting userdata for Android"
 msgstr "Formatage de userdata pour Android"
 
 msgid "frame "
-msgstr ""
+msgstr "frame "
 
 msgid "frame,monotonic_ns,gap_us,azimuth_deg,height_deg,power,gpu_draw_us,light_only\n"
-msgstr ""
+msgstr "frame,monotonic_ns,gap_us,azimuth_deg,height_deg,power,gpu_draw_us,light_only\n"
 
 msgid "Free in super: %s"
 msgstr "Libre dans super : %s"
@@ -2896,16 +2896,16 @@ msgid "GB"
 msgstr "Go"
 
 msgid "Gemeinsame Dateien"
-msgstr ""
+msgstr "Fichiers partagés"
 
 msgid "Gemeinsame Dateien werden wiederhergestellt"
-msgstr ""
+msgstr "Restauration des fichiers partagés"
 
 msgid "Generate a bootstrap script for booted Android"
 msgstr "Générer un script d’amorçage pour l’Android démarré"
 
 msgid "Geringer Kontrast. Text kann schwer lesbar sein."
-msgstr ""
+msgstr "Contraste faible. Le texte peut être difficile à lire."
 
 msgid "Gestures"
 msgstr "Gestes"
@@ -2914,16 +2914,16 @@ msgid "GHz"
 msgstr "GHz"
 
 msgid "Gib einen Namen bis 47 UTF-8-Bytes ein."
-msgstr ""
+msgstr "Saisissez un nom de 47 octets UTF-8 au plus."
 
 msgid "Git"
 msgstr "Git"
 
 msgid "GitHub"
-msgstr ""
+msgstr "GitHub"
 
 msgid "Glass on the GPU"
-msgstr ""
+msgstr "Verre sur le GPU"
 
 msgid "Glass sample"
 msgstr "Échantillon de verre"
@@ -2953,7 +2953,7 @@ msgid "Google's GSI, plain AOSP"
 msgstr "GSI de Google, AOSP pur"
 
 msgid "gpu/glass_gpu_proto.h"
-msgstr ""
+msgstr "gpu/glass_gpu_proto.h"
 
 msgid "Graphic effects"
 msgstr "Effets graphiques"
@@ -2965,7 +2965,7 @@ msgid "Green"
 msgstr "Vert"
 
 msgid "grid-%u.rgb"
-msgstr ""
+msgstr "grid-%u.rgb"
 
 msgid "Grow to fill"
 msgstr "Agrandir à la partition"
@@ -2986,7 +2986,7 @@ msgid "Headphones, keyboards and other devices"
 msgstr "Casques, claviers et autres appareils"
 
 msgid "height="
-msgstr ""
+msgstr "height="
 
 msgid "Help and Support"
 msgstr "Aide et support"
@@ -3001,7 +3001,7 @@ msgid "history"
 msgstr "historique"
 
 msgid "Hold 1 second to apply"
-msgstr ""
+msgstr "Maintenez 1 s pour appliquer"
 
 msgid "Hold 1 second to back up"
 msgstr "Maintenez 1 s pour sauvegarder"
@@ -3151,22 +3151,22 @@ msgid "How one page gives way to the next."
 msgstr "Comment une page cède la place à la suivante."
 
 msgid "http://"
-msgstr ""
+msgstr "http://"
 
 msgid "https://"
-msgstr ""
+msgstr "https://"
 
 msgid "https://github.com"
-msgstr ""
+msgstr "https://github.com"
 
 msgid "https://m.youtube.com"
-msgstr ""
+msgstr "https://m.youtube.com"
 
 msgid "https://www.google.com"
-msgstr ""
+msgstr "https://www.google.com"
 
 msgid "https://www.wikipedia.org"
-msgstr ""
+msgstr "https://www.wikipedia.org"
 
 msgid "Hz"
 msgstr "Hz"
@@ -3208,7 +3208,7 @@ msgid "In BOOT; mount userdata to see its systems"
 msgstr "Dans BOOT ; montez userdata pour voir ses systèmes"
 
 msgid "In der Themenliste gespeichert"
-msgstr ""
+msgstr "Enregistré dans la liste des thèmes"
 
 msgid "In RAM, waiting for the card"
 msgstr "En RAM, en attente de la carte"
@@ -3220,34 +3220,34 @@ msgid "In the repositories of %s"
 msgstr "Dans les dépôts de %s"
 
 msgid "in the same look"
-msgstr ""
+msgstr "dans le même style"
 
 msgid "Include beta versions"
 msgstr "Inclure les versions bêta"
 
 msgid "Incompatible"
-msgstr ""
+msgstr "Incompatible"
 
 msgid "Incomplete editor backdrop"
-msgstr ""
+msgstr "Arrière-plan de l’éditeur incomplet"
 
 msgid "Incomplete editor draft"
-msgstr ""
+msgstr "Brouillon de l’éditeur incomplet"
 
 msgid "Incorrect Android password"
-msgstr ""
+msgstr "Mot de passe Android incorrect"
 
 msgid "Incorrect Android password or PIN. Restart recovery before another attempt. No format was started."
-msgstr ""
+msgstr "Mot de passe ou PIN Android incorrect. Redémarrez le recovery avant un nouvel essai. Aucun formatage n’a été lancé."
 
 msgid "index:value,..."
-msgstr ""
+msgstr "index:value,..."
 
 msgid "Indian Ocean"
 msgstr "Océan Indien"
 
 msgid "input blocked by the display"
-msgstr ""
+msgstr "saisie bloquée par l’écran"
 
 msgid "Input delivery was not confirmed. Pending input was discarded and will not be replayed. Refresh to inspect the shell."
 msgstr "La livraison de la saisie n'a pas été confirmée. La saisie en attente a été abandonnée et ne sera pas renvoyée. Actualisez pour examiner le shell."
@@ -3256,7 +3256,7 @@ msgid "Input queue is full. Wait for the shell before typing more."
 msgstr "La file de saisie est pleine. Attendez le shell avant de taper davantage."
 
 msgid "Insert a USB stick or an SD card."
-msgstr ""
+msgstr "Insérez une clé USB ou une carte SD."
 
 msgid "Insert an ext4 microSD, then tap Mount microSD."
 msgstr "Insérez une microSD ext4 puis touchez Monter la microSD."
@@ -3289,7 +3289,7 @@ msgid "Inspect before restoring."
 msgstr "Vérifiez avant de restaurer."
 
 msgid "Inspect root modules or recover from a module boot problem"
-msgstr ""
+msgstr "Examiner les modules root ou réparer un démarrage bloqué par un module"
 
 msgid "Inspect the pending image installation in Settings before booting."
 msgstr "Examinez l'installation d'image en attente dans Réglages avant de démarrer."
@@ -3313,19 +3313,19 @@ msgid "Install Android or Linux"
 msgstr "Installez Android ou Linux"
 
 msgid "Install as a root module"
-msgstr ""
+msgstr "Installer comme module root"
 
 msgid "Install as Android"
-msgstr ""
+msgstr "Installer comme Android"
 
 msgid "Install as Linux"
-msgstr ""
+msgstr "Installer comme Linux"
 
 msgid "Install images, inspect compatibility, or recover modules."
-msgstr ""
+msgstr "Installez des images, vérifiez la compatibilité ou réparez les modules."
 
 msgid "Install in Android at its next start"
-msgstr ""
+msgstr "Installer dans Android à son prochain démarrage"
 
 msgid "Install Linux"
 msgstr "Installer Linux"
@@ -3337,7 +3337,7 @@ msgid "INSTALL OR CHANGE"
 msgstr "INSTALLER OU CHANGER"
 
 msgid "Install Samsung firmware"
-msgstr ""
+msgstr "Installer un firmware Samsung"
 
 msgid "Install status"
 msgstr "État de l'installation"
@@ -3421,13 +3421,13 @@ msgid "INTO"
 msgstr "VERS"
 
 msgid "Invalid backdrop dimensions"
-msgstr ""
+msgstr "Dimensions d’arrière-plan invalides"
 
 msgid "Invalid custom theme identifier"
-msgstr ""
+msgstr "Identifiant de thème personnalisé invalide"
 
 msgid "Invalid editor draft"
-msgstr ""
+msgstr "Brouillon de l’éditeur invalide"
 
 msgid "Invalid pictures"
 msgstr "Images non valides"
@@ -3487,10 +3487,10 @@ msgid "Journal step %u of %u"
 msgstr "Étape du journal %u sur %u"
 
 msgid "Jpause"
-msgstr ""
+msgstr "Jpause"
 
 msgid "Jseek %u"
-msgstr ""
+msgstr "Jseek %u"
 
 msgid "July"
 msgstr "juillet"
@@ -3499,7 +3499,7 @@ msgid "June"
 msgstr "juin"
 
 msgid "KBackspace"
-msgstr ""
+msgstr "KBackspace"
 
 msgid "KDE's login screen with Qt's virtual keyboard."
 msgstr "L'écran de connexion de KDE avec le clavier virtuel de Qt."
@@ -3529,7 +3529,7 @@ msgid "Keep the verified Linux backup on the microSD card: Restore brings Linux 
 msgstr "Gardez la sauvegarde Linux vérifiée sur la microSD : Restaurer ramène Linux."
 
 msgid "KEnter"
-msgstr ""
+msgstr "KEnter"
 
 msgid "KEPT"
 msgstr "CONSERVÉ"
@@ -3550,10 +3550,10 @@ msgid "Kernel and ramdisk"
 msgstr "Noyau et ramdisk"
 
 msgid "KernelSU"
-msgstr ""
+msgstr "KernelSU"
 
 msgid "KernelSU Next"
-msgstr ""
+msgstr "KernelSU Next"
 
 msgid "KEY FINGERPRINT"
 msgstr "EMPREINTE DE LA CLÉ"
@@ -3577,13 +3577,13 @@ msgid "Large files, read by Android and computers"
 msgstr "Gros fichiers, lus par Android et les ordinateurs"
 
 msgid "Largest first"
-msgstr ""
+msgstr "Les plus grands d’abord"
 
 msgid "Last 30 days"
-msgstr ""
+msgstr "30 derniers jours"
 
 msgid "Last 7 days"
-msgstr ""
+msgstr "7 derniers jours"
 
 msgid "Lavender"
 msgstr "Lavande"
@@ -3640,7 +3640,7 @@ msgid "LINK TEXT"
 msgstr "TEXTE DU LIEN"
 
 msgid "Links only"
-msgstr ""
+msgstr "Liens seulement"
 
 msgid "Linux"
 msgstr "Linux"
@@ -3748,7 +3748,7 @@ msgid "Looking for devices. Put a device into pairing mode."
 msgstr "Recherche d'appareils. Mettez un appareil en mode d'appairage."
 
 msgid "Low contrast. Some text may be hard to read."
-msgstr ""
+msgstr "Contraste faible. Certains textes peuvent être difficiles à lire."
 
 msgid "Made for newer vendors, level 6 and up: it may not start here. You can try it: this recovery stays, and stock Android can be flashed again."
 msgstr "Fait pour des vendors plus récents, niveau 6 et plus : il peut ne pas démarrer ici. Vous pouvez essayer : le recovery reste, et l’Android d’origine peut être reflashé."
@@ -3778,7 +3778,7 @@ msgid "Magisk or APatch, into Android's BOOT."
 msgstr "Magisk ou APatch, dans le BOOT d’Android."
 
 msgid "Magisk or KernelSU Next: it joins the modules at the next start of Android"
-msgstr ""
+msgstr "Magisk ou KernelSU Next : il rejoint les modules au prochain démarrage d’Android"
 
 msgid "Magisk, a kernel or another flashable ZIP runs its own script"
 msgstr "Magisk, un noyau ou un autre ZIP flashable exécute son propre script"
@@ -3793,7 +3793,7 @@ msgid "Main shell: %s"
 msgstr "Interface principale : %s"
 
 msgid "Mains"
-msgstr ""
+msgstr "Mains"
 
 msgid "MAINTENANCE"
 msgstr "MAINTENANCE"
@@ -3832,7 +3832,7 @@ msgid "Maximum"
 msgstr "Maximum"
 
 msgid "Maximum effects: the graphics chip draws the glass"
-msgstr ""
+msgstr "Effets maximum : la puce graphique dessine le verre"
 
 msgid "May"
 msgstr "mai"
@@ -3847,7 +3847,7 @@ msgid "Measured archive"
 msgstr "Archive mesurée"
 
 msgid "Measuring selected files..."
-msgstr ""
+msgstr "Mesure des fichiers sélectionnés..."
 
 msgid "Measuring the backup size"
 msgstr "Mesure de la taille de la sauvegarde"
@@ -3880,7 +3880,7 @@ msgid "microSD, partition %s"
 msgstr "microSD, partition %s"
 
 msgid "Mindestens 8 Zeichen"
-msgstr ""
+msgstr "Au moins 8 caractères"
 
 msgid "minimal"
 msgstr "minimal"
@@ -3892,7 +3892,7 @@ msgid "Mobian"
 msgstr "Mobian"
 
 msgid "Mode after restart"
-msgstr ""
+msgstr "Mode après redémarrage"
 
 msgid "Mode for flashing from a computer"
 msgstr "Mode de flashage depuis un PC"
@@ -3901,22 +3901,22 @@ msgid "Model"
 msgstr "Modèle"
 
 msgid "Modified"
-msgstr ""
+msgstr "Modifié"
 
 msgid "Module action unavailable"
-msgstr ""
+msgstr "Action sur le module indisponible"
 
 msgid "Module changes are unavailable for this current state or framework version."
-msgstr ""
+msgstr "Les modifications de modules sont indisponibles pour cet état ou cette version du framework."
 
 msgid "Module state saved. Refreshing the list."
-msgstr ""
+msgstr "État des modules enregistré. Actualisation de la liste."
 
 msgid "Module ZIP"
-msgstr ""
+msgstr "ZIP de module"
 
 msgid "Module ZIP installation is not available in recovery yet. "
-msgstr ""
+msgstr "L’installation de ZIP de module n’est pas encore disponible dans le recovery. "
 
 msgid "Monday"
 msgstr "lundi"
@@ -3928,22 +3928,22 @@ msgid "Mount a destination volume with write access before copying."
 msgstr "Montez un volume de destination en écriture avant de copier."
 
 msgid "Mount a volume in External storage."
-msgstr ""
+msgstr "Montez un volume dans Stockage externe."
 
 msgid "Mount an SD card or USB drive with write access in Files, then come back."
 msgstr "Montez une carte SD ou une clé USB en écriture dans Fichiers, puis revenez."
 
 msgid "Mount mode unconfirmed"
-msgstr ""
+msgstr "Mode de montage non confirmé"
 
 msgid "Mount mode was not confirmed. Refresh the volume before making changes."
-msgstr ""
+msgstr "Le mode de montage n’a pas été confirmé. Actualisez le volume avant toute modification."
 
 msgid "Mount read-only"
 msgstr "Monter en lecture seule"
 
 msgid "Mount SD cards and USB drives, or choose where backups go."
-msgstr ""
+msgstr "Montez des cartes SD et clés USB, ou choisissez où vont les sauvegardes."
 
 msgid "Mount the card in Files to use it."
 msgstr "Montez la carte dans « Fichiers » pour l’utiliser."
@@ -4015,7 +4015,7 @@ msgid "Name"
 msgstr "Nom"
 
 msgid "NAME CONTAINS"
-msgstr ""
+msgstr "LE NOM CONTIENT"
 
 msgid "Name or part of it"
 msgstr "Nom ou une partie"
@@ -4036,7 +4036,7 @@ msgid "Needs HTTPS"
 msgstr "HTTPS requis"
 
 msgid "Needs verification"
-msgstr ""
+msgstr "À vérifier"
 
 msgid "Neither an AVB hash nor the kernel and ramdisk streams show that the image is complete"
 msgstr "Ni un hachage AVB ni les flux du noyau et du ramdisk ne montrent que l’image est complète"
@@ -4048,7 +4048,7 @@ msgid "NETWORK NAME"
 msgstr "NOM DU RÉSEAU"
 
 msgid "Neues System: Root, adb, Apps"
-msgstr ""
+msgstr "Nouveau système : root, adb, apps"
 
 msgid "Never"
 msgstr "Jamais"
@@ -4093,7 +4093,7 @@ msgid "New system"
 msgstr "Nouveau système"
 
 msgid "New system: root, adb, apps"
-msgstr ""
+msgstr "Nouveau système : root, adb, apps"
 
 msgid "New tab"
 msgstr "Nouvel onglet"
@@ -4108,7 +4108,7 @@ msgid "New user: %s"
 msgstr "Nouvel utilisateur : %s"
 
 msgid "Newest first"
-msgstr ""
+msgstr "Les plus récents d’abord"
 
 msgid "Next"
 msgstr "Suivant"
@@ -4120,7 +4120,7 @@ msgid "no"
 msgstr "non"
 
 msgid "No Android encryption. Confirm erasing this data."
-msgstr ""
+msgstr "Aucun chiffrement Android. Confirmez l’effacement de ces données."
 
 msgid "No answer from GitHub: connect Wi-Fi"
 msgstr "Pas de réponse de GitHub : connectez le Wi-Fi"
@@ -4144,7 +4144,7 @@ msgid "No completed backups"
 msgstr "Aucune sauvegarde terminée"
 
 msgid "no completed copies"
-msgstr ""
+msgstr "aucune copie terminée"
 
 msgid "No copy of Android found"
 msgstr "Aucune copie d’Android trouvée"
@@ -4171,7 +4171,7 @@ msgid "No encryption"
 msgstr "Sans chiffrement"
 
 msgid "No formattable volumes were found."
-msgstr ""
+msgstr "Aucun volume formatable trouvé."
 
 msgid "No Google apps"
 msgstr "Sans applis Google"
@@ -4204,13 +4204,13 @@ msgid "No longer on its server"
 msgstr "N’est plus sur son serveur"
 
 msgid "No matching entries"
-msgstr ""
+msgstr "Aucune entrée correspondante"
 
 msgid "No microSD card was found."
 msgstr "Aucune carte microSD n'a été trouvée."
 
 msgid "No modules were reported."
-msgstr ""
+msgstr "Aucun module signalé."
 
 msgid "No motion sensor found"
 msgstr "Aucun capteur de mouvement trouvé"
@@ -4264,7 +4264,7 @@ msgid "No recent screens"
 msgstr "Aucun écran récent"
 
 msgid "No release has a file this recovery can use"
-msgstr ""
+msgstr "Aucune version n’a de fichier utilisable par ce recovery"
 
 msgid "No retry is started automatically. Inspect the backend result before another operation."
 msgstr "Aucune nouvelle tentative n'est lancée automatiquement. Examinez le résultat du backend avant une autre opération."
@@ -4297,10 +4297,10 @@ msgid "No valid export reported"
 msgstr "Aucun export valide signalé"
 
 msgid "No vendor fstab could be reviewed for a no-FBE install"
-msgstr ""
+msgstr "Aucun fstab du vendor n’a pu être examiné pour une installation sans FBE"
 
 msgid "No verified report is available. Refresh or choose another package."
-msgstr ""
+msgstr "Aucun rapport vérifié disponible. Actualisez ou choisissez un autre paquet."
 
 msgid "No volume inventory received. Tap Refresh to try again."
 msgstr "Aucun inventaire des volumes reçu. Touchez Actualiser pour réessayer."
@@ -4339,7 +4339,7 @@ msgid "Not a device tree"
 msgstr "Ce n’est pas un arbre de périphériques"
 
 msgid "Not a JPEG picture: "
-msgstr ""
+msgstr "Pas une image JPEG : "
 
 msgid "not a partition this recovery writes"
 msgstr "pas une partition que ce recovery écrit"
@@ -4453,7 +4453,7 @@ msgid "Nothing plays"
 msgstr "Aucune lecture"
 
 msgid "nothing to play"
-msgstr ""
+msgstr "rien à lire"
 
 msgid "November"
 msgstr "novembre"
@@ -4489,7 +4489,7 @@ msgid "Offline used-block snapshot"
 msgstr "Instantané hors ligne des blocs utilisés"
 
 msgid "Oldest first"
-msgstr ""
+msgstr "Les plus anciens d’abord"
 
 msgid "On"
 msgstr "Activé"
@@ -4516,7 +4516,7 @@ msgid "On: a charger shows the battery"
 msgstr "Activé : la charge affiche la batterie"
 
 msgid "Once on first access"
-msgstr ""
+msgstr "Une fois, au premier accès"
 
 msgid "One compressed archive"
 msgstr "Une archive compressée"
@@ -4537,7 +4537,7 @@ msgid "Only cache is wiped this way. Erase other volumes in Files"
 msgstr "Seul le cache est vidé ainsi. Effacez les autres volumes dans Fichiers"
 
 msgid "Only files of these kinds: "
-msgstr ""
+msgstr "Seulement les fichiers de ces types : "
 
 msgid "Only media with 512-byte sectors are partitioned here"
 msgstr "Seuls les supports à secteurs de 512 octets sont partitionnés ici"
@@ -4549,7 +4549,7 @@ msgid "Only the name changes: its files stay as they are."
 msgstr "Seul le nom change : ses fichiers restent tels quels."
 
 msgid "Only this choice is saved. The unlocked session ends when recovery restarts."
-msgstr ""
+msgstr "Seul ce choix est enregistré. La session déverrouillée prend fin au redémarrage du recovery."
 
 msgid "Only this reviewed plan can be started."
 msgstr "Seul ce plan vérifié peut être lancé."
@@ -4564,10 +4564,10 @@ msgid "Open a photo and choose Set as background"
 msgstr "Ouvrez une photo et choisissez « Définir comme fond »"
 
 msgid "Open Android data"
-msgstr ""
+msgstr "Ouvrir les données Android"
 
 msgid "Open Android data and authenticate with its password. Use read and write access to change modules."
-msgstr ""
+msgstr "Ouvrez les données Android et authentifiez-vous avec leur mot de passe. Utilisez l’accès en lecture et écriture pour modifier les modules."
 
 msgid "Open as text"
 msgstr "Ouvrir comme texte"
@@ -4576,10 +4576,10 @@ msgid "Open files"
 msgstr "Ouvrir les fichiers"
 
 msgid "Open Files to reconnect a volume that did not remount."
-msgstr ""
+msgstr "Ouvrez Fichiers pour reconnecter un volume qui n’a pas été remonté."
 
 msgid "Open Files to unlock Android data."
-msgstr ""
+msgstr "Ouvrez Fichiers pour déverrouiller les données Android."
 
 msgid "Open Files, select a supported volume and enable write access, then return here."
 msgstr "Ouvrez Fichiers, choisissez un volume pris en charge, activez l'écriture, puis revenez ici."
@@ -4609,13 +4609,13 @@ msgid "Open the result"
 msgstr "Ouvrir le résultat"
 
 msgid "Open Wipe > Data for Android, verify the current Android password, then confirm formatting. Return to the installation afterwards."
-msgstr ""
+msgstr "Ouvrez Effacer > Données pour Android, vérifiez le mot de passe Android actuel, puis confirmez le formatage. Revenez ensuite à l’installation."
 
 msgid "openfd-paused\n"
-msgstr ""
+msgstr "openfd-paused\n"
 
 msgid "openfd\n"
-msgstr ""
+msgstr "openfd\n"
 
 msgid "Opening Samsung Download"
 msgstr "Ouverture de Samsung Download"
@@ -4651,7 +4651,7 @@ msgid "Orange"
 msgstr "Orange"
 
 msgid "Other entries"
-msgstr ""
+msgstr "Autres entrées"
 
 msgid "Other network"
 msgstr "Autre réseau"
@@ -4660,10 +4660,10 @@ msgid "Other partitions"
 msgstr "Autres partitions"
 
 msgid "Out of memory"
-msgstr ""
+msgstr "Mémoire insuffisante"
 
 msgid "output %s\n"
-msgstr ""
+msgstr "output %s\n"
 
 msgid "Output sequence or encoding changed. Refresh the shell state; input has been paused."
 msgstr "La séquence ou l'encodage de la sortie a changé. Actualisez l'état du shell ; la saisie est en pause."
@@ -4786,7 +4786,7 @@ msgid "Password"
 msgstr "Mot de passe"
 
 msgid "Password before formatting"
-msgstr ""
+msgstr "Mot de passe avant formatage"
 
 msgid "Password for copies"
 msgstr "Mot de passe des copies"
@@ -4798,10 +4798,10 @@ msgid "Password saved"
 msgstr "Mot de passe enregistré"
 
 msgid "Password verification unavailable"
-msgstr ""
+msgstr "Vérification du mot de passe indisponible"
 
 msgid "Password verification was not confirmed. No data was formatted."
-msgstr ""
+msgstr "La vérification du mot de passe n’a pas été confirmée. Aucune donnée n’a été formatée."
 
 msgid "Passwords"
 msgstr "Mots de passe"
@@ -4813,16 +4813,16 @@ msgid "Path %u / %u"
 msgstr "Chemin %u / %u"
 
 msgid "Pattern entered."
-msgstr ""
+msgstr "Schéma saisi."
 
 msgid "Pattern transfer is not yet verified."
-msgstr ""
+msgstr "Le transfert du schéma n’est pas encore vérifié."
 
 msgid "pause\n"
-msgstr ""
+msgstr "pause\n"
 
 msgid "payload.bin/"
-msgstr ""
+msgstr "payload.bin/"
 
 msgid "Performance cores"
 msgstr "Cœurs performants"
@@ -4867,7 +4867,7 @@ msgid "Photos (%d)"
 msgstr "Photos (%d)"
 
 msgid "photos,videos"
-msgstr ""
+msgstr "photos,videos"
 
 msgid "Pick a partition, then an image from SD, USB stick or phone storage."
 msgstr "Choisissez une partition, puis une image sur SD, clé USB ou téléphone."
@@ -4879,7 +4879,7 @@ msgid "Pictures you add from Files show here: open a picture and choose Add to t
 msgstr "Les images ajoutées depuis Fichiers s'affichent ici : ouvrez une image et choisissez Ajouter au lecteur. JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF et TIFF."
 
 msgid "PIN"
-msgstr ""
+msgstr "PIN"
 
 msgid "Plan %.20s"
 msgstr "Plan %.20s"
@@ -4909,7 +4909,7 @@ msgid "Player"
 msgstr "Lecteur"
 
 msgid "playing="
-msgstr ""
+msgstr "playing="
 
 msgid "Please wait"
 msgstr "Veuillez patienter"
@@ -4918,10 +4918,10 @@ msgid "Podcasts"
 msgstr "Podcasts"
 
 msgid "Portable Kopie wird erstellt"
-msgstr ""
+msgstr "Création d’une copie portable"
 
 msgid "position="
-msgstr ""
+msgstr "position="
 
 msgid "Power"
 msgstr "Alimentation"
@@ -4945,7 +4945,7 @@ msgid "Pre-releases from GitHub, for testing"
 msgstr "Préversions de GitHub, pour les tests"
 
 msgid "Preparation was not verified. Refreshing state; input is disabled."
-msgstr ""
+msgstr "La préparation n’a pas été vérifiée. Actualisation de l’état ; la saisie est désactivée."
 
 msgid "Prepare it again in the app, or discard it here."
 msgstr "Préparez-le à nouveau dans l’app, ou abandonnez-le ici."
@@ -5011,10 +5011,10 @@ msgid "Quit browser"
 msgstr "Quitter le navigateur"
 
 msgid "qwertyuiop[]"
-msgstr ""
+msgstr "qwertyuiop[]"
 
 msgid "QWERTYUIOP{}"
-msgstr ""
+msgstr "QWERTYUIOP{}"
 
 msgid "Rainbow"
 msgstr "Arc-en-ciel"
@@ -5038,7 +5038,7 @@ msgid "Raw partition"
 msgstr "Partition brute"
 
 msgid "Read a package and show compatibility checks before any installation"
-msgstr ""
+msgstr "Lire un paquet et afficher les vérifications de compatibilité avant toute installation"
 
 msgid "Read again"
 msgstr "Relire"
@@ -5065,7 +5065,7 @@ msgid "Read-only access"
 msgstr "Accès en lecture seule"
 
 msgid "Read-only access available"
-msgstr ""
+msgstr "Accès en lecture seule disponible"
 
 msgid "Read-only filesystem"
 msgstr "Système de fichiers en lecture seule"
@@ -5074,7 +5074,7 @@ msgid "Read-only image"
 msgstr "Image en lecture seule"
 
 msgid "Read-only package analysis"
-msgstr ""
+msgstr "Analyse du paquet en lecture seule"
 
 msgid "Read-only shows the installed systems. Write access also lets you install and switch. Nothing is formatted."
 msgstr "La lecture seule montre les systèmes installés. Avec l’écriture, vous pouvez aussi installer et basculer. Rien n’est formaté."
@@ -5095,13 +5095,13 @@ msgid "Reading"
 msgstr "Lecture"
 
 msgid "Reading Android modules..."
-msgstr ""
+msgstr "Lecture des modules Android..."
 
 msgid "Reading BOOT and asking GitHub for the newest versions..."
 msgstr "Lecture de BOOT et demande des dernières versions à GitHub..."
 
 msgid "Reading compatibility checks..."
-msgstr ""
+msgstr "Lecture des vérifications de compatibilité..."
 
 msgid "Reading copies..."
 msgstr "Lecture des copies..."
@@ -5161,7 +5161,7 @@ msgid "Reading the system on userdata..."
 msgstr "Lecture du système sur userdata..."
 
 msgid "Reading the vendor on the phone"
-msgstr ""
+msgstr "Lecture du vendor du téléphone"
 
 msgid "Reading USB status..."
 msgstr "Lecture de l'état USB..."
@@ -5173,7 +5173,7 @@ msgid "Reading..."
 msgstr "Lecture..."
 
 msgid "Ready"
-msgstr ""
+msgstr "Prêt"
 
 msgid "Ready from the Android app: %s"
 msgstr "Prêt depuis l’app Android : %s"
@@ -5197,7 +5197,7 @@ msgid "Reboot to recovery?"
 msgstr "Redémarrer en recovery ?"
 
 msgid "Recover module state before starting Android"
-msgstr ""
+msgstr "Réparer l’état des modules avant de démarrer Android"
 
 msgid "Recovery"
 msgstr "Recovery"
@@ -5212,7 +5212,7 @@ msgid "Recovery copies the script into the new system and does not run it. Read 
 msgstr "Le recovery copie le script dans le nouveau système sans l'exécuter. Lisez-le d'abord : il obtient le contrôle total du nouveau système."
 
 msgid "Recovery could not prepare Android storage. The password was not submitted."
-msgstr ""
+msgstr "Le recovery n’a pas pu préparer le stockage Android. Le mot de passe n’a pas été transmis."
 
 msgid "Recovery could not set it up: %s"
 msgstr "Le recovery n’a pas pu le configurer : %s"
@@ -5248,7 +5248,7 @@ msgid "Recovery runs from RAM. Mounted Linux volumes can be maintained independe
 msgstr "Le recovery fonctionne depuis la RAM. Les volumes Linux montés peuvent être entretenus indépendamment du système installé. Les volumes chiffrés nécessitent leur propre déverrouillage."
 
 msgid "Recovery settings and saved Wi-Fi networks are stored in /misc. The a22x-recovery folder on cache is kept."
-msgstr ""
+msgstr "Les réglages du recovery et les réseaux Wi-Fi enregistrés sont dans /misc. Le dossier a22x-recovery sur cache est conservé."
 
 msgid "Recovery stays on the phone, so you can come back here and flash again."
 msgstr "Le recovery reste sur le téléphone : vous pouvez revenir ici et flasher à nouveau."
@@ -5281,7 +5281,7 @@ msgid "Refresh inventory"
 msgstr "Actualiser l'inventaire"
 
 msgid "Refresh modules"
-msgstr ""
+msgstr "Actualiser les modules"
 
 msgid "Refresh mount state"
 msgstr "Actualiser l'état de montage"
@@ -5296,7 +5296,7 @@ msgid "Refresh rate, timeout and brightness"
 msgstr "Fréquence, extinction, luminosité"
 
 msgid "Refresh report"
-msgstr ""
+msgstr "Actualiser le rapport"
 
 msgid "Refresh status"
 msgstr "Actualiser l'état"
@@ -5305,13 +5305,13 @@ msgid "Refresh systems"
 msgstr "Actualiser les systèmes"
 
 msgid "Refresh systems to read the current status. Use Files / mounts to inspect storage."
-msgstr ""
+msgstr "Actualisez les systèmes pour lire l’état actuel. Utilisez Fichiers / montage pour examiner le stockage."
 
 msgid "Refresh systems to retry, or inspect storage in Files / mounts. The full status was not confirmed."
-msgstr ""
+msgstr "Actualisez les systèmes pour réessayer, ou examinez le stockage dans Fichiers / montage. L’état complet n’a pas été confirmé."
 
 msgid "Refresh systems: the operation or environment did not match the request."
-msgstr ""
+msgstr "Actualisez les systèmes : l’opération ou l’environnement ne correspondait pas à la demande."
 
 msgid "Refresh terminal status"
 msgstr "Actualiser l'état du terminal"
@@ -5326,7 +5326,7 @@ msgid "Refresh the volume list before continuing."
 msgstr "Actualisez la liste des volumes avant de continuer."
 
 msgid "Refresh the volume, then open Data formatting to prepare password verification."
-msgstr ""
+msgstr "Actualisez le volume, puis ouvrez Formatage des données pour préparer la vérification du mot de passe."
 
 msgid "Refresh to inspect the export"
 msgstr "Actualisez pour voir l'export"
@@ -5335,7 +5335,7 @@ msgid "Refresh to read installer status."
 msgstr "Actualisez pour lire l'état."
 
 msgid "Refresh to read the current module state."
-msgstr ""
+msgstr "Actualisez pour lire l’état actuel des modules."
 
 msgid "Refresh to read the current service status."
 msgstr "Actualisez pour lire l'état actuel du service."
@@ -5359,13 +5359,13 @@ msgid "Remove"
 msgstr "Retirer"
 
 msgid "Remove a custom theme first"
-msgstr ""
+msgstr "Supprimez d’abord un thème personnalisé"
 
 msgid "Remove compiled Android runtime files"
-msgstr ""
+msgstr "Supprimer les fichiers d’exécution compilés d’Android"
 
 msgid "Remove on next Android boot"
-msgstr ""
+msgstr "Supprimer au prochain démarrage d’Android"
 
 msgid "Remove password"
 msgstr "Supprimer le mot de passe"
@@ -5386,10 +5386,10 @@ msgid "Remove this system"
 msgstr "Supprimer ce système"
 
 msgid "Removed %u cache entries."
-msgstr ""
+msgstr "%u entrées de cache supprimées."
 
 msgid "Removed %u items and freed %s. Recovery settings are stored in /misc."
-msgstr ""
+msgstr "%u éléments supprimés, %s libérés. Les réglages du recovery sont dans /misc."
 
 msgid "Removed themes are back"
 msgstr "Les thèmes supprimés sont revenus"
@@ -5434,16 +5434,16 @@ msgid "Restart into Android"
 msgstr "Redémarrer sous Android"
 
 msgid "Restart into Android."
-msgstr ""
+msgstr "Redémarrez sous Android."
 
 msgid "Restart into Android. The first start takes several minutes."
 msgstr "Redémarrez sous Android. Le premier démarrage prend plusieurs minutes."
 
 msgid "Restart into Android. To return to the earlier system: its image in Files, Flash to a partition, "
-msgstr ""
+msgstr "Redémarrez sous Android. Pour revenir au système précédent : son image dans Fichiers, Flasher dans une partition, "
 
 msgid "Restart into Android. To return to the earlier system: Restore, this copy of the partitions"
-msgstr ""
+msgstr "Redémarrez sous Android. Pour revenir au système précédent : Restaurer, cette copie des partitions"
 
 msgid "Restart into Samsung Download mode?"
 msgstr "Redémarrer en Samsung Download ?"
@@ -5455,13 +5455,13 @@ msgid "Restart into the new system"
 msgstr "Redémarrer dans le nouveau système"
 
 msgid "Restart recovery required"
-msgstr ""
+msgstr "Redémarrage du recovery requis"
 
 msgid "Restart recovery, then open Data formatting before unlocking Android. Enter the current Android password there."
-msgstr ""
+msgstr "Redémarrez le recovery, puis ouvrez Formatage des données avant de déverrouiller Android. Saisissez-y le mot de passe Android actuel."
 
 msgid "Restart recovery, then verify the current Android password before formatting data."
-msgstr ""
+msgstr "Redémarrez le recovery, puis vérifiez le mot de passe Android actuel avant de formater les données."
 
 msgid "Restarting recovery"
 msgstr "Redémarrage du recovery"
@@ -5509,13 +5509,13 @@ msgid "Restore the previous root filesystem using the saved transaction. Shared 
 msgstr "Restaurer le système racine précédent à l'aide de la transaction enregistrée. Le /home partagé reste en place."
 
 msgid "Restore to Android"
-msgstr ""
+msgstr "Restaurer vers Android"
 
 msgid "Restored into %s."
 msgstr "Restauré dans %s."
 
 msgid "Restoring Android data"
-msgstr ""
+msgstr "Restauration des données Android"
 
 msgid "Restoring BOOT"
 msgstr "Restauration de BOOT"
@@ -5524,22 +5524,22 @@ msgid "Restoring identity partitions must be confirmed"
 msgstr "La restauration des partitions doit être confirmée"
 
 msgid "Restoring shared files"
-msgstr ""
+msgstr "Restauration des fichiers partagés"
 
 msgid "Restoring userdata"
 msgstr "Restauration de userdata"
 
 msgid "Results in the current folder."
-msgstr ""
+msgstr "Résultats dans le dossier actuel."
 
 msgid "Resume switch"
 msgstr "Reprendre le basculement"
 
 msgid "Resumption is a no go"
-msgstr ""
+msgstr "La reprise ne fonctionne pas"
 
 msgid "Retry available in %u s"
-msgstr ""
+msgstr "Nouvel essai possible dans %u s"
 
 msgid "Return removed themes"
 msgstr "Rétablir les thèmes supprimés"
@@ -5572,7 +5572,7 @@ msgid "Review its current journal before doing anything else. New installations 
 msgstr "Consultez d'abord son journal actuel. Les nouvelles installations sont bloquées."
 
 msgid "Review module change"
-msgstr ""
+msgstr "Examiner la modification du module"
 
 msgid "Review offline plan"
 msgstr "Examiner le plan hors ligne"
@@ -5608,7 +5608,7 @@ msgid "Review the installation"
 msgstr "Vérifier l’installation"
 
 msgid "Review the selection again because the files changed"
-msgstr ""
+msgstr "Examinez de nouveau la sélection : les fichiers ont changé"
 
 msgid "Review userdata wipe"
 msgstr "Vérifier l'effacement de userdata"
@@ -5653,7 +5653,7 @@ msgid "Run in the terminal"
 msgstr "Lancer dans le terminal"
 
 msgid "Run its installer"
-msgstr ""
+msgstr "Lancer son installateur"
 
 msgid "Running"
 msgstr "En cours"
@@ -5719,10 +5719,10 @@ msgid "Save downloads to"
 msgstr "Enregistrer les téléchargements sur"
 
 msgid "Save it, install another, bring the data back"
-msgstr ""
+msgstr "Sauvegarder, en installer un autre, récupérer les données"
 
 msgid "Save or discard edits before changing storage mounts."
-msgstr ""
+msgstr "Enregistrez ou abandonnez les modifications avant de changer les montages."
 
 msgid "Save or discard the editor buffer before preparing an offline operation."
 msgstr "Enregistrez ou abandonnez le tampon de l'éditeur avant de préparer une opération hors ligne."
@@ -5770,7 +5770,7 @@ msgid "Saved archive"
 msgstr "Archive enregistrée"
 
 msgid "Saved from the firmware, to root it or to flash it later"
-msgstr ""
+msgstr "Extrait du firmware, pour le rooter ou le flasher plus tard"
 
 msgid "Saved images"
 msgstr "Images enregistrées"
@@ -5800,7 +5800,7 @@ msgid "saved system"
 msgstr "système enregistré"
 
 msgid "Saved to the theme list"
-msgstr ""
+msgstr "Enregistré dans la liste des thèmes"
 
 msgid "Saved until reboot: no writable storage"
 msgstr "Enregistré jusqu'au redémarrage : aucun stockage inscriptible"
@@ -5872,7 +5872,7 @@ msgid "Search"
 msgstr "Rechercher"
 
 msgid "Search and filters"
-msgstr ""
+msgstr "Recherche et filtres"
 
 msgid "Search or type an address"
 msgstr "Rechercher ou saisir une adresse"
@@ -5896,10 +5896,10 @@ msgid "Security patch"
 msgstr "Correctif de sécurité"
 
 msgid "seek %u\n"
-msgstr ""
+msgstr "seek %u\n"
 
 msgid "seek 0\n"
-msgstr ""
+msgstr "seek 0\n"
 
 msgid "Select a completed snapshot."
 msgstr "Choisissez une sauvegarde terminée."
@@ -5986,16 +5986,19 @@ msgid "Setup scripts must be on external SD/USB storage"
 msgstr "Les scripts de configuration doivent être sur un stockage externe SD/USB"
 
 msgid "sh in a shell, in this file's folder"
-msgstr ""
+msgstr "sh dans un shell, dans le dossier de ce fichier"
+
+msgid "Share both volumes"
+msgstr "Partager les deux volumes"
 
 msgid "Share one mounted volume with this computer."
 msgstr "Partager un volume monté avec cet ordinateur."
 
 msgid "share,most,height"
-msgstr ""
+msgstr "share,most,height"
 
 msgid "Shared files"
-msgstr ""
+msgstr "Fichiers partagés"
 
 msgid "Shared files require the same group names and GIDs"
 msgstr "Les fichiers partagés exigent les mêmes noms et GID de groupe"
@@ -6037,7 +6040,7 @@ msgid "Shut down"
 msgstr "Arrêter"
 
 msgid "Sichern, ein anderes installieren, Daten zurückholen"
-msgstr ""
+msgstr "Sauvegarder, en installer un autre, récupérer les données"
 
 msgid "Sign-in"
 msgstr "Connexion"
@@ -6079,7 +6082,7 @@ msgid "Software"
 msgstr "Logiciel"
 
 msgid "Sort by"
-msgstr ""
+msgstr "Trier par"
 
 msgid "Sound"
 msgstr "Son"
@@ -6160,7 +6163,7 @@ msgid "Starting Bluetooth..."
 msgstr "Démarrage du Bluetooth..."
 
 msgid "Starting browser"
-msgstr ""
+msgstr "Démarrage du navigateur"
 
 msgid "Starting sharing..."
 msgstr "Démarrage du partage..."
@@ -6172,7 +6175,7 @@ msgid "State"
 msgstr "État"
 
 msgid "state "
-msgstr ""
+msgstr "state "
 
 msgid "Status unavailable"
 msgstr "État indisponible"
@@ -6244,7 +6247,7 @@ msgid "Stop USB sharing"
 msgstr "Arrêter le partage USB"
 
 msgid "stop\n"
-msgstr ""
+msgstr "stop\n"
 
 msgid "Stopping sharing..."
 msgstr "Arrêt du partage..."
@@ -6262,10 +6265,10 @@ msgid "Storage is busy: the operation holds it alone"
 msgstr "Stockage occupé : l'opération l'utilise seule"
 
 msgid "Storage is busy: the terminal or another operation is running. Close the terminal in the recent screens, then open the catalog again."
-msgstr ""
+msgstr "Le stockage est occupé : le terminal ou une autre opération est en cours. Fermez le terminal dans les écrans récents, puis rouvrez le catalogue."
 
 msgid "Storage is in use"
-msgstr ""
+msgstr "Le stockage est utilisé"
 
 msgid "Storage size"
 msgstr "Taille du stockage"
@@ -6316,7 +6319,7 @@ msgid "Swipe up to unlock"
 msgstr "Balayez vers le haut pour déverrouiller"
 
 msgid "Switch Android"
-msgstr ""
+msgstr "Changer d’Android"
 
 msgid "Switch system"
 msgstr "Changer de système"
@@ -6337,7 +6340,7 @@ msgid "Symbolic link"
 msgstr "Lien symbolique"
 
 msgid "Synthetic preview: this is not a phone capture."
-msgstr ""
+msgstr "Aperçu synthétique : ce n’est pas une capture du téléphone."
 
 msgid "SYSTEM"
 msgstr "SYSTÈME"
@@ -6355,7 +6358,7 @@ msgid "System monitor"
 msgstr "Moniteur système"
 
 msgid "System-image rollback coverage before the first Android boot is complete."
-msgstr ""
+msgstr "La couverture du retour arrière de l’image système avant le premier démarrage d’Android est complète."
 
 msgid "Systems"
 msgstr "Systèmes"
@@ -6367,7 +6370,7 @@ msgid "Tabs: %d"
 msgstr "Onglets : %d"
 
 msgid "Take out the stock BOOT"
-msgstr ""
+msgstr "Extraire le BOOT d’origine"
 
 msgid "Take Samsung's BOOT out of the firmware: the way back from a custom kernel"
 msgstr "Extraire le BOOT de Samsung du firmware : le retour depuis un noyau personnalisé"
@@ -6427,7 +6430,7 @@ msgid "Tap to use for backups"
 msgstr "touchez pour sauvegarder ici"
 
 msgid "Target build"
-msgstr ""
+msgstr "Version cible"
 
 msgid "Target paths were not provided by the backend."
 msgstr "Le backend n'a pas fourni les chemins cibles."
@@ -6454,10 +6457,10 @@ msgid "Terminal colors added"
 msgstr "Couleurs du terminal ajoutées"
 
 msgid "Terminal text is hard to read"
-msgstr ""
+msgstr "Le texte du terminal est peu lisible"
 
 msgid "text %d %d %d %d %d %s\n"
-msgstr ""
+msgstr "text %d %d %d %d %d %s\n"
 
 msgid "Text and icons lie under the glass"
 msgstr "Le texte et les icônes sont sous le verre"
@@ -6511,7 +6514,7 @@ msgid "The Android password was not accepted. Data was not formatted. Check the 
 msgstr "Android a refusé le mot de passe. Les données ne sont pas formatées. Vérifiez leur état actualisé, puis réessayez sans redémarrer le recovery."
 
 msgid "The Android session changed. Formatting was not started. Refresh the volume state before continuing."
-msgstr ""
+msgstr "La session Android a changé. Le formatage n’a pas été lancé. Actualisez l’état du volume avant de continuer."
 
 msgid "The AP file has no super or no BOOT image."
 msgstr "Le fichier AP n’a pas d’image super ou BOOT."
@@ -6544,7 +6547,7 @@ msgid "The archive holds no image this recovery can flash."
 msgstr "L'archive ne contient aucune image que ce recovery peut flasher."
 
 msgid "The archive holds something other than pictures: "
-msgstr ""
+msgstr "L’archive contient autre chose que des images : "
 
 msgid "The archive holds something that is not a plain file"
 msgstr "L’archive contient autre chose qu’un fichier ordinaire"
@@ -6646,7 +6649,7 @@ msgid "The BOOT in the firmware is damaged: its AVB hash does not match"
 msgstr "Le BOOT du firmware est endommagé : son hachage AVB ne correspond pas"
 
 msgid "The boot logo and the warning screens are replaced by these pictures"
-msgstr ""
+msgstr "Le logo de démarrage et les écrans d’avertissement sont remplacés par ces images"
 
 msgid "The BOOT that was there is kept on cache:"
 msgstr "Le BOOT qui s’y trouvait est gardé dans le cache :"
@@ -6667,7 +6670,7 @@ msgid "The bootloader, the modem, this recovery, Android's data and the recovery
 msgstr "Le bootloader, le modem, ce recovery, les données d’Android et les réglages du recovery dans cache sont hors de sa portée. Le BOOT présent est d’abord conservé dans cache."
 
 msgid "the browser's window"
-msgstr ""
+msgstr "la fenêtre du navigateur"
 
 msgid "The card cannot be partitioned now. Read it again."
 msgstr "La carte ne peut pas être partitionnée maintenant. Relisez-la."
@@ -6727,7 +6730,7 @@ msgid "The command running in the terminal will be stopped."
 msgstr "La commande en cours dans le terminal sera arrêtée."
 
 msgid "The compatibility report could not be read."
-msgstr ""
+msgstr "Le rapport de compatibilité n’a pas pu être lu."
 
 msgid "The complete file must be loaded before saving."
 msgstr "Le fichier complet doit être chargé avant l'enregistrement."
@@ -6744,8 +6747,11 @@ msgstr "Le fichier compressé met trop de temps à se décompresser"
 msgid "The compressed file unpacks larger than a BOOT can be"
 msgstr "Le fichier compressé se décompresse plus grand que ne peut l’être un BOOT"
 
+msgid "The computer sees two storages"
+msgstr "L’ordinateur voit deux stockages"
+
 msgid "The confirmation expired. Data is unchanged. Verify the current Android password again."
-msgstr ""
+msgstr "La confirmation a expiré. Les données sont inchangées. Vérifiez de nouveau le mot de passe Android actuel."
 
 msgid "The cookies of sites you are signed in to are kept on the phone's own storage, never on a card, and come back after a restart. The page cache stays in RAM. Clearing removes all of them now."
 msgstr "Les cookies des sites où vous êtes connecté restent dans le stockage propre du téléphone, jamais sur une carte, et reviennent après un redémarrage. Le cache des pages reste en RAM. Effacer supprime tout maintenant."
@@ -6757,13 +6763,13 @@ msgid "The copy helper did not return a result."
 msgstr "L’assistant de copies n’a renvoyé aucun résultat."
 
 msgid "The copy of this system could not be verified: nothing was written"
-msgstr ""
+msgstr "La copie de ce système n’a pas pu être vérifiée : rien n’a été écrit"
 
 msgid "The current access mode is unchanged. Unmount data and restart recovery to choose another mode."
-msgstr ""
+msgstr "Le mode d’accès actuel est inchangé. Démontez les données et redémarrez le recovery pour choisir un autre mode."
 
 msgid "The current Android password was verified."
-msgstr ""
+msgstr "Le mot de passe Android actuel a été vérifié."
 
 msgid "The current content will be saved to %s first."
 msgstr "Le contenu actuel sera d'abord enregistré sur %s."
@@ -6784,13 +6790,13 @@ msgid "The current partition will not be saved first"
 msgstr "La partition actuelle ne sera pas enregistrée"
 
 msgid "The Dalvik / ART cache could not be cleared."
-msgstr ""
+msgstr "Le cache Dalvik / ART n’a pas pu être vidé."
 
 msgid "The data state changed"
-msgstr ""
+msgstr "L’état des données a changé"
 
 msgid "The data volume changed. Formatting was not started. Refresh the volume state before continuing."
-msgstr ""
+msgstr "Le volume de données a changé. Le formatage n’a pas été lancé. Actualisez l’état du volume avant de continuer."
 
 msgid "The desktop and apps are downloaded over this network at the first start."
 msgstr "Le bureau et les applications sont téléchargés par ce réseau au premier démarrage."
@@ -6814,10 +6820,10 @@ msgid "The download is larger than its release says"
 msgstr "Le téléchargement est plus gros que ce qu’annonce la publication"
 
 msgid "The download is no AnyKernel3 ZIP with a kernel"
-msgstr ""
+msgstr "Le téléchargement n’est pas un ZIP AnyKernel3 avec un noyau"
 
 msgid "The download is no ZIP"
-msgstr ""
+msgstr "Le téléchargement n’est pas un ZIP"
 
 msgid "The downloaded image differs from the catalog. Try again."
 msgstr "L’image téléchargée diffère du catalogue. Réessayez."
@@ -6850,7 +6856,7 @@ msgid "The existing shell session is still starting..."
 msgstr "La session shell existante démarre encore..."
 
 msgid "The facts beside this copy are missing"
-msgstr ""
+msgstr "Les informations à côté de cette copie manquent"
 
 msgid "The file changed after it was checked"
 msgstr "Le fichier a changé après sa vérification"
@@ -6928,28 +6934,28 @@ msgid "The folder result was incomplete. Refresh before continuing."
 msgstr "Le résultat du dossier était incomplet. Actualisez avant de continuer."
 
 msgid "The format confirmation does not match this data and filesystem. Formatting was not started."
-msgstr ""
+msgstr "La confirmation de formatage ne correspond pas à ces données et à ce système de fichiers. Le formatage n’a pas été lancé."
 
 msgid "The format confirmation expired. Verify the current Android password again."
-msgstr ""
+msgstr "La confirmation de formatage a expiré. Vérifiez de nouveau le mot de passe Android actuel."
 
 msgid "The format request was cancelled. Its authorization expires automatically."
-msgstr ""
+msgstr "La demande de formatage a été annulée. Son autorisation expire automatiquement."
 
 msgid "The full installer status was not confirmed. Refresh before choosing an operation."
 msgstr "L'état complet de l'installateur n'a pas été confirmé. Actualisez avant de choisir une opération."
 
 msgid "the full-screen video"
-msgstr ""
+msgstr "la vidéo en plein écran"
 
 msgid "The GPU renderer failed: drawn by the CPU"
-msgstr ""
+msgstr "Le rendu GPU a échoué : dessiné par le CPU"
 
 msgid "The header differs from the usual A22x boot layout"
 msgstr "L'en-tête diffère de la disposition de démarrage habituelle de l'A22x"
 
 msgid "the helper did not answer"
-msgstr ""
+msgstr "l’assistant n’a pas répondu"
 
 msgid "The helper did not describe the image."
 msgstr "L'outil n'a pas décrit l'image."
@@ -6958,10 +6964,10 @@ msgid "The helper did not return a result."
 msgstr "L'outil n'a renvoyé aucun résultat."
 
 msgid "The helper did not say where the image was put."
-msgstr ""
+msgstr "L’assistant n’a pas indiqué où l’image a été placée."
 
 msgid "The helper returned an incomplete result. Refresh before continuing."
-msgstr ""
+msgstr "L’assistant a renvoyé un résultat incomplet. Actualisez avant de continuer."
 
 msgid "The helper verified bytes. This does not prove that the selected system boots."
 msgstr "L'outil a vérifié les octets. Cela ne prouve pas que le système choisi démarre."
@@ -7060,7 +7066,7 @@ msgid "The installation could not be planned."
 msgstr "L’installation n’a pas pu être planifiée."
 
 msgid "The installed Android firmware and the SD card are kept. Android sets up encryption on its next start."
-msgstr ""
+msgstr "Le firmware Android installé et la carte SD sont conservés. Android configure le chiffrement à son prochain démarrage."
 
 msgid "The installed root filesystem changes. /home stays shared; each system retains its own /etc and /var. BOOT is retained."
 msgstr "Le système racine installé change. /home reste partagé ; chaque système garde ses propres /etc et /var. BOOT est conservé."
@@ -7138,7 +7144,7 @@ msgid "The kernel keeps this partition read-only"
 msgstr "Le noyau garde cette partition en lecture seule"
 
 msgid "The kernel ZIP is larger than this recovery takes"
-msgstr ""
+msgstr "Le ZIP du noyau dépasse ce que ce recovery accepte"
 
 msgid "THE KERNEL'S LAST LINES"
 msgstr "LES DERNIÈRES LIGNES DU NOYAU"
@@ -7150,7 +7156,7 @@ msgid "The last screenshot is still being saved"
 msgstr "La dernière capture est encore en cours d’enregistrement"
 
 msgid "The last two modes reuse access only in the mode used for the last password check."
-msgstr ""
+msgstr "Les deux derniers modes ne réutilisent l’accès que dans le mode de la dernière vérification du mot de passe."
 
 msgid "The link target was not returned. No target was opened."
 msgstr "La cible du lien n'a pas été renvoyée. Aucune cible n'a été ouverte."
@@ -7207,10 +7213,10 @@ msgid "The modem stays as it is"
 msgstr "Le modem reste tel quel"
 
 msgid "The module change could not be reviewed."
-msgstr ""
+msgstr "La modification du module n’a pas pu être examinée."
 
 msgid "The modules already have the requested state."
-msgstr ""
+msgstr "Les modules ont déjà l’état demandé."
 
 msgid "The name uses lowercase letters, digits, - and _. The password signs in and confirms sudo."
 msgstr "Le nom utilise des minuscules, des chiffres, - et _. Le mot de passe sert à la connexion et à sudo."
@@ -7279,7 +7285,7 @@ msgid "The operation or environment did not match the requested system action."
 msgstr "L'opération ou l'environnement ne correspondait pas à l'action système demandée."
 
 msgid "The operation result could not be confirmed. Refreshing the actual mount state. Do not submit the password again."
-msgstr ""
+msgstr "Le résultat de l’opération n’a pas pu être confirmé. Actualisation de l’état réel du montage. Ne soumettez pas de nouveau le mot de passe."
 
 msgid "The operation was stopped."
 msgstr "L'opération a été arrêtée."
@@ -7405,10 +7411,10 @@ msgid "The patched BOOT was not written"
 msgstr "Le BOOT patché n’a pas été créé"
 
 msgid "The path is hidden. After drawing, tap Unlock."
-msgstr ""
+msgstr "Le tracé est masqué. Après le dessin, touchez Déverrouiller."
 
 msgid "The payload has no such partition"
-msgstr ""
+msgstr "Le payload n’a pas cette partition"
 
 msgid "The phone details are not available yet."
 msgstr "Les informations du téléphone ne sont pas encore disponibles."
@@ -7471,19 +7477,19 @@ msgid "The player and Bluetooth download their parts once after each restart: co
 msgstr "Le lecteur et le Bluetooth téléchargent leurs composants une fois après chaque redémarrage : connectez-vous au Wi-Fi"
 
 msgid "The prepared unlock expired. Restart recovery before entering the Android password again."
-msgstr ""
+msgstr "Le déverrouillage préparé a expiré. Redémarrez le recovery avant de ressaisir le mot de passe Android."
 
 msgid "The previous BOOT is kept on cache:"
 msgstr "Le BOOT précédent est conservé sur cache :"
 
 msgid "The previous session has ended. Restart recovery to unlock Android again."
-msgstr ""
+msgstr "La session précédente est terminée. Redémarrez le recovery pour déverrouiller à nouveau Android."
 
 msgid "The private RAM work directory is unavailable."
 msgstr "Le répertoire de travail privé en RAM est indisponible."
 
 msgid "The protection of this data could not be verified. Formatting is blocked."
-msgstr ""
+msgstr "La protection de ces données n’a pas pu être vérifiée. Le formatage est bloqué."
 
 msgid "The ramdisk does not unpack to its end: the image is damaged or incomplete"
 msgstr "Le ramdisk ne se décompresse pas jusqu’au bout : l’image est endommagée ou incomplète"
@@ -7534,7 +7540,7 @@ msgid "The result of the write could not be confirmed."
 msgstr "Le résultat de l'écriture n'a pas pu être confirmé."
 
 msgid "The reviewed module markers will be changed. Android applies module state on its next boot."
-msgstr ""
+msgstr "Les marqueurs de modules examinés vont être modifiés. Android applique l’état des modules à son prochain démarrage."
 
 msgid "The reviewed restore completed and was verified. Userdata remains offline."
 msgstr "La restauration vérifiée est terminée et contrôlée. Userdata reste hors ligne."
@@ -7564,10 +7570,10 @@ msgid "The screen goes dark when the phone is off."
 msgstr "L'écran s'éteindra une fois le téléphone éteint."
 
 msgid "the screen kept dark"
-msgstr ""
+msgstr "l’écran maintenu éteint"
 
 msgid "the screen off"
-msgstr ""
+msgstr "l’écran éteint"
 
 msgid "The screen turns off when the phone is not touched. Press Power to wake it; operations keep running."
 msgstr "L'écran s'éteint sans contact. Les opérations continuent."
@@ -7576,7 +7582,7 @@ msgid "The script gets A22X_OS_ID and A22X_PACKAGE_MANAGER (apt, dnf, pacman or 
 msgstr "Le script reçoit A22X_OS_ID et A22X_PACKAGE_MANAGER (apt, dnf, pacman ou zypper) et peut installer des paquets avec a22x-install."
 
 msgid "The SD card is in use. Close the operation using it and try again."
-msgstr ""
+msgstr "La carte SD est utilisée. Fermez l’opération qui l’utilise et réessayez."
 
 msgid "The SD card is open elsewhere. Close it in Files or USB sharing, then try again."
 msgstr "La carte SD est ouverte ailleurs. Fermez-la dans Fichiers ou le partage USB, puis réessayez."
@@ -7588,10 +7594,10 @@ msgid "The selected journal changed. Inspect the refreshed installation status."
 msgstr "Le journal choisi a changé. Examinez l'état de l'installation actualisé."
 
 msgid "The selected script could not be verified in recovery."
-msgstr ""
+msgstr "Le script choisi n’a pas pu être vérifié dans le recovery."
 
 msgid "The selected volume is in use. Close the operation using it and try again."
-msgstr ""
+msgstr "Le volume choisi est utilisé. Fermez l’opération qui l’utilise et réessayez."
 
 msgid "The server no longer offers this image. Choose another one."
 msgstr "Le serveur ne propose plus cette image. Choisissez-en une autre."
@@ -7621,7 +7627,7 @@ msgid "The setup script must be a text file"
 msgstr "Le script de configuration doit être un fichier texte"
 
 msgid "the shade"
-msgstr ""
+msgstr "le voile"
 
 msgid "The shell has not stopped completely. The terminal remains open."
 msgstr "Le shell ne s'est pas complètement arrêté. Le terminal reste ouvert."
@@ -7648,7 +7654,7 @@ msgid "The switch is journaled, not fully atomic. If interrupted, return to Syst
 msgstr "Le changement est journalisé mais pas totalement atomique. S'il est interrompu, revenez à Systèmes et choisissez Reprendre ou Retour arrière. Linux ne démarre pas tant que le journal n'est pas terminé."
 
 msgid "The system image exceeds the automatic 64 MiB rollback limit. A complete previous image set is required."
-msgstr ""
+msgstr "L’image système dépasse la limite de retour arrière automatique de 64 MiB. Un jeu complet d’images précédentes est requis."
 
 msgid "The system manager did not return a valid result."
 msgstr "Le gestionnaire de systèmes n'a pas renvoyé de résultat valide."
@@ -7660,7 +7666,7 @@ msgid "The system on userdata could not be read"
 msgstr "Le système sur userdata n'a pas pu être lu"
 
 msgid "The system or the image changed since the review. Review it again"
-msgstr ""
+msgstr "Le système ou l’image a changé depuis l’examen. Examinez-le de nouveau"
 
 msgid "The system transaction completed. Read the refreshed active system before restarting Linux."
 msgstr "La transaction système est terminée. Consultez le système actif actualisé avant de redémarrer Linux."
@@ -7672,7 +7678,7 @@ msgid "The system was written and checked; apps, their data and root stay. The f
 msgstr "Le système a été écrit et vérifié ; les applications, leurs données et le root restent. Le premier démarrage prend quelques minutes."
 
 msgid "The target build has no qualified recovery decrypt profile."
-msgstr ""
+msgstr "La version cible n’a pas de profil de déchiffrement qualifié pour le recovery."
 
 msgid "The terminal helper did not return a valid response."
 msgstr "L'outil du terminal n'a pas renvoyé de réponse valide."
@@ -7690,19 +7696,19 @@ msgid "The theme helper did not return a valid result."
 msgstr "L'outil des thèmes n'a pas renvoyé de résultat valide."
 
 msgid "The theme was removed"
-msgstr ""
+msgstr "Le thème a été supprimé"
 
 msgid "The unlocked session was not confirmed. Refresh the volume state."
-msgstr ""
+msgstr "La session déverrouillée n’a pas été confirmée. Actualisez l’état du volume."
 
 msgid "The unmount result was not confirmed. Refresh the volume state."
-msgstr ""
+msgstr "Le résultat du démontage n’a pas été confirmé. Actualisez l’état du volume."
 
 msgid "The unmounted session was not confirmed. Refresh the volume state."
-msgstr ""
+msgstr "La session démontée n’a pas été confirmée. Actualisez l’état du volume."
 
 msgid "The USB drive is in use. Close the operation using it and try again."
-msgstr ""
+msgstr "La clé USB est utilisée. Fermez l’opération qui l’utilise et réessayez."
 
 msgid "The USB file helper returned an incomplete state. Refresh before changing sharing."
 msgstr "L'outil des fichiers USB a renvoyé un état incomplet. Actualisez avant de modifier le partage."
@@ -7726,10 +7732,10 @@ msgid "The vendor's fstab is changed to ask for no encryption: anyone holding th
 msgstr "Le fstab du vendor est modifié pour ne demander aucun chiffrement : quiconque a le téléphone peut lire les données d'Android, et ce recovery les copie sans mot de passe."
 
 msgid "the video window"
-msgstr ""
+msgstr "la fenêtre vidéo"
 
 msgid "The volume changed while this page was open. Refreshing its current state. Review it before trying again."
-msgstr ""
+msgstr "Le volume a changé pendant que cette page était ouverte. Actualisation de son état. Examinez-le avant de réessayer."
 
 msgid "The volume has too little free space for the backup"
 msgstr "Le volume a trop peu d’espace libre pour la sauvegarde"
@@ -7792,7 +7798,7 @@ msgid "THEIR INSTALLERS RUN AS ROOT"
 msgstr "LEURS INSTALLATEURS S’EXÉCUTENT EN ROOT"
 
 msgid "Thema konnte nicht gespeichert werden."
-msgstr ""
+msgstr "Impossible d’enregistrer le thème."
 
 msgid "Theme"
 msgstr "Thème"
@@ -7804,13 +7810,13 @@ msgid "Theme file"
 msgstr "Fichier de thème"
 
 msgid "Theme name"
-msgstr ""
+msgstr "Nom du thème"
 
 msgid "Theme removed"
 msgstr "Thème supprimé"
 
 msgid "Themenname"
-msgstr ""
+msgstr "Nom du thème"
 
 msgid "There is no Android boot image header"
 msgstr "Il n’y a pas d’en-tête d’image de démarrage Android"
@@ -7831,7 +7837,7 @@ msgid "There is no Linux system on userdata"
 msgstr "Il n’y a pas de système Linux sur userdata"
 
 msgid "There is no room on this volume for the image of this partition"
-msgstr ""
+msgstr "Pas de place sur ce volume pour l’image de cette partition"
 
 msgid "There is no room to keep the old content first: free space on cache or insert a card"
 msgstr "Pas de place pour garder d'abord l'ancien contenu : libérez de l'espace sur cache ou insérez une carte"
@@ -7882,7 +7888,7 @@ msgid "This Android needs kernel %s or newer. The Android kernel of this phone i
 msgstr "Cet Android demande le noyau %s ou plus récent. Le noyau Android de ce téléphone est plus ancien : Android redémarre le téléphone à chaque démarrage."
 
 msgid "This Android profile is unsupported."
-msgstr ""
+msgstr "Ce profil Android n’est pas pris en charge."
 
 msgid "This backup belongs to another phone. Restoring it would give this phone a foreign identity"
 msgstr "Cette sauvegarde appartient à un autre téléphone. La restaurer donnerait à ce téléphone une identité étrangère"
@@ -7897,7 +7903,7 @@ msgid "This BOOT already has another root: remove it first."
 msgstr "Ce BOOT a déjà un autre root : retirez-le d’abord."
 
 msgid "This build has no GPU renderer"
-msgstr ""
+msgstr "Cette version n’a pas de rendu GPU"
 
 msgid "This build of the recovery has no APatch"
 msgstr "Cette version du recovery ne contient pas APatch"
@@ -7933,13 +7939,13 @@ msgid "This creates an empty filesystem, not secure erasure. The saved snapshot 
 msgstr "Cela crée un système de fichiers vide, pas un effacement sécurisé. L'instantané enregistré reste sur la SD. Le recovery ne redémarre pas automatiquement."
 
 msgid "This credential supports read-only access."
-msgstr ""
+msgstr "Cet identifiant ne permet que l’accès en lecture seule."
 
 msgid "This credential supports read-only access. Choose Mount read-only."
-msgstr ""
+msgstr "Cet identifiant ne permet que l’accès en lecture seule. Choisissez Monter en lecture seule."
 
 msgid "This data has no supported Android password. Formatting was not authorized."
-msgstr ""
+msgstr "Ces données n’ont pas de mot de passe Android pris en charge. Le formatage n’a pas été autorisé."
 
 msgid "This deletes the selected file or empty folder. There is no undo."
 msgstr "Cela supprime le fichier choisi ou le dossier vide. Impossible d'annuler."
@@ -7963,7 +7969,7 @@ msgid "This file is not a 7z archive"
 msgstr "Ce fichier n’est pas une archive 7z"
 
 msgid "This file is not a boot logo archive (up_param): a tar of JPEG pictures"
-msgstr ""
+msgstr "Ce fichier n’est pas une archive de logos de démarrage (up_param) : un tar d’images JPEG"
 
 msgid "This file is not a DTBO image"
 msgstr "Ce n'est pas une image DTBO"
@@ -7999,7 +8005,7 @@ msgid "This filesystem has no qualified POSIX permissions interface"
 msgstr "Ce système de fichiers n’a pas d’interface de permissions POSIX vérifiée"
 
 msgid "This filesystem is not offered for files"
-msgstr ""
+msgstr "Ce système de fichiers n’est pas proposé pour les fichiers"
 
 msgid "This firmware cannot be installed"
 msgstr "Ce firmware ne peut pas être installé"
@@ -8017,7 +8023,7 @@ msgid "This folder is empty."
 msgstr "Ce dossier est vide."
 
 msgid "This format confirmation was already used or cancelled. Data will not be erased again by this request."
-msgstr ""
+msgstr "Cette confirmation de formatage a déjà été utilisée ou annulée. Cette demande n’effacera pas de nouveau les données."
 
 msgid "This image brings no vbmeta: install a GSI ZIP with vbmeta.img first."
 msgstr "Cette image n’apporte pas de vbmeta : installez d’abord un ZIP GSI avec vbmeta.img."
@@ -8044,7 +8050,7 @@ msgid "This is a recovery image, not a boot image"
 msgstr "C'est une image recovery, pas une image de démarrage"
 
 msgid "This is an update_engine package (payload.bin). Its partitions are flashed one by one: open Flash a partition and choose this file; an incremental update is built from the partitions installed here."
-msgstr ""
+msgstr "C’est un paquet update_engine (payload.bin). Ses partitions se flashent une à une : ouvrez Flasher une partition et choisissez ce fichier ; une mise à jour incrémentielle est construite à partir des partitions installées ici."
 
 msgid "This is Android 15 or newer. Google's own builds need kernel 4.19 and restart for ever on this phone's Android kernel 4.14; ROMs made for older phones (Treble GSIs) start."
 msgstr "C’est Android 15 ou plus récent. Les versions de Google demandent le noyau 4.19 et redémarrent sans fin avec le noyau Android 4.14 de ce téléphone ; les ROM faites pour des téléphones plus anciens (GSI Treble) démarrent."
@@ -8053,7 +8059,7 @@ msgid "This is not a backup of this kind"
 msgstr "Ce n’est pas une sauvegarde de ce type"
 
 msgid "This is not a boot logo archive (up_param): "
-msgstr ""
+msgstr "Ce n’est pas une archive de logos de démarrage (up_param) : "
 
 msgid "This is not a complete ZIP archive"
 msgstr "Ce n’est pas une archive ZIP complète"
@@ -8095,7 +8101,7 @@ msgid "This network is not saved."
 msgstr "Ce réseau n’est pas enregistré."
 
 msgid "This pair of Android builds has not passed hardware qualification."
-msgstr ""
+msgstr "Cette paire de versions Android n’a pas passé la qualification matérielle."
 
 msgid "This pair was checked with another BOOT, vendor or encryption than this phone has now: install it with the data erased."
 msgstr "Ce couple a été vérifié avec un autre BOOT, vendor ou chiffrement que celui du téléphone : installez-le en effaçant les données."
@@ -8110,7 +8116,7 @@ msgid "This partition is too large to save first"
 msgstr "Cette partition est trop grande pour être sauvegardée d'abord"
 
 msgid "This partition of the payload is not written by this recovery"
-msgstr ""
+msgstr "Cette partition du payload n’est pas écrite par ce recovery"
 
 msgid "This phone"
 msgstr "Ce téléphone"
@@ -8161,7 +8167,7 @@ msgid "This recovery, from a new image"
 msgstr "Ce recovery, depuis une nouvelle image"
 
 msgid "This report does not install Android. A qualified pair of builds is required before an update can preserve data."
-msgstr ""
+msgstr "Ce rapport n’installe pas Android. Une paire de versions qualifiée est requise pour qu’une mise à jour conserve les données."
 
 msgid "This ROM writes logical partitions super does not have: "
 msgstr "Cette ROM écrit des partitions logiques que super n'a pas : "
@@ -8191,7 +8197,7 @@ msgid "This theme has the glass of Windows 7"
 msgstr "Ce thème a le verre de Windows 7"
 
 msgid "This update cannot keep the data"
-msgstr ""
+msgstr "Cette mise à jour ne peut pas garder les données"
 
 msgid "This uses a normal unmount. Busy filesystems are refused. The backup destination stays mounted and userdata remains offline until you choose to mount it again in Files."
 msgstr "Un démontage normal est utilisé. Les systèmes de fichiers occupés sont refusés. La destination de sauvegarde reste montée et userdata hors ligne jusqu'à ce que vous le remontiez dans Fichiers."
@@ -8239,13 +8245,13 @@ msgid "Time zone"
 msgstr "Fuseau horaire"
 
 msgid "title "
-msgstr ""
+msgstr "title "
 
 msgid "TO"
 msgstr "VERS"
 
 msgid "To change access mode, unmount data and restart recovery. Then choose the mode before entering the password."
-msgstr ""
+msgstr "Pour changer de mode d’accès, démontez les données et redémarrez le recovery. Choisissez ensuite le mode avant de saisir le mot de passe."
 
 msgid "To: %.100s  /  %s free"
 msgstr "Vers : %.100s  /  %s libres"
@@ -8257,7 +8263,7 @@ msgid "Too many attempts. Try again in %u s"
 msgstr "Trop d'essais. Réessayez dans %u s"
 
 msgid "Too many attempts. Wait for the timer before trying again."
-msgstr ""
+msgstr "Trop de tentatives. Attendez la fin du minuteur avant de réessayer."
 
 msgid "Too many files are selected at once"
 msgstr "Trop de fichiers sélectionnés à la fois"
@@ -8275,7 +8281,7 @@ msgid "Tools"
 msgstr "Outils"
 
 msgid "Total file size: %s"
-msgstr ""
+msgstr "Taille totale des fichiers : %s"
 
 msgid "Touch panel"
 msgstr "Écran tactile"
@@ -8320,7 +8326,7 @@ msgid "Two files bring the same partition. Keep one firmware in the folder."
 msgstr "Deux fichiers apportent la même partition. Gardez un seul firmware dans le dossier."
 
 msgid "TWRP- / OrangeFox-Sicherung prüfen"
-msgstr ""
+msgstr "Vérifier une sauvegarde TWRP / OrangeFox"
 
 msgid "Type"
 msgstr "Type"
@@ -8359,7 +8365,7 @@ msgid "Unknown kind of backup"
 msgstr "Type de sauvegarde inconnu"
 
 msgid "Unknown kind of files"
-msgstr ""
+msgstr "Type de fichiers inconnu"
 
 msgid "Unknown phone"
 msgstr "Téléphone inconnu"
@@ -8368,7 +8374,7 @@ msgid "Unlock"
 msgstr "Déverrouiller"
 
 msgid "Unlock Android Data with write access in Files, then return here."
-msgstr ""
+msgstr "Déverrouillez les données Android en écriture dans Fichiers, puis revenez ici."
 
 msgid "Unlocked"
 msgstr "Déverrouillé"
@@ -8377,19 +8383,19 @@ msgid "Unmount"
 msgstr "Démonter"
 
 msgid "Unmount and restart recovery to change access mode."
-msgstr ""
+msgstr "Démontez et redémarrez le recovery pour changer de mode d’accès."
 
 msgid "Unmount Android data and review"
-msgstr ""
+msgstr "Démonter les données Android et examiner"
 
 msgid "Unmount data first"
-msgstr ""
+msgstr "Démontez d’abord les données"
 
 msgid "Unmount data, then choose read-only or read and write. Recovery can stay running."
-msgstr ""
+msgstr "Démontez les données, puis choisissez lecture seule ou lecture et écriture. Le recovery peut rester lancé."
 
 msgid "Unmount data, then choose the access mode."
-msgstr ""
+msgstr "Démontez les données, puis choisissez le mode d’accès."
 
 msgid "Unmount the card in Files first"
 msgstr "Démontez d’abord la carte dans « Fichiers »"
@@ -8398,10 +8404,10 @@ msgid "Unmount the volume before checking it"
 msgstr "Démontez le volume avant de le vérifier"
 
 msgid "Unmount the volume before formatting it."
-msgstr ""
+msgstr "Démontez le volume avant de le formater."
 
 msgid "Unmount to change mode"
-msgstr ""
+msgstr "Démonter pour changer de mode"
 
 msgid "Unmount userdata normally in Files before planning stock. All target partitions must be offline. Keep microSD mounted with write access. The installer verifies the current Linux backup, source and phone identity."
 msgstr "Démontez normalement userdata dans Fichiers avant de planifier le stock. Toutes les partitions cibles doivent être hors ligne. Gardez la microSD montée en écriture. L'installateur vérifie la sauvegarde Linux actuelle, la source et l'identité du téléphone."
@@ -8410,7 +8416,7 @@ msgid "Unmount userdata, then review a fresh plan?"
 msgstr "Démonter userdata puis examiner un nouveau plan ?"
 
 msgid "Unmounted. Restart recovery before unlocking again."
-msgstr ""
+msgstr "Démonté. Redémarrez le recovery avant de déverrouiller à nouveau."
 
 msgid "Unpacking"
 msgstr "Décompression"
@@ -8458,7 +8464,7 @@ msgid "Uptime"
 msgstr "Temps d'activité"
 
 msgid "USB"
-msgstr ""
+msgstr "USB"
 
 msgid "USB address unavailable"
 msgstr "Adresse USB indisponible"
@@ -8503,7 +8509,7 @@ msgid "Use exactly four octal digits, for example 0644 or 0755."
 msgstr "Utilisez exactement quatre chiffres octaux, par exemple 0644 ou 0755."
 
 msgid "Use the installed framework's Android app. The recovery module manager "
-msgstr ""
+msgstr "Utilisez l’app Android du framework installé. Le gestionnaire de modules du recovery "
 
 msgid "Use the verified APatch Manager APK"
 msgstr "Utiliser l’APK vérifié d’APatch Manager"
@@ -8638,7 +8644,7 @@ msgid "vbmeta still verifies the vendor: Android's data without encryption needs
 msgstr "vbmeta vérifie encore le vendor : des données Android sans chiffrement exigent la vérification désactivée (Root la prépare)."
 
 msgid "Verification before formatting"
-msgstr ""
+msgstr "Vérification avant formatage"
 
 msgid "Verification is already disabled"
 msgstr "La vérification est déjà désactivée"
@@ -8674,7 +8680,7 @@ msgid "Verified boot data for vendor"
 msgstr "Données de démarrage vérifié pour vendor"
 
 msgid "Verified check"
-msgstr ""
+msgstr "Vérifié"
 
 msgid "VERIFIED IDENTICAL / SKIPPED"
 msgstr "IDENTIQUE VÉRIFIÉ / IGNORÉ"
@@ -8683,7 +8689,7 @@ msgid "Verified write receipt. No automatic reboot."
 msgstr "Reçu d'écriture vérifié. Aucun redémarrage automatique."
 
 msgid "Verified: this volume has no Android encryption."
-msgstr ""
+msgstr "Vérifié : ce volume n’a pas de chiffrement Android."
 
 msgid "Verify"
 msgstr "Vérifier"
@@ -8692,13 +8698,13 @@ msgid "Verify backup"
 msgstr "Vérifier la sauvegarde"
 
 msgid "Verify before formatting"
-msgstr ""
+msgstr "Vérifier avant formatage"
 
 msgid "Verify password"
-msgstr ""
+msgstr "Vérifier le mot de passe"
 
 msgid "Verify the current Android password before formatting data."
-msgstr ""
+msgstr "Vérifiez le mot de passe Android actuel avant de formater les données."
 
 msgid "Verify this backup"
 msgstr "Vérifier cette sauvegarde"
@@ -8716,13 +8722,13 @@ msgid "Video"
 msgstr "Vidéo"
 
 msgid "video %d %d\n"
-msgstr ""
+msgstr "video %d %d\n"
 
 msgid "Video player"
 msgstr "Lecteur vidéo"
 
 msgid "video="
-msgstr ""
+msgstr "video="
 
 msgid "Videos you add from Files show here."
 msgstr "Les vidéos ajoutées depuis Fichiers apparaissent ici."
@@ -8749,7 +8755,7 @@ msgid "Volume"
 msgstr "Volume"
 
 msgid "volume %d\n"
-msgstr ""
+msgstr "volume %d\n"
 
 msgid "Volume settings"
 msgstr "Réglages du volume"
@@ -8761,10 +8767,10 @@ msgid "Volume unmounted"
 msgstr "Volume démonté"
 
 msgid "wait a moment"
-msgstr ""
+msgstr "patientez un instant"
 
 msgid "Wait before trying again"
-msgstr ""
+msgstr "Attendez avant de réessayer"
 
 msgid "Wait for the current operation to finish."
 msgstr "Attendez la fin de l’opération en cours."
@@ -8788,10 +8794,10 @@ msgid "Weather"
 msgstr "Météo"
 
 msgid "Web and catalog"
-msgstr ""
+msgstr "Web et catalogue"
 
 msgid "Web engine unavailable"
-msgstr ""
+msgstr "Moteur web indisponible"
 
 msgid "WebP, HEIC and AVIF pictures open with the player's parts: connect to Wi-Fi"
 msgstr "Les images WebP, HEIC et AVIF s'ouvrent avec les composants du lecteur : connectez-vous au Wi-Fi"
@@ -8812,7 +8818,7 @@ msgid "What this system lacks for the phone is added on it (Arch: Phosh's compos
 msgstr "Ce qui manque à ce système pour le téléphone y est ajouté (Arch : le correctif du compositeur de Phosh, compilé en 5 à 10 minutes ; Phrog depuis son paquet, ou compilé s'il n'y en a pas). Gardez le téléphone allumé."
 
 msgid "When recovery starts"
-msgstr ""
+msgstr "Au démarrage du recovery"
 
 msgid "When the installation starts, every Linux system and /home on userdata are erased. Make a backup first if you need them."
 msgstr "Au début de l’installation, tous les systèmes Linux et /home sur userdata sont effacés. Faites d’abord une sauvegarde si nécessaire."
@@ -8851,10 +8857,10 @@ msgid "Wi-Fi: %s  /  script: %s"
 msgstr "Wi-Fi : %s  /  script : %s"
 
 msgid "width="
-msgstr ""
+msgstr "width="
 
 msgid "Wikipedia"
-msgstr ""
+msgstr "Wikipedia"
 
 msgid "WILL BE ERASED"
 msgstr "SERA EFFACÉ"
@@ -8965,7 +8971,7 @@ msgid "Your photo as the background"
 msgstr "Votre photo en fond"
 
 msgid "YouTube"
-msgstr ""
+msgstr "YouTube"
 
 msgid "ZIP with an installer"
 msgstr "ZIP avec installateur"
@@ -8977,26 +8983,26 @@ msgid "Zoom with blur"
 msgstr "Zoom avec flou"
 
 msgid "|ZXCVBNM<>?"
-msgstr ""
+msgstr "|ZXCVBNM<>?"
 
 msgid "Введіть назву до 47 байтів UTF-8."
-msgstr ""
+msgstr "Saisissez un nom de 47 octets UTF-8 au plus."
 
 msgid "На Android"
-msgstr ""
+msgstr "Sur Android"
 
 msgid "Нова система: root, adb, програми"
-msgstr ""
+msgstr "Nouveau système : root, adb, apps"
 
 msgid "Перевірити копію TWRP / OrangeFox"
-msgstr ""
+msgstr "Vérifier une sauvegarde TWRP / OrangeFox"
 
 msgid "Перевірка копії Data"
-msgstr ""
+msgstr "Vérification de la sauvegarde Data"
 
 msgid "Перемкнути Android"
-msgstr ""
+msgstr "Changer d’Android"
 
 msgid "Файли: APK"
-msgstr ""
+msgstr "Fichiers : APK"
 
