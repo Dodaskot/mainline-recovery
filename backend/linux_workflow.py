@@ -49,6 +49,10 @@ LINUX_BOOT_K138 = "5faafaa0035bff7bd77251ab01e2b4c395798755ad24db7b3240cc3d6139a
 # Kernel 165 (BOOT v1r8, 2026-11-22): k138 with the recovery kernel #164's fixes (panels, touch, display
 # select), a neutral banner; same modules (release 7.2.0-a22x+). Live: Debian 13 boots, Wi-Fi, BT, sound, sleep.
 LINUX_BOOT_K165 = "c09c126596d7bd4180706135543d439dfa353a0685fed277da0241e29f49524c"
+# Kernel 166 (BOOT v1r9, 2026-12-01): k165 with clean metadata, the mmc aliases and the recovery's 175 mA torch,
+# UNICODE/f2fs compression/FS_VERITY/binderfs; its ramdisk carries novatek_ts_fw.bin and Himax_firmware_fw_txd.bin,
+# so the Novatek and TXD touch panels work under Linux; same modules (release 7.2.0-a22x+).
+LINUX_BOOT_K166 = "07e2433c64fe7cc0e641ac0a8d215472d1b89987e39e740a86e43ee3177b8ff3"
 LABELS = ("boot", "userdata")
 RESERVE = 64 * 1024 * 1024
 METADATA_ALLOWANCE = 1024 * 1024
@@ -359,7 +363,7 @@ def _manifest(context, plan, entries):
 
 
 TESTED_LINUX_BOOTS = frozenset((LINUX_BOOT_K108, LINUX_BOOT_CHARGER_OFF, LINUX_BOOT_K116, LINUX_BOOT_K121,
-                                LINUX_BOOT_K122, LINUX_BOOT_K138, LINUX_BOOT_K165))
+                                LINUX_BOOT_K122, LINUX_BOOT_K138, LINUX_BOOT_K165, LINUX_BOOT_K166))
 
 
 def _backup_boot_admitted(qualification, directory, entry):

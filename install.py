@@ -67,6 +67,10 @@ LINUX_BOOT_K138 = '5faafaa0035bff7bd77251ab01e2b4c395798755ad24db7b3240cc3d6139a
 # Kernel 165 (BOOT v1r8, 2026-11-22): k138 with the recovery kernel #164's fixes (panels, touch, display
 # select), a neutral banner; same modules (release 7.2.0-a22x+). Live: Debian 13 boots, Wi-Fi, BT, sound, sleep.
 LINUX_BOOT_K165 = 'c09c126596d7bd4180706135543d439dfa353a0685fed277da0241e29f49524c'
+# Kernel 166 (BOOT v1r9, 2026-12-01): k165 with clean metadata, the mmc aliases and the recovery's 175 mA torch,
+# UNICODE/f2fs compression/FS_VERITY/binderfs; its ramdisk carries novatek_ts_fw.bin and Himax_firmware_fw_txd.bin,
+# so the Novatek and TXD touch panels work under Linux; same modules (release 7.2.0-a22x+).
+LINUX_BOOT_K166 = '07e2433c64fe7cc0e641ac0a8d215472d1b89987e39e740a86e43ee3177b8ff3'
 MMC_SECTORS = 122142720  # the 64 GB phone, for fixtures
 # Every SM-A226B, 64 GB or 128 GB: the eMMC and userdata are judged by backend/storage.py's rule.
 
@@ -1963,7 +1967,7 @@ def boot_check(context):
                     observed[label] = target_hash(context, context.target(label))
                 return observed[label]
             known_linux = all(current(label) == expected or (label == 'boot' and context.mode == 'device'
-                                                              and current(label) in (LINUX_BOOT_K108, LINUX_BOOT_CHARGER_OFF, LINUX_BOOT_K116, LINUX_BOOT_K121, LINUX_BOOT_K122, LINUX_BOOT_K138, LINUX_BOOT_K165))
+                                                              and current(label) in (LINUX_BOOT_K108, LINUX_BOOT_CHARGER_OFF, LINUX_BOOT_K116, LINUX_BOOT_K121, LINUX_BOOT_K122, LINUX_BOOT_K138, LINUX_BOOT_K165, LINUX_BOOT_K166))
                               for label, expected in baseline.items())
             verified_transaction = None
             verified_flash, verified_contents, unverified_chained = [], [], []
@@ -1987,7 +1991,7 @@ def boot_check(context):
                     records = read_flash_records(context)
                     changed = [label for label, expected in baseline.items() if current(label) != expected and not (
                         label == 'boot' and context.mode == 'device' and current(label) in (
-                            LINUX_BOOT_K108, LINUX_BOOT_CHARGER_OFF, LINUX_BOOT_K116, LINUX_BOOT_K121, LINUX_BOOT_K122, LINUX_BOOT_K138, LINUX_BOOT_K165))]
+                            LINUX_BOOT_K108, LINUX_BOOT_CHARGER_OFF, LINUX_BOOT_K116, LINUX_BOOT_K121, LINUX_BOOT_K122, LINUX_BOOT_K138, LINUX_BOOT_K165, LINUX_BOOT_K166))]
                     problems = {}
                     for label in changed:
                         if records.get(label) == current(label):
