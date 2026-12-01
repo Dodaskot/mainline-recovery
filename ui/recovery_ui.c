@@ -394,7 +394,7 @@ typedef struct {
     enum DisplayCommand display_pending_command;
     char display_light_note[384];
     DisplayControl display_control;
-    bool usb_known,usb_available,usb_read_only,usb_export_valid,usb_export_writable,usb_request_ro,usb_both;
+    bool usb_known,usb_available,usb_read_only,usb_export_valid,usb_export_writable,usb_request_ro,usb_both,usb_two;
     uint64_t usb_poll_at;  /* while sharing starts or stops, its state is read again by itself */
     uint64_t usb_cable_asked_at;char usb_cable_stopped[256];  /* the stop the cable's leaving asked, for that session */
     char usb_state[32],usb_reason[512],usb_session[256],usb_export_id[128],usb_export2_id[128],usb_request2_id[128],usb_request2_volume_token[256],usb_request2_mount_token[256],usb_request_id[128],usb_request_volume_token[256],usb_request_mount_token[256];
@@ -4952,11 +4952,11 @@ static void render_usb(App*a){
     ellipsis(a,52,y+146,606,0,MUTED,active?(a->usb_export_valid?(a->usb_export_writable?"Read and write access":"Read-only access"):"Refresh to inspect the export"):(c?c->mountpoint:"Mount a volume in External storage."));y+=212;
     button(a,(Rect){28,y,664,78},"Choose next volume",A_USB_NEXT,stopped&&ui_free(a)&&a->usb_candidate_count>1&&!a->usb_both,false,0);y+=94;
     /* Both volumes at once: the computer sees two storages (2026-12-01, a tester, #15) */
-    if(a->usb_candidate_count>1||(active&&a->usb_export2_id[0])){
+    if((a->usb_two&&a->usb_candidate_count>1)||(active&&a->usb_export2_id[0])){
         Rect r={28,y,664,96};rounded(a,r,24,PANEL);text(a,52,y+16,1,TEXT,"Share both volumes");
         wrapped(a,52,y+58,480,0,MUTED,"The computer sees two storages",1);
         int sx=r.x+r.w-128,sy=y+19;bool on=active?a->usb_export2_id[0]!=0:a->usb_both;
-        if(fx_aero()&&fx_light())aero_checkbox(a,(Rect){sx,sy,104,58},on);else{rounded(a,(Rect){sx,sy,104,58},29,on?ORANGE:PANEL2);vector_circle(a,on?sx+75:sx+29,sy+29,22,22,on?ON_ORANGE:MUTED);}
+        if(fx_aero()&&fx_light())aero_checkbox(a,(Rect){sx,sy,104,58},on);else{rounded(a,(Rect){sx,sy,104,58},29,on?ORANGE:LINE);vector_circle(a,on?sx+75:sx+29,sy+29,22,44,0xffffffffu);}  /* as Light and glass's switches */
         register_button(a,r,A_USB_BOTH,stopped&&ui_free(a),0);y+=112;
     }
     bool ro=active?!a->usb_export_writable:(a->usb_read_only||!c||!c->writable);
@@ -7539,6 +7539,7 @@ static bool parse_usb_status(App*a,const Json*j){
     if(a->usb_selected<0&&a->usb_candidate_count)a->usb_selected=0;
     if(a->usb_selected>=0&&!a->usb_candidates[a->usb_selected].writable)a->usb_read_only=true;
     a->usb_export_valid=a->usb_export_writable=false;a->usb_export_id[0]=a->usb_export_volume_token[0]=a->usb_export_mount_token[0]=0;a->usb_export2_id[0]=0;
+    a->usb_two=json_bool(j,json_get(j,0,"two_volumes"),0)==1;if(!a->usb_two)a->usb_both=false;  /* a responder that serves one only */
     int exports=json_get(j,0,"exports");if(exports<0||j->tokens[exports].type!=J_ARRAY)return false;
     if(exports+1<json_next(j,exports)){
         int item=exports+1;if(j->tokens[item].type!=J_OBJECT)return false;
@@ -9400,7 +9401,7 @@ static void action_run(App*a,int id){
         if(!start_files_request(a,&q))a->external_mounting=false;
         break;
     }
-    case A_USB_BOTH:if(!usb_session_open(a)&&a->usb_candidate_count>1){a->usb_both=!a->usb_both;a->dirty=true;}break;
+    case A_USB_BOTH:if(!usb_session_open(a)&&a->usb_two&&a->usb_candidate_count>1){a->usb_both=!a->usb_both;a->dirty=true;}break;
     case A_USB_NEXT:if(a->usb_candidate_count&&!usb_session_open(a)){a->usb_selected=(a->usb_selected+1)%a->usb_candidate_count;a->usb_read_only=true;a->dirty=true;}break;
     case A_USB_RO:a->usb_read_only=true;a->dirty=true;break;
     case A_USB_RW:if(a->usb_selected>=0&&a->usb_selected<a->usb_candidate_count&&a->usb_candidates[a->usb_selected].writable){a->usb_read_only=false;a->dirty=true;}break;
@@ -10980,6 +10981,14 @@ static bool preview(App*a,const char*name){
         if(!strcmp(name,"usb-files")){a->usb_candidate_count=1;a->usb_selected=0;UsbCandidate*c=&a->usb_candidates[0];copy(c->id,sizeof(c->id),"userdata");copy(c->label,sizeof(c->label),"Linux / userdata");copy(c->mountpoint,sizeof(c->mountpoint),"/mnt/volumes/userdata");c->writable=true;a->usb_read_only=false;}
         else if(!strcmp(name,"usb-active")){copy(a->usb_session,sizeof(a->usb_session),"preview-session");copy(a->usb_export_id,sizeof(a->usb_export_id),"userdata");a->usb_export_valid=a->usb_export_writable=true;}
         else copy(a->usb_reason,sizeof(a->usb_reason),"USB file transfer is unavailable in this illustrative preview. Refresh status to read the helper's actual reason.");
+    }
+    /* two volumes shared together (#15): chosen, and while sharing */
+    else if(!strcmp(name,"usb-both")||!strcmp(name,"usb-both-active")){
+        a->screen=USB_FILES;a->usb_known=a->usb_available=a->usb_two=a->usb_both=true;a->usb_candidate_count=2;a->usb_selected=0;
+        static const char*const ids[2]={"userdata","sdcard-p1"},*const labels[2]={"Linux / userdata","microSD"};
+        for(int i=0;i<2;i++){UsbCandidate*c=&a->usb_candidates[i];copy(c->id,sizeof(c->id),ids[i]);copy(c->label,sizeof(c->label),labels[i]);snprintf(c->mountpoint,sizeof(c->mountpoint),"/mnt/volumes/%s",ids[i]);c->writable=true;}
+        bool on=!strcmp(name,"usb-both-active");copy(a->usb_state,sizeof(a->usb_state),on?"active":"stopped");
+        if(on){copy(a->usb_session,sizeof(a->usb_session),"preview-session");copy(a->usb_export_id,sizeof(a->usb_export_id),"userdata");copy(a->usb_export2_id,sizeof(a->usb_export2_id),"sdcard-p1");a->usb_export_valid=a->usb_export_writable=true;}
     }
     else if(!strcmp(name,"device-restore")){a->screen=PLAN;a->device=true;a->plan_restore=true;copy(a->profile,sizeof(a->profile),"android");a->plan_bytes=53460598784ULL;copy(a->plan_parts,sizeof(a->plan_parts),"boot  +  metadata  +  userdata");copy(a->plan_backup,sizeof(a->plan_backup),"/mnt/backup/A22xBackups/android-example");copy(a->plan_targets,sizeof(a->plan_targets),"userdata  /dev/mmcblk0p54\nmetadata  /dev/mmcblk0p31\nboot  /dev/mmcblk0p41");copy(a->blockers,sizeof(a->blockers),"DEVICE_RESTORE_NOT_QUALIFIED\nPhysical partition writes are not admitted in this prototype.");}
     else if(!strcmp(name,"restore")){a->screen=LIST;a->backup_count=2;for(int i=0;i<2;i++){BackupEntry*e=&a->backups[i];copy(e->profile,sizeof(e->profile),i?"android":"linux");copy(e->name,sizeof(e->name),i?"Android - saved state":"Linux - saved state");copy(e->created,sizeof(e->created),"Illustrative snapshot entry");e->bytes=53393489920ULL;}}

@@ -137,6 +137,11 @@ class Context:
         return result
 
 
+def second_supported(context, runtime):
+    """A responder built with the two export roots (/files, /card) names itself «...-v2» in the runtime manifest."""
+    return context.mode == 'fixture' or str(runtime.get('responder', {}).get('version', '')).endswith('-v2')
+
+
 def permitted_volume(volume):
     return (volume['id'] == 'userdata' or volume.get('external') is True or
             (volume.get('mode') == 'fixture' and re.fullmatch(r'sdcard-p[0-9]+', volume['id']) is not None))
@@ -233,10 +238,12 @@ def status(context):
     if record and not record.get('clean', False):
         return snapshot(context, record, False, 'SERVICE_STALE' if not process_live(record) else None)
     try:
-        context.runtime()
+        runtime = context.runtime()
         if context.mode == 'device':
             Gadget.validate()
         value = snapshot(context)
+        # whether this recovery's responder can share a second volume beside the first (#15): the page offers it then
+        value['two_volumes'] = second_supported(context, runtime)
         # Right after a stop the supervisor may still hold the lease while it lets the card go: wait
         # a little for it instead of answering OPERATION_BUSY at once (2026-11-21, #3).
         deadline = time.monotonic() + 3
@@ -548,8 +555,7 @@ def serve(context, args):
                 fs.require_hash(args.second_expected_volume_token, 'second-expected-volume-token')
                 fs.require_hash(args.second_expected_mount_token, 'second-expected-mount-token')
                 # only a responder that knows the second root (/card) can serve it
-                require(context.mode == 'fixture' or str(runtime['responder'].get('version', '')).endswith('-v2'),
-                        'USB_SECOND_UNSUPPORTED', 'This recovery shares one volume at a time')
+                require(second_supported(context, runtime), 'USB_SECOND_UNSUPPORTED', 'This recovery shares one volume at a time')
                 pin2 = stack.enter_context(fs.PinnedVolume(context.fs, args.second_volume, args.second_expected_volume_token))
                 require(permitted_volume(pin2.volume), 'VOLUME_NOT_ADMITTED', 'USB accepts userdata or an external SD volume only')
                 require(not context.fs.nested_mounts(pin2.volume, '/'), 'NESTED_MOUNT', 'USB export refuses nested mounts')
