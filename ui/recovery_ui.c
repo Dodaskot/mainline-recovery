@@ -3593,22 +3593,24 @@ static int wifi_status(App*a,int right){
     for(int k=0;k<3;k++)icon_arc(a,x,y,size,(unsigned int)k+2<=bars?TEXT:PANEL2,24,40,8+9*k,225,315);
     return x-4;
 }
-/* Bluetooth in the status bar, left of the camera's notch (2026-11-22, the owner: whether it is on, off or
-   connected should show). Off: the sign struck through and dim; on: the sign; connected: the sign in the
-   accent colour between two dots. Nothing while the service has not said (or the phone has no Bluetooth). */
-static void bt_status(App*a,int brand_right){
+/* Bluetooth in the status bar (2026-11-22, the owner: whether it is on, off or connected should show). Off: the
+   sign struck through and dim; on: the sign; connected: the sign on an accent pill. Nothing while the service has
+   not said (or the phone has no Bluetooth). Since 2026-12-01 it is the leftmost of the signs right of the notch,
+   beside Wi-Fi and the battery, as Android's (a tester, #8: «the Bluetooth icon won't be the lone signal icon that
+   sits in the middle of nowhere»): drawn left of RIGHT, it returns where it begins. */
+static int bt_status(App*a,int right){
     /* Before the service has started (it starts when Bluetooth or the player is first wanted), the radio is
        off indeed: the struck sign shows that too (2026-11-22, on the phone). A phone without it: nothing. */
-    if(a->bt.known&&!a->bt.available)return;
+    if(a->bt.known&&!a->bt.available)return right;
     bool powered=a->bt.known&&a->bt.powered;
     bool connected=false;for(unsigned int n=0;powered&&n<a->bt.count;n++)if(a->bt.devices[n].connected)connected=true;
-    int size=30,x=CW/2-84-size,y=27;
-    if(x<brand_right+22)x=brand_right+22;
+    int size=30,y=27,x=right-size-(connected?10:0);
     /* Connected: the sign on an accent pill, which "on" (the bare sign) cannot be taken for (2026-11-22, the
-       owner: the two looked alike). The pill stays left of the notch, so no battery figure here. */
-    if(connected){rounded(a,(Rect){x-10,y-4,size+20,size+8},(size+8)/2,ORANGE);icon(a,ICON_BLUETOOTH,x,y,size,ON_ORANGE);return;}
+       owner: the two looked alike). */
+    if(connected){rounded(a,(Rect){x-10,y-4,size+20,size+8},(size+8)/2,ORANGE);icon(a,ICON_BLUETOOTH,x,y,size,ON_ORANGE);return x-10-8;}
     icon(a,ICON_BLUETOOTH,x,y,size,powered?TEXT:MUTED);
     if(!powered)vector_line(a,x+4,y+4,x+size-4,y+size-4,3,MUTED);
+    return x-8;
 }
 /* The status row at the top of every page: the recovery's sign, Bluetooth, the clock, the battery, Wi-Fi. */
 static bool w7_on(void);
@@ -3619,12 +3621,12 @@ static void status_row(App*a){
     if(w7_on()){w7_tray(a);return;}
     char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));int clock_w=text_width(now,1);
     /* Windows 7's glow behind the status row and the titles (aero_glow: only with that look) */
-    aero_glow(a,26,26,44,32);aero_glow(a,CW-32-clock_w-190,24,clock_w+190,40);
+    aero_glow(a,26,26,44+clock_w+16,40);aero_glow(a,CW-32-230,24,230,40);
     /* the recovery's sign alone, without its name (2026-12-01, a tester, #8: «The branding of the recovery appears
-       twice on the home page ... Just the icon is sufficient») */
-    icon(a,A_OS,30,28,30,ORANGE);bt_status(a,60);
-    text(a,CW-32-clock_w,27,1,TEXT,now);
-    int left=wifi_status(a,battery_status(a,CW-32-clock_w-20));
+       twice on the home page ... Just the icon is sufficient»), the clock beside it left of the notch, and the
+       signs right of it from the edge: battery, Wi-Fi, Bluetooth, as Android's since Pie (the same tester) */
+    icon(a,A_OS,30,28,30,ORANGE);text(a,72,27,1,TEXT,now);
+    int left=bt_status(a,wifi_status(a,battery_status(a,CW-32)));
     if(!a->device||a->preview){const char*mode=a->preview?"PREVIEW":"FILE TEST";int mw=text_width(mode,0)+32,x=left-16-mw;rounded(a,(Rect){x,26,mw,38},19,PANEL2);centered(a,(Rect){x,26,mw,38},0,ORANGE,mode);}
 }
 static bool w7_on(void);
@@ -4931,7 +4933,7 @@ static void lock_frost(App*a){
 /* A phone lock screen: the time over a frosted copy of the page, opened by a swipe. */
 static void render_lockscreen(App*a){
     char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));int lift=a->lock_drag*3/4;
-    icon(a,A_OS,30,28,30,TEXT);bt_status(a,60);(void)battery_status(a,CW-32);   /* the sign alone (#8) */
+    icon(a,A_OS,30,28,30,TEXT);(void)bt_status(a,battery_status(a,CW-32));   /* the sign alone; Bluetooth beside the battery (#8) */
     icon(a,ICON_LOCK,CW/2-24,170-lift,48,TEXT);clock_draw(a,CW/2,232-lift,TEXT,now);centered(a,(Rect){28,452-lift,664,56},1,TEXT,date);
     if(a->job.pid&&job_long(a->job.kind)&&a->progress_total){char line[96];snprintf(line,sizeof(line),T("Operation running: %u%%"),(unsigned int)(a->progress_done*100/a->progress_total));centered(a,(Rect){28,516-lift,664,44},0,TEXT,line);}
     int y=1360-lift/3;vector_line(a,CW/2-24,y+24,CW/2,y,5,TEXT);vector_line(a,CW/2,y,CW/2+24,y+24,5,TEXT);centered(a,(Rect){28,y+40,664,44},0,TEXT,"Swipe up to unlock");
