@@ -1,13 +1,19 @@
 {
  "schema": "a22x.catalog.v1",
  "linux_boot": {
-  "version": "v147",
+  "version": "v148",
   "release": "7.2.0-a22x+",
-  "url": "https://github.com/Dodaskot/a22x-mainline/releases/download/v147/boot.img",
-  "sha256": "5faafaa0035bff7bd77251ab01e2b4c395798755ad24db7b3240cc3d6139ad0f",
+  "url": "https://github.com/Dodaskot/a22x-mainline/releases/download/v148/boot.img",
+  "sha256": "07e2433c64fe7cc0e641ac0a8d215472d1b89987e39e740a86e43ee3177b8ff3",
   "size": 33554432
  },
  "linux_boot_older": [
+  {
+   "version": "v147",
+   "url": "https://github.com/Dodaskot/a22x-mainline/releases/download/v147/boot.img",
+   "sha256": "5faafaa0035bff7bd77251ab01e2b4c395798755ad24db7b3240cc3d6139ad0f",
+   "size": 33554432
+  },
   {
    "version": "v146",
    "url": "https://github.com/Dodaskot/a22x-mainline/releases/download/v146/boot.img",

@@ -354,7 +354,7 @@ class KeepRecovery(unittest.TestCase):
         self.assertEqual(len([p for p in boots.iterdir() if p.suffix == '.img']), 3)
         # The catalog of this recovery names the older releases with their addresses.
         published = saved_boot.downloadable_boots()
-        self.assertEqual(sorted(published.values()), ['v144', 'v145', 'v146'])
+        self.assertEqual(sorted(published.values()), ['v144', 'v145', 'v146', 'v147'])
         current = json.loads(Path(saved_boot.__file__).with_name('catalog.json').read_text())['linux_boot']['sha256']
         self.assertNotIn(current, published)  # the current release is never given up
 
