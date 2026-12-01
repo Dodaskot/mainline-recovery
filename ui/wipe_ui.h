@@ -176,8 +176,9 @@ static int android_wipe_auth_button(App*a){
     bool asked=android_asked_reset(a),ready=asked||(android_format_ready(a)&&!strcmp(a->android_format_request.purpose,"android-reset")&&!strcmp(a->android_format_request.mode,"f2fs"));
     const char*note=asked?T("Android checked its password before it asked for this reset."):ready?(a->android_format_unprotected?(T("No Android encryption. Confirm erasing this data.")):(T("Android password verified. Confirmation lasts two minutes."))):(T("First verify the current Android password. Erasing then needs a separate confirmation."));
     /* just above the button, as on the other pages (2026-12-01, a tester, #8: a blank band between them) */
-    int top=1320+foot_drop(a)-24-wrapped_height(a,640,0,note,3);
-    wrapped(a,40,top,640,0,ready?GREEN:MUTED,note,3);
+    /* in a box, just above the button (2026-12-01, a tester, #8: «Hint above Verify before formatting isn't in a box») */
+    int y=1320+foot_drop(a)-32-wrapped_height(a,604,0,note,3),top=y-16;
+    text_tile(a,y,0,ready?GREEN:MUTED,note,3);
     button(a,(Rect){28,1320,664,104},ready?(T("Hold 2 seconds to format")):(T("Verify before formatting")),A_WIPE_CONFIRM,ui_free(a)&&!a->job.pid,true,ready?5000:0);
     return top;
 }

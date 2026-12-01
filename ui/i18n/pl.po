@@ -7158,9 +7158,6 @@ msgstr "Ostatnia instalacja zakończyła się niezależnym odczytem kontrolnym. 
 msgid "The last screenshot is still being saved"
 msgstr "Poprzedni zrzut ekranu jeszcze się zapisuje"
 
-msgid "The last two modes reuse access only in the mode used for the last password check."
-msgstr "Dwa ostatnie tryby ponownie używają dostępu tylko w trybie z ostatniego sprawdzenia hasła."
-
 msgid "The link target was not returned. No target was opened."
 msgstr "Nie zwrócono celu dowiązania. Nie otwarto żadnego celu."
 

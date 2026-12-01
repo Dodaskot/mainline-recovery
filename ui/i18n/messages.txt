@@ -2383,7 +2383,6 @@ The kernel ZIP is larger than this recovery takes
 THE KERNEL'S LAST LINES
 The last installation completed with independent readback. Boot behavior still needs a deliberate test.
 The last screenshot is still being saved
-The last two modes reuse access only in the mode used for the last password check.
 The link target was not returned. No target was opened.
 The Linux BOOT of this plan is no longer offered: plan again
 The Linux BOOT on cache changed since planning

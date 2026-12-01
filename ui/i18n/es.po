@@ -7158,9 +7158,6 @@ msgstr "La última instalación terminó con una lectura independiente. El arran
 msgid "The last screenshot is still being saved"
 msgstr "La última captura aún se está guardando"
 
-msgid "The last two modes reuse access only in the mode used for the last password check."
-msgstr "Los dos últimos modos reutilizan el acceso solo en el modo de la última comprobación de contraseña."
-
 msgid "The link target was not returned. No target was opened."
 msgstr "No se devolvió el destino del enlace. No se abrió ningún destino."
 

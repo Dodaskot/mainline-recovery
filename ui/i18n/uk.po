@@ -7158,9 +7158,6 @@ msgstr "Останнє встановлення завершено з незал
 msgid "The last screenshot is still being saved"
 msgstr "Попередній знімок екрана ще зберігається"
 
-msgid "The last two modes reuse access only in the mode used for the last password check."
-msgstr "У двох останніх режимах доступ без пароля діє лише в режимі перевірки пароля."
-
 msgid "The link target was not returned. No target was opened."
 msgstr "Ціль посилання не отримано. Нічого не відкрито."
 

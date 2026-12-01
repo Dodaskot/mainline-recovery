@@ -7158,9 +7158,6 @@ msgstr "Die letzte Installation wurde mit unabhängigem Rücklesen abgeschlossen
 msgid "The last screenshot is still being saved"
 msgstr "Der letzte Screenshot wird noch gespeichert"
 
-msgid "The last two modes reuse access only in the mode used for the last password check."
-msgstr "Die letzten beiden Optionen nutzen nur die Zugriffsart der letzten Passwortprüfung erneut."
-
 msgid "The link target was not returned. No target was opened."
 msgstr "Das Linkziel wurde nicht geliefert. Es wurde kein Ziel geöffnet."
 

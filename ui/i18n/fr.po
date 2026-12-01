@@ -7158,9 +7158,6 @@ msgstr "La dernière installation s'est terminée avec une relecture indépendan
 msgid "The last screenshot is still being saved"
 msgstr "La dernière capture est encore en cours d’enregistrement"
 
-msgid "The last two modes reuse access only in the mode used for the last password check."
-msgstr "Les deux derniers modes ne réutilisent l’accès que dans le mode de la dernière vérification du mot de passe."
-
 msgid "The link target was not returned. No target was opened."
 msgstr "La cible du lien n'a pas été renvoyée. Aucune cible n'a été ouverte."
 
