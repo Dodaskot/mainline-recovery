@@ -656,8 +656,16 @@ static bool lock_kind(int kind){return kind>=J_LOCK_ENTER&&kind<=J_LOCK_ACCESS;}
 static bool lock_prompting(const App*a){return a->screen==FILE_PROMPT&&lock_kind(a->fs_prompt_kind);}
 /* The password can be typed while an operation runs, or a lock during a backup could not be opened. */
 static bool keyboard_enabled(const App*a){return a->screen==TERMINAL?terminal_input_ready(a):(!a->job.pid||lock_prompting(a));}
-static Rect terminal_viewport(void){return(Rect){48,244,TERMINAL_COLS*TERMINAL_CELL_W,TERMINAL_ROWS*TERMINAL_CELL_H};}
-static int64_t terminal_max_scroll(const App*a){int64_t value=(int64_t)tm_line_count(&a->terminal)*TERMINAL_CELL_H-terminal_viewport().h;return value>0?value:0;}
+static int foot_drop(const App*a);
+/* The terminal's keyboard is docked to the navigation bar as a prompt's (2026-12-01, a tester, #8: «Can you apply the
+   same keyboard layout to the Terminal as well?»): it ends where the wide bottom button does, Refresh / Exit sit above
+   it, the Tab and arrow rows above them, and the grid takes the rows that fit above those (24 with gestures, 23 with
+   the three buttons; it was 21). A change of the navigation resizes the shell as any other size change. */
+static int term_dock(const App*a){return 1424+foot_drop(a)-1332;}
+static int term_row_y(const App*a){return 930+term_dock(a)-100;}
+static unsigned terminal_rows(const App*a){int r=(term_row_y(a)-166-12-244)/TERMINAL_CELL_H;return r<12?12u:(r>40?40u:(unsigned)r);}
+static Rect terminal_viewport(const App*a){unsigned rows=a->terminal.rows?a->terminal.rows:terminal_rows(a);return(Rect){48,244,TERMINAL_COLS*TERMINAL_CELL_W,(int)rows*TERMINAL_CELL_H};}
+static int64_t terminal_max_scroll(const App*a){int64_t value=(int64_t)tm_line_count(&a->terminal)*TERMINAL_CELL_H-terminal_viewport(a).h;return value>0?value:0;}
 static void terminal_scroll_to(App*a,int64_t value){a->terminal_scroll=(int64_t)scroll_clamp((double)value,(double)terminal_max_scroll(a));a->terminal_follow=a->terminal_scroll==terminal_max_scroll(a);a->focus=-1;a->dirty=true;}
 static void render_terminal(App*a);
 static bool terminal_action(App*a,int id);
@@ -3642,7 +3650,8 @@ static void heading(App*a,const char*title,const char*subtitle,bool back){
     if(subtitle)wrapped(a,back?104:34,164+heading_sub_dy,CW-(back?134:66),0,MUTED,subtitle,2);
 }
 static void footer(App*a){
-    if(terminal_screen(a)&&terminal_session_open(a))text(a,32,1492,0,MUTED,a->terminal_busy?"Command running / it continues after you exit":"Local terminal / storage lease held");
+    /* not on the terminal's page, where the keyboard now lies (its line above the keys says a running command) */
+    if(terminal_screen(a)&&a->screen!=TERMINAL&&terminal_session_open(a))text(a,32,1492,0,MUTED,a->terminal_busy?"Command running / it continues after you exit":"Local terminal / storage lease held");
 }
 static void destination(App*a,int y){
     rounded(a,(Rect){28,y,664,154},24,PANEL);
@@ -6871,7 +6880,7 @@ static void browser_scroll_to(App*a,int64_t offset){
 }
 static enum ScrollSurface scroll_candidate(const App*a,int x,int y){
     if(a->screen==FILE_BROWSER&&inside(browser_viewport(a),x,y)&&(!a->job.pid||a->job.kind==J_FS_LIST||files_beside(a)))return SCROLL_FOLDER;
-    if(a->screen==TERMINAL&&terminal_session_open(a)&&inside(terminal_viewport(),x,y)&&(!a->job.pid||terminal_background_job(a->job.kind)))return SCROLL_TERMINAL;
+    if(a->screen==TERMINAL&&terminal_session_open(a)&&inside(terminal_viewport(a),x,y)&&(!a->job.pid||terminal_background_job(a->job.kind)))return SCROLL_TERMINAL;
     if(a->screen==SYSTEMS_CATALOG)return !a->systems_mount_sheet&&inside(page_viewport(a),x,y)?SCROLL_PAGE:SCROLL_NONE;
     /* the home page beside an operation too: its player, browser and Bluetooth stay usable */
     if(a->screen==HOME&&home_max_scroll(a)>0&&inside(home_viewport(a),x,y))return SCROLL_HOME;
@@ -11201,7 +11210,7 @@ static bool preview(App*a,const char*name){
     }
     else if(!strcmp(name,"doc-terminal")){
         a->screen=TERMINAL;a->terminal_known=a->terminal_available=true;terminal_reset_view(a);copy(a->terminal_state,sizeof(a->terminal_state),"active");
-        memset(a->terminal_session,'1',64);a->terminal_session[64]=0;a->terminal_rows=TERMINAL_ROWS;a->terminal_cols=TERMINAL_COLS;
+        memset(a->terminal_session,'1',64);a->terminal_session[64]=0;a->terminal_rows=terminal_rows(a);a->terminal_cols=TERMINAL_COLS;
         const char*text="\033[1;32mroot@recovery\033[0m:~# uname -r\r\n7.2.0-a22x-recovery+\r\n"
             "\033[1;32mroot@recovery\033[0m:~# ls /mnt/volumes\r\n\033[1;34mcache\033[0m  \033[1;34msdcard-p1\033[0m  \033[1;34msuper-system\033[0m  \033[1;34muserdata\033[0m\r\n"
             "\033[1;32mroot@recovery\033[0m:~# df -h /mnt/volumes/userdata\r\nFilesystem      Size  Used Avail Use% Mounted on\r\n/dev/mmcblk0p54  49G   14G   35G  29% /mnt/volumes/userdata\r\n"
@@ -11225,7 +11234,7 @@ static bool preview(App*a,const char*name){
         a->screen=TERMINAL;a->terminal_known=a->terminal_available=true;terminal_reset_view(a);
         copy(a->terminal_state,sizeof(a->terminal_state),!strcmp(name,"terminal-ready")?"stopped":"active");
         if(strcmp(name,"terminal-ready")){
-            memset(a->terminal_session,'1',64);a->terminal_session[64]=0;a->terminal_rows=TERMINAL_ROWS;a->terminal_cols=TERMINAL_COLS;
+            memset(a->terminal_session,'1',64);a->terminal_session[64]=0;a->terminal_rows=terminal_rows(a);a->terminal_cols=TERMINAL_COLS;
             const char*intro="\033[1;32mroot@recovery\033[0m:~# printf 'Hello'\r\n\033[36mУкраїнська: Ґґ Іі Її Єє\033[0m\r\nRecovery RAM shell\r\n";tm_feed(&a->terminal,intro,strlen(intro));
             for(unsigned n=0;n<(!strcmp(name,"terminal-unicode")?8u:70u);n++){char linebuf[160];int length=snprintf(linebuf,sizeof(linebuf),"\033[%um%03u\033[0m  /mnt/volumes/userdata  line\r\n",n%2?32:34,n);tm_feed(&a->terminal,linebuf,(size_t)length);}
             const char*prompt="\033[1;32mroot@recovery\033[0m:~# ";tm_feed(&a->terminal,prompt,strlen(prompt));a->terminal_scroll=terminal_max_scroll(a);

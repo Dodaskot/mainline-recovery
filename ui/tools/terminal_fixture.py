@@ -65,7 +65,8 @@ def main():
             return error('OPERATION_BUSY')
         if state['state'] != 'stopped':
             return error('TERMINAL_ACTIVE')
-        assert (args.rows, args.cols) == (21, 48)
+        # the rows follow the layout: 21 under the old one, more with the keyboard docked to the navigation bar (#8)
+        assert 21 <= args.rows <= 40 and args.cols == 48
         initial = '\x1b[32mУкраїнська: Ґґ Іі Її Єє\x1b[0m\r\nUI-TERMINAL-PRIVATE-SENTINEL\r\n'
         initial += ''.join(f'\x1b[{32+n%3}m{n:03d}\x1b[0m bounded terminal history\r\n' for n in range(120))
         initial += '\x1b[1;32mroot@fixture\x1b[0m:~# '

@@ -9,7 +9,7 @@ static const char*terminal_operation(int kind){
     return kind==J_TERM_STATUS?"status":(kind==J_TERM_START?"start":(kind==J_TERM_READ?"read":(kind==J_TERM_WRITE?"write":(kind==J_TERM_RESIZE?"resize":"stop"))));
 }
 static void terminal_reset_output(App*a){
-    (void)tm_init(&a->terminal,TERMINAL_ROWS,TERMINAL_COLS);a->terminal_scroll=0;a->terminal_seq=0;a->terminal_read_after=0;
+    (void)tm_init(&a->terminal,terminal_rows(a),TERMINAL_COLS);a->terminal_scroll=0;a->terminal_seq=0;a->terminal_read_after=0;
     a->terminal_lost=0;a->terminal_follow=true;
 }
 static void terminal_reset_view(App*a){
@@ -72,7 +72,7 @@ static void terminal_glyph(App*a,int x,int y,uint32_t cp,uint32_t color,bool bol
     if(bold)canvas_mask(a->pixels,b,nx(x)+g->x+1,nx(y)+g->y,g->w,g->h,alpha,color);
 }
 static void terminal_draw_grid(App*a){
-    Rect view=terminal_viewport();gradient(a,(Rect){28,232,664,528},24,terminal_scheme_bg(),terminal_scheme_bg());
+    Rect view=terminal_viewport(a);gradient(a,(Rect){28,232,664,view.h+24},24,terminal_scheme_bg(),terminal_scheme_bg());
     int64_t maximum=terminal_max_scroll(a);a->terminal_scroll=(int64_t)scroll_clamp((double)a->terminal_scroll,(double)maximum);
     bool clip=a->clip_active;Rect previous=a->clip;a->clip_active=true;a->clip=view;
     unsigned first=(unsigned)(a->terminal_scroll/TERMINAL_CELL_H),lines=tm_line_count(&a->terminal);
@@ -108,13 +108,18 @@ static void render_terminal(App*a){
     /* The shell opens by itself, so these moments show the terminal, not a page about it. */
     if(!terminal_session_open(a)&&(a->terminal_autostart||(a->job.pid&&a->job.kind==J_TERM_START))){terminal_draw_grid(a);return;}
     if(!terminal_session_open(a)){
-        rounded(a,(Rect){28,252,664,600},18,PANEL);text(a,52,282,0,ORANGE,"LOCAL SHELL");
-        wrapped(a,52,340,604,1,TEXT,"Run commands directly on this phone.",3);
-        wrapped(a,52,466,604,0,MUTED,"The starting root is recovery RAM. Mount Linux in Files first, then use /mnt/volumes/userdata. The microSD backup mount is /mnt/backup.",6);
-        wrapped(a,52,676,604,0,MUTED,"Basic ANSI, UTF-8, history and completion. Full-screen programs may have limited display support.",4);
-        if(a->terminal_reason[0])wrapped(a,40,904,640,0,RED,a->terminal_reason,8);
-        else wrapped(a,40,904,640,0,MUTED,"While the shell is open, other storage operations wait for this terminal to close.",4);
-        button(a,(Rect){28,1198,664,84},"Refresh terminal status",A_TERM_REFRESH,ui_free(a),false,0);
+        /* the card as tall as what it says, Refresh just above Start (2026-12-01, a tester, #15: «Another gap there») */
+        static const char*const lines[3]={"Run commands directly on this phone.",
+            "The starting root is recovery RAM. Mount Linux in Files first, then use /mnt/volumes/userdata. The microSD backup mount is /mnt/backup.",
+            "Basic ANSI, UTF-8, history and completion. Full-screen programs may have limited display support."};
+        int h0=wrapped_height(a,604,1,lines[0],3),h1=wrapped_height(a,604,0,lines[1],6),h2=wrapped_height(a,604,0,lines[2],4);
+        int card=88+h0+20+h1+16+h2+28;
+        rounded(a,(Rect){28,252,664,card},18,PANEL);text(a,52,282,0,ORANGE,"LOCAL SHELL");
+        int y=340;wrapped(a,52,y,604,1,TEXT,lines[0],3);y+=h0+20;wrapped(a,52,y,604,0,MUTED,lines[1],6);y+=h1+16;wrapped(a,52,y,604,0,MUTED,lines[2],4);
+        y=252+card+24;
+        if(a->terminal_reason[0])wrapped(a,40,y,640,0,RED,a->terminal_reason,8);
+        else wrapped(a,40,y,640,0,MUTED,"While the shell is open, other storage operations wait for this terminal to close.",4);
+        button(a,(Rect){28,1320+foot_drop(a)-100,664,84},"Refresh terminal status",A_TERM_REFRESH,ui_free(a),false,0);
         button(a,(Rect){28,1320,664,102},a->job.pid?"Reading terminal state...":"Start local shell",A_TERM_START,a->terminal_known&&a->terminal_available&&!strcmp(a->terminal_state,"stopped")&&ui_free(a),true,0);
         return;
     }
@@ -123,21 +128,24 @@ static void render_terminal(App*a){
     if(a->terminal_reason[0])copy(info,sizeof(info),a->terminal_reason);
     else if(!strcmp(a->terminal_state,"exited"))snprintf(info,sizeof(info),T("Shell exited (%d). Exit to release storage."),a->terminal_exit_code);
     else if(a->terminal_lost)snprintf(info,sizeof(info),"Output gap: %" PRIu64 " bytes skipped / %s",a->terminal_lost,tr(a->terminal_follow?"live":"history"));
+    else if(a->terminal_busy)copy(info,sizeof(info),tr("Command running / it continues after you exit"));   /* was the footer's (#8) */
     else snprintf(info,sizeof(info),T("%s / %u history rows / basic ANSI"),tr(a->terminal_follow?"Live output":"Scrollback"),a->terminal.history_count);
-    ellipsis(a,34,770,652,0,a->terminal_paused?RED:MUTED,info);
+    /* from the bottom up: the keyboard on the navigation bar, Refresh / Exit, the arrows, Tab ... and this line (#8) */
+    int row=term_row_y(a),arrows=row-70,keys_y=row-130;
+    ellipsis(a,34,row-166,652,0,a->terminal_paused?RED:MUTED,info);
     bool keys=terminal_input_ready(a);
-    button(a,(Rect){28,806,122,50},"Tab",A_TERM_TAB,keys,false,0);
-    button(a,(Rect){160,806,122,50},"Esc",A_TERM_ESCAPE,keys,false,0);
-    button(a,(Rect){292,806,136,50},"Ctrl+C",A_TERM_INTERRUPT,keys,false,0);
-    button(a,(Rect){438,806,136,50},"Ctrl+D",A_TERM_EOF,keys,false,0);
-    button(a,(Rect){584,806,108,50},"Live",A_TERM_LIVE,true,a->terminal_follow,0);
-    button(a,(Rect){28,866,154,54},"←",A_TERM_LEFT,keys,false,0);
-    button(a,(Rect){198,866,154,54},"↑",A_TERM_UP,keys,false,0);
-    button(a,(Rect){368,866,154,54},"↓",A_TERM_DOWN,keys,false,0);
-    button(a,(Rect){538,866,154,54},"→",A_TERM_RIGHT,keys,false,0);
-    render_keyboard(a);
-    button(a,(Rect){28,1370,224,84},"Refresh",A_TERM_REFRESH,ui_free(a)||terminal_background_job(a->job.kind),false,0);
-    button(a,(Rect){272,1370,420,84},"Exit terminal",A_TERM_CLOSE,ui_free(a)||terminal_background_job(a->job.kind),true,0);
+    button(a,(Rect){28,keys_y,122,50},"Tab",A_TERM_TAB,keys,false,0);
+    button(a,(Rect){160,keys_y,122,50},"Esc",A_TERM_ESCAPE,keys,false,0);
+    button(a,(Rect){292,keys_y,136,50},"Ctrl+C",A_TERM_INTERRUPT,keys,false,0);
+    button(a,(Rect){438,keys_y,136,50},"Ctrl+D",A_TERM_EOF,keys,false,0);
+    button(a,(Rect){584,keys_y,108,50},"Live",A_TERM_LIVE,true,a->terminal_follow,0);
+    button(a,(Rect){28,arrows,154,54},"←",A_TERM_LEFT,keys,false,0);
+    button(a,(Rect){198,arrows,154,54},"↑",A_TERM_UP,keys,false,0);
+    button(a,(Rect){368,arrows,154,54},"↓",A_TERM_DOWN,keys,false,0);
+    button(a,(Rect){538,arrows,154,54},"→",A_TERM_RIGHT,keys,false,0);
+    a->kb_offset=term_dock(a);render_keyboard(a);a->kb_offset=0;
+    button(a,(Rect){28,row,224,84},"Refresh",A_TERM_REFRESH,ui_free(a)||terminal_background_job(a->job.kind),false,0);
+    button(a,(Rect){272,row,420,84},"Exit terminal",A_TERM_CLOSE,ui_free(a)||terminal_background_job(a->job.kind),true,0);
 }
 /* Read and write are the hot path: talk to the session supervisor directly instead of
  * starting a Python client for every key press and poll. Same requests, same replies. */
@@ -176,7 +184,7 @@ static bool start_terminal_job(App*a,int kind){
     if(!a->device){args[n++]="--fixture";args[n++]=a->fixture;}
     args[n++]=(char*)terminal_operation(kind);
     if(kind!=J_TERM_STATUS&&kind!=J_TERM_START){args[n++]="--expected-session-token";args[n++]=a->terminal_session;}
-    if(kind==J_TERM_START||kind==J_TERM_RESIZE){snprintf(rows,sizeof(rows),"%u",TERMINAL_ROWS);snprintf(cols,sizeof(cols),"%u",TERMINAL_COLS);args[n++]="--rows";args[n++]=rows;args[n++]="--cols";args[n++]=cols;}
+    if(kind==J_TERM_START||kind==J_TERM_RESIZE){snprintf(rows,sizeof(rows),"%u",terminal_rows(a));snprintf(cols,sizeof(cols),"%u",TERMINAL_COLS);args[n++]="--rows";args[n++]=rows;args[n++]="--cols";args[n++]=cols;}
     if(kind==J_TERM_READ){a->terminal_read_after=a->terminal_seq;snprintf(after,sizeof(after),"%" PRIu64,a->terminal_read_after);args[n++]="--after-seq";args[n++]=after;args[n++]="--max-bytes";args[n++]="16384";}
     if(kind==J_TERM_WRITE){
         a->terminal_sent=a->terminal_input_length<4096?a->terminal_input_length:4096;
@@ -284,11 +292,11 @@ static void complete_terminal_job(App*a,const Json*j,int kind,bool ok){
         a->terminal_pending=J_TERM_STATUS;a->terminal_pending_after=milliseconds()+250u;copy(a->terminal_reason,sizeof(a->terminal_reason),"The existing shell session is still starting...");a->dirty=true;return;
     }
     if(a->terminal_expected==1&&strcmp(a->terminal_state,"active")&&strcmp(a->terminal_state,"exited")){terminal_failure(a,"TERMINAL_START_UNCONFIRMED","A running shell was not confirmed. No additional session was started.");return;}
-    if(a->terminal_expected==3&&(a->terminal_rows!=TERMINAL_ROWS||a->terminal_cols!=TERMINAL_COLS)){terminal_failure(a,"TERMINAL_SIZE_UNCONFIRMED","The requested terminal dimensions were not applied.");return;}
+    if(a->terminal_expected==3&&(a->terminal_rows!=terminal_rows(a)||a->terminal_cols!=TERMINAL_COLS)){terminal_failure(a,"TERMINAL_SIZE_UNCONFIRMED","The requested terminal dimensions were not applied.");return;}
     a->terminal_expected=0;a->terminal_paused=false;a->terminal_reason[0]=0;
     jstring(j,0,"reason",a->terminal_reason,sizeof(a->terminal_reason));
     if(terminal_session_open(a)&&(!strcmp(a->terminal_state,"active")||!strcmp(a->terminal_state,"exited"))){
-        if(a->terminal_rows!=TERMINAL_ROWS||a->terminal_cols!=TERMINAL_COLS){terminal_reset_view(a);a->terminal_pending=J_TERM_RESIZE;}
+        if(a->terminal_rows!=terminal_rows(a)||a->terminal_cols!=TERMINAL_COLS){terminal_reset_view(a);a->terminal_pending=J_TERM_RESIZE;}
         else a->terminal_next_poll=0;
     }
     a->dirty=true;

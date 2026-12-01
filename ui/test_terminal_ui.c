@@ -39,7 +39,7 @@ int main(int argc,char**argv){
     /* The shell starts by itself: no second tap. */
     terminal_pump(a);TCHECK(terminal_test_settle(a)&&!a->terminal_autostart);
     if(!strcmp(which,"busy")){TCHECK(a->terminal_paused&&!strcmp(a->status,"OPERATION_BUSY")&&!terminal_session_open(a));goto done;}
-    TCHECK(terminal_session_open(a)&&a->terminal_known&&!strcmp(a->terminal_state,"active")&&a->terminal_rows==21&&a->terminal_cols==48);
+    TCHECK(terminal_session_open(a)&&a->terminal_known&&!strcmp(a->terminal_state,"active")&&a->terminal_rows==terminal_rows(a)&&terminal_rows(a)>=21&&a->terminal_cols==48);
     TCHECK(terminal_test_read(a));
     if(!strcmp(which,"bad-sequence")){TCHECK(a->terminal_paused&&!strcmp(a->status,"INVALID_TERMINAL_OUTPUT")&&a->terminal_seq==0);goto close_session;}
     TCHECK(a->terminal.history_count>90&&a->terminal_scroll==terminal_max_scroll(a)&&a->terminal_seq>0);
