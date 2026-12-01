@@ -194,12 +194,14 @@ static void render_task(App*a){
 static void render_job_details(App*a,int y){
     if(!a->job.pid||a->job_cancel_asked)return;
     /* above Collapse and Cancel, and above the note of a step that cannot be stopped */
-    int limit=job_cancellable(a->job.kind)&&!a->job_cancelled?1340:1250,room=limit-y;if(room<72)return;
+    /* where the note or the buttons below begin, now that they come down to the handle (2026-12-01, a tester, #8:
+       «Details option does nothing»: the panel needed room for three lines that the dropped buttons left it no more) */
+    int limit=(job_cancellable(a->job.kind)&&!a->job_cancelled?1336:1246)+foot_drop(a),room=limit-y;if(room<72)return;
     Rect row={28,y,664,72};surface(a,row,24,PANEL,A_JOB_DETAILS);
     icon(a,ICON_TUNE,52,y+18,36,ORANGE);text(a,104,y+22,1,TEXT,a->shell.details?"Hide details":"Details");
     icon(a,ICON_CHEVRON,640,y+20,32,MUTED);register_button(a,row,A_JOB_DETAILS,true,0);
     if(!a->shell.details)return;
-    int top=y+84,lines=0;if(room<84+3*40+24)return;
+    int top=y+84,lines=0;if(room<84+40+24)return;   /* at least the operation; the other lines as they fit */
     rounded(a,(Rect){28,top,664,limit-top},24,PANEL2);
     char line[320];
     snprintf(line,sizeof(line),"%s: %s",tr("Operation"),tr(job_title(a->job.kind)));raw_text(true);ellipsis(a,52,top+18+lines*40,616,0,TEXT,line);raw_text(false);lines++;

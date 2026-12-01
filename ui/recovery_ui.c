@@ -11185,6 +11185,8 @@ static bool preview(App*a,const char*name){
     else if(!strcmp(name,"progress-first-boot")){a->screen=PROGRESS;a->job.pid=1;a->job.kind=J_AD_FIRST_BOOT;a->now=2000000;a->job_started=a->now-74000u;
         copy(a->progress_phase,sizeof(a->progress_phase),"first-boot-stage");copy(a->progress_mark_phase,sizeof(a->progress_mark_phase),"first-boot-stage");a->progress_mark_at=a->now-12000u;
         copy(a->progress_part,sizeof(a->progress_part),"ua.a22x.lab");a->progress_done=1258291;a->progress_total=3407872;}
+    /* an update downloading, its details open (#8, 2026-12-01: «Details option does nothing») */
+    else if(!strcmp(name,"progress-update")){a->screen=PROGRESS;a->job.pid=1;a->job.kind=J_UPDATES_FETCH;a->shell.details=true;a->progress_done=20000000ULL;a->progress_total=41943040ULL;a->now=720000;a->job_started=672000;a->progress_mark_at=1;a->progress_mark_done=0;}
     else if(!strcmp(name,"progress")){a->screen=PROGRESS;a->job.pid=1;a->job.kind=J_BACKUP_PLAN;copy(a->progress_phase,sizeof(a->progress_phase),"compact-compress");copy(a->progress_part,sizeof(a->progress_part),"userdata");a->progress_done=14926253014ULL;a->progress_total=24103593114ULL;a->now=720000;a->progress_mark_at=1;a->progress_mark_done=0;}
     else if(!strcmp(name,"theme-editor")){editor_begin(a);a->screen=THEME_EDITOR;}
     else if(!strcmp(name,"theme"))a->screen=THEME;
