@@ -738,7 +738,10 @@ static int page_height_base(const App*a){
    just above the gesture handle, as Files' row (2026-11-30, a tester, #8: Backup, Restore and Verify backup kept
    their buttons where the tabs would be, an empty band under them). */
 static int foot_drop(const App*a){return shell_bottom(a)<1484?0:(a->nav_mode==1?58:96);}  /* above the three buttons' bar (NAV_BUTTONS) there */
-static int page_height(const App*a){int h=page_height_base(a),room=shell_bottom(a)-page_top(a);return a->screen!=WEB_BROWSER&&room<h?room:h;}
+/* Pages whose scrolling part is all there is below the heading reach down to the gesture handle when no bar is under
+   them (2026-12-01, a tester, #8: Root left an empty band under its last card). */
+static int page_drop(const App*a){int d=foot_drop(a);return a->screen==ROOT_PAGE&&d>42?d-42:0;}
+static int page_height(const App*a){int h=page_height_base(a)+page_drop(a),room=shell_bottom(a)+page_drop(a)-page_top(a);return a->screen!=WEB_BROWSER&&room<h?room:h;}
 static Rect page_viewport(const App*a){return(Rect){28,page_top(a),664,page_height(a)};}
 static bool page_scrolls(const App*a){return (a->screen==WEB_BROWSER&&(a->web_grid||a->web_page)&&!a->web_menu)||(a->screen==LIST&&a->list_category==1&&!a->install.pick_backup)||a->screen==ANDROID_MENU||a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_DETAIL||a->screen==ANDROID_MODULE_CONFIRM||a->screen==ROOT_PAGE||a->screen==SAMSUNG_REVIEW||a->screen==ANDROID_IMAGE||a->screen==THEME||a->screen==TERMINAL_THEME||a->screen==SYSTEM||a->screen==USB_FILES||a->screen==STORAGE||a->screen==SYSTEMS_CATALOG||a->screen==SYSTEMS_SEARCH||a->screen==SYSTEMS_TIMEZONE||a->screen==WIPE_VOLUMES||a->screen==AUTOMOUNT_SETTINGS
     /* the player's page and Bluetooth's (2026-11-27, on the phone: a queue of three songs went on below the panel and no finger could reach it) */
@@ -5073,7 +5076,9 @@ static void path_tail(const char*path,int width,char*out,size_t size){
     copy(out,size,"…");
 }
 static void files_note(App*a,int y){if(a->fs_status[0])ellipsis(a,36,y,648,0,MUTED,a->fs_status);}
-static int volume_shift(const App*a){int shift=1414-shell_bottom(a);return shift>0?shift:0;}
+/* Up with a bar under the page; down to the gesture handle without one (2026-12-01, a tester, #8: the volume picker
+   of «ZIP with an installer» and Files kept an empty band under their buttons). */
+static int volume_shift(const App*a){int shift=1414-shell_bottom(a);return shift>0?shift:-foot_drop(a);}
 static Rect volume_viewport(const App*a){return(Rect){28,VOLUME_LIST_TOP,664,VOLUME_LIST_BOTTOM-volume_shift(a)-VOLUME_LIST_TOP};}
 static int64_t volume_max_scroll(const App*a){int64_t extent=(int64_t)a->volume_count*VOLUME_ROW_HEIGHT-16-(volume_viewport(a).h);return extent>0?extent:0;}
 static void volume_scroll_to(App*a,int64_t value){a->volume_scroll=(int64_t)scroll_clamp((double)value,(double)volume_max_scroll(a));a->focus=-1;a->dirty=true;}
@@ -13926,7 +13931,7 @@ static int self_test(void){
     }
     a->nav_mode=NAV_GESTURES;a->shell.result_waiting=false;a->shell.collapsed=false;a->job.pid=0;copy(a->volumes[0].id,sizeof(a->volumes[0].id),"volume-00");
     render(a);assert(test_button(a,A_FS_REFRESH)&&!test_button(a,A_FS_INTERNAL));
-    a->theme_pick=true;render(a);assert(test_button(a,A_FS_REFRESH)&&!test_button(a,A_FS_INTERNAL)&&volume_shift(a)==0);a->theme_pick=false;tests++;
+    a->theme_pick=true;render(a);assert(test_button(a,A_FS_REFRESH)&&!test_button(a,A_FS_INTERNAL)&&volume_shift(a)==-foot_drop(a));a->theme_pick=false;tests++;   /* down to the handle (#8) */
     screen(a,FILE_VOLUMES);render(a);pointer(a,true,300,1000,40000);pointer(a,true,300,969,40030);assert(a->volume_scroll==31&&a->scroll_dragging);pointer(a,true,300,500,40060);pointer(a,false,300,500,40080);assert(a->volume_scroll==500&&a->kinetic.active&&a->volume_index==-1);tick_inertia(a,40120);assert(a->volume_scroll>500&&a->volume_scroll%VOLUME_ROW_HEIGHT&&a->screen==FILE_VOLUMES);tests++;
     int64_t volume_at=a->volume_scroll;render(a);pointer(a,true,300,500,40130);pointer(a,false,300,500,40160);assert(!a->kinetic.active&&a->volume_scroll==volume_at&&a->volume_index==-1&&a->screen==FILE_VOLUMES);tests++;
     volume_scroll_to(a,INT64_MAX);render(a);assert(a->volume_scroll==volume_max_scroll(a)&&test_press(a,A_FS_VOLUME_ITEM+MAX_VOLUMES-1,50)&&a->screen==FILE_VOLUME&&!strcmp(a->volume_id,"volume-79"));tests++;
