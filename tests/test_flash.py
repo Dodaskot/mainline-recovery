@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import flash
 
-SIZES = {'boot': 1 << 20, 'dtbo': 1 << 18, 'vbmeta': 1 << 16, 'vbmeta_vendor': 1 << 16, 'super': 1 << 21, 'userdata': 1 << 22}
+SIZES = {'boot': 1 << 20, 'dtbo': 1 << 18, 'vbmeta': 1 << 16, 'vbmeta_vendor': 1 << 16, 'super': 1 << 21, 'userdata': 1 << 22, 'up_param': 1 << 17}
 
 
 def boot_image(size=8192, *, dtbo=0, board=b'SRPTL28A011'):
@@ -141,7 +141,7 @@ class Flash(unittest.TestCase):
         labels = [row['label'] for row in result['targets']]
         self.assertEqual(code, 0)
         # By name, each with its block device (2026-11-21, a tester, #8).
-        self.assertEqual(labels, ['boot', 'dtbo', 'super', 'vbmeta', 'vbmeta_vendor'])
+        self.assertEqual(labels, ['boot', 'dtbo', 'super', 'up_param', 'vbmeta', 'vbmeta_vendor'])
         self.assertTrue(all(row['node'] for row in result['targets'] if not row.get('logical')))
         # 2026-11-08: the recovery may replace its own partition, as the user asked.
         self.assertIn('recovery', flash.LABELS)
@@ -428,6 +428,34 @@ class Flash(unittest.TestCase):
             self.assertEqual((code, result['error']['code']), (2, 'OPERATION_BUSY'))
         finally:
             os.close(lock)
+
+    def test_boot_logos_are_flashed_only_as_a_tar_of_jpeg_pictures(self):
+        # #8 (2026-12-01): «no option to flash up_param.img logo files directly from GUI»
+        import io
+        import tarfile
+        def archive(members):
+            out = io.BytesIO()
+            with tarfile.open(fileobj=out, mode='w', format=tarfile.USTAR_FORMAT) as tar:
+                for name, data in members:
+                    info = tarfile.TarInfo(name)
+                    info.size = len(data)
+                    tar.addfile(info, io.BytesIO(data))
+            return out.getvalue()
+        jpeg = b'\xff\xd8\xff\xe0' + bytes(200)
+        good = self.image(archive([('logo.jpg', jpeg), ('booting_warning.jpg', jpeg)]), 'up_param.img')
+        code, checked, _ = self.check('up_param', good)
+        self.assertEqual(code, 0, checked)
+        self.assertEqual(checked['contents']['pictures'], 2)
+        code, auto, _ = self.check('auto', good)
+        self.assertEqual((code, auto['target']['label']), (0, 'up_param'))
+        bad = self.image(archive([('logo.jpg', jpeg), ('run.sh', b'#!/bin/sh\n')]), 'bad.img')
+        code, refused, _ = self.check('up_param', bad)
+        self.assertEqual(refused['error']['code'], 'IMAGE_NOT_UP_PARAM')
+        notjpeg = self.image(archive([('logo.jpg', b'not a picture')]), 'notjpeg.img')
+        self.assertEqual(self.check('up_param', notjpeg)[1]['error']['code'], 'IMAGE_NOT_UP_PARAM')
+        code, written, _ = self.write('up_param', good, checked)
+        self.assertEqual(code, 0, written)
+        self.assertTrue((self.root / 'targets/up_param').read_bytes().startswith(archive([('logo.jpg', jpeg), ('booting_warning.jpg', jpeg)])[:512]))
 
     def test_pending_installation_blocks_a_flash(self):
         path = self.image(vbmeta(b'v' * 100))

@@ -45,6 +45,8 @@ TARGETS = (('boot', 'Kernel and ramdisk'), ('dtbo', 'Device tree overlays'),
            ('vbmeta', 'Verified boot data'), ('vbmeta_system', 'Verified boot data for system'),
            ('vbmeta_vendor', 'Verified boot data for vendor'), ('super', 'Android system partitions'),
            ('prism', 'Samsung region data'), ('optics', 'Samsung carrier data'),
+           # 2026-12-01, a tester (#8): «there's no option to flash up_param.img logo files directly from GUI»
+           ('up_param', 'Boot logo and warning pictures'),
            # The recovery runs from RAM, so its own partition can be replaced while it runs.
            ('recovery', 'This recovery, from a new image'))
 LABELS = tuple(label for label, title in TARGETS)
@@ -530,7 +532,8 @@ def container(fd, member=None):
         return '7z:' + member if member else '7z'
     if head[:4] == b'PK\x03\x04':
         return 'zip:' + member if member else 'zip'
-    if os.pread(fd, 5, 257) == b'ustar':
+    if os.pread(fd, 5, 257) == b'ustar' and not (not member and logo_archive(os.pread(fd, 512, 0))):
+        # a tar of JPEG pictures is up_param's image itself, written as it is (#8, 2026-12-01), not firmware
         require(member, 'TAR_MEMBER_REQUIRED', 'Choose an image inside this firmware file')
         return 'tar:' + member
     require(not member, 'NOT_A_ZIP', 'This file is not a ZIP or a tar')
@@ -575,13 +578,46 @@ def detect(fd, compression):
         close_reader(reader)
     if bytes(prefix[:8]) == b'ANDROID!':
         return 'boot'
+    if logo_archive(prefix):
+        return 'up_param'
     if filesystem_kind(prefix):
         return 'userdata'
     fs.fail('UNKNOWN_IMAGE_TARGET', 'Choose an image of userdata or BOOT')
 
 
+def logo_archive(prefix):
+    """Whether PREFIX begins a tar whose first member is a JPEG picture (Samsung's up_param)."""
+    return bytes(prefix[257:262]) == b'ustar' and bytes(prefix[:100]).split(b'\0', 1)[0].lower().endswith((b'.jpg', b'.jpeg'))
+
+
+def logo_contents(data):
+    """The pictures of an up_param image: a tar of JPEG files only, by plain names; anything else is refused before
+    writing (a damaged logo partition can leave the phone without its boot screens)."""
+    import io
+    import tarfile
+    try:
+        with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as archive:
+            members = archive.getmembers()
+            names = []
+            for member in members:
+                name = member.name
+                require(member.isreg() and '/' not in name and not name.startswith('.')
+                        and name.lower().endswith(('.jpg', '.jpeg')) and 0 < member.size <= len(data),
+                        'IMAGE_NOT_UP_PARAM', 'The archive holds something other than pictures: ' + name[:60])
+                head = archive.extractfile(member).read(3)
+                require(head == b'\xff\xd8\xff', 'IMAGE_NOT_UP_PARAM', 'Not a JPEG picture: ' + name[:60])
+                names.append(name)
+    except tarfile.TarError as error:
+        fs.fail('IMAGE_NOT_UP_PARAM', 'This is not a boot logo archive (up_param): ' + str(error)[:80])
+    require(0 < len(names) <= 128, 'IMAGE_NOT_UP_PARAM', 'A boot logo archive holds between 1 and 128 pictures')
+    return {'kind': 'logos', 'pictures': len(names), 'names': ', '.join(sorted(names))[:200]}
+
+
 def classify(label, prefix, payload):
     """Name the image, or refuse it when it belongs on another partition."""
+    if label == 'up_param':
+        require(logo_archive(prefix), 'WRONG_IMAGE_TYPE', 'This file is not a boot logo archive (up_param): a tar of JPEG pictures')
+        return 'Boot logo pictures (tar)', ['The boot logo and the warning screens are replaced by these pictures']
     if label == 'userdata':
         kind = filesystem_kind(prefix)
         require(kind, 'WRONG_IMAGE_TYPE', 'This file is not a filesystem image for userdata')
@@ -1185,7 +1221,7 @@ def check(context, args, progress):
         reader = open_reader(fd, compression, target['size_bytes'])
         digest, prefix, count = hashlib.sha256(), bytearray(), 0
         # BOOT, recovery, dtbo and vbmeta are judged by their contents as well (2026-11-10).
-        whole = bytearray() if label in bootimage.INSPECT and target['size_bytes'] <= ROLLBACK_LIMIT else None
+        whole = bytearray() if (label in bootimage.INSPECT or label == 'up_param') and target['size_bytes'] <= ROLLBACK_LIMIT else None
         try:
             for data in install.fixed_chunks(install.decode_image(reader, image_format, target['size_bytes'])):
                 if len(prefix) < PREFIX:
@@ -1199,7 +1235,7 @@ def check(context, args, progress):
             close_reader(reader)
         require(count == target['size_bytes'], 'IMAGE_SIZE_MISMATCH', 'The image does not fit this partition')
         kind, warnings = classify(label, prefix, reader.payload_bytes)
-        contents = judge(label, bytes(whole)) if whole is not None else None
+        contents = (logo_contents(bytes(whole)) if label == 'up_param' else judge(label, bytes(whole))) if whole is not None else None
         value = digest.hexdigest()
         checksum = saved_checksum(context, args, compression, value, target['size_bytes'], reader.payload_bytes)
         try:

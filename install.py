@@ -110,6 +110,7 @@ GEOMETRY = {
     'super': (48, 1605632, 7239368704),
     'prism': (49, 15745024, 738197504),
     'optics': (50, 17186816, 25165824),
+    'up_param': (40, 1426432, 4194304),   # the boot logos: a tar of JPEG pictures (2026-12-01, a tester, #8)
     # Restored only from a partition image chosen in Restore; never part of a stock plan.
     'userdata': (54, 17850368, 53393489920),
 }
