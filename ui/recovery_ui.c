@@ -3610,7 +3610,7 @@ static void bt_status(App*a,int brand_right){
     icon(a,ICON_BLUETOOTH,x,y,size,powered?TEXT:MUTED);
     if(!powered)vector_line(a,x+4,y+4,x+size-4,y+size-4,3,MUTED);
 }
-/* The status row at the top of every page: the recovery's name, Bluetooth, the clock, the battery, Wi-Fi. */
+/* The status row at the top of every page: the recovery's sign, Bluetooth, the clock, the battery, Wi-Fi. */
 static bool w7_on(void);
 static void w7_tray(App*a);
 static bool w7_trackbar(App*a,int x0,int x1,int y,int knob,bool enabled,bool down);
@@ -3619,8 +3619,10 @@ static void status_row(App*a){
     if(w7_on()){w7_tray(a);return;}
     char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));int clock_w=text_width(now,1);
     /* Windows 7's glow behind the status row and the titles (aero_glow: only with that look) */
-    aero_glow(a,26,26,44+text_width("Mainline Recovery",0)+48,32);aero_glow(a,CW-32-clock_w-190,24,clock_w+190,40);
-    icon(a,A_OS,30,28,30,ORANGE);text(a,70,32,0,MUTED,"Mainline Recovery");bt_status(a,70+text_width("Mainline Recovery",0));
+    aero_glow(a,26,26,44,32);aero_glow(a,CW-32-clock_w-190,24,clock_w+190,40);
+    /* the recovery's sign alone, without its name (2026-12-01, a tester, #8: «The branding of the recovery appears
+       twice on the home page ... Just the icon is sufficient») */
+    icon(a,A_OS,30,28,30,ORANGE);bt_status(a,60);
     text(a,CW-32-clock_w,27,1,TEXT,now);
     int left=wifi_status(a,battery_status(a,CW-32-clock_w-20));
     if(!a->device||a->preview){const char*mode=a->preview?"PREVIEW":"FILE TEST";int mw=text_width(mode,0)+32,x=left-16-mw;rounded(a,(Rect){x,26,mw,38},19,PANEL2);centered(a,(Rect){x,26,mw,38},0,ORANGE,mode);}
@@ -4929,7 +4931,7 @@ static void lock_frost(App*a){
 /* A phone lock screen: the time over a frosted copy of the page, opened by a swipe. */
 static void render_lockscreen(App*a){
     char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));int lift=a->lock_drag*3/4;
-    icon(a,A_OS,30,28,30,TEXT);text(a,70,32,0,TEXT,"Mainline Recovery");bt_status(a,70+text_width("Mainline Recovery",0));(void)battery_status(a,CW-32);
+    icon(a,A_OS,30,28,30,TEXT);bt_status(a,60);(void)battery_status(a,CW-32);   /* the sign alone (#8) */
     icon(a,ICON_LOCK,CW/2-24,170-lift,48,TEXT);clock_draw(a,CW/2,232-lift,TEXT,now);centered(a,(Rect){28,452-lift,664,56},1,TEXT,date);
     if(a->job.pid&&job_long(a->job.kind)&&a->progress_total){char line[96];snprintf(line,sizeof(line),T("Operation running: %u%%"),(unsigned int)(a->progress_done*100/a->progress_total));centered(a,(Rect){28,516-lift,664,44},0,TEXT,line);}
     int y=1360-lift/3;vector_line(a,CW/2-24,y+24,CW/2,y,5,TEXT);vector_line(a,CW/2,y,CW/2+24,y+24,5,TEXT);centered(a,(Rect){28,y+40,664,44},0,TEXT,"Swipe up to unlock");

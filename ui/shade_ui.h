@@ -86,7 +86,7 @@ static void qs_status_line(App*a){
     /* Windows 7's look: its tray, as over every page (2026-11-29, the owner: no recovery's name at the top); only
        drawn here, the panel's own buttons answer */
     if(w7_on()){int buttons=a->button_count;w7_tray(a);a->button_count=buttons;return;}
-    icon(a,A_OS,30,28,30,ORANGE);text(a,70,32,0,MUTED,"Mainline Recovery");bt_status(a,70+text_width("Mainline Recovery",0));
+    icon(a,A_OS,30,28,30,ORANGE);bt_status(a,60);   /* the sign alone (#8, 2026-12-01) */
     char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));int clock_w=text_width(now,1);text(a,CW-32-clock_w,27,1,TEXT,now);
     (void)wifi_status(a,battery_status(a,CW-32-clock_w-20));
 }
