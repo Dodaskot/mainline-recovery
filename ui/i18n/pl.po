@@ -5811,6 +5811,9 @@ msgstr "Zapisywanie BOOT"
 msgid "Saving the current partition"
 msgstr "Zapisywanie bieżącej partycji"
 
+msgid "Scan"
+msgstr "Skanuj"
+
 msgid "Screen blanking is unavailable on this boot."
 msgstr "Wygaszanie ekranu jest niedostępne w tym uruchomieniu."
 

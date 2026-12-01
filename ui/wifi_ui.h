@@ -44,14 +44,14 @@ static void render_wifi(App*a){
         ellipsis(a,136,282,532,1,busy?ORANGE:TEXT,state);
         ellipsis(a,136,330,300,0,MUTED,!wifi_usable(a)?"No Wi-Fi driver in this recovery":"Choose a network below");
     }
-    button(a,(Rect){452,342,216,72},a->wifi_connected?"Disconnect":"Search",a->wifi_connected?A_WIFI_DISCONNECT:A_WIFI_SCAN,
+    button(a,(Rect){452,342,216,72},a->wifi_connected?"Disconnect":"Scan",a->wifi_connected?A_WIFI_DISCONNECT:A_WIFI_SCAN,
            free_ui&&(a->wifi_connected||wifi_usable(a)),false,0);
     text(a,40,452,0,ORANGE,"VISIBLE NETWORKS");
     unsigned int pages=wifi_pages(a);if(a->wifi_page>=pages)a->wifi_page=pages-1;
     /* Joined, the card offers Disconnect; searching again moves next to the list. */
     int right=680;
     if(a->wifi_connected){
-        button(a,(Rect){492,436,200,52},"Search",A_WIFI_SCAN,free_ui,false,0);right=476;
+        button(a,(Rect){492,436,200,52},"Scan",A_WIFI_SCAN,free_ui,false,0);right=476;
         bool kept=false;for(unsigned int n=0;n<a->wifi_count;n++)if(a->wifi_nets[n].connected&&a->wifi_nets[n].saved)kept=true;
         if(kept){button(a,(Rect){320,436,160,52},"Forget",A_WIFI_FORGET,free_ui,false,0);right=304;}
     }

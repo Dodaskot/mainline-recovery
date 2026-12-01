@@ -1934,6 +1934,7 @@ Saved to the theme list
 Saved until reboot: no writable storage
 Saving BOOT
 Saving the current partition
+Scan
 Screen blanking is unavailable on this boot.
 Screen is off. Short press Power to wake.
 SCREEN TIMEOUT

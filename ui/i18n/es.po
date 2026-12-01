@@ -5811,6 +5811,9 @@ msgstr "Guardando BOOT"
 msgid "Saving the current partition"
 msgstr "Guardando la partición actual"
 
+msgid "Scan"
+msgstr "Escanear"
+
 msgid "Screen blanking is unavailable on this boot."
 msgstr "El apagado de pantalla no está disponible en este arranque."
 

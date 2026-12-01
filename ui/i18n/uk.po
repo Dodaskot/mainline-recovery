@@ -5811,6 +5811,9 @@ msgstr "Збереження BOOT"
 msgid "Saving the current partition"
 msgstr "Збереження поточного розділу"
 
+msgid "Scan"
+msgstr "Сканувати"
+
 msgid "Screen blanking is unavailable on this boot."
 msgstr "Вимкнення екрана недоступне в цьому запуску."
 

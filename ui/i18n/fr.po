@@ -5811,6 +5811,9 @@ msgstr "Sauvegarde de BOOT"
 msgid "Saving the current partition"
 msgstr "Sauvegarde de la partition"
 
+msgid "Scan"
+msgstr "Analyser"
+
 msgid "Screen blanking is unavailable on this boot."
 msgstr "La mise en veille de l'écran est indisponible à ce démarrage."
 

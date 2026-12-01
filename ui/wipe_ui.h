@@ -171,11 +171,15 @@ static void render_wipe_volume(App*a){
     button(a,(Rect){28,1220,320,92},data?"Format ext4":"Hold: erase, ext4",A_FS_FORMAT_EXT4,ready,true,data?0:5000);
     button(a,(Rect){372,1220,320,92},data?"Format F2FS":"Hold: erase, F2FS",A_FS_FORMAT_F2FS,ready,true,data?0:5000);
 }
-static void android_wipe_auth_button(App*a){
+/* Returns where its note begins, for a row to sit just above it. */
+static int android_wipe_auth_button(App*a){
     bool asked=android_asked_reset(a),ready=asked||(android_format_ready(a)&&!strcmp(a->android_format_request.purpose,"android-reset")&&!strcmp(a->android_format_request.mode,"f2fs"));
     const char*note=asked?T("Android checked its password before it asked for this reset."):ready?(a->android_format_unprotected?(T("No Android encryption. Confirm erasing this data.")):(T("Android password verified. Confirmation lasts two minutes."))):(T("First verify the current Android password. Erasing then needs a separate confirmation."));
-    wrapped(a,40,1202,640,0,ready?GREEN:MUTED,note,3);
+    /* just above the button, as on the other pages (2026-12-01, a tester, #8: a blank band between them) */
+    int top=1320+foot_drop(a)-24-wrapped_height(a,640,0,note,3);
+    wrapped(a,40,top,640,0,ready?GREEN:MUTED,note,3);
     button(a,(Rect){28,1320,664,104},ready?(T("Hold 2 seconds to format")):(T("Verify before formatting")),A_WIPE_CONFIRM,ui_free(a)&&!a->job.pid,true,ready?5000:0);
+    return top;
 }
 static void render_wipe_review(App*a){
     if(a->wipe_android&&a->reset_page){
@@ -187,9 +191,9 @@ static void render_wipe_review(App*a){
         text(a,52,y+58,1,TEXT,"userdata");wrapped(a,300,y+64,370,0,MUTED,"Formatted for Android: every Linux system, saved image and Android's own data",3);
         text(a,52,y+152,1,TEXT,"metadata");wrapped(a,300,y+158,370,0,MUTED,"Android creates it again",1);y+=222;
         text_tile(a,y,0,MUTED,"BOOT stays as it is, and a root in it with it. Until the data is erased or the request is forgotten, a restart of the system comes back here.",4);
-        button(a,(Rect){28,1104,324,84},"Not now",A_RESET_LATER,ui_free(a),false,0);
-        button(a,(Rect){368,1104,324,84},"Forget the request",A_RESET_FORGET,ui_free(a),false,0);
-        android_wipe_auth_button(a);
+        int row=android_wipe_auth_button(a)-24-84;   /* the two ways not to, just above the note (#8, 2026-12-01) */
+        button(a,(Rect){28,row,324,84},"Not now",A_RESET_LATER,ui_free(a),false,0);
+        button(a,(Rect){368,row,324,84},"Forget the request",A_RESET_FORGET,ui_free(a),false,0);
         return;
     }
     if(a->wipe_android){

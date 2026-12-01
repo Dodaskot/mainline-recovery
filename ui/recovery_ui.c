@@ -731,6 +731,8 @@ static int page_height_base(const App*a){
     if(a->screen==WEB_BROWSER)return 1318;
     if(a->screen==PLAYER&&a->mu.list_h>0)return a->mu.list_h;
     if(a->screen==SYSTEMS_CATALOG)return 1484+foot_drop(a)-page_top(a);
+    /* Theme: its list ends above «Add a theme from a file», at the bottom (2026-12-01, a tester, #8) */
+    if(a->screen==THEME)return 1304+foot_drop(a)-page_top(a);
     if(a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_CONFIRM)return 1060;
     return a->screen==LIST?860:(a->screen==USB_FILES?1070+foot_drop(a):(a->screen==SYSTEMS_SEARCH?1086:(a->screen==SAMSUNG_REVIEW?1074:(a->screen==ANDROID_IMAGE?960:1254))));}
 /* Above the tabs and an operation's indicator, where they show (shell_ui.h). */
@@ -742,12 +744,15 @@ static int foot_drop(const App*a){return shell_bottom(a)<1484?0:(a->nav_mode==1?
    them (2026-12-01, a tester, #8: Root left an empty band under its last card). */
 static int page_drop(const App*a){int d=foot_drop(a);
     /* and About phone, Mounting at start, the time zones, Terminal colors and Theme (2026-12-01, a tester, #8) */
-    bool whole=a->screen==ROOT_PAGE||a->screen==SYSTEM||a->screen==AUTOMOUNT_SETTINGS||a->screen==SYSTEMS_TIMEZONE||a->screen==TERMINAL_THEME||a->screen==THEME;
+    bool whole=a->screen==ROOT_PAGE||a->screen==SYSTEM||a->screen==AUTOMOUNT_SETTINGS||a->screen==SYSTEMS_TIMEZONE||a->screen==TERMINAL_THEME;
     return whole&&d>42?d-42:0;}
 /* How far down a page's bottom-most control (BOTTOM, where it ends) comes to end where the wide bottom button does
    (1424, or just above the gesture handle / the three buttons when nothing is under the page), 2026-12-01, a tester,
    #8: Wi-Fi, Volume, Power, the theme editor, Light and glass and the password pad left an empty band under them. */
 static int dock_shift(const App*a,int bottom){int d=foot_drop(a);return d?1424+d-bottom:0;}
+/* A prompt's keyboard and the Cancel / Next row under it (1370, 84 high) come down together to the handle (2026-12-01,
+   a tester, #8: «Join a network» left blank space under them); not the terminal's, nor the browser's. */
+static int kb_dock(const App*a){int s=dock_shift(a,1454);return s>0&&a->screen!=TERMINAL&&a->screen!=WEB_BROWSER?s:0;}
 static int page_height(const App*a){int h=page_height_base(a)+page_drop(a),room=shell_bottom(a)+page_drop(a)-page_top(a);return a->screen!=WEB_BROWSER&&room<h?room:h;}
 static Rect page_viewport(const App*a){return(Rect){28,page_top(a),664,page_height(a)};}
 static bool page_scrolls(const App*a){return (a->screen==WEB_BROWSER&&(a->web_grid||a->web_page)&&!a->web_menu)||(a->screen==LIST&&a->list_category==1&&!a->install.pick_backup)||a->screen==ANDROID_MENU||a->screen==ANDROID_COMPAT||a->screen==ANDROID_MODULES||a->screen==ANDROID_MODULE_DETAIL||a->screen==ANDROID_MODULE_CONFIRM||a->screen==ROOT_PAGE||a->screen==SAMSUNG_REVIEW||a->screen==ANDROID_IMAGE||a->screen==THEME||a->screen==TERMINAL_THEME||a->screen==SYSTEM||a->screen==USB_FILES||a->screen==STORAGE||a->screen==SYSTEMS_CATALOG||a->screen==SYSTEMS_SEARCH||a->screen==SYSTEMS_TIMEZONE||a->screen==WIPE_VOLUMES||a->screen==AUTOMOUNT_SETTINGS
@@ -3496,6 +3501,7 @@ static void button(App*a,Rect r,const char*label,int action,bool enabled,bool pr
        comes down to just above the gesture handle when no bar is under it (2026-11-30, a tester, #8: Partition a card,
        Dalvik/ART cache, Android factory reset, Format a volume, Wipe cache and more left an empty band under it). */
     if(r.x==28&&r.y==1320&&r.w==664&&r.h>=100&&r.h<=108)r.y+=foot_drop(a);
+    else if(a->kb_drawn&&!a->kb_offset&&r.y==1370&&r.h==84)r.y+=kb_dock(a);   /* the row under a prompt's keyboard */
     int hold=hold_time(asked);  /* drawn with the hold it registers (register_button shortens ASKED itself) */
     uint32_t bg=enabled?(primary?ORANGE:PANEL2):(primary?ORANGE_DARK:PANEL),fg=enabled?(primary?ON_ORANGE:TEXT):(primary?TEXT:MUTED);
     int radius=r.w<120?14:(r.h/2>44?44:r.h/2);bool down=enabled&&pressed(a,action);if(down&&ui_theme->bento)radius=radius*3/5; /* The shape answers the touch. */
@@ -3992,10 +3998,11 @@ static void render_list(App*a){
         register_button(a,r,A_BACKUP_ITEM+i,ui_free(a)&&(!a->install.pick_backup||(backup_is_linux_v2(e)&&e->path[0]=='/')),0);
     }
     /* Restore also takes a partition image: a dd copy of userdata, a boot image, plain or compressed. */
-    bool images=!a->install.pick_backup&&!a->list_for_verify;int d=foot_drop(a),pager=(images?1212:1260)+d;
-    if(a->backup_count>rows){button(a,(Rect){28,pager,320,images?60:72},"Previous",A_LIST_PREV,a->list_page>0,false,0);button(a,(Rect){372,pager,320,images?60:72},"Next",A_LIST_NEXT,(a->list_page+1)*rows<a->backup_count,false,0);}
-    if(images)button(a,(Rect){28,1282+d,664,76},"Restore a partition image",A_RESTORE_IMAGE,ui_free(a),true,0);
-    button(a,(Rect){28,1370+d,664,72},a->install.pick_backup?"Cancel backup selection":"Choose storage",a->install.pick_backup?A_INSTALL_CANCEL_PICK:A_STORAGE,ui_free(a),false,0);
+    /* the buttons as high as the others (84), the last ending where the wide bottom button does (2026-12-01, #8) */
+    bool images=!a->install.pick_backup&&!a->list_for_verify;int d=foot_drop(a),pager=(images?1150:1240)+d;
+    if(a->backup_count>rows){button(a,(Rect){28,pager,320,images?72:84},"Previous",A_LIST_PREV,a->list_page>0,false,0);button(a,(Rect){372,pager,320,images?72:84},"Next",A_LIST_NEXT,(a->list_page+1)*rows<a->backup_count,false,0);}
+    if(images)button(a,(Rect){28,1240+d,664,84},"Restore a partition image",A_RESTORE_IMAGE,ui_free(a),true,0);
+    button(a,(Rect){28,1340+d,664,84},a->install.pick_backup?"Cancel backup selection":"Choose storage",a->install.pick_backup?A_INSTALL_CANCEL_PICK:A_STORAGE,ui_free(a),false,0);
 }
 /* The rule of the backend's validate_name, and a name that differs from the one it has. */
 static bool backup_name_ok(const App*a,const char*s){
@@ -4564,14 +4571,17 @@ static void render_android_password_settings(App*a){
         T("Ask after recovery starts. Later mounts in this recovery session need no password."),
         T("Ask on the first mount. Later mounts in this recovery session need no password.")
     };
+    /* each box as tall as its note, the same gap everywhere (2026-12-01, a tester, #8: an extra blank line) */
+    int y=258;
     for(unsigned int n=0;n<ANDROID_PASSWORD_POLICY_COUNT;n++){
-        int y=258+(int)n*232;rounded(a,(Rect){28,y,664,216},24,PANEL);
+        int h=114+wrapped_height(a,616,0,notes[n],3)+20;rounded(a,(Rect){28,y,664,h},24,PANEL);
         button(a,(Rect){44,y+16,632,80},android_password_policy_title(n),A_ANDROID_PASSWORD_MODE+(int)n,ui_free(a),a->android_password_policy==n,0);
-        wrapped(a,52,y+114,616,0,MUTED,notes[n],3);
+        wrapped(a,52,y+110,616,0,MUTED,notes[n],3);y+=h+16;
     }
-    text_tile(a,978,0,MUTED,"Only this choice is saved. The unlocked session ends when recovery restarts.",3);
-    text_tile(a,1098,0,MUTED,"The last two modes reuse access only in the mode used for the last password check.",2);
-    text_tile(a,1210,0,MUTED,"Formatting always requires the current Android password and a separate confirmation.",3);
+    y+=16;
+    y+=text_tile(a,y,0,MUTED,"Only this choice is saved. The unlocked session ends when recovery restarts.",3)+16;
+    y+=text_tile(a,y,0,MUTED,"The last two modes reuse access only in the mode used for the last password check.",2)+16;
+    text_tile(a,y,0,MUTED,"Formatting always requires the current Android password and a separate confirmation.",3);
 }
 
 static int render_tools_utilities(App*a,int y,bool free_ui);
@@ -4723,9 +4733,9 @@ static void render_theme(App*a){
         const ThemeFile*f=&theme_files[n];if(!theme_file_ui(f))continue;
         theme_card(a,&f->theme,f,f->header.note[0]?f->header.note:"From a theme file",y,A_THEME_ITEM+THEME_COUNT+(int)n);y+=226;
     }
-    button(a,(Rect){28,y,664,84},"Add a theme from a file",A_THEME_ADD,ui_free(a),false,0);y+=100;
     if(theme_files_hidden){button(a,(Rect){28,y,664,84},"Return removed themes",A_THEME_RESTORE,ui_free(a),false,0);y+=100;}
     a->page_content=y+a->page_scroll-230+16;a->clip_active=false;scroll_indicator(a,(Rect){698,230,5,page_height(a)},a->page_scroll,a->page_content,ORANGE);
+    button(a,(Rect){28,1320,664,104},"Add a theme from a file",A_THEME_ADD,ui_free(a),false,0);   /* the bottom slot: down to the handle */
 }
 /* Each animation's own picture (2026-11-28, the owner: «fitting icons for the choice of animations, so it looks
    livelier»): what it does to a page, in a tile of its own colour; the chosen one plays it once when chosen. */
@@ -4863,7 +4873,8 @@ static void render_animations(App*a){
         text(a,r.x+152,r.y+24,1,on_chosen(selected,TEXT),names[n]);text_block_spaced(a,r.x+152,r.y+74,440,0,28,on_chosen_sub(selected,MUTED),notes[n],2,0,true);
         ui_radio(a,644,r.y+80,selected);register_button(a,r,action,ui_free(a),0);
     }
-    text_tile(a,1300,0,MUTED,"A new theme always spreads as a circle, unless animations are off.",2);
+    {const char*hint="A new theme always spreads as a circle, unless animations are off.";   /* at the bottom (#8, 2026-12-01) */
+     int hy=1300,hs=dock_shift(a,hy+wrapped_height(a,604,0,hint,2)+16);text_tile(a,hy+(hs>0?hs:0),0,MUTED,hint,2);}
 }
 static int clock_index(char c){return c==':'?10:(c>='0'&&c<='9'?c-'0':0);}
 static void clock_draw(App*a,int center,int top,uint32_t color,const char*s){
@@ -5642,7 +5653,7 @@ static void render_keyboard(App*a){
     else if(a->kb_uk){rows[1]="йцукенгшщзхї";rows[2]="фівапролджє";rows[3]="ячсмитьбюґ";}
     else{rows[1]="qwertyuiop";rows[2]="asdfghjkl";rows[3]="zxcvbnm";}
     /* kb_offset: a page may place the keyboard lower (the browser, at the navigation row) or slide it in. */
-    const int o=a->kb_offset;
+    const int o=a->kb_offset?a->kb_offset:kb_dock(a);
     keyboard_row(a,rows[0],930+o,28,664);keyboard_row(a,rows[1],1010+o,28,664);keyboard_row(a,rows[2],1090+o,28,664);
     button(a,(Rect){28,1170+o,74,70},a->kb_shift?"ABC":"Shift",A_KB_SHIFT,keyboard_enabled(a),a->kb_shift,0);
     keyboard_row(a,rows[3],1170+o,108,474);

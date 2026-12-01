@@ -189,8 +189,10 @@ static void render_copies(App*a,int top){
     }
     a->page_content=y+a->page_scroll-top+16;a->clip_active=false;scroll_indicator(a,(Rect){698,top,5,page_height(a)},a->page_scroll,a->page_content,ORANGE);
     int d=foot_drop(a);
-    text_tile(a,1208+d,0,MUTED,"A copy holds BOOT, super and the other partitions of Android. Recovery and cache are in no copy: a restore leaves them as they are.",4);
-    button(a,(Rect){28,1370+d,664,72},"Read the cards again",A_COPY_REFRESH,free_ui&&!busy,false,0);
+    /* the button as high as the others, its note just above it (2026-12-01, a tester, #8) */
+    {const char*note="A copy holds BOOT, super and the other partitions of Android. Recovery and cache are in no copy: a restore leaves them as they are.";
+     text_tile(a,1340+d-32-wrapped_height(a,604,0,note,4),0,MUTED,note,4);}
+    button(a,(Rect){28,1340+d,664,84},"Read the cards again",A_COPY_REFRESH,free_ui&&!busy,false,0);
 }
 static void copy_fact(App*a,int y,const char*label,const char*value){
     text(a,52,y,0,MUTED,label);raw_text(true);ellipsis(a,300,y,370,0,TEXT,value);raw_text(false);
@@ -225,9 +227,10 @@ static void render_copy_detail(App*a){
     else text_tile(a,y,0,MUTED,"Recovery and cache are in no copy and stay. The copy is checked first; only what differs is written, and each partition is read back.",4);
     bool verify_first=a->list_for_verify;
     int d=foot_drop(a);   /* the three come down to the gesture handle (#8, 2026-11-30) */
-    button(a,(Rect){28,1088+d,664,80},"Hold 1 second: delete this copy",A_COPY_DELETE,free_ui&&c->writable,false,3000);
-    button(a,(Rect){28,1192+d,664,92},"Verify this copy",A_COPY_VERIFY,free_ui,verify_first,0);
-    button(a,(Rect){28,1318+d,664,96},"Hold 1 second: restore Android",A_COPY_RESTORE,free_ui&&c->same&&copy_chosen(a,c)>0&&(c->archive||c->writable),!verify_first,3000);
+    /* the last one in the pages' bottom slot, down to the handle (2026-12-01, a tester, #8: a margin below it) */
+    button(a,(Rect){28,1096+d,664,80},"Hold 1 second: delete this copy",A_COPY_DELETE,free_ui&&c->writable,false,3000);
+    button(a,(Rect){28,1200+d,664,92},"Verify this copy",A_COPY_VERIFY,free_ui,verify_first,0);
+    button(a,(Rect){28,1320,664,104},"Hold 1 second: restore Android",A_COPY_RESTORE,free_ui&&c->same&&copy_chosen(a,c)>0&&(c->archive||c->writable),!verify_first,3000);
 }
 static bool copies_action(App*a,int id){
     if(a->screen==LIST&&!a->install.pick_backup&&(id==A_LIST_CATEGORY||id==A_LIST_CATEGORY+1)){

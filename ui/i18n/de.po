@@ -5811,6 +5811,9 @@ msgstr "BOOT wird gesichert"
 msgid "Saving the current partition"
 msgstr "Aktuelle Partition wird gesichert"
 
+msgid "Scan"
+msgstr "Scannen"
+
 msgid "Screen blanking is unavailable on this boot."
 msgstr "Bildschirmabschaltung ist in diesem Start nicht verfügbar."
 

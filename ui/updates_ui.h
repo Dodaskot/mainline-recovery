@@ -68,23 +68,24 @@ static void render_updates(App*a){
         raw_text(true);wrapped(a,52,414,616,0,a->upd_rec_newer&&!a->upd_rec_error[0]?GREEN:MUTED,note,2);raw_text(false);
     }
     settings_row(a,512,A_RESTORE,"Update recovery","From the internet",A_UPDATES_RECOVERY,free_ui&&a->updates_known&&a->upd_rec_newer);
-    rounded(a,(Rect){28,636,664,220},24,PANEL);icon_tile(a,A_OS,46,652,56,ICON_FILL);text(a,120,662,1,TEXT,"Linux BOOT");
+    rounded(a,(Rect){28,632,664,220},24,PANEL);icon_tile(a,A_OS,46,648,56,ICON_FILL);text(a,120,658,1,TEXT,"Linux BOOT");
     if(a->updates_known){
         /* "unknown": BOOT could not be read, neither Android nor Linux (2026-11-14 review). */
         const char*note=strcmp(a->upd_boot_kind,"android")&&strcmp(a->upd_boot_kind,"linux")?"BOOT could not be read, so nothing is offered for it.":
             !strcmp(a->upd_boot_kind,"android")?"BOOT holds Android. It is changed in Install, Android.":
             (!strcmp(a->upd_boot_state,"current")?"BOOT holds the current Linux release.":
             (!strcmp(a->upd_boot_state,"older")?"A newer Linux BOOT is published.":"BOOT holds a Linux kernel of another build. Update only if you want the release."));
-        if(a->upd_boot_latest[0]){snprintf(line,sizeof(line),T("Published: %s"),a->upd_boot_latest);text(a,52,718,0,TEXT,line);}
-        wrapped(a,52,758,616,0,a->upd_boot_newer?GREEN:MUTED,note,3);
+        if(a->upd_boot_latest[0]){snprintf(line,sizeof(line),T("Published: %s"),a->upd_boot_latest);text(a,52,714,0,TEXT,line);}
+        wrapped(a,52,754,616,0,a->upd_boot_newer?GREEN:MUTED,note,3);
     }
     bool boot_ok=a->updates_known&&!strcmp(a->upd_boot_kind,"linux")&&valid_sha256(a->upd_boot_sha)&&strcmp(a->upd_boot_state,"current");
-    settings_row(a,872,A_OS,"Update BOOT","From the internet",A_UPDATES_BOOT,free_ui&&boot_ok);
-    text_tile(a,1000,0,MUTED,"The new image is downloaded and checked first. Then Flash a partition shows it: the old content is saved, and a hold writes it.",3);
-    settings_row(a,1190,ICON_BROWSER,"Check again","Updates",A_UPDATES_REFRESH,free_ui);
+    settings_row(a,868,A_OS,"Update BOOT","From the internet",A_UPDATES_BOOT,free_ui&&boot_ok);
+    /* the same 16 px between every box (2026-12-01, a tester, #8: «inconsistent spacing under Updates») */
+    int y=1004+text_tile(a,1004,0,MUTED,"The new image is downloaded and checked first. Then Flash a partition shows it: the old content is saved, and a hold writes it.",3);
+    settings_row(a,y,ICON_BROWSER,"Check again","Updates",A_UPDATES_REFRESH,free_ui);y+=120;
     /* Betas too (2026-12-01, a tester, #24: «allow OTA updates to beta versions»): the newest pre-release is offered
        when it is the highest version; the stable releases alone otherwise. */
-    {Rect r={28,1306,664,104};rounded(a,r,26,PANEL);text(a,52,r.y+18,1,TEXT,"Include beta versions");
+    {Rect r={28,y,664,104};rounded(a,r,26,PANEL);text(a,52,r.y+18,1,TEXT,"Include beta versions");
      wrapped(a,52,r.y+60,500,0,MUTED,"Pre-releases from GitHub, for testing",1);
      int sx=r.x+r.w-128,sy=r.y+23;bool on=a->updates_beta;   /* the switch, as Bluetooth's (bt_switch) */
      if(fx_aero()&&fx_light())aero_checkbox(a,(Rect){sx,sy,104,58},on);else{rounded(a,(Rect){sx,sy,104,58},29,on?ORANGE:PANEL2);vector_circle(a,on?sx+75:sx+29,sy+29,22,22,on?ON_ORANGE:MUTED);}

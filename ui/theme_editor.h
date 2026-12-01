@@ -112,22 +112,21 @@ static bool editor_write(App*a){
     return fclose(f)==0&&ok;
 }
 static void editor_preview(App*a){
-    ThemeFileHeader*d=&a->editor;Rect panel={28,208,664,164};
+    ThemeFileHeader*d=&a->editor;Rect panel={28,224,664,148};   /* below the taller tabs (#8, 2026-12-01) */
     gradient(a,panel,18,d->colors[0],d->colors[0]);
     if(d->image_w&&a->editor_pixels){
-        enum {W=166,H=41};uint8_t thumb[W*H*3];
+        enum {W=166,H=37};uint8_t thumb[W*H*3];
         for(int y=0;y<H;y++)for(int x=0;x<W;x++)memcpy(thumb+(y*W+x)*3,a->editor_pixels+
             ((size_t)(y*d->image_h/H)*d->image_w+x*d->image_w/W)*3,3);
         uint8_t*soft=editor_blur(thumb,W,H,(d->flags&THEME_BLUR_MASK)>>8);const uint8_t*src=soft?soft:thumb;
         for(int y=0;y<H;y++)for(int x=0;x<W;x++){const uint8_t*p=src+(y*W+x)*3;
-            rectangle(a,(Rect){28+4*x,208+4*y,4,4},((uint32_t)p[0]<<16)|((uint32_t)p[1]<<8)|p[2]);}
+            rectangle(a,(Rect){28+4*x,224+4*y,4,4},((uint32_t)p[0]<<16)|((uint32_t)p[1]<<8)|p[2]);}
         free(soft);
     }
-    canvas_shadow(a->pixels,canvas_bounds(a),nx(60),nx(230),nx(654),nx(348),30,d->colors[20],d->shadow_strength);
-    glass_panel(a,(Rect){60,230,594,118},20,d->colors[1],d->colors[4],d->surface_alpha,d->edge_alpha);
-    text(a,86,268,1,d->colors[5],te_label("Preview","Зразок","Vorschau"));
-    flat_fill(a,(Rect){420,254,208,68},22,d->colors[7]);
-    text(a,442,272,0,d->colors[10],te_label("Select","Вибрати","Auswählen"));
+    canvas_shadow(a->pixels,canvas_bounds(a),nx(60),nx(239),nx(654),nx(357),30,d->colors[20],d->shadow_strength);
+    glass_panel(a,(Rect){60,239,594,118},20,d->colors[1],d->colors[4],d->surface_alpha,d->edge_alpha);
+    text(a,86,277,1,d->colors[5],te_label("Preview","Зразок","Vorschau"));
+    {Rect s={420,266,208,64};flat_fill(a,s,22,d->colors[7]);centered(a,s,0,d->colors[10],te_label("Select","Вибрати","Auswählen"));}   /* centred (#8) */
 }
 static const Rect editor_sv={40,696,640,180},editor_hues={40,896,640,46};
 static const unsigned int editor_shifts[]={16,23,29};
@@ -204,8 +203,8 @@ static void editor_colors(App*a){
 static void render_theme_editor(App*a){
     heading(a,te_label("Theme editor","Редактор теми","Themeneditor"),NULL,true);
     /* under the title and Back's circle, not over them (2026-12-01, a tester, #8) */
-    button(a,(Rect){40,164,308,40},te_label("Colors","Кольори","Farben"),A_TE_COLORS_TAB,ui_free(a)&&a->editor_shape,!a->editor_shape,0);
-    button(a,(Rect){372,164,308,40},te_label("Tiles","Плитки","Kacheln"),A_TE_TILES_TAB,ui_free(a)&&!a->editor_shape,a->editor_shape,0);
+    button(a,(Rect){40,166,308,50},te_label("Colors","Кольори","Farben"),A_TE_COLORS_TAB,ui_free(a)&&a->editor_shape,!a->editor_shape,0);
+    button(a,(Rect){372,166,308,50},te_label("Tiles","Плитки","Kacheln"),A_TE_TILES_TAB,ui_free(a)&&!a->editor_shape,a->editor_shape,0);
     editor_preview(a);
     if(a->editor_shape)editor_shapes(a);else editor_colors(a);
     char name[82];

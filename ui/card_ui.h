@@ -121,7 +121,7 @@ static void render_card(App*a){
         rounded(a,(Rect){28,242,664,300},24,PANEL);icon(a,A_STORAGE,315,270,90,ORANGE);
         centered(a,(Rect){48,380,624,50},1,TEXT,!a->card_known||busy?"Reading the card...":"No card found");
         if(a->card_known&&!busy)wrapped(a,62,440,596,0,MUTED,a->card_error[0]?a->card_error:"Insert an SD card or attach a USB drive, then read again.",3);
-        button(a,(Rect){28,1340,664,84},"Read again",A_CARD,free_ui&&!busy,false,0);
+        button(a,(Rect){28,1340+(dock_shift(a,1424)>0?dock_shift(a,1424):0),664,84},"Read again",A_CARD,free_ui&&!busy,false,0);   /* at the bottom (#8) */
         return;
     }
     unsigned int shown=c->part_count<CARD_PARTS?c->part_count:CARD_PARTS;int height=150+(shown?(int)shown*38:38)+(c->part_count>shown?38:0);
