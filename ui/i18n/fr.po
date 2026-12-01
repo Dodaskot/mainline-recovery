@@ -5988,11 +5988,11 @@ msgstr "Les scripts de configuration doivent être sur un stockage externe SD/US
 msgid "sh in a shell, in this file's folder"
 msgstr "sh dans un shell, dans le dossier de ce fichier"
 
-msgid "Share both volumes"
-msgstr "Partager les deux volumes"
+msgid "Share all volumes"
+msgstr "Partager tous les volumes"
 
-msgid "Share one mounted volume with this computer."
-msgstr "Partager un volume monté avec cet ordinateur."
+msgid "Share mounted volumes with this computer."
+msgstr "Partager des volumes montés avec cet ordinateur."
 
 msgid "share,most,height"
 msgstr "share,most,height"
@@ -6747,8 +6747,8 @@ msgstr "Le fichier compressé met trop de temps à se décompresser"
 msgid "The compressed file unpacks larger than a BOOT can be"
 msgstr "Le fichier compressé se décompresse plus grand que ne peut l’être un BOOT"
 
-msgid "The computer sees two storages"
-msgstr "L’ordinateur voit deux stockages"
+msgid "The computer sees a storage for each"
+msgstr "Un stockage pour chacun"
 
 msgid "The confirmation expired. Data is unchanged. Verify the current Android password again."
 msgstr "La confirmation a expiré. Les données sont inchangées. Vérifiez de nouveau le mot de passe Android actuel."

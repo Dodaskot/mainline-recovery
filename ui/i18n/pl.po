@@ -5988,11 +5988,11 @@ msgstr "Skrypty konfiguracji muszą być na zewnętrznej pamięci SD/USB"
 msgid "sh in a shell, in this file's folder"
 msgstr "sh w powłoce, w folderze tego pliku"
 
-msgid "Share both volumes"
-msgstr "Udostępnij oba woluminy"
+msgid "Share all volumes"
+msgstr "Udostępnij wszystkie woluminy"
 
-msgid "Share one mounted volume with this computer."
-msgstr "Udostępnij ten komputerowi jeden zamontowany wolumin."
+msgid "Share mounted volumes with this computer."
+msgstr "Udostępnij zamontowane woluminy temu komputerowi."
 
 msgid "share,most,height"
 msgstr "share,most,height"
@@ -6747,8 +6747,8 @@ msgstr "Rozpakowanie skompresowanego pliku trwa zbyt długo"
 msgid "The compressed file unpacks larger than a BOOT can be"
 msgstr "Skompresowany plik po rozpakowaniu jest większy, niż może być BOOT"
 
-msgid "The computer sees two storages"
-msgstr "Komputer widzi dwa magazyny"
+msgid "The computer sees a storage for each"
+msgstr "Osobny magazyn dla każdego"
 
 msgid "The confirmation expired. Data is unchanged. Verify the current Android password again."
 msgstr "Potwierdzenie wygasło. Dane bez zmian. Ponownie zweryfikuj obecne hasło Androida."

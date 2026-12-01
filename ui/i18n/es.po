@@ -5988,11 +5988,11 @@ msgstr "Los scripts de configuración deben estar en almacenamiento externo SD/U
 msgid "sh in a shell, in this file's folder"
 msgstr "sh en un shell, en la carpeta de este archivo"
 
-msgid "Share both volumes"
-msgstr "Compartir ambos volúmenes"
+msgid "Share all volumes"
+msgstr "Compartir todos los volúmenes"
 
-msgid "Share one mounted volume with this computer."
-msgstr "Compartir un volumen montado con este ordenador."
+msgid "Share mounted volumes with this computer."
+msgstr "Comparte volúmenes montados con este ordenador."
 
 msgid "share,most,height"
 msgstr "share,most,height"
@@ -6747,8 +6747,8 @@ msgstr "El archivo comprimido tarda demasiado en descomprimirse"
 msgid "The compressed file unpacks larger than a BOOT can be"
 msgstr "El archivo comprimido se descomprime más grande de lo que puede ser un BOOT"
 
-msgid "The computer sees two storages"
-msgstr "El ordenador ve dos almacenamientos"
+msgid "The computer sees a storage for each"
+msgstr "Un almacenamiento para cada uno"
 
 msgid "The confirmation expired. Data is unchanged. Verify the current Android password again."
 msgstr "La confirmación caducó. Los datos no cambiaron. Verifica de nuevo la contraseña actual de Android."

@@ -5988,11 +5988,11 @@ msgstr "Скрипт налаштування має бути на зовніш�
 msgid "sh in a shell, in this file's folder"
 msgstr "Запустити sh в оболонці у папці цього файлу"
 
-msgid "Share both volumes"
-msgstr "Спільний доступ до обох томів"
+msgid "Share all volumes"
+msgstr "Спільний доступ до всіх томів"
 
-msgid "Share one mounted volume with this computer."
-msgstr "Поділіться одним змонтованим томом із цим комп'ютером."
+msgid "Share mounted volumes with this computer."
+msgstr "Поділіться змонтованими томами із цим комп’ютером."
 
 msgid "share,most,height"
 msgstr "share,most,height"
@@ -6747,8 +6747,8 @@ msgstr "Стиснений файл розпаковується надто до
 msgid "The compressed file unpacks larger than a BOOT can be"
 msgstr "Стиснений файл розпаковується більшим, ніж може бути BOOT"
 
-msgid "The computer sees two storages"
-msgstr "Комп’ютер бачить два сховища"
+msgid "The computer sees a storage for each"
+msgstr "Кожен том — окреме сховище"
 
 msgid "The confirmation expired. Data is unchanged. Verify the current Android password again."
 msgstr "Підтвердження прострочено. Дані не змінено. Введіть правильний пароль Android знову."

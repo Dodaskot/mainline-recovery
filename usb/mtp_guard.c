@@ -19,12 +19,11 @@
 #ifndef A22X_EXPORT_ROOT
 #define A22X_EXPORT_ROOT "/files"
 #endif
-/* A second export, when the launcher binds one (2026-12-01, a tester, #15: internal storage and the SD card shared
-   together): each path resolves beneath the one root it names, never across them. */
-#ifndef A22X_EXPORT_ROOT2
-#define A22X_EXPORT_ROOT2 "/card"
-#endif
-static const char *const export_roots[] = {A22X_EXPORT_ROOT, A22X_EXPORT_ROOT2};
+/* More exports, when the launcher binds them (2026-12-01, a tester, #15: internal storage and the SD card shared
+   together; the owner: as many at once as can be): /v1 ... /v15 beside the first, uMTP-Responder's 16 storages.
+   Each path resolves beneath the one root it names, never across them. */
+static const char *const export_roots[] = {A22X_EXPORT_ROOT, "/v1", "/v2", "/v3", "/v4", "/v5", "/v6", "/v7", "/v8",
+                                           "/v9", "/v10", "/v11", "/v12", "/v13", "/v14", "/v15"};
 
 int a22x_name_ok(const char *name)
 {

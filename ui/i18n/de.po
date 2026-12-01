@@ -5988,11 +5988,11 @@ msgstr "Einrichtungsskripte müssen auf externem SD/USB-Speicher liegen"
 msgid "sh in a shell, in this file's folder"
 msgstr "sh in einer Shell, im Ordner dieser Datei"
 
-msgid "Share both volumes"
-msgstr "Beide Volumes freigeben"
+msgid "Share all volumes"
+msgstr "Alle Volumes freigeben"
 
-msgid "Share one mounted volume with this computer."
-msgstr "Ein eingehängtes Volume mit diesem Computer teilen."
+msgid "Share mounted volumes with this computer."
+msgstr "Eingehängte Volumes mit diesem Computer teilen."
 
 msgid "share,most,height"
 msgstr "share,most,height"
@@ -6747,8 +6747,8 @@ msgstr "Das Entpacken der komprimierten Datei dauert zu lange"
 msgid "The compressed file unpacks larger than a BOOT can be"
 msgstr "Die komprimierte Datei wird größer entpackt, als ein BOOT sein kann"
 
-msgid "The computer sees two storages"
-msgstr "Der Computer sieht zwei Speicher"
+msgid "The computer sees a storage for each"
+msgstr "Jedes als eigener Speicher"
 
 msgid "The confirmation expired. Data is unchanged. Verify the current Android password again."
 msgstr "Die Bestätigung ist abgelaufen. Die Daten sind unverändert. Prüfen Sie das aktuelle Android-Passwort erneut."

@@ -247,21 +247,30 @@ class LifecycleTests(unittest.TestCase):
                 pass
         self.assertEqual((self.root / 'data/untouched').read_bytes(), b'original')
 
-    def test_two_volumes_shared_together(self):
-        # #15 (2026-12-01): internal storage and the SD card on the computer at once
-        both = self.cli('status')['candidates']
-        first, second = both[0], both[1]
-        args = ['start', '--volume', first['id'], '--expected-volume-token', first['volume_token'],
-                '--expected-mount-token', first['mount_token'], '--second-volume', second['id'],
-                '--second-expected-volume-token', second['volume_token'], '--second-expected-mount-token', second['mount_token']]
-        active = self.cli(*args)
+    def test_all_volumes_shared_together(self):
+        # #15 (2026-12-01): internal storage and the SD card on the computer at once; the owner: as many as can be
+        (self.root / 'sd2').mkdir()
+        self.config['volumes'].append({'id': 'sdcard-p2', 'path': 'sd2', 'mounted': True, 'read_only': False})
+        self.write_config()
+        status = self.cli('status')
+        self.assertEqual(status['max_exports'], usb.MAX_EXPORTS)
+        first, *others = status['candidates']
+        self.assertEqual([c['id'] for c in others], ['sdcard-p1', 'sdcard-p2'])
+        head = ['start', '--volume', first['id'], '--expected-volume-token', first['volume_token'],
+                '--expected-mount-token', first['mount_token']]
+        def also(c, access='rw'):
+            return ['--also', c['id'], c['volume_token'], c['mount_token'], access]
+        active = self.cli(*head, *also(others[0]), *also(others[1]))
         self.assertEqual(active['state'], 'active')
-        self.assertEqual([(e['label'], e['access']) for e in active['exports']], [('userdata', 'rw'), ('sdcard-p1', 'ro')])
+        # sdcard-p1 is mounted read-only: shared read-only whatever was asked
+        self.assertEqual([(e['label'], e['access']) for e in active['exports']],
+                         [('userdata', 'rw'), ('sdcard-p1', 'ro'), ('sdcard-p2', 'rw')])
         self.assertEqual(self.stop(active)['state'], 'stopped')
-        same = ['start', '--volume', first['id'], '--expected-volume-token', first['volume_token'],
-                '--expected-mount-token', first['mount_token'], '--second-volume', first['id'],
-                '--second-expected-volume-token', first['volume_token'], '--second-expected-mount-token', first['mount_token']]
-        self.assertEqual(self.cli(*same, success=False)['error']['code'], 'INVALID_ARGUMENT')
+        self.assertEqual(self.cli(*head, *also(first), success=False)['error']['code'], 'INVALID_ARGUMENT')
+        self.assertEqual(self.cli(*head, *also(others[1]), *also(others[1]), success=False)['error']['code'], 'INVALID_ARGUMENT')
+        self.assertEqual(self.cli(*head, *also(others[1], 'xx'), success=False)['error']['code'], 'INVALID_ARGUMENT')
+        changed = dict(others[1], mount_token='0' * 64)
+        self.assertEqual(self.cli(*head, *also(changed), success=False)['error']['code'], 'MOUNT_CHANGED')
 
     def test_stale_mount_and_volume_before_child_start(self):
         selected = self.cli('status')['candidates'][0]
