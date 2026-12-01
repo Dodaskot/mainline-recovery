@@ -4942,7 +4942,13 @@ static bool usb_session_open(const App*a){return a->usb_session[0]&&strcmp(a->us
    the others in their order, as many as this recovery's responder serves. */
 static int usb_shared_count(const App*a){int m=a->usb_max_exports>0?a->usb_max_exports:1;return a->usb_candidate_count<m?a->usb_candidate_count:m;}
 static bool usb_all_offered(const App*a){return a->usb_max_exports>1&&a->usb_candidate_count>1;}
-static int usb_others(const App*a,int*out){int k=0,room=usb_shared_count(a)-1;for(int i=0;i<a->usb_candidate_count&&k<room;i++)if(i!=a->usb_selected)out[k++]=i;return k;}
+/* Android's internal storage lies in userdata: of the two, the chosen one is shared, never both (#15, 2026-12-01). */
+static bool usb_overlap(const char*x,const char*y){return (!strcmp(x,"userdata")&&!strcmp(y,"internal"))||(!strcmp(x,"internal")&&!strcmp(y,"userdata"));}
+static int usb_others(const App*a,int*out){
+    int k=0,room=usb_shared_count(a)-1;const char*chosen=a->usb_selected>=0?a->usb_candidates[a->usb_selected].id:"";
+    for(int i=0;i<a->usb_candidate_count&&k<room;i++){if(i!=a->usb_selected&&!usb_overlap(chosen,a->usb_candidates[i].id))out[k++]=i;}
+    return k;
+}
 static void render_usb(App*a){
     heading(a,"USB files","Share mounted volumes with this computer.",true);
     bool active=usb_session_open(a),stopped=a->usb_known&&!strcmp(a->usb_state,"stopped")&&!a->usb_session[0];
@@ -7546,6 +7552,7 @@ static bool parse_usb_status(App*a,const Json*j){
         if(j->tokens[i].type!=J_OBJECT)continue;
         UsbCandidate*c=&a->usb_candidates[a->usb_candidate_count];memset(c,0,sizeof(*c));
         jstring(j,i,"id",c->id,sizeof(c->id));jstring(j,i,"display_label",c->label,sizeof(c->label));if(!c->label[0])jstring(j,i,"label",c->label,sizeof(c->label));
+        if(!strcmp(c->id,"internal"))copy(c->label,sizeof(c->label),tr("Internal storage"));   /* Android's, in the page's language */
         jstring(j,i,"mountpoint",c->mountpoint,sizeof(c->mountpoint));jstring(j,i,"volume_token",c->volume_token,sizeof(c->volume_token));jstring(j,i,"mount_token",c->mount_token,sizeof(c->mount_token));
         c->writable=jequals(j,i,"actual_access","rw");if(!c->id[0]||!c->volume_token[0]||!c->mount_token[0]||(!c->writable&&!jequals(j,i,"actual_access","ro")))continue;
         if(!strcmp(previous,c->id))a->usb_selected=a->usb_candidate_count;
@@ -11003,6 +11010,12 @@ static bool preview(App*a,const char*name){
         else copy(a->usb_reason,sizeof(a->usb_reason),"USB file transfer is unavailable in this illustrative preview. Refresh status to read the helper's actual reason.");
     }
     /* all volumes shared together (#15): chosen, and while sharing */
+    /* Android's internal storage chosen, the card beside it, userdata left out (#15, 2026-12-01) */
+    else if(!strcmp(name,"usb-internal")){
+        a->screen=USB_FILES;a->usb_known=a->usb_available=a->usb_all=true;a->usb_max_exports=16;a->usb_candidate_count=3;a->usb_selected=1;copy(a->usb_state,sizeof(a->usb_state),"stopped");
+        static const char*const ids[3]={"userdata","internal","sdcard-p1"},*const labels[3]={"userdata","Internal storage","microSD"};
+        for(int i=0;i<3;i++){UsbCandidate*c=&a->usb_candidates[i];copy(c->id,sizeof(c->id),ids[i]);copy(c->label,sizeof(c->label),i==1?tr(labels[i]):labels[i]);snprintf(c->mountpoint,sizeof(c->mountpoint),i==1?"/mnt/volumes/userdata/media/0":"/mnt/volumes/%s",ids[i]);c->writable=true;}
+    }
     else if(!strcmp(name,"usb-all")||!strcmp(name,"usb-all-active")){
         a->screen=USB_FILES;a->usb_known=a->usb_available=a->usb_all=true;a->usb_max_exports=16;a->usb_candidate_count=3;a->usb_selected=0;
         static const char*const ids[3]={"userdata","sdcard-p1","usb-sda1"},*const labels[3]={"Linux / userdata","microSD","USB stick"};

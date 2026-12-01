@@ -272,6 +272,36 @@ class LifecycleTests(unittest.TestCase):
         changed = dict(others[1], mount_token='0' * 64)
         self.assertEqual(self.cli(*head, *also(changed), success=False)['error']['code'], 'MOUNT_CHANGED')
 
+    def test_android_internal_storage_is_a_storage_of_its_own(self):
+        # #15 (2026-12-01): «No Internal storage under mount options, aka /data/media/0»
+        status = self.cli('status')
+        self.assertEqual([c['id'] for c in status['candidates']], ['userdata', 'sdcard-p1'])   # no media/0: none
+        (self.root / 'data/media/0').mkdir(parents=True)
+        (self.root / 'data/media/0/photo.jpg').write_bytes(b'jpeg')
+        status = self.cli('status')
+        self.assertEqual([c['id'] for c in status['candidates']], ['userdata', 'internal', 'sdcard-p1'])
+        userdata, internal, card = status['candidates']
+        self.assertEqual((internal['display_label'], internal['within'], internal['path']), ('Internal storage', 'userdata', 'media/0'))
+        # the same mount: userdata's tokens
+        self.assertEqual((internal['volume_token'], internal['mount_token']), (userdata['volume_token'], userdata['mount_token']))
+        head = ['start', '--volume', 'internal', '--expected-volume-token', internal['volume_token'],
+                '--expected-mount-token', internal['mount_token']]
+        active = self.cli(*head, '--also', card['id'], card['volume_token'], card['mount_token'], 'ro')
+        self.assertEqual([(e['id'], e['access']) for e in active['exports']], [('internal', 'rw'), ('sdcard-p1', 'ro')])
+        self.assertTrue(active['exports'][0]['mountpoint'].endswith('/media/0'))
+        self.assertEqual(self.stop(active)['state'], 'stopped')
+        # never together with userdata: the same files twice
+        both = self.cli(*head, '--also', 'userdata', userdata['volume_token'], userdata['mount_token'], 'rw', success=False)
+        self.assertEqual(both['error']['code'], 'INVALID_ARGUMENT')
+        # a symlink in place of media/0 is not followed
+        (self.root / 'data/media/0/photo.jpg').unlink()
+        (self.root / 'data/media/0').rmdir()
+        (self.root / 'data/media/0').symlink_to(self.root / 'sd')
+        self.assertEqual([c['id'] for c in self.cli('status')['candidates']], ['userdata', 'sdcard-p1'])
+        refused = self.cli(*head, success=False)
+        self.assertNotEqual(refused['error']['code'], None)
+        self.assertEqual(self.cli('status')['state'], 'stopped')
+
     def test_stale_mount_and_volume_before_child_start(self):
         selected = self.cli('status')['candidates'][0]
         self.config['volumes'][0]['read_only'] = True

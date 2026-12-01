@@ -156,10 +156,45 @@ def check_also(args):
     for volume, volume_token, mount, access in also:
         require(volume not in seen, 'INVALID_ARGUMENT', 'A volume is shared twice: ' + volume)
         seen.add(volume)
+        require(not {'userdata', INTERNAL} <= seen, 'INVALID_ARGUMENT', 'Internal storage lies in userdata: share one of them')
         fs.require_hash(volume_token, 'also volume token')
         fs.require_hash(mount, 'also mount token')
         require(access in ('ro', 'rw'), 'INVALID_ARGUMENT', 'ACCESS is ro or rw')
     return also
+
+
+# Android's internal storage: userdata's media/0, shared as a storage of its own (2026-12-01, a tester, #15: «No
+# Internal storage under mount options, aka /data/media/0»). It is the same mount as userdata, so it has userdata's
+# tokens; the two are never shared together (the same files twice).
+INTERNAL = 'internal'
+INTERNAL_PATH = 'media/0'
+INTERNAL_LABEL = 'Internal storage'
+
+
+class Inner:
+    """Internal storage inside a pinned userdata: its media/0 directory (opened beneath, no symlinks, same mount) in
+    place of the volume's root; the rest is userdata's."""
+    def __init__(self, pin, fd):
+        self.base, self.fd, self.stat = pin, fd, pin.stat
+        self.volume = dict(pin.volume, id=INTERNAL, label=INTERNAL_LABEL,
+                           mountpoint=pin.volume['mountpoint'].rstrip('/') + '/' + INTERNAL_PATH)
+
+    def recheck(self):
+        self.base.recheck()
+        self.base.check_fd(self.fd)
+        require(stat.S_ISDIR(os.fstat(self.fd).st_mode), 'MOUNT_CHANGED', 'Internal storage changed')
+
+
+def pin_export(stack, context, ident, volume_token):
+    """The pinned volume IDENT, or for «internal» userdata pinned and its media/0 opened beneath it."""
+    pin = stack.enter_context(fs.PinnedVolume(context.fs, 'userdata' if ident == INTERNAL else ident, volume_token))
+    if ident != INTERNAL:
+        return pin
+    return Inner(pin, stack.enter_context(pin.directory(INTERNAL_PATH)))
+
+
+def base_of(pin):
+    return getattr(pin, 'base', pin)
 
 
 def permitted_volume(volume):
@@ -168,6 +203,7 @@ def permitted_volume(volume):
 
 
 def mount_token(context, pin):
+    pin = base_of(pin)
     v = pin.volume
     return fs.digest({'boot_id': context.boot_id, 'volume_token': v['volume_token'],
                       'mount_id': v['mount_id'], 'mountpoint': v['mountpoint'],
@@ -181,7 +217,7 @@ def candidate(context, pin):
     return {'id': v['id'], 'label': v['id'], 'display_label': v['label'],
             'mountpoint': v['mountpoint'], 'actual_access': 'ro' if v['read_only'] else 'rw',
             'volume_token': v['volume_token'], 'mount_token': mount_token(context, pin),
-            'new_uid': 0, 'new_gid': 0}
+            'new_uid': 0, 'new_gid': 0, **({'within': 'userdata', 'path': INTERNAL_PATH} if v['id'] == INTERNAL else {})}
 
 
 def candidates(context):
@@ -193,6 +229,12 @@ def candidates(context):
             if context.fs.nested_mounts(v, '/'):
                 continue
             result.append(candidate(context, pin))
+            if v['id'] == 'userdata':
+                try:
+                    with pin.directory(INTERNAL_PATH) as fd:
+                        result.append(candidate(context, Inner(pin, fd)))
+                except (OSError, fs.FilesystemError):
+                    pass   # no Android internal storage on this userdata
     return result
 
 
@@ -393,6 +435,11 @@ def copy_binary(source, destination, expected):
         os.close(verify)
 
 
+def storage_name(pin):
+    """What the computer calls a storage: the volume's id, «Internal storage» for Android's."""
+    return INTERNAL_LABEL if pin.volume['id'] == INTERNAL else pin.volume['id']
+
+
 def child_start(context, session, pin, lease, access, runtime, gadget, more=()):
     """MORE: (pin, access) of the volumes shared beside the first, at /v1, /v2 ..."""
     minimal_env = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'LANG': 'C'}
@@ -415,8 +462,8 @@ def child_start(context, session, pin, lease, access, runtime, gadget, more=()):
               # How a computer names the phone; umtprd's defaults read "Viveris Technologies" (2026-11-09).
               # The serial is fixed and not the phone's own.
               'manufacturer "Samsung"\nproduct "Galaxy A22 5G Mainline Recovery"\nserial "a22x-recovery"\nfirmware_version "1.0"\n'
-              f'storage "/files" "{pin.volume["id"]}" "{access}"\n'
-              + ''.join(f'storage "/v{n + 1}" "{p.volume["id"]}" "{a}"\n' for n, (p, a) in enumerate(more)))
+              f'storage "/files" "{storage_name(pin)}" "{access}"\n'
+              + ''.join(f'storage "/v{n + 1}" "{storage_name(p)}" "{a}"\n' for n, (p, a) in enumerate(more)))
     config_path = root / 'umtprd.conf'
     fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444)
     try:
@@ -561,9 +608,9 @@ def serve(context, args):
             runtime = context.runtime()
             fs.require_hash(args.expected_volume_token, 'expected-volume-token')
             fs.require_hash(args.expected_mount_token, 'expected-mount-token')
-            pin = stack.enter_context(fs.PinnedVolume(context.fs, args.volume, args.expected_volume_token))
-            require(permitted_volume(pin.volume), 'VOLUME_NOT_ADMITTED', 'USB accepts userdata or an external SD volume only')
-            require(not context.fs.nested_mounts(pin.volume, '/'), 'NESTED_MOUNT', 'USB export refuses nested mounts')
+            pin = pin_export(stack, context, args.volume, args.expected_volume_token)
+            require(permitted_volume(base_of(pin).volume), 'VOLUME_NOT_ADMITTED', 'USB accepts userdata or an external SD volume only')
+            require(not context.fs.nested_mounts(base_of(pin).volume, '/'), 'NESTED_MOUNT', 'USB export refuses nested mounts')
             require(mount_token(context, pin) == args.expected_mount_token, 'MOUNT_CHANGED', 'The selected mount changed')
             access = 'ro' if args.read_only or pin.volume['read_only'] else 'rw'
             require(access == 'ro' or pin.volume['write_supported'], 'VOLUME_READ_ONLY', 'Writes are not qualified for this volume')
@@ -576,9 +623,9 @@ def serve(context, args):
             require(len(also) + 1 <= exports_supported(context, runtime), 'USB_SECOND_UNSUPPORTED',
                     'This recovery shares one volume at a time' if exports_supported(context, runtime) == 1 else 'Too many volumes')
             for volume, volume_token, wanted_mount, wanted in also:
-                other = stack.enter_context(fs.PinnedVolume(context.fs, volume, volume_token))
-                require(permitted_volume(other.volume), 'VOLUME_NOT_ADMITTED', 'USB accepts userdata or an external SD volume only')
-                require(not context.fs.nested_mounts(other.volume, '/'), 'NESTED_MOUNT', 'USB export refuses nested mounts')
+                other = pin_export(stack, context, volume, volume_token)
+                require(permitted_volume(base_of(other).volume), 'VOLUME_NOT_ADMITTED', 'USB accepts userdata or an external SD volume only')
+                require(not context.fs.nested_mounts(base_of(other).volume, '/'), 'NESTED_MOUNT', 'USB export refuses nested mounts')
                 require(mount_token(context, other) == wanted_mount, 'MOUNT_CHANGED', 'A shared mount changed: ' + volume)
                 other_access = 'ro' if wanted == 'ro' or other.volume['read_only'] else 'rw'
                 require(other_access == 'ro' or other.volume['write_supported'], 'VOLUME_READ_ONLY',
