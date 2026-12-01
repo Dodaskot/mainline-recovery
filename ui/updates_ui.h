@@ -12,10 +12,11 @@ static bool start_updates_job(App*a,int kind,const char*what){
     if(a->job.pid||a->preview||!a->updates_helper[0])return false;
     char*args[12];int n=0;args[n++]=a->python;args[n++]=a->updates_helper;
     if(a->device)args[n++]="--device";else{args[n++]="--fixture";args[n++]=a->fixture;}
-    if(kind==J_UPDATES_CHECK)args[n++]="check";
+    if(kind==J_UPDATES_CHECK){args[n++]="check";if(a->updates_beta)args[n++]="--beta";}
     else{
         const char*sha=!strcmp(what,"recovery")?a->upd_rec_sha:a->upd_boot_sha;if(!valid_sha256(sha))return false;
         args[n++]="fetch";args[n++]="--what";args[n++]=(char*)what;args[n++]="--sha256";args[n++]=(char*)sha;
+        if(a->updates_beta&&!strcmp(what,"recovery"))args[n++]="--beta";
         copy(a->flash_after_label,sizeof(a->flash_after_label),!strcmp(what,"recovery")?"recovery":"boot");
     }
     args[n]=NULL;if(!launch_job(a,kind,args))return false;a->result_return=UPDATES;return true;
@@ -81,6 +82,13 @@ static void render_updates(App*a){
     settings_row(a,872,A_OS,"Update BOOT","From the internet",A_UPDATES_BOOT,free_ui&&boot_ok);
     text_tile(a,1000,0,MUTED,"The new image is downloaded and checked first. Then Flash a partition shows it: the old content is saved, and a hold writes it.",3);
     settings_row(a,1190,ICON_BROWSER,"Check again","Updates",A_UPDATES_REFRESH,free_ui);
+    /* Betas too (2026-12-01, a tester, #24: «allow OTA updates to beta versions»): the newest pre-release is offered
+       when it is the highest version; the stable releases alone otherwise. */
+    {Rect r={28,1306,664,104};rounded(a,r,26,PANEL);text(a,52,r.y+18,1,TEXT,"Include beta versions");
+     wrapped(a,52,r.y+60,500,0,MUTED,"Pre-releases from GitHub, for testing",1);
+     int sx=r.x+r.w-128,sy=r.y+23;bool on=a->updates_beta;   /* the switch, as Bluetooth's (bt_switch) */
+     if(fx_aero()&&fx_light())aero_checkbox(a,(Rect){sx,sy,104,58},on);else{rounded(a,(Rect){sx,sy,104,58},29,on?ORANGE:PANEL2);vector_circle(a,on?sx+75:sx+29,sy+29,22,22,on?ON_ORANGE:MUTED);}
+     register_button(a,r,A_UPDATES_BETA,free_ui,0);}
 }
 static bool updates_action(App*a,int id){
     if(id==A_UPDATES){if(!ui_free(a))return true;screen(a,UPDATES);if(!a->updates_known)start_updates_job(a,J_UPDATES_CHECK,"");return true;}
@@ -88,6 +96,7 @@ static bool updates_action(App*a,int id){
     if(id==A_UPDATES_REFRESH){a->updates_known=false;start_updates_job(a,J_UPDATES_CHECK,"");return true;}
     if(id==A_UPDATES_RECOVERY){start_updates_job(a,J_UPDATES_FETCH,"recovery");return true;}
     if(id==A_UPDATES_BOOT){start_updates_job(a,J_UPDATES_FETCH,"boot");return true;}
+    if(id==A_UPDATES_BETA){a->updates_beta=!a->updates_beta;settings_changed(a);a->updates_known=false;start_updates_job(a,J_UPDATES_CHECK,"");return true;}
     return false;
 }
 

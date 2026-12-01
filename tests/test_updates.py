@@ -118,6 +118,44 @@ class Updates(unittest.TestCase):
         self.write()
         self.assertFalse(self.call('check')[1]['recovery']['newer'])
 
+    def test_a_beta_is_offered_only_when_asked(self):
+        # #24 (2026-12-01): updates to beta versions from the recovery itself
+        self.config['recovery_version'] = '1.1.0-beta60'
+        self.release(recovery_image(), '1.0.9')                       # the newest stable release: older
+        beta = recovery_image()
+        name = 'recovery-a22x-1.1.0-beta61.img'
+        (self.root / 'downloads' / name).write_bytes(beta)
+        self.config['recovery_beta_release'] = {'version': 'v1.1.0-beta61', 'file': name, 'url': 'https://example.invalid/' + name,
+                                                'size': len(beta), 'sha256': hashlib.sha256(beta).hexdigest(), 'prerelease': True}
+        self.write()
+        self.assertFalse(self.call('check')[1]['recovery']['newer'])
+        code, found = self.call('check', '--beta')
+        self.assertEqual((code, found['recovery']['newer'], found['recovery']['latest']['version'], found['recovery']['beta']),
+                         (0, True, 'v1.1.0-beta61', True))
+        code, done = self.call('fetch', '--what', 'recovery', '--sha256', self.config['recovery_beta_release']['sha256'], '--beta')
+        self.assertEqual(code, 0, done)
+
+    def test_the_newest_release_of_any_kind_is_picked_by_version(self):
+        import root
+        from unittest import mock
+        digest = lambda c: 'sha256:' + c * 64
+        def asset(name, c):
+            return {'name': name, 'digest': digest(c), 'size': 41943040, 'browser_download_url': 'https://example.invalid/' + name}
+        releases = [
+            {'tag_name': 'v1.2.0-beta1', 'draft': True, 'assets': [asset('recovery-a22x-1.2.0-beta1.img', 'a')]},
+            {'tag_name': 'v1.1.0-beta61', 'prerelease': True, 'assets': [asset('recovery-a22x-1.1.0-beta61-ili7807s-test.img', 'b'),
+                                                                          asset('recovery-a22x-1.1.0-beta61.img', 'c')]},
+            {'tag_name': 'v1.0.9', 'assets': [asset('recovery-a22x-1.0.9.img', 'd')]},
+            {'tag_name': 'v1.1.0-beta60', 'prerelease': True, 'assets': [asset('recovery-a22x-1.1.0-beta60-ili7807s-test.img', 'e')]}]
+        reply = mock.MagicMock()
+        reply.__enter__.return_value.read.return_value = json.dumps(releases).encode()
+        with mock.patch.object(root.urllib.request, 'urlopen', return_value=reply), mock.patch.object(root, 'tls_context', return_value=None):
+            best = root.newest('owner/repo', updates.ASSET_BETA, updates.version_key)
+        self.assertEqual((best['version'], best['file'], best['sha256'], best['prerelease']),
+                         ('v1.1.0-beta61', 'recovery-a22x-1.1.0-beta61.img', 'c' * 64, True))
+        self.assertIsNone(updates.ASSET.match('recovery-a22x-1.1.0-beta61.img'))
+        self.assertIsNone(updates.ASSET_BETA.match('recovery-a22x-1.1.0-beta61-ili7807s-test.img'))
+
     def test_without_wifi_the_answer_comes_at_once(self):
         self.config['offline'] = True
         self.write()

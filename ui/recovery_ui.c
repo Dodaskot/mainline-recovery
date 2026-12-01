@@ -172,7 +172,7 @@ enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_
     A_TORCH=7480,A_TORCH_DOWN,A_TORCH_UP,A_TORCH_ON,A_TORCH_OFF,A_TORCH_BAR,A_RESET_LATER,A_RESET_FORGET,A_BACKUP_ANDROID,A_ID_MOUNT,
     A_ZIP_ADD,A_ZIP_RESTART,A_ZIP_STAY,A_ZIP_RESET,A_ZIP_REMOVE /* ..+ZIP_QUEUE-1, below A_SOURCE_ITEM */,
     A_SOURCE_ITEM=7500 /* ..7579: MAX_VOLUMES */,
-    A_ALOG_OK=7590,A_ALOG_IMAGES,A_ALOG_STOCK,A_LOCK_SETTINGS_RETRY=7600,A_LOCK_SETTINGS_ERASE,A_UPDATES=7610,A_UPDATES_REFRESH,A_UPDATES_RECOVERY,A_UPDATES_BOOT,A_FLASH_MEMBER=7650 /* ..7665 */,A_FS_SEL_ALL=7670,A_FS_SEL_CANCEL,A_FS_SEL_DELETE,A_FS_SEL_ARCHIVE,A_FS_EXTRACT,A_LD=7680,A_LD_DEST,A_LD_BACKUP,A_LD_REFRESH,A_LD_RESTORE,A_LD_PART=7690 /* ..7693 */,A_LD_RPART=7695 /* ..7698 */,A_LD_ARCHIVE=7700 /* ..7705 */,A_BACKUP_ENCRYPT=7710,A_BACKUP_PASSWORD_FIELD,A_SECRET_SHOW,A_LD_PREV=7720,A_LD_NEXT,
+    A_ALOG_OK=7590,A_ALOG_IMAGES,A_ALOG_STOCK,A_LOCK_SETTINGS_RETRY=7600,A_LOCK_SETTINGS_ERASE,A_UPDATES=7610,A_UPDATES_REFRESH,A_UPDATES_RECOVERY,A_UPDATES_BOOT,A_UPDATES_BETA,A_FLASH_MEMBER=7650 /* ..7665 */,A_FS_SEL_ALL=7670,A_FS_SEL_CANCEL,A_FS_SEL_DELETE,A_FS_SEL_ARCHIVE,A_FS_EXTRACT,A_LD=7680,A_LD_DEST,A_LD_BACKUP,A_LD_REFRESH,A_LD_RESTORE,A_LD_PART=7690 /* ..7693 */,A_LD_RPART=7695 /* ..7698 */,A_LD_ARCHIVE=7700 /* ..7705 */,A_BACKUP_ENCRYPT=7710,A_BACKUP_PASSWORD_FIELD,A_SECRET_SHOW,A_LD_PREV=7720,A_LD_NEXT,
     /* 2026-11-14 review: numbered on after A_ROOT, they were 7170 and 7171, the catalog's category buttons. */
     A_ROOT_REMOVE=7730,A_ROOT_PREPARE,A_ANDROID_PATTERN_CLEAR=7740, A_AD_PARTITIONS=7750,A_AD_FILES,A_AD_REFRESH,A_AD_CREATE,A_AD_VERIFY,A_AD_MEDIA,A_AD_MEDIA_NEXT,A_AD_MEDIA_BACKUP,A_AD_MEDIA_INSPECT,A_AD_MEDIA_RESTORE,A_AD_MEDIA_REFRESH,A_AD_TWRP_REVIEW,A_AD_MODEL,A_AD_MIGRATE,A_ANDROID_PASSWORD_SETTINGS=7770,A_ANDROID_PASSWORD_MODE=7771 /* ..7773 */, A_AD_APP_INSPECT=7774,A_AD_APP_RESTORE,A_AD_APP_PREV,A_AD_APP_NEXT,A_AD_APP_ITEM=7780 /* ..7785 */,A_AD_APP_PICK=7786,A_AD_APP_PICK_ALL,A_AD_APP_PICK_DONE,A_AD_APP_PICK_APKS, A_AD_MIG_OPTIONS=7790,A_AD_MIG_ROOT,A_AD_MIG_KIND=7792 /* ..7798 */,A_AD_MIG_DONE=7799, A_ANDROID_COMPAT=7800,A_COMPAT_REFRESH,A_MODULES,A_MODULE_REFRESH,A_MODULE_DATA,A_MODULE_DISABLE_ALL,A_MODULE_DISABLE,A_MODULE_ENABLE,A_MODULE_REMOVE,A_MODULE_CANCEL_REMOVE,A_MODULE_APPLY,A_MODULE_ITEM=7840 /* ..7935 */,
     A_FS_OPEN_MEDIA=7950, A_AD_FIRST_BOOT=7960, A_SWITCH=7961, A_SWITCH_STEP=7962 /* ..7967 */, A_FS_ARCHIVE_KINDS=7968, A_FS_INTERNAL=7969, A_TOOLS_MOUNT_CARD=7970,
@@ -337,6 +337,7 @@ typedef struct {
     W7State w7;         /* Windows 7's desktop, with the aero look (aero_ui.h) */
     bool glass_motion;  /* the glass's light follows how the phone is held (motion_ui.h) */
     bool glass_gpu;     /* the setting: the maximum's glass drawn by the GPU where the image has its renderer */
+    bool updates_beta;  /* the setting: Updates offers pre-releases (betas) too (#24) */
     char aero_color[8];int aero_intensity;  /* Windows 7's look: the glass's colour chosen in Window Color (empty, 0: the theme's) */
     bool web_desktop,web_dark,web_keep,web_settings_dirty,web_kb_shown;pid_t signins_pid;uint64_t signins_at;bool signins_wanted,signins_told;int web_page,web_downloads,kb_offset;uint64_t web_menu_at,web_grid_at,web_kb_at,web_menu_out_at;int web_file_sheet;char web_done_name[256];bool web_snack_download,web_done_follow;uint32_t*web_menu_plain;
     struct WebFile {char name[256],where[48];uint64_t size;int64_t mtime;} web_files[64];int web_file_count;
@@ -8747,7 +8748,7 @@ static void settings_load(App*a){
     {static const char*const keys[GLASS_SETTING_COUNT]={"glass_light","glass_height","glass_power","glass_dispersion"};
      for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,(int)json_uint(&j,json_get(&j,0,keys[k]),(uint64_t)glass_ranges[k].initial));
      a->glass_motion=json_uint(&j,json_get(&j,0,"glass_motion"),1)!=0;
-     a->glass_gpu=json_uint(&j,json_get(&j,0,"glass_gpu"),1)!=0;gg_wanted=a->glass_gpu;if(!gg_wanted&&gg.ready){gg_client_stop(false);a->dirty=true;}
+     a->glass_gpu=json_uint(&j,json_get(&j,0,"glass_gpu"),1)!=0;a->updates_beta=json_uint(&j,json_get(&j,0,"updates_beta"),0)!=0;gg_wanted=a->glass_gpu;if(!gg_wanted&&gg.ready){gg_client_stop(false);a->dirty=true;}
      a->aero_color[0]=0;jstring(&j,0,"aero_color",a->aero_color,sizeof(a->aero_color));a->aero_intensity=(int)json_uint(&j,json_get(&j,0,"aero_intensity"),0);
      glass_style_set((int)json_uint(&j,json_get(&j,0,"glass_style"),GLASS_REAL));
      {bool mirror=json_uint(&j,json_get(&j,0,"glass_mirror"),1)!=0;if(mirror!=glass_mirror_wanted){glass_mirror_wanted=mirror;glass_live.stamp++;}}}
@@ -8830,7 +8831,8 @@ static void settings_save(App*a,bool wait){
     char*args[96]={a->python,"-B",(char*)settings_helper,"set","--glass-motion",a->glass_motion?"1":"0","--glass-gpu",a->glass_gpu?"1":"0","--glass-style",glass_light.style==GLASS_RAINBOW?"1":"0","--glass-mirror",glass_mirror_wanted?"1":"0","--glass-light",glass[0],"--glass-height",glass[1],"--glass-power",glass[2],"--glass-dispersion",glass[3],"--navigation",navigation,"--effects",effects,"--animation",(char*)animation_codes[a->animation],"--lock",lock,"--access",access,"--language",(char*)language_codes[ui_language],"--theme",(char*)ui_theme->code,"--terminal",(char*)ui_terminal->code,"--storage",a->storage_prefers_usb?"usb":"sd","--refresh",refresh,"--brightness",brightness,"--vibration",vibration,"--timeout",timeout,"--utc-offset",offset,"--timezone",recovery_zone(a)?(char*)tz_zones[a->recovery_tz].id:"","--torch",torch,"--volume",volume,"--android-log",a->alog_seen,NULL};
     /* Windows 7's glass colour (2026-11-29): empty and 0 give the theme's own */
     char aero_intensity[8];snprintf(aero_intensity,sizeof(aero_intensity),"%d",a->aero_intensity>0&&a->aero_intensity<=255?a->aero_intensity:0);
-    {size_t n=0;while(args[n])n++;args[n++]="--aero-color";args[n++]=a->aero_color;args[n++]="--aero-intensity";args[n++]=aero_intensity;args[n]=NULL;}
+    {size_t n=0;while(args[n])n++;args[n++]="--aero-color";args[n++]=a->aero_color;args[n++]="--aero-intensity";args[n++]=aero_intensity;
+     args[n++]="--updates-beta";args[n++]=a->updates_beta?"1":"0";args[n]=NULL;}
     /* The cached policy is a display snapshot. Only an explicit choice may replace the helper's
      * current value; brightness, torch and other unrelated saves must leave it alone. */
     if(a->android_policy_dirty){
@@ -10921,6 +10923,11 @@ static bool preview(App*a,const char*name){
         if(!a->plan_can_execute)copy(a->blockers,sizeof(a->blockers),"INSUFFICIENT_SPACE\nThe measured archive and free-space reserve do not fit on this destination.");
     }
     else if(!strcmp(name,"linux-prepare")){a->screen=PREPARE_FILESYSTEM;a->prepare_job=J_BACKUP_PLAN;a->prepare_known=a->prepare_mounted=a->prepare_owned=true;copy(a->prepare_token,sizeof(a->prepare_token),"preview");copy(a->prepare_mountpoint,sizeof(a->prepare_mountpoint),"/mnt/volumes/userdata");}
+    else if(!strcmp(name,"updates")||!strcmp(name,"updates-beta")){
+        a->screen=UPDATES;a->updates_known=true;a->updates_beta=!strcmp(name,"updates-beta");
+        copy(a->upd_rec_installed,sizeof(a->upd_rec_installed),"1.1.0-beta60");copy(a->upd_rec_latest,sizeof(a->upd_rec_latest),a->updates_beta?"v1.1.0-beta61":"v1.0.9");
+        a->upd_rec_newer=a->updates_beta;copy(a->upd_boot_kind,sizeof(a->upd_boot_kind),"android");
+    }
     else if(!strcmp(name,"usb-files")||!strcmp(name,"usb-active")||!strcmp(name,"usb-unavailable")){
         a->screen=USB_FILES;a->usb_known=true;a->usb_available=strcmp(name,"usb-unavailable");copy(a->usb_state,sizeof(a->usb_state),!strcmp(name,"usb-active")?"active":"stopped");
         if(!strcmp(name,"usb-files")){a->usb_candidate_count=1;a->usb_selected=0;UsbCandidate*c=&a->usb_candidates[0];copy(c->id,sizeof(c->id),"userdata");copy(c->label,sizeof(c->label),"Linux / userdata");copy(c->mountpoint,sizeof(c->mountpoint),"/mnt/volumes/userdata");c->writable=true;a->usb_read_only=false;}

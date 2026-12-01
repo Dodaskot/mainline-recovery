@@ -607,7 +607,7 @@ class Settings(unittest.TestCase):
                                                        'refresh': 0, 'brightness': 0, 'animation': 'off', 'lock': 1, 'access': 1,
                                                        'navigation': 0, 'timezone': '', 'effects': 1, 'glass_light': 315, 'glass_height': 45, 'glass_power': 100, 'glass_dispersion': 70, 'glass_motion': 1, 'glass_style': 0, 'glass_mirror': 1, 'glass_gpu': 1, 'aero_color': '', 'aero_intensity': 0, 'torch': 0, 'volume': -1, 'android_log': '', 'files_sort': 'name', 'tap_wake': 0, 'android_password_policy': 'each_mount',
                                                        'mount_cards': 'rw', 'mount_data': 'rw', 'mount_others': 'off', 'mount_list': '',
-                                                       'web_downloads': 'auto', 'web_dark': 0, 'web_keep': 1,
+                                                       'web_downloads': 'auto', 'web_dark': 0, 'web_keep': 1, 'updates_beta': 0,
                                                        'password': False, 'password_digits': False})
         self.assertEqual(self.call('set', '--language', 'uk', '--vibration', '3', '--utc-offset', '60')[0], 0)
         self.assertEqual(self.disk, {'language': 'uk', 'vibration': 3, 'utc_offset': 60})

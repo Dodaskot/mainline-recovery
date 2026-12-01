@@ -3,8 +3,8 @@
 """Updates of this recovery and of the Linux BOOT, from Settings (2026-11-12, the owner: "a
 separate item in Settings to update BOOT and recovery, conveniently, right there").
 
-    updates.py --device|--fixture DIR check
-    updates.py --device|--fixture DIR fetch --what recovery|boot --sha256 H
+    updates.py --device|--fixture DIR check [--beta]
+    updates.py --device|--fixture DIR fetch --what recovery|boot --sha256 H [--beta]
 
 check   what is installed and what is published: the newest release of the recovery on GitHub
         (its image and the SHA-256 GitHub states for it), and the Linux BOOT the catalog names for
@@ -34,6 +34,8 @@ from install import require
 
 REPO = 'Dodaskot/mainline-recovery'  # renamed from a22x-recovery on 2026-11-12; GitHub redirects the old name
 ASSET = re.compile(r'^recovery-a22x-[0-9][0-9.]*\.img$')
+# a pre-release's image too (recovery-a22x-1.1.0-beta61.img), never its test images (-ili7807s-test.img)
+ASSET_BETA = re.compile(r'^recovery-a22x-[0-9][0-9.]*(?:-beta[0-9]+)?\.img$')
 RECOVERY_BYTES = 40 << 20
 UPDATES = 'a22x-recovery/updates'
 BUILD = Path('/etc/a22x-recovery/build.json')
@@ -94,14 +96,15 @@ def installed_version(context):
         return ''
 
 
-def latest_recovery(context):
-    """The newest published recovery: version, file, url, size, sha256; raises without network."""
+def latest_recovery(context, beta=False):
+    """The newest published recovery: version, file, url, size, sha256; raises without network. BETA: the
+    newest of the pre-releases too (2026-12-01, a tester, #24), whichever version is highest."""
     if context.mode == 'fixture':
-        offer = context.config().get('recovery_release')
+        offer = context.config().get('recovery_beta_release' if beta else 'recovery_release') or (context.config().get('recovery_release') if beta else None)
         require(isinstance(offer, dict), 'UPDATE_UNAVAILABLE', 'No release could be read')
         return offer
     import root
-    return root.latest(REPO, ASSET)
+    return root.newest(REPO, ASSET_BETA, version_key) if beta else root.latest(REPO, ASSET)
 
 
 def boot_state(context):
@@ -135,7 +138,7 @@ def boot_known(context):
         return {'kind': 'unknown', 'error': error_code(error, 'IO_ERROR'), 'latest': None, 'newer': False}
 
 
-def check(context):
+def check(context, beta=False):
     installed = installed_version(context)
     recovery = {'installed': installed, 'latest': None, 'newer': False, 'error': ''}
     import distro
@@ -149,8 +152,9 @@ def check(context):
     except Exception:  # noqa: BLE001 - a clock that cannot be set shows up as a failed download
         pass
     try:
-        offer = latest_recovery(context)
+        offer = latest_recovery(context, beta)
         recovery['latest'] = offer
+        recovery['beta'] = bool(beta)
         recovery['newer'] = version_key(offer.get('version')) > version_key(installed) > ()
     except (OSError, ValueError, fs.FilesystemError) as error:
         recovery['error'] = error_code(error)
@@ -183,11 +187,11 @@ def progress(phase, done, total):
     print(json.dumps({'event': 'progress', 'phase': phase, 'bytes_done': done, 'bytes_total': total}), file=sys.stderr, flush=True)
 
 
-def fetch(context, what, sha256):
+def fetch(context, what, sha256, beta=False):
     import saved_boot
     holder = types.SimpleNamespace(fs=context)
     if what == 'recovery':
-        offer = latest_recovery(context)
+        offer = latest_recovery(context, beta)
         require(offer.get('sha256') == sha256, 'UPDATE_CHANGED', 'A newer release appeared meanwhile: check again')
         require(offer.get('size') == RECOVERY_BYTES, 'UPDATE_UNUSABLE', 'The release does not hold a recovery image of this phone')
         image = download(context, offer, RECOVERY_BYTES)
@@ -248,19 +252,20 @@ def main(argv=None):
     mode.add_argument('--device', action='store_true')
     mode.add_argument('--fixture', type=Path)
     commands = parser.add_subparsers(dest='command', required=True)
-    commands.add_parser('check')
+    commands.add_parser('check').add_argument('--beta', action='store_true', help='offer pre-releases (betas) too')
     command = commands.add_parser('fetch')
     command.add_argument('--what', choices=('recovery', 'boot'), required=True)
     command.add_argument('--sha256', required=True)
+    command.add_argument('--beta', action='store_true')
     args = parser.parse_args(argv)
     try:
         context = fs.FixtureContext(args.fixture) if args.fixture else fs.DeviceContext()
         if args.command == 'check':
-            result = check(context)
+            result = check(context, args.beta)
         else:
             require(re.fullmatch(r'[0-9a-f]{64}', args.sha256), 'INVALID_ARGUMENT', 'A SHA-256 is needed')
             with context.operation_lock():
-                result = fetch(context, args.what, args.sha256)
+                result = fetch(context, args.what, args.sha256, args.beta)
         print(json.dumps({'ok': True, 'operation': args.command, **result}, separators=(',', ':')), flush=True)
         return 0
     except (OSError, ValueError, KeyError, fs.FilesystemError) as error:  # bootimage.ImageError is a ValueError

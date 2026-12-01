@@ -296,6 +296,32 @@ def latest(repo, asset_name):
     fail('ROOT_RELEASE_UNUSABLE', 'The newest release has no file this recovery can use')
 
 
+def newest(repo, asset_name, version_key):
+    """As latest, among the newest releases, pre-releases (betas) too, the one of the highest version
+    (VERSION_KEY orders them) that has a file ASSET_NAME matches (2026-12-01, a tester, #24: updates to
+    beta versions from the recovery itself). Drafts are never offered."""
+    request = urllib.request.Request((API % repo).rsplit('/', 1)[0] + '?per_page=30',
+                                     headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'a22x-recovery'})
+    with urllib.request.urlopen(request, timeout=30, context=tls_context()) as reply:
+        releases = json.loads(reply.read(8 << 20))
+    best = None
+    for release in releases:
+        if release.get('draft') or not version_key(release.get('tag_name')):
+            continue
+        for asset in release.get('assets', []):
+            digest = (asset.get('digest') or '').removeprefix('sha256:')
+            if asset_name.match(asset.get('name', '')) and re.fullmatch(r'[0-9a-f]{64}', digest):
+                offer = {'version': release.get('tag_name', ''), 'file': asset['name'], 'url': asset['browser_download_url'],
+                         'size': int(asset['size']), 'sha256': digest, 'published': (release.get('published_at') or '')[:10],
+                         'prerelease': bool(release.get('prerelease'))}
+                if best is None or version_key(offer['version']) > version_key(best['version']):
+                    best = offer
+                break
+    if best is None:
+        fail('ROOT_RELEASE_UNUSABLE', 'No release has a file this recovery can use')
+    return best
+
+
 def tagged(repo, prefix, asset_name):
     """As latest, the newest release whose tag starts with PREFIX (a project's second line of releases)."""
     request = urllib.request.Request((API % repo).rsplit('/', 1)[0] + '?per_page=30',

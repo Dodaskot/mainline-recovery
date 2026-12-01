@@ -79,6 +79,7 @@ DEFAULTS = {'language': 'en', 'theme': 'graphite', 'terminal': 'auto', 'storage'
             'web_downloads': 'auto',
             'web_dark': 0,  # 1: sites in their dark version, the others darkened (2026-11-21)
             'web_keep': 1,  # 1: the browser's sign-ins kept across restarts (web_signins.py, 2026-11-28)
+            'updates_beta': 0,  # 1: Updates offers the newest pre-release (beta) too (2026-12-01, a tester, #24)
             'files_sort': 'name',  # the order of Files: name, newest, oldest or largest (2026-11-21)
             'android_log': ''}  # the id of the failed start of Android the owner has read about (android_log.py)
 TEXT_KEYS = ('language', 'theme', 'terminal', 'storage', 'animation', 'timezone', 'android_log', 'android_password_policy',
@@ -158,7 +159,7 @@ def valid(key, value):
             'lock': 0 <= number <= 2, 'access': number in (0, 1), 'navigation': 0 <= number <= 2, 'effects': 0 <= number <= 2,
             'glass_light': 0 <= number <= 359, 'glass_height': 15 <= number <= 75, 'glass_power': 0 <= number <= 200,
             'glass_dispersion': 0 <= number <= 100,
-            'torch': 0 <= number <= 255, 'web_dark': number in (0, 1), 'web_keep': number in (0, 1), 'tap_wake': number in (0, 1), 'glass_motion': number in (0, 1), 'glass_style': number in (0, 1), 'glass_mirror': number in (0, 1), 'glass_gpu': number in (0, 1),
+            'torch': 0 <= number <= 255, 'web_dark': number in (0, 1), 'web_keep': number in (0, 1), 'updates_beta': number in (0, 1), 'tap_wake': number in (0, 1), 'glass_motion': number in (0, 1), 'glass_style': number in (0, 1), 'glass_mirror': number in (0, 1), 'glass_gpu': number in (0, 1),
             'volume': -1 <= number <= 100, 'aero_intensity': 0 <= number <= 255}.get(key, False)
 
 
