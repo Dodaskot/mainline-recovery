@@ -47,11 +47,13 @@
 8 to 63 characters without spaces, with a letter and a digit. It is kept nowhere: remember it.
 :%dx%d
 ; %u device files left out
+; output Bluetooth
 \\zxcvbnm,./
 A backup can still be restored once one is installed
 A backup or restore is still running. Wait until it finishes, then try again.
 A backup with this name already exists
 A block node does not match the kernel
+A boot logo archive holds between 1 and 128 pictures
 A bundle made on a computer, with its manifest
 A city keeps the clock right with summer time.
 A clean install needs a new account: userdata has none to keep
@@ -63,6 +65,7 @@ A completed manifest is published only after the archive and its decoded hash ha
 A computer is asking to use ADB with this recovery.
 A computer is asking to use this phone.
 A computer is connected over SSH or SFTP: close that session, then try again
+a contact held from before (waits for its release)
 A copy holds BOOT, super and the other partitions of Android. Recovery and cache are in no copy: a restore leaves them as they are.
 A custom ROM or a system image on an SD card or USB stick
 A device tree is cut short
@@ -413,6 +416,8 @@ BOOT image
 BOOT IMAGE ON MICROSD
 BOOT installation
 BOOT installation completed and independently verified.
+Boot logo and warning pictures
+Boot logo pictures (tar)
 BOOT must be unmounted and unused. Userdata may remain mounted. Keep microSD mounted with write access. The installer verifies the stored Linux backup, source and phone identity.
 boot not yet tested
 BOOT preserved / userdata becomes empty ext4
@@ -741,6 +746,7 @@ Display status is unavailable. Refresh to check again.
 Distributions from the internet or a file; switch systems
 Do not unplug the phone or remove storage.
 Documents
+does not play
 Don't mount
 DONE
 Done
@@ -1065,12 +1071,15 @@ In RAM, waiting for the card
 In the phone's memory: they install without an SD card.
 In the repositories of %s
 in the same look
+Include beta versions
 Incompatible
 Incomplete editor backdrop
 Incomplete editor draft
 Incorrect Android password
 Incorrect Android password or PIN. Restart recovery before another attempt. No format was started.
+index:value,...
 Indian Ocean
+input blocked by the display
 Input delivery was not confirmed. Pending input was discarded and will not be replayed. Refresh to inspect the shell.
 Input queue is full. Wait for the shell before typing more.
 Insert a USB stick or an SD card.
@@ -1434,6 +1443,7 @@ None.
 Normal
 Normal Linux boot is blocked
 Not a device tree
+Not a JPEG picture: 
 not a partition this recovery writes
 Not Android's BOOT: install Android first
 Not Android: flash the Samsung firmware first
@@ -1471,6 +1481,7 @@ Nothing is mounted
 Nothing is replaced: the new system becomes the only one on userdata.
 Nothing is selected
 Nothing plays
+nothing to play
 November
 October
 Off
@@ -1610,6 +1621,7 @@ Photos
 Photos (%d)
 photos,videos
 Pick a partition, then an image from SD, USB stick or phone storage.
+Pictures (%u): %s
 Pictures you add from Files show here: open a picture and choose Add to the player. JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF and TIFF.
 PIN
 Plan %.20s
@@ -1632,6 +1644,7 @@ Power actions are disabled in this build configuration.
 Power off
 Power off the phone?
 Power options
+Pre-releases from GitHub, for testing
 Preparation was not verified. Refreshing state; input is disabled.
 Prepare it again in the app, or discard it here.
 Prepare userdata for Linux %s.
@@ -1981,6 +1994,7 @@ Setup script source
 Setup scripts must be on external SD/USB storage
 sh in a shell, in this file's folder
 Share one mounted volume with this computer.
+share,most,height
 Shared files
 Shared files require the same group names and GIDs
 Shared home requires the same user name, UID, primary GID and home path
@@ -2164,6 +2178,7 @@ The archive holds a file its manifest does not list
 The archive holds an entry that would land outside its folder
 The archive holds an entry that would land outside the system
 The archive holds no image this recovery can flash.
+The archive holds something other than pictures: 
 The archive holds something that is not a plain file
 The archive is %s, %s.\n\nIt restores into any Linux installed here from this page, and on another device with the restore.sh inside it.
 The archive is checked before the snapshot is marked complete. Moving outside the button cancels the hold.
@@ -2197,12 +2212,14 @@ The boot image is larger than the part its AVB footer covers
 The boot image is larger than the partition
 The BOOT image of this ROM is larger than BOOT
 The BOOT in the firmware is damaged: its AVB hash does not match
+The boot logo and the warning screens are replaced by these pictures
 The BOOT that was there is kept on cache:
 The BOOT there is kept on cache before it is replaced. Magisk lives in the ramdisk and APatch in the kernel. A module's ZIP for Magisk or KernelSU Next is installed from its page in Files; APatch modules in its app.
 The bootloader chain is never written by this recovery
 The bootloader locks this partition while the phone runs: flash it in Samsung Download mode (Odin or Heimdall)
 The bootloader, modem and calibration data are not listed and cannot be flashed here.
 The bootloader, the modem, this recovery, Android's data and the recovery's settings on cache are out of its reach. The BOOT there is kept on cache first.
+the browser's window
 The card cannot be partitioned now. Read it again.
 The card cannot be read now.
 The card changed after it was shown
@@ -2293,6 +2310,7 @@ The format confirmation does not match this data and filesystem. Formatting was 
 The format confirmation expired. Verify the current Android password again.
 The format request was cancelled. Its authorization expires automatically.
 The full installer status was not confirmed. Refresh before choosing an operation.
+the full-screen video
 The GPU renderer failed: drawn by the CPU
 The header differs from the usual A22x boot layout
 the helper did not answer
@@ -2500,6 +2518,8 @@ The saved copy differs from the partition
 The saved copy is shorter than the partition
 The saved refresh rate was not applied
 The screen goes dark when the phone is off.
+the screen kept dark
+the screen off
 The screen turns off when the phone is not touched. Press Power to wake it; operations keep running.
 The script gets A22X_OS_ID and A22X_PACKAGE_MANAGER (apt, dnf, pacman or zypper) and can install packages with a22x-install.
 The SD card is in use. Close the operation using it and try again.
@@ -2517,6 +2537,7 @@ The settings are not damaged: nothing was erased
 The settings are still damaged
 The setup script changed since planning
 The setup script must be a text file
+the shade
 The shell has not stopped completely. The terminal remains open.
 The size of the archive could not be estimated
 The size of the checked image is required
@@ -2551,6 +2572,7 @@ The vbmeta blocks lie outside the image
 The vbmeta hash does not match its contents
 The vbmeta partition cannot be read as an AVB image, so whether verification is off is not known
 The vendor's fstab is changed to ask for no encryption: anyone holding the phone can read Android's data, and this recovery copies it without a password.
+the video window
 The volume changed while this page was open. Refreshing its current state. Review it before trying again.
 The volume has too little free space for the backup
 The volume ran out of space while the archive was written
@@ -2629,6 +2651,7 @@ This file has no terminal colors
 This file is an image itself, not an archive
 This file is no ROM this recovery installs. Choose a ZIP with an installer, a system image or Samsung's firmware.
 This file is not a 7z archive
+This file is not a boot logo archive (up_param): a tar of JPEG pictures
 This file is not a DTBO image
 This file is not a filesystem image for userdata
 This file is not a Linux data backup
@@ -2658,6 +2681,7 @@ This is a recovery image, not a boot image
 This is an update_engine package (payload.bin). Its partitions are flashed one by one: open Flash a partition and choose this file; an incremental update is built from the partitions installed here.
 This is Android 15 or newer. Google's own builds need kernel 4.19 and restart for ever on this phone's Android kernel 4.14; ROMs made for older phones (Treble GSIs) start.
 This is not a backup of this kind
+This is not a boot logo archive (up_param): 
 This is not a complete ZIP archive
 This is not a Samsung firmware file (a .tar.md5)
 This is not a theme file

@@ -147,7 +147,7 @@ static void complete_flash_job(App*a,const Json*j,int kind,bool ok){
             else if(android[0])snprintf(a->flash_contents,sizeof(a->flash_contents),"Android %s (%s)  /  %s  /  Linux %s",android,patch,phone,release);
             /* the boot logos (up_param, #8): how many pictures, and which */
             unsigned long pictures=(unsigned long)json_uint(j,json_get(j,contents,"pictures"),0);char names[200]={0};jstring(j,contents,"names",names,sizeof(names));
-            if(pictures)snprintf(a->flash_contents,sizeof(a->flash_contents),T("%lu pictures: %s"),pictures,names);
+            if(pictures)snprintf(a->flash_contents,sizeof(a->flash_contents),T("Pictures (%u): %s"),(unsigned)pictures,names);
         }
         a->flash_warnings[0]=0;int warnings=json_get(j,0,"warnings");
         if(warnings>=0&&j->tokens[warnings].type==J_ARRAY)for(int i=warnings+1;i<json_next(j,warnings);i=json_next(j,i)){

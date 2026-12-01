@@ -150,6 +150,9 @@ msgstr ""
 msgid "; %u device files left out"
 msgstr "; пропущено файлів пристроїв: %u"
 
+msgid "; output Bluetooth"
+msgstr ""
+
 msgid "\\zxcvbnm,./"
 msgstr ""
 
@@ -164,6 +167,9 @@ msgstr "Копія з такою назвою вже є"
 
 msgid "A block node does not match the kernel"
 msgstr "Вузол блокового пристрою не збігається з даними ядра"
+
+msgid "A boot logo archive holds between 1 and 128 pictures"
+msgstr ""
 
 msgid "A bundle made on a computer, with its manifest"
 msgstr "Пакет, підготовлений на комп’ютері, з маніфестом"
@@ -197,6 +203,9 @@ msgstr "Комп'ютер просить доступ до цього телеф
 
 msgid "A computer is connected over SSH or SFTP: close that session, then try again"
 msgstr "До recovery підключено комп'ютер через SSH або SFTP: закрийте той сеанс і спробуйте ще раз"
+
+msgid "a contact held from before (waits for its release)"
+msgstr ""
 
 msgid "A copy holds BOOT, super and the other partitions of Android. Recovery and cache are in no copy: a restore leaves them as they are."
 msgstr "Копія містить BOOT, super та інші розділи Android. Recovery і cache в копію не входять: відновлення їх не змінює."
@@ -1248,6 +1257,12 @@ msgstr "Встановлення BOOT"
 msgid "BOOT installation completed and independently verified."
 msgstr "Встановлення BOOT завершено й незалежно перевірено."
 
+msgid "Boot logo and warning pictures"
+msgstr ""
+
+msgid "Boot logo pictures (tar)"
+msgstr ""
+
 msgid "BOOT must be unmounted and unused. Userdata may remain mounted. Keep microSD mounted with write access. The installer verifies the stored Linux backup, source and phone identity."
 msgstr "BOOT має бути розмонтованим і не використовуватися. Userdata може лишатися змонтованим. Тримайте microSD змонтованою із записом. Інсталятор перевіряє збережену копію Linux, джерело та ідентичність телефона."
 
@@ -2232,6 +2247,9 @@ msgstr "Не від'єднуйте телефон і не виймайте но�
 msgid "Documents"
 msgstr "Документи"
 
+msgid "does not play"
+msgstr ""
+
 msgid "Don't mount"
 msgstr "Не монтувати"
 
@@ -3204,6 +3222,9 @@ msgstr "У репозиторіях %s"
 msgid "in the same look"
 msgstr ""
 
+msgid "Include beta versions"
+msgstr "Включати бета-версії"
+
 msgid "Incompatible"
 msgstr "Несумісно"
 
@@ -3219,8 +3240,14 @@ msgstr "Неправильний пароль Android"
 msgid "Incorrect Android password or PIN. Restart recovery before another attempt. No format was started."
 msgstr "Неправильний пароль або PIN Android. Перед новою спробою перезапустіть recovery. Форматування не почалося."
 
+msgid "index:value,..."
+msgstr ""
+
 msgid "Indian Ocean"
 msgstr "Індійський океан"
+
+msgid "input blocked by the display"
+msgstr ""
 
 msgid "Input delivery was not confirmed. Pending input was discarded and will not be replayed. Refresh to inspect the shell."
 msgstr "Доставку введення не підтверджено. Очікуване введення відкинуто й не повторюватиметься. Оновіть, щоб перевірити оболонку."
@@ -4311,6 +4338,9 @@ msgstr "Звичайний запуск Linux заблоковано"
 msgid "Not a device tree"
 msgstr "Це не дерево пристроїв"
 
+msgid "Not a JPEG picture: "
+msgstr ""
+
 msgid "not a partition this recovery writes"
 msgstr "не розділ, який пише цей recovery"
 
@@ -4421,6 +4451,9 @@ msgstr "Нічого не вибрано"
 
 msgid "Nothing plays"
 msgstr "Нічого не відтворюється"
+
+msgid "nothing to play"
+msgstr ""
 
 msgid "November"
 msgstr "листопада"
@@ -4839,6 +4872,9 @@ msgstr ""
 msgid "Pick a partition, then an image from SD, USB stick or phone storage."
 msgstr "Виберіть розділ, а потім образ із SD, флешки чи пам'яті телефона."
 
+msgid "Pictures (%u): %s"
+msgstr "Зображення (%u): %s"
+
 msgid "Pictures you add from Files show here: open a picture and choose Add to the player. JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF and TIFF."
 msgstr "Тут з'являються фото, додані з «Файлів»: відкрийте зображення й виберіть «Додати в плеєр». JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF і TIFF."
 
@@ -4904,6 +4940,9 @@ msgstr "Вимкнути телефон?"
 
 msgid "Power options"
 msgstr "Параметри живлення"
+
+msgid "Pre-releases from GitHub, for testing"
+msgstr "Попередні випуски з GitHub, для тестування"
 
 msgid "Preparation was not verified. Refreshing state; input is disabled."
 msgstr "Підготовку не підтверджено. Оновлюємо стан; введення заблоковане."
@@ -5952,6 +5991,9 @@ msgstr "Запустити sh в оболонці у папці цього фа�
 msgid "Share one mounted volume with this computer."
 msgstr "Поділіться одним змонтованим томом із цим комп'ютером."
 
+msgid "share,most,height"
+msgstr ""
+
 msgid "Shared files"
 msgstr ""
 
@@ -6501,6 +6543,9 @@ msgstr "В архіві є запис, що потрапив би поза си�
 msgid "The archive holds no image this recovery can flash."
 msgstr "В архіві немає образу, який цей recovery може прошити."
 
+msgid "The archive holds something other than pictures: "
+msgstr ""
+
 msgid "The archive holds something that is not a plain file"
 msgstr "В архіві є щось, що не є звичайним файлом"
 
@@ -6600,6 +6645,9 @@ msgstr "Образ BOOT цього ROM більший за розділ BOOT"
 msgid "The BOOT in the firmware is damaged: its AVB hash does not match"
 msgstr "BOOT у прошивці пошкоджено: його AVB-хеш не збігається"
 
+msgid "The boot logo and the warning screens are replaced by these pictures"
+msgstr ""
+
 msgid "The BOOT that was there is kept on cache:"
 msgstr "BOOT, що був там, збережено в кеші:"
 
@@ -6617,6 +6665,9 @@ msgstr "Завантажувач, модем і калібрування тут 
 
 msgid "The bootloader, the modem, this recovery, Android's data and the recovery's settings on cache are out of its reach. The BOOT there is kept on cache first."
 msgstr "Завантажувач, модем, це рекавері, дані Android і налаштування рекавері в cache йому недоступні. Наявний BOOT спершу зберігається в cache."
+
+msgid "the browser's window"
+msgstr ""
 
 msgid "The card cannot be partitioned now. Read it again."
 msgstr "Зараз картку розбити не можна. Прочитайте її ще раз."
@@ -6887,6 +6938,9 @@ msgstr "Запит форматування скасовано. Дозвіл н�
 
 msgid "The full installer status was not confirmed. Refresh before choosing an operation."
 msgstr "Повний стан інсталятора не підтверджено. Оновіть перед вибором операції."
+
+msgid "the full-screen video"
+msgstr ""
 
 msgid "The GPU renderer failed: drawn by the CPU"
 msgstr "Збій GPU: скло малює процесор"
@@ -7509,6 +7563,12 @@ msgstr "Збережену частоту оновлення не застосо
 msgid "The screen goes dark when the phone is off."
 msgstr "Екран згасне, коли телефон вимкнеться."
 
+msgid "the screen kept dark"
+msgstr ""
+
+msgid "the screen off"
+msgstr ""
+
 msgid "The screen turns off when the phone is not touched. Press Power to wake it; operations keep running."
 msgstr "Екран вимикається, коли телефона не торкаються. Кнопка живлення вмикає його; операції тривають."
 
@@ -7559,6 +7619,9 @@ msgstr "Скрипт налаштування змінився після пер
 
 msgid "The setup script must be a text file"
 msgstr "Скрипт налаштування має бути текстовим файлом"
+
+msgid "the shade"
+msgstr ""
 
 msgid "The shell has not stopped completely. The terminal remains open."
 msgstr "Оболонка не зупинилася повністю. Термінал лишається відкритим."
@@ -7661,6 +7724,9 @@ msgstr "Розділ vbmeta не читається як образ AVB, тож 
 
 msgid "The vendor's fstab is changed to ask for no encryption: anyone holding the phone can read Android's data, and this recovery copies it without a password."
 msgstr "fstab у vendor змінюється, щоб не просити шифрування: будь-хто з телефоном у руках зможе прочитати дані Android, а це recovery копіює їх без пароля."
+
+msgid "the video window"
+msgstr ""
 
 msgid "The volume changed while this page was open. Refreshing its current state. Review it before trying again."
 msgstr "Розділ змінився, поки ця сторінка була відкрита. Оновлюємо його стан. Перевірте його перед новою спробою."
@@ -7896,6 +7962,9 @@ msgstr "Цей файл — не ROM, який уміє встановити ц�
 msgid "This file is not a 7z archive"
 msgstr "Цей файл не є архівом 7z"
 
+msgid "This file is not a boot logo archive (up_param): a tar of JPEG pictures"
+msgstr ""
+
 msgid "This file is not a DTBO image"
 msgstr "Це не образ DTBO"
 
@@ -7982,6 +8051,9 @@ msgstr "Це Android 15 або новіший. Власні збірки Google 
 
 msgid "This is not a backup of this kind"
 msgstr "Це не копія цього виду"
+
+msgid "This is not a boot logo archive (up_param): "
+msgstr ""
 
 msgid "This is not a complete ZIP archive"
 msgstr "Це не цілий архів ZIP"

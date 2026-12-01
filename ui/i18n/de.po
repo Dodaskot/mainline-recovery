@@ -150,6 +150,9 @@ msgstr ""
 msgid "; %u device files left out"
 msgstr "; %u Gerätedateien ausgelassen"
 
+msgid "; output Bluetooth"
+msgstr ""
+
 msgid "\\zxcvbnm,./"
 msgstr ""
 
@@ -164,6 +167,9 @@ msgstr "Eine Sicherung mit diesem Namen gibt es schon"
 
 msgid "A block node does not match the kernel"
 msgstr "Ein Blockgeräteknoten passt nicht zum Kernel"
+
+msgid "A boot logo archive holds between 1 and 128 pictures"
+msgstr ""
 
 msgid "A bundle made on a computer, with its manifest"
 msgstr "Ein auf einem Computer erstelltes Paket mit Manifest"
@@ -197,6 +203,9 @@ msgstr "Ein Computer möchte dieses Telefon verwenden."
 
 msgid "A computer is connected over SSH or SFTP: close that session, then try again"
 msgstr "Ein Computer ist über SSH oder SFTP verbunden: Schließen Sie diese Sitzung und versuchen Sie es erneut"
+
+msgid "a contact held from before (waits for its release)"
+msgstr ""
 
 msgid "A copy holds BOOT, super and the other partitions of Android. Recovery and cache are in no copy: a restore leaves them as they are."
 msgstr "Eine Kopie enthält BOOT, super und die anderen Partitionen von Android. Recovery und cache sind in keiner Kopie: Eine Wiederherstellung lässt sie unverändert."
@@ -1248,6 +1257,12 @@ msgstr "BOOT-Installation"
 msgid "BOOT installation completed and independently verified."
 msgstr "BOOT-Installation abgeschlossen und unabhängig geprüft."
 
+msgid "Boot logo and warning pictures"
+msgstr ""
+
+msgid "Boot logo pictures (tar)"
+msgstr ""
+
 msgid "BOOT must be unmounted and unused. Userdata may remain mounted. Keep microSD mounted with write access. The installer verifies the stored Linux backup, source and phone identity."
 msgstr "BOOT muss ausgehängt und unbenutzt sein. Userdata darf eingehängt bleiben. Lassen Sie die microSD beschreibbar eingehängt. Der Installer prüft die gespeicherte Linux-Sicherung, die Quelle und die Telefonidentität."
 
@@ -2232,6 +2247,9 @@ msgstr "Telefon nicht trennen und keinen Speicher entfernen."
 msgid "Documents"
 msgstr "Dokumente"
 
+msgid "does not play"
+msgstr ""
+
 msgid "Don't mount"
 msgstr "Nicht einhängen"
 
@@ -3204,6 +3222,9 @@ msgstr "In den Paketquellen von %s"
 msgid "in the same look"
 msgstr ""
 
+msgid "Include beta versions"
+msgstr "Beta-Versionen einbeziehen"
+
 msgid "Incompatible"
 msgstr "Inkompatibel"
 
@@ -3219,8 +3240,14 @@ msgstr ""
 msgid "Incorrect Android password or PIN. Restart recovery before another attempt. No format was started."
 msgstr ""
 
+msgid "index:value,..."
+msgstr ""
+
 msgid "Indian Ocean"
 msgstr "Indischer Ozean"
+
+msgid "input blocked by the display"
+msgstr ""
 
 msgid "Input delivery was not confirmed. Pending input was discarded and will not be replayed. Refresh to inspect the shell."
 msgstr "Die Eingabe wurde nicht bestätigt. Ausstehende Eingaben wurden verworfen und nicht wiederholt. Aktualisieren Sie, um die Shell zu prüfen."
@@ -4311,6 +4338,9 @@ msgstr "Normaler Linux-Start ist blockiert"
 msgid "Not a device tree"
 msgstr "Kein Gerätebaum"
 
+msgid "Not a JPEG picture: "
+msgstr ""
+
 msgid "not a partition this recovery writes"
 msgstr "keine Partition, die dieses Recovery schreibt"
 
@@ -4421,6 +4451,9 @@ msgstr "Nichts ausgewählt"
 
 msgid "Nothing plays"
 msgstr "Nichts wird abgespielt"
+
+msgid "nothing to play"
+msgstr ""
 
 msgid "November"
 msgstr "November"
@@ -4839,6 +4872,9 @@ msgstr ""
 msgid "Pick a partition, then an image from SD, USB stick or phone storage."
 msgstr "Wähle eine Partition, dann ein Image von SD, USB-Stick oder Telefon."
 
+msgid "Pictures (%u): %s"
+msgstr "Bilder (%u): %s"
+
 msgid "Pictures you add from Files show here: open a picture and choose Add to the player. JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF and TIFF."
 msgstr "Hier erscheinen Bilder aus »Dateien«: Bild öffnen und »Zum Player hinzufügen« wählen. JPEG, PNG, GIF, BMP, WebP, HEIC, AVIF und TIFF."
 
@@ -4904,6 +4940,9 @@ msgstr "Telefon ausschalten?"
 
 msgid "Power options"
 msgstr "Energieoptionen"
+
+msgid "Pre-releases from GitHub, for testing"
+msgstr "Vorabversionen von GitHub, zum Testen"
 
 msgid "Preparation was not verified. Refreshing state; input is disabled."
 msgstr ""
@@ -5952,6 +5991,9 @@ msgstr ""
 msgid "Share one mounted volume with this computer."
 msgstr "Ein eingehängtes Volume mit diesem Computer teilen."
 
+msgid "share,most,height"
+msgstr ""
+
 msgid "Shared files"
 msgstr ""
 
@@ -6501,6 +6543,9 @@ msgstr "Das Archiv enthält einen Eintrag, der außerhalb des Systems landen wü
 msgid "The archive holds no image this recovery can flash."
 msgstr "Das Archiv enthält kein Image, das dieses Recovery flashen kann."
 
+msgid "The archive holds something other than pictures: "
+msgstr ""
+
 msgid "The archive holds something that is not a plain file"
 msgstr "Das Archiv enthält etwas, das keine gewöhnliche Datei ist"
 
@@ -6600,6 +6645,9 @@ msgstr "Das BOOT-Image dieses ROMs ist größer als BOOT"
 msgid "The BOOT in the firmware is damaged: its AVB hash does not match"
 msgstr "Das BOOT in der Firmware ist beschädigt: Sein AVB-Hash stimmt nicht"
 
+msgid "The boot logo and the warning screens are replaced by these pictures"
+msgstr ""
+
 msgid "The BOOT that was there is kept on cache:"
 msgstr "Das BOOT, das dort war, ist im Cache aufbewahrt:"
 
@@ -6617,6 +6665,9 @@ msgstr "Bootloader, Modem und Kalibrierdaten werden hier nicht angezeigt und kö
 
 msgid "The bootloader, the modem, this recovery, Android's data and the recovery's settings on cache are out of its reach. The BOOT there is kept on cache first."
 msgstr "Bootloader, Modem, dieses Recovery, die Android-Daten und die Recovery-Einstellungen im Cache sind für ihn unerreichbar. Das vorhandene BOOT wird zuerst im Cache aufbewahrt."
+
+msgid "the browser's window"
+msgstr ""
 
 msgid "The card cannot be partitioned now. Read it again."
 msgstr "Die Karte kann jetzt nicht partitioniert werden. Lies sie erneut."
@@ -6887,6 +6938,9 @@ msgstr ""
 
 msgid "The full installer status was not confirmed. Refresh before choosing an operation."
 msgstr "Der vollständige Installer-Status wurde nicht bestätigt. Aktualisieren Sie, bevor Sie einen Vorgang wählen."
+
+msgid "the full-screen video"
+msgstr ""
 
 msgid "The GPU renderer failed: drawn by the CPU"
 msgstr ""
@@ -7509,6 +7563,12 @@ msgstr "Die gespeicherte Bildwiederholrate wurde nicht angewendet"
 msgid "The screen goes dark when the phone is off."
 msgstr "Der Bildschirm wird dunkel, sobald das Telefon aus ist."
 
+msgid "the screen kept dark"
+msgstr ""
+
+msgid "the screen off"
+msgstr ""
+
 msgid "The screen turns off when the phone is not touched. Press Power to wake it; operations keep running."
 msgstr "Der Bildschirm schaltet sich ohne Berührung aus. Vorgänge laufen weiter."
 
@@ -7559,6 +7619,9 @@ msgstr "Das Einrichtungsskript hat sich seit der Planung geändert"
 
 msgid "The setup script must be a text file"
 msgstr "Das Einrichtungsskript muss eine Textdatei sein"
+
+msgid "the shade"
+msgstr ""
 
 msgid "The shell has not stopped completely. The terminal remains open."
 msgstr "Die Shell wurde nicht vollständig beendet. Das Terminal bleibt offen."
@@ -7661,6 +7724,9 @@ msgstr "Die vbmeta-Partition lässt sich nicht als AVB-Image lesen, daher ist un
 
 msgid "The vendor's fstab is changed to ask for no encryption: anyone holding the phone can read Android's data, and this recovery copies it without a password."
 msgstr "Die fstab des Vendors wird so geändert, dass sie keine Verschlüsselung verlangt: Wer das Telefon hat, kann Androids Daten lesen, und dieses Recovery kopiert sie ohne Passwort."
+
+msgid "the video window"
+msgstr ""
 
 msgid "The volume changed while this page was open. Refreshing its current state. Review it before trying again."
 msgstr "Das Volume wurde geändert, während diese Seite geöffnet war. Der aktuelle Status wird aktualisiert. Prüfe ihn vor einem erneuten Versuch."
@@ -7896,6 +7962,9 @@ msgstr "Diese Datei ist kein ROM, das dieses Recovery installiert. Wählen Sie e
 msgid "This file is not a 7z archive"
 msgstr "Diese Datei ist kein 7z-Archiv"
 
+msgid "This file is not a boot logo archive (up_param): a tar of JPEG pictures"
+msgstr ""
+
 msgid "This file is not a DTBO image"
 msgstr "Das ist kein DTBO-Image"
 
@@ -7982,6 +8051,9 @@ msgstr "Das ist Android 15 oder neuer. Googles eigene Builds brauchen Kernel 4.1
 
 msgid "This is not a backup of this kind"
 msgstr "Das ist keine Sicherung dieser Art"
+
+msgid "This is not a boot logo archive (up_param): "
+msgstr ""
 
 msgid "This is not a complete ZIP archive"
 msgstr "Das ist kein vollständiges ZIP-Archiv"
