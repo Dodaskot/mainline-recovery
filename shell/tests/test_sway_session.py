@@ -410,15 +410,21 @@ def exercise(artifacts, binary, portals=False, idle_lock=False):
                         time.sleep(.6)
                         return heading("settings.png") != home_title
                     wait_for(open_settings, "Settings after returning to Home", session)
-                    for x, y, image in ((427,90,"power"), (270,356,"logout-confirm"),
-                                         (270,690,"logout-cancel")):
-                        pointer.click(x,y)
-                        time.sleep(.45)
-                        snap(image+".png")
-                    assert session.poll() is None
-                    pointer.click(270,356)
-                    time.sleep(.45)
-                    pointer.click(270,776)
+                    # Sway's 540×960 output fits the 720×1600 portrait canvas
+                    # at 0.6× with a 54px left margin. Power occupies the right
+                    # half of Settings' action row (368,182,324,74).
+                    def click_page(x, y, image):
+                        pointer.click(x, y)
+                        time.sleep(.45)  # let the page transition finish
+                        return heading(image)
+                    settings_title = heading("settings.png")
+                    power_title = click_page(372, 131, "power.png")
+                    assert power_title != settings_title, "Settings did not open Power"
+                    confirm_title = click_page(270, 356, "logout-confirm.png")
+                    assert confirm_title != power_title, "Power did not open logout confirmation"
+                    assert click_page(270, 690, "logout-cancel.png") == power_title, "Cancel did not return to Power"
+                    assert click_page(270, 356, "logout-reopened.png") == confirm_title, "Logout confirmation did not reopen"
+                    pointer.click(270, 776)
                 assert session.wait(timeout=12) == 0
                 checks.append("locked compositor closed through IPC" if idle_lock else
                               "Settings > Power > Log out canceled once and confirmed from the C interface")
