@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Build and extract ordinary user tar archives on descriptor-pinned directories."""
 from contextlib import contextmanager, suppress
-import io
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -93,6 +92,22 @@ def unused(fd, name):
     raise ShellError('DESTINATION_EXISTS','An entry with the destination name already exists')
 
 
+def staged_at(parent, name, st):
+    try:
+        return os.path.samestat(os.stat(name,dir_fd=parent,follow_symlinks=False),st)
+    except FileNotFoundError:
+        return False
+
+
+def publish_new(parent, temporary, name, st, publish):
+    require(staged_at(parent,temporary,st), 'STAGE_CHANGED', 'The staged archive output moved')
+    try:
+        publish(parent,temporary,parent,name)
+    except FileExistsError as error:
+        raise ShellError('DESTINATION_EXISTS','An entry with the destination name already exists') from error
+    os.fsync(parent)
+
+
 @contextmanager
 def zstd_stream(fd, reading):
     args = ['zstd','-q','-dc'] if reading else ['zstd','-q','-c']
@@ -121,6 +136,7 @@ def pack(root, dest, target, request, args, identity, digest, publish, recheck, 
     kinds = file_types.parse(args.kinds)
     part = '.mainline-archive-' + secrets.token_hex(16)
     out = os.open(part,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=dest)
+    staged = os.fstat(out)
     try:
         count = size = 0
         with zstd_stream(out,False) as stream, tarfile.open(fileobj=stream,mode='w|',format=tarfile.PAX_FORMAT) as tar:
@@ -155,13 +171,12 @@ def pack(root, dest, target, request, args, identity, digest, publish, recheck, 
         require(records(root,selected,identity,(dst.st_dev,dst.st_ino))==rows,'SELECTION_CHANGED',
                 'The selection changed before the archive was published')
         recheck()
-        publish(dest,part,dest,target)
-        os.fsync(dest)
+        publish_new(dest,part,target,staged,publish)
         return {'archive':{'volume':args.destination_volume,'path':args.destination,'bytes':stored},
                 'entries':count,'bytes':size,'published':True}
     finally:
         os.close(out)
-        with suppress(FileNotFoundError):
+        if staged_at(dest,part,staged):
             os.unlink(part,dir_fd=dest)
 
 
@@ -173,13 +188,15 @@ def safe_parts(value):
 
 
 def unpack(src, parent, target, name, token, identity, publish, recheck):
-    unused(parent,target)
     require(identity(os.fstat(src))==token,'ENTRY_CHANGED','The archive changed before extraction')
+    unused(parent,target)
     stage = '.mainline-extract-' + secrets.token_hex(16)
     os.mkdir(stage,0o700,dir_fd=parent)
+    staged = os.stat(stage,dir_fd=parent,follow_symlinks=False)
     try:
         count = size = 0
         dirs = {}
+        links = []
         visited = set()
         with directory(parent,[stage]) as root:
             with (zstd_stream(src,True) if name.lower().endswith('.tar.zst') else os.fdopen(os.dup(src),'rb')) as stream:
@@ -203,6 +220,7 @@ def unpack(src, parent, target, name, token, identity, publish, recheck):
                                 require(m.linkname and not link.is_absolute() and joined!='..' and not joined.startswith('../'),
                                         'ARCHIVE_UNSAFE','A symbolic link leaves the extraction folder')
                                 os.symlink(m.linkname,leaf,dir_fd=dst)
+                                links.append(parts)
                             elif m.islnk():
                                 origin = safe_parts(m.linkname)
                                 require(origin and origin in visited,'ARCHIVE_UNSAFE','A hard link has no extracted source')
@@ -225,6 +243,10 @@ def unpack(src, parent, target, name, token, identity, publish, recheck):
                                 raise ShellError('ARCHIVE_UNSAFE','The archive contains a special entry')
                         count+=1
             require(count,'EMPTY_ARCHIVE','The archive contains no entries')
+            rootpath = os.path.realpath('/proc/self/fd/'+str(root))
+            for parts in links:
+                require(os.path.commonpath([rootpath,os.path.realpath(os.path.join(rootpath,*parts))])==rootpath,
+                        'ARCHIVE_UNSAFE','A symbolic link leaves the extraction folder')
             for path,(mode,mtime) in sorted(dirs.items(),key=lambda i:-len(i[0])):
                 with directory(root,path) as fd:
                     os.utime(fd,(mtime,mtime))
@@ -232,11 +254,10 @@ def unpack(src, parent, target, name, token, identity, publish, recheck):
                     os.fsync(fd)
         require(identity(os.fstat(src))==token,'ENTRY_CHANGED','The archive changed during extraction')
         recheck()
-        publish(parent,stage,parent,target)
-        os.fsync(parent)
+        publish_new(parent,stage,target,staged,publish)
         return {'entries':count,'bytes':size,'published':True}
     except (tarfile.TarError, EOFError, OverflowError) as error:
         raise ShellError('ARCHIVE_DAMAGED','The archive could not be read') from error
     finally:
-        with suppress(FileNotFoundError):
+        if staged_at(parent,stage,staged):
             shutil.rmtree(stage,dir_fd=parent)

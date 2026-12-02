@@ -185,6 +185,15 @@ def write_all(fd, data):
         view = view[count:]
 
 
+def selection_request(path):
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and not info.st_mode & 0o077
+                and info.st_size <= 1024 * 1024, "INVALID_SELECTION", "Choose entries in Files")
+        return json.load(stream)
+
+
 def execute(args):
     runtime_directory()
     if args.operation == "inventory":
@@ -208,7 +217,10 @@ def execute(args):
         require(0 <= args.offset < 2**32 and 1 <= args.limit <= 256, "INVALID_PAGE", "Invalid directory page")
         with parent_fd(vol, args.path) as (parent, name):
             fd = os.open(name, DIRECTORY, dir_fd=parent)
-            try: names = os.listdir(fd)
+            try:
+                import trash
+                trash_state = trash.status(fd, vol)
+                names = os.listdir(fd)
             finally: os.close(fd)
         items = []
         for name in names:
@@ -231,7 +243,7 @@ def execute(args):
             return (item["type"] != "directory", value, item["name"].casefold(), item["name"])
         items.sort(key=key)
         revision = digest(sorted((row["name"],row["entry_token"]) for row in items))
-        return {**common, "listing_revision": revision, "entries": items[args.offset:args.offset + args.limit], "total": len(items),
+        return {**common, **trash_state, "listing_revision": revision, "entries": items[args.offset:args.offset + args.limit], "total": len(items),
                 "offset": args.offset, "has_more": args.offset + args.limit < len(items)}
     if args.operation == "stat":
         return {**common, "entry": entry(vol, args.path)}
@@ -252,6 +264,21 @@ def execute(args):
         require("\0" not in content, "NOT_TEXT", "This file contains binary data")
         return {**common, "content": content, "truncated": truncated,
                 "sha256": "" if truncated else hashlib.sha256(data).hexdigest()}
+    if args.operation in ("preview-trash", "trash", "restore-trash"):
+        from archives import directory, names
+        import trash
+        with parent_fd(vol, args.path) as (p, leaf), directory(p, [leaf]) as folder:
+            def recheck():
+                with parent_fd(volume(args), args.path) as (parent, name), directory(parent, [name]) as current:
+                    require(os.path.samestat(os.fstat(current), os.fstat(folder)), "VOLUME_CHANGED",
+                            "The original folder moved")
+            if args.operation == "restore-trash":
+                require(args.confirm, "CONFIRMATION_REQUIRED", "Choose Restore from Trash")
+                result = trash.restore(folder, vol, args.batch, no_replace, recheck)
+            else:
+                selected = names(folder, selection_request(args.selection_file), entry_identity, digest)
+                result = trash.move(folder, vol, selected, args, digest, entry_identity, no_replace, write_all, recheck)
+            return {**common, **result}
     if args.operation in ("pack","unpack"):
         from archives import archive_stem, directory, pack, unpack
         require(args.confirm,"CONFIRMATION_REQUIRED","Review the archive operation first")
@@ -264,11 +291,7 @@ def execute(args):
         if args.operation == "pack":
             parts = path_parts(args.destination)
             require(parts,"INVALID_DESTINATION","Choose an archive file name")
-            with os.fdopen(os.open(args.selection_file, os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC),'rb') as selection:
-                info=os.fstat(selection.fileno())
-                require(stat.S_ISREG(info.st_mode) and info.st_uid==os.getuid() and not info.st_mode & 0o077
-                        and info.st_size<=1024*1024,"INVALID_SELECTION","Choose entries in Files")
-                request=json.load(selection)
+            request = selection_request(args.selection_file)
             with parent_fd(vol,args.path) as (p,name), directory(p,[name]) as source, parent_fd(destvol,args.destination) as (dest,target):
                 def recheck():
                     recheck_directory(args.path,source)
@@ -414,9 +437,9 @@ def main(argv=None):
     parser.add_argument("--desktop", action="store_true")
     # Compatibility with the existing UI's old prefix, not fixture behavior.
     parser.add_argument("--fixture", help=argparse.SUPPRESS)
-    parser.add_argument("operation", choices=("inventory", "mount", "unmount", "list", "stat", "read", "write", "mkdir", "rename", "copy", "copy-tree", "delete", "chmod", "chown", "resolve", "pack", "unpack"))
+    parser.add_argument("operation", choices=("inventory", "mount", "unmount", "list", "stat", "read", "write", "mkdir", "rename", "copy", "copy-tree", "delete", "chmod", "chown", "resolve", "pack", "unpack", "preview-trash", "trash", "restore-trash"))
     for name in ("volume", "expected-volume-token", "destination-volume", "expected-destination-volume-token",
-                 "expected-entry-token", "expected-sha256", "destination", "text-file", "selection-file", "kinds", "uid", "gid"):
+                 "expected-entry-token", "expected-sha256", "destination", "text-file", "selection-file", "expected-selection-sha256", "batch", "kinds", "uid", "gid"):
         parser.add_argument("--" + name, default="")
     parser.add_argument("--path", default="/")
     parser.add_argument("--mode", default="0644")

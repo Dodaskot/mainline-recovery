@@ -222,7 +222,7 @@ enum JobKind { J_NONE,J_INVENTORY,J_LIST,J_BACKUP_PLAN,J_RESTORE_PLAN,J_BACKUP,J
     J_WIFI_STATUS,J_WIFI_SCAN,J_WIFI_CONNECT,J_WIFI_DISCONNECT,J_WIFI_FORGET,J_WIFI_SSID,J_WIFI_PASS,J_CATALOG,J_CATALOG_CHECK,J_PKG_SEARCH,J_PKG_QUERY,J_ID_LIST,J_ID_BACKUP,J_ID_BACKUPS,J_ID_RESTORE,J_ID_DELETE,J_CHARGER,J_IMAGES,J_IMAGES_DOWNLOAD,J_IMAGES_DELETE,J_APLAN_SHOW,J_APLAN_PREPARE,J_APLAN_FORGET,J_WIPE_CACHE,J_WIPE_DALVIK,J_SAMSUNG_INSPECT,J_SAMSUNG_INSTALL,J_ANDROID_RESET,J_STOCK_BOOT,J_SAMSUNG_UNPACK,J_ROOT_LIST,J_ROOT_INSTALL,J_ROOT_PREPARE,J_ZIP_INSPECT,J_ZIP_RUN,J_BACKUP_RENAME,J_BACKUP_DELETE,J_CARD_LIST,J_CARD_APPLY,
     J_COPY_LIST,J_COPY_VERIFY,J_COPY_RESTORE,J_COPY_DELETE,J_ROM_KIND,J_UPDATES_CHECK,J_UPDATES_FETCH,J_FS_DELETE_MANY,J_ARCHIVE_PACK,J_ARCHIVE_UNPACK,J_LD_INSPECT,J_LD_BACKUP,J_LD_RESTORE,
     J_BACKUP_PASSWORD /* a prompt: the password of protected copies */,
-    J_ANDROID_UNLOCK,J_ANDROID_PREPARE,J_ANDROID_CANCEL, J_ROOT_SUPERKEY /* a prompt, not a job: APatch's SuperKey */,J_BACKUP_NAME /* a prompt: the new name of a backup */, J_AD_INSPECT,J_AD_BACKUP,J_AD_VERIFY,J_ANDROID_FORMAT_AUTH,J_ANDROID_FORMAT_CANCEL,J_ANDROID_COMPAT,J_MODULE_LIST,J_MODULE_PREVIEW,J_MODULE_APPLY,J_FS_QUERY,J_FS_DELETE_PREVIEW,J_SYS_STAGE_ANDROID_SCRIPT,J_AD_MEDIA_BACKUP,J_AD_MEDIA_INSPECT,J_AD_MEDIA_RESTORE,J_AD_TWRP_REVIEW,J_AD_MODEL_BACKUP,J_THEME_EDIT,J_THEME_NAME,J_AD_APP_INSPECT,J_AD_APP_RESTORE,J_AD_APP_LIST,J_AD_FIRST_BOOT_CHECK,J_AD_FIRST_BOOT,J_AUTOMOUNT,J_MODULE_INSTALL_PREVIEW,J_MODULE_INSTALL,J_APK_PREVIEW,J_APK_QUEUE,J_APK_FETCH_PREVIEW,J_APK_FETCH };
+    J_ANDROID_UNLOCK,J_ANDROID_PREPARE,J_ANDROID_CANCEL, J_ROOT_SUPERKEY /* a prompt, not a job: APatch's SuperKey */,J_BACKUP_NAME /* a prompt: the new name of a backup */, J_AD_INSPECT,J_AD_BACKUP,J_AD_VERIFY,J_ANDROID_FORMAT_AUTH,J_ANDROID_FORMAT_CANCEL,J_ANDROID_COMPAT,J_MODULE_LIST,J_MODULE_PREVIEW,J_MODULE_APPLY,J_FS_QUERY,J_FS_DELETE_PREVIEW,J_SYS_STAGE_ANDROID_SCRIPT,J_AD_MEDIA_BACKUP,J_AD_MEDIA_INSPECT,J_AD_MEDIA_RESTORE,J_AD_TWRP_REVIEW,J_AD_MODEL_BACKUP,J_THEME_EDIT,J_THEME_NAME,J_AD_APP_INSPECT,J_AD_APP_RESTORE,J_AD_APP_LIST,J_AD_FIRST_BOOT_CHECK,J_AD_FIRST_BOOT,J_AUTOMOUNT,J_MODULE_INSTALL_PREVIEW,J_MODULE_INSTALL,J_APK_PREVIEW,J_APK_QUEUE,J_APK_FETCH_PREVIEW,J_APK_FETCH,J_FS_TRASH_RESTORE };
 enum ScrollSurface { SCROLL_NONE,SCROLL_FOLDER,SCROLL_VOLUMES,SCROLL_TEXT,SCROLL_PROMPT,SCROLL_TERMINAL,SCROLL_SYSTEMS,SCROLL_TOOLS,SCROLL_INSTALL_REVIEW,SCROLL_INSTALL_PENDING,SCROLL_PAGE,SCROLL_HOME };
 enum DisplayCommand { DC_NONE,DC_STATUS,DC_BRIGHTNESS,DC_BLANK,DC_WAKE,DC_TOGGLE };
 enum AndroidStartupStage { AS_IDLE,AS_INVENTORY,AS_AUTHENTICATING,AS_MOUNTED_INVENTORY,AS_SUSPENDING,AS_FINAL_INVENTORY };
@@ -565,6 +565,7 @@ typedef struct {
     bool ld_known,ld_linux;char ld_os[96],ld_accounts[160],ld_reason[64];uint64_t ld_home,ld_settings,ld_home_entries,ld_settings_entries,ld_max_entries;unsigned int ld_account_count,ld_parts,ld_restore_parts,ld_dest_count,ld_archive_count;int ld_packages,ld_dest_index,ld_selected;unsigned int ld_page;LdDest ld_dest[LD_DESTS];LdArchive ld_archives[LD_ARCHIVES];
     bool fs_select,fs_select_all;unsigned int fs_sel_count;char fs_sel[FS_SEL_MAX][256];int fs_archive_kinds; /* archive_kind_presets */
 #ifdef MAINLINE_SHELL
+    bool fs_can_trash;char fs_restore_batch[33];
     char fs_list_revision[65],fs_all_revision[65],fs_sel_tokens[FS_SEL_MAX][65];
 #endif
     BrowserFilters fs_filters,fs_filter_draft;char fs_query[257];
@@ -662,7 +663,7 @@ typedef struct {
 #ifdef MAINLINE_SHELL
 /* Display/session adapters live outside the recovery startup path. */
 static bool desktop_mode;
-enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION, D_SUSPEND };
+enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION, D_SUSPEND, D_TRASH_RESTORE, D_SYSTEM_BROWSER };
 static void desktop_rotation_button(App*a);
 static void desktop_rotation_switch(App*a);
 static void desktop_suspend(App*a);
@@ -5805,12 +5806,20 @@ static void file_icon(App*a,const FileEntry*e,int x,int y){
 /* The row under the file list: at 1462, or above the tabs and an operation's indicator. */
 /* Windows 7's look: its taskbar is on every page, so the row stands above it (2026-11-29, the audit of every page) */
 static int file_actions_row(const App*a){int bottom=shell_bottom(a);return bottom<1484||w7_on()?bottom-84:1462;}
-static int file_list_bottom(const App*a){return a->fs_status[0]?FILE_ACTIONS_ROW-56:FILE_ACTIONS_ROW-16;}
+static int file_list_bottom(const App*a){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&a->fs_restore_batch[0])return FILE_ACTIONS_ROW-78;
+#endif
+    return a->fs_status[0]?FILE_ACTIONS_ROW-56:FILE_ACTIONS_ROW-16;
+}
 static Rect browser_viewport(const App*a){return(Rect){28,FILE_LIST_TOP,664,FILE_LIST_BOTTOM-FILE_LIST_TOP};}
 static int64_t browser_max_scroll(const App*a){int64_t extent=(int64_t)a->file_total*FILE_ROW_HEIGHT-14-(FILE_LIST_BOTTOM-FILE_LIST_TOP);return extent>0?extent:0;}
 static void browser_clamp(App*a){int64_t maximum=browser_max_scroll(a);if(a->browser_scroll<0)a->browser_scroll=0;if(a->browser_scroll>maximum)a->browser_scroll=maximum;}
 static void reset_browser(App*a){a->fs_select=a->fs_select_all=false;a->fs_sel_count=0;stop_inertia(a,"folder-change");a->file_offset=a->file_total=0;a->file_count=0;a->files_more=false;a->browser_scroll=0;}
 static const char*files_operation_title(int kind){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&kind==J_FS_DELETE_MANY)return "Move to Trash";
+#endif
     switch(kind){case J_FS_MOUNT:return "Enable writes";case J_FS_WRITE:return "Save text";case J_FS_MKDIR:return "New folder";
     case J_FS_RENAME:return "Rename";case J_FS_COPY:return "Copy file";case J_FS_COPY_TREE:return "Copy folder";
     case J_FS_CHMOD:return "Permissions";case J_FS_CHOWN:return "Owner and group";case J_FS_DELETE:return "Delete";case J_FS_DELETE_MANY:return "Delete selected";case J_ARCHIVE_PACK:return "Archive";case J_ARCHIVE_UNPACK:return "Extract here";case J_FS_CHECK:return "Check and repair";case J_FS_RESIZE:return "Grow to fill";default:return "File operation";}
@@ -6139,6 +6148,9 @@ static void render_file_browser(App*a){
         if(index<a->file_offset||index-a->file_offset>=(unsigned int)a->file_count){text(a,48,r.y+32,0,MUTED,"Loading...");continue;}
         int n=(int)(index-a->file_offset);FileEntry*e=&a->files[n];
         bool usable=file_is_directory(e)||file_is_regular(e);
+#ifdef MAINLINE_SHELL
+        if(desktop_mode&&!strcmp(e->type,"symlink"))usable=true;
+#endif
         if(!seven){uint32_t bar=file_color(e);gradient(a,(Rect){35,r.y+20,5,62},3,bar,bar);}
         file_icon(a,e,48,r.y+30);
         /* A file's name is never translated (2026-11-11: the folder "backup" was listed as a word of the interface).
@@ -6175,13 +6187,19 @@ static void render_file_browser(App*a){
     else if(selecting){char label[96],pack[96];snprintf(label,sizeof(label),T("Delete (%u)"),sel_total(a));snprintf(pack,sizeof(pack),T("Archive (%u)"),sel_total(a));raw_text(true);
         bool bulk_delete=true;
 #ifdef MAINLINE_SHELL
-        if(desktop_mode)bulk_delete=false;
+        if(desktop_mode){bulk_delete=a->fs_can_trash;copy(label,sizeof(label),tr("Move to Trash"));}
 #endif
         button(a,bulk_delete?left:one,pack,A_FS_SEL_ARCHIVE,ui_free(a)&&sel_total(a)>0&&next_writable_volume(a,-1)>=0,true,0);
         if(bulk_delete)button(a,right,label,A_FS_SEL_DELETE,ui_free(a)&&files_writable(a)&&sel_total(a)>0,false,0);
         raw_text(false);}
     else{button(a,left,"New text file",A_FS_NEW_FILE,ui_free(a)&&files_writable(a),true,0);
     button(a,right,"New folder",A_FS_MKDIR,ui_free(a)&&files_writable(a),false,0);}
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&!selecting&&!files_picking(a)&&a->fs_restore_batch[0]){
+        if(a->fs_status[0])ellipsis(a,36,FILE_ACTIONS_ROW-48,332,0,MUTED,a->fs_status);
+        button(a,(Rect){378,FILE_ACTIONS_ROW-66,312,58},"Restore from Trash",D_TRASH_RESTORE,ui_free(a),false,0);
+    }else
+#endif
     files_note(a,FILE_ACTIONS_ROW-44);
 }
 static bool theme_file_name(const char*name){return theme_file_suffix(name,".a22xtheme");}
@@ -6783,6 +6801,11 @@ static void render_file_confirmation(App*a){
     }
     if(q->kind==J_FS_DELETE||q->kind==J_FS_DELETE_MANY){
         char bytes[64],line[128];
+#ifdef MAINLINE_SHELL
+        if(desktop_mode&&q->kind==J_FS_DELETE_MANY){
+            text(a,40,1006,0,MUTED,a->fs_delete_known?"Selection verified":"Checking the selected entries...");
+        }else
+#endif
         if(a->fs_delete_known){
             human_bytes(a->fs_delete_bytes,bytes,sizeof(bytes));
             snprintf(line,sizeof(line),T("Total file size: %s"),bytes);
@@ -6804,12 +6827,18 @@ static void render_file_confirmation(App*a){
         (q->kind==J_FS_WRITE?(q->create?"Create this text file. An existing file will not be overwritten.":"Replace this file only if its contents still match the version you opened."):
         (q->kind==J_FS_MOUNT?"Write access allows changes on this volume. Nothing is formatted.":
         (q->kind==J_FS_CHMOD||q->kind==J_FS_CHOWN?"Change only this exact entry if it still matches the version you inspected. This action is not recursive.":"The destination must be a new name. Existing files will not be replaced.")));
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&q->kind==J_FS_DELETE_MANY)note="Restore these items from Trash in this folder or in your desktop file manager.";
+#endif
     if(q->kind!=J_ARCHIVE_PACK||confirmation_pages(q)<=1)wrapped(a,40,q->kind==J_ARCHIVE_PACK?1210:1050,640,q->kind==J_ARCHIVE_PACK?0:1,q->kind==J_FS_DELETE||q->kind==J_FS_DELETE_MANY?RED:(sealed?ORANGE:MUTED),note,q->kind==J_ARCHIVE_PACK?3:4);
     unsigned int pages=confirmation_pages(q);
     if(pages>1){char label[48];snprintf(label,sizeof(label),T("Path %u / %u"),a->fs_confirm_page+1,pages);button(a,(Rect){28,1224,180,64},"Previous",A_FS_CONFIRM_PREV,a->fs_confirm_page>0,false,0);centered(a,(Rect){224,1224,272,64},0,MUTED,label);button(a,(Rect){512,1224,180,64},"Next",A_FS_CONFIRM_NEXT,a->fs_confirm_page+1<pages,false,0);}
     bool erase=q->kind==J_FS_DELETE||q->kind==J_FS_DELETE_MANY;
     bool android_write=q->kind==J_FS_MOUNT&&!strcmp(q->volume,"userdata")&&current_volume(a)&&!current_volume(a)->mounted&&current_volume(a)->credential_required;
     const char*confirm=android_write?(T("Confirm write access")):(erase?"Hold 1 second to delete":"Hold 1 second to confirm");
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&q->kind==J_FS_DELETE_MANY){confirm="Hold to move to Trash";erase=false;}
+#endif
     bool measured=q->kind!=J_FS_DELETE_MANY||a->fs_delete_known;
     button(a,(Rect){28,1330+foot_drop(a),664,108},confirm,A_FS_CONFIRM,ui_free(a)&&measured&&a->fs_confirm_page+1>=pages,true,android_write?0:(erase?3000:2000));
 }
@@ -7245,6 +7274,11 @@ static const char*job_name(int kind){
     if(kind==J_ANDROID_FORMAT_CANCEL)return "android-format-cancel";
     if(kind==J_ANDROID_PREPARE)return "android-prepare";
     if(kind==J_ANDROID_CANCEL)return "android-cancel";
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&kind==J_FS_DELETE_MANY)return "files-trash";
+    if(desktop_mode&&kind==J_FS_DELETE_PREVIEW)return "files-preview-trash";
+#endif
+    if(kind==J_FS_TRASH_RESTORE)return "files-restore-trash";
     if(kind==J_FS_DELETE_MANY)return "files-delete-many";
     if(kind==J_FS_DELETE_PREVIEW)return "files-preview-delete";
     if(kind==J_LD_INSPECT)return "linux-data-inspect";
@@ -7321,7 +7355,7 @@ static const char*job_name(int kind){
     _Static_assert(sizeof(n)/sizeof(n[0])==J_USB_EJECT+1,"native job names must match JobKind");
     return kind>=0&&kind<=J_USB_EJECT?n[kind]:"";
 }
-static bool file_job(int kind){return kind==J_ANDROID_FORMAT_AUTH||kind==J_ANDROID_FORMAT_CANCEL||kind==J_ANDROID_PREPARE||kind==J_ANDROID_CANCEL||(kind>=J_FS_INVENTORY&&kind<=J_FS_RESIZE)||kind==J_FS_DELETE_MANY||kind==J_FS_DELETE_PREVIEW||kind==J_ARCHIVE_PACK||kind==J_ARCHIVE_UNPACK;}
+static bool file_job(int kind){return kind==J_FS_TRASH_RESTORE||kind==J_ANDROID_FORMAT_AUTH||kind==J_ANDROID_FORMAT_CANCEL||kind==J_ANDROID_PREPARE||kind==J_ANDROID_CANCEL||(kind>=J_FS_INVENTORY&&kind<=J_FS_RESIZE)||kind==J_FS_DELETE_MANY||kind==J_FS_DELETE_PREVIEW||kind==J_ARCHIVE_PACK||kind==J_ARCHIVE_UNPACK;}
 static bool private_workdir(const char*path){
     struct stat s;if(!path[0]||path[0]!='/')return false;
     if(lstat(path,&s)<0){if(errno!=ENOENT||mkdir(path,0700)<0)return false;if(lstat(path,&s)<0)return false;}
@@ -7332,7 +7366,7 @@ static bool launch_job(App*a,int kind,char*const*args){
     if(desktop_mode){
         bool files=args&&args[1]&&!strcmp(args[1],a->filesystem_helper)&&
             ((kind>=J_FS_INVENTORY&&kind<=J_FS_COPY_TREE)||
-             kind==J_ARCHIVE_PACK||kind==J_ARCHIVE_UNPACK);
+             kind==J_FS_DELETE_PREVIEW||kind==J_FS_DELETE_MANY||kind==J_FS_TRASH_RESTORE||kind==J_ARCHIVE_PACK||kind==J_ARCHIVE_UNPACK);
         bool terminal=args&&args[1]&&!strcmp(args[1],a->terminal_helper)&&terminal_job(kind);
         bool theme=args&&args[1]&&!strcmp(args[1],"-B")&&args[2]&&desktop_theme_helper[0]&&!strcmp(args[2],desktop_theme_helper)&&
             (kind==J_THEME_IMPORT||kind==J_THEME_EDIT||kind==J_THEME_REMOVE);
@@ -7489,6 +7523,11 @@ static const char*filesystem_verb(int kind){
     if(kind==J_ANDROID_PREPARE)return "prepare-android";
     if(kind==J_ANDROID_CANCEL)return "cancel-android-unlock";
     const char*verbs[]={"inventory","mount","unmount","list","read","write","mkdir","rename","copy","delete","stat","chmod","chown","resolve","copy-tree","format","check","resize"};
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&kind==J_FS_DELETE_MANY)return "trash";
+    if(desktop_mode&&kind==J_FS_DELETE_PREVIEW)return "preview-trash";
+#endif
+    if(kind==J_FS_TRASH_RESTORE)return "restore-trash";
     if(kind==J_FS_DELETE_MANY)return "delete-many";
     if(kind==J_FS_DELETE_PREVIEW)return "preview-delete";
     if(kind==J_ARCHIVE_PACK)return "pack";
@@ -7603,6 +7642,9 @@ static bool start_files_request(App*a,const FileRequest*request){
 
     else if(q.kind==J_FS_FORMAT){args[n++]="--fs";args[n++]=q.mode;if(q.authorization[0]){args[n++]="--format-authorization";args[n++]=q.authorization;}args[n++]="--confirm";}
     else if(q.kind==J_FS_CHECK||q.kind==J_FS_RESIZE)args[n++]="--confirm";
+    else if(q.kind==J_FS_TRASH_RESTORE){
+        args[n++]="--path";args[n++]=q.path;args[n++]="--batch";args[n++]=q.sha256;args[n++]="--confirm";
+    }
     else if(q.kind==J_FS_DELETE_MANY||q.kind==J_FS_DELETE_PREVIEW){
         args[n++]="--path";args[n++]=q.path;args[n++]="--selection-file";args[n++]=q.text_file;
         if(q.kind==J_FS_DELETE_MANY){
@@ -7613,7 +7655,11 @@ static bool start_files_request(App*a,const FileRequest*request){
     else if(q.kind==J_ARCHIVE_PACK){args[n++]="--path";args[n++]=q.path;args[n++]="--selection-file";args[n++]=q.text_file;
         if(archive_kinds_arg(a->fs_archive_kinds)){args[n++]="--kinds";args[n++]=(char*)archive_kinds_arg(a->fs_archive_kinds);}
         args[n++]="--destination-volume";args[n++]=q.destination_volume;args[n++]="--expected-destination-volume-token";args[n++]=q.destination_token;
-        args[n++]="--destination";args[n++]=q.destination;args[n++]="--confirm";backup_password_args(a,args,&n,true);}
+        args[n++]="--destination";args[n++]=q.destination;args[n++]="--confirm";
+#ifdef MAINLINE_SHELL
+        if(!desktop_mode)
+#endif
+        backup_password_args(a,args,&n,true);}
     else if(q.kind==J_ARCHIVE_UNPACK){args[n++]="--path";args[n++]=q.path;args[n++]="--confirm";
 #ifdef MAINLINE_SHELL
         if(desktop_mode){args[n++]="--expected-entry-token";args[n++]=q.entry_token;}else
@@ -7959,7 +8005,11 @@ static bool parse_file_list(App*a,const Json*j){
     if(!valid||(uint64_t)count!=expected){free(staged);return false;}
     memcpy(a->files,staged,(size_t)count*sizeof(*staged));free(staged);
 #ifdef MAINLINE_SHELL
-    if(desktop_mode)jstring(j,0,"listing_revision",a->fs_list_revision,sizeof(a->fs_list_revision));
+    if(desktop_mode){
+        jstring(j,0,"listing_revision",a->fs_list_revision,sizeof(a->fs_list_revision));
+        a->fs_can_trash=json_bool(j,json_get(j,0,"trash_available"),false);
+        jstring(j,0,"restore_batch",a->fs_restore_batch,sizeof(a->fs_restore_batch));
+    }
 #endif
     a->file_count=count;a->file_offset=(unsigned int)offset;a->file_total=(unsigned int)total;a->files_more=json_bool(j,json_get(j,0,"has_more"),0);
     FileVolume*v=current_volume(a);if(v)v->read_only=json_bool(j,json_get(j,0,"read_only"),1);
@@ -7981,7 +8031,7 @@ static enum Screen file_error_return(int kind){
     if(kind==J_FS_WRITE)return FILE_EDIT;
     if(kind==J_FS_INVENTORY)return FILE_VOLUMES;
     if(kind==J_ANDROID_FORMAT_AUTH||kind==J_ANDROID_FORMAT_CANCEL||kind==J_ANDROID_PREPARE||kind==J_ANDROID_CANCEL||kind==J_FS_MOUNT||kind==J_FS_UNMOUNT||kind==J_FS_FORMAT||kind==J_FS_CHECK||kind==J_FS_RESIZE)return FILE_VOLUME;
-    if(kind==J_FS_LIST||kind==J_FS_DELETE_PREVIEW||kind==J_FS_DELETE_MANY)return FILE_BROWSER;
+    if(kind==J_FS_LIST||kind==J_FS_DELETE_PREVIEW||kind==J_FS_DELETE_MANY||kind==J_FS_TRASH_RESTORE)return FILE_BROWSER;
     if(kind==J_FS_READ)return FILE_BROWSER;
     if(kind==J_FS_MKDIR||kind==J_FS_RENAME||kind==J_FS_COPY||kind==J_FS_COPY_TREE||kind==J_FS_CHMOD||kind==J_FS_CHOWN)return FILE_PROMPT;
     return FILE_INFO;
@@ -8226,6 +8276,14 @@ static int complete_files_job(App*a,const Json*j,int kind){
     }else if(kind==J_ARCHIVE_PACK||kind==J_ARCHIVE_UNPACK){
         char where[PATH_LEN]={0};
         if(kind==J_ARCHIVE_PACK){int archive=json_get(j,0,"archive");if(archive>=0)jstring(j,archive,"path",where,sizeof(where));}else jstring(j,0,"folder",where,sizeof(where));
+#ifdef MAINLINE_SHELL
+        if(desktop_mode){
+            bool published=where[0]=='/'&&json_bool(j,json_get(j,0,"published"),0)&&json_uint(j,json_get(j,0,"entries"),0)>0;
+            if(kind==J_ARCHIVE_PACK)published=published&&!strcmp(where,a->fs_request.destination)&&
+                jequals(j,json_get(j,0,"archive"),"volume",a->fs_request.destination_volume);
+            if(!published){files_problem(a,"INVALID_ARCHIVE_RESULT","Refresh Files to check the archive destination.",FILE_BROWSER);return J_NONE;}
+        }
+#endif
         snprintf(a->fs_status,sizeof(a->fs_status),kind==J_ARCHIVE_PACK?T("Archive saved: %s"):T("Extracted into %s"),where);
         /* Device nodes are left out of an archive, packed or unpacked, and the helper says how many (2026-11-14). */
         unsigned int skipped=(unsigned int)json_uint(j,json_get(j,0,"skipped"),0);
@@ -8243,6 +8301,34 @@ static int complete_files_job(App*a,const Json*j,int kind){
         }
         copy(a->fs_pending.sha256,sizeof(a->fs_pending.sha256),token);
         a->fs_delete_known=true;a->fs_delete_bytes=bytes;screen(a,FILE_CONFIRM);
+#ifdef MAINLINE_SHELL
+    }else if(desktop_mode&&(kind==J_FS_DELETE_MANY||kind==J_FS_TRASH_RESTORE)){
+        bool restore=kind==J_FS_TRASH_RESTORE;
+        unsigned done=json_uint(j,json_get(j,0,restore?"restored_count":"moved_count"),0);
+        unsigned left=json_uint(j,json_get(j,0,"remaining_count"),0);
+        snprintf(a->fs_status,sizeof(a->fs_status),restore?"Restored %u from Trash":"Moved %u to Trash",done);
+        reset_browser(a);
+        if(left){
+            a->fs_text[0]=0;
+            append(a->fs_text,sizeof(a->fs_text),a->fs_status);append(a->fs_text,sizeof(a->fs_text),"\n");
+            int moved=json_get(j,0,restore?"restored":"moved"),remaining=json_get(j,0,"remaining");
+            char name[256],reason[256];
+            if(moved>=0)for(int i=moved+1;i<json_next(j,moved);i=json_next(j,i)){
+                json_string(j,i,name,sizeof(name));append(a->fs_text,sizeof(a->fs_text),name);append(a->fs_text,sizeof(a->fs_text),"\n");
+            }
+            append(a->fs_text,sizeof(a->fs_text),restore?"\nStill in Trash\n":"\nStill in this folder\n");
+            if(remaining>=0)for(int i=remaining+1;i<json_next(j,remaining);i=json_next(j,i)){
+                jstring(j,i,"name",name,sizeof(name));jstring(j,i,"reason",reason,sizeof(reason));
+                append(a->fs_text,sizeof(a->fs_text),name);append(a->fs_text,sizeof(a->fs_text)," — ");
+                append(a->fs_text,sizeof(a->fs_text),reason);append(a->fs_text,sizeof(a->fs_text),"\n");
+            }
+            char full[PATH_LEN];jstring(j,0,"full_report",full,sizeof(full));
+            if(full[0]){append(a->fs_text,sizeof(a->fs_text),"\nComplete results\n");append(a->fs_text,sizeof(a->fs_text),full);}
+            a->fs_length=strlen(a->fs_text);a->fs_truncated=true;a->fs_scroll=a->fs_cursor=0;a->fs_sha256[0]=0;
+            copy(a->fs_file,sizeof(a->fs_file),"Trash results");screen(a,FILE_TEXT);return J_NONE;
+        }
+        screen(a,FILE_BROWSER);return J_FS_LIST;
+#endif
     }else if(kind==J_FS_DELETE_MANY){
         unsigned int done=(unsigned int)json_uint(j,json_get(j,0,"deleted"),0),left=(unsigned int)json_uint(j,json_get(j,0,"failed_count"),0);
         if(left)snprintf(a->fs_status,sizeof(a->fs_status),T("Deleted %u; %u could not be deleted"),done,left);else snprintf(a->fs_status,sizeof(a->fs_status),T("Deleted %u"),done);

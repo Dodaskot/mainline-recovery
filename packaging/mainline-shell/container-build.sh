@@ -13,7 +13,11 @@ case "$target" in *-arm64) [ "$(uname -m)" = aarch64 ] ;; *-amd64) [ "$(uname -m
 case "$ID" in
 debian|ubuntu|mobian)
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update -qq
+    # A mirror may still be rotating a newly signed Packages index.
+    apt-get update -qq -o Acquire::Retries=3 -o APT::Update::Error-Mode=any || {
+        sleep 15
+        apt-get update -qq -o Acquire::Retries=3 -o APT::Update::Error-Mode=any
+    }
     apt-get install -y --no-install-recommends build-essential pkg-config libatk-bridge2.0-dev libpango1.0-dev libgtk-3-dev libgtk-layer-shell-dev libavformat-dev libavcodec-dev libavutil-dev libswresample-dev libswscale-dev libasound2-dev libwayland-dev libxkbcommon-dev libdrm-dev \
         wayland-protocols python3 debhelper dpkg-dev apt-utils gnupg git ca-certificates xz-utils \
         libegl1 libgles2 libglib2.0-bin sway desktop-file-utils
@@ -111,6 +115,7 @@ test -r /usr/lib/mainline-shell/lock-keyboard.so
 test -r /usr/share/xdg-desktop-portal/mainline-portals.conf
 command -v wl-copy
 command -v wl-paste
+test -r /usr/share/dbus-1/services/org.a11y.Bus.service
 test -x /usr/lib/mainline-shell/mainline-shell-keyboard
 desktop-file-validate /usr/share/wayland-sessions/mainline-shell.desktop
 case "$ID" in

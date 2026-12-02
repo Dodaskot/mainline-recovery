@@ -1803,7 +1803,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти browser chrome; runtime та input/presentation adapter мають працювати як користувач.",
       "required_integration": "native browser runtime, Wayland or existing controlled browser bridge",
-      "desktop_stage": "external-application"
+      "desktop_stage": "native-webkit-wayland-tested"
     },
     {
       "screen": "THEME_EDITOR",

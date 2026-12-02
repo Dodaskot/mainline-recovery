@@ -78,6 +78,7 @@ def main():
              UI / 'test_desktop_policy.c', UI / 'json_min.c', *sources, '-o', binary,
              '-lm', '-pthread', *flags])
         run([binary, '--typography'])
+        run([sys.executable, '-B', ROOT / 'shell/tests/test_browser_policy.py', binary])
         if '--typography' in sys.argv:
             return 0
         settings = build / 'config'
@@ -96,8 +97,11 @@ def main():
                 'bg': '#101214', 'panel': '#1c1f24', 'text': '#f5f5f5', 'muted': '#b0b6c0',
                 'accent': '#ffaa44', 'on_accent': '#201000'}}))
         isolated = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(settings),
-                        XDG_RUNTIME_DIR=str(runtime), MAINLINE_SHELL_LIBDIR=str(ROOT / 'shell'),
+                        XDG_DATA_HOME=str(build/'xdg-data'), XDG_RUNTIME_DIR=str(runtime), MAINLINE_SHELL_LIBDIR=str(ROOT / 'shell'),
                         DBUS_SYSTEM_BUS_ADDRESS='unix:path=' + str(runtime / 'absent'))
+        run([binary, '--archives'], env=isolated)
+        run([sys.executable, '-B', ROOT / 'shell/tests/test_archives.py'])
+        run([sys.executable, '-B', ROOT / 'shell/tests/test_trash.py'])
         run([binary, '--photo-theme'], env=isolated)
         if '--player' in sys.argv:
             run(['make', '-C', UI, 'mainline-shell-player'])

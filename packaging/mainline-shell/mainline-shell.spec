@@ -14,6 +14,7 @@ BuildRequires:  pkgconfig(xkbcommon)
 BuildRequires:  pkgconfig(libdrm)
 BuildRequires:  wayland-protocols-devel
 BuildRequires:  python3
+Requires:       at-spi2-core
 Requires:       python3
 Requires:       python3-gobject
 Requires:       /usr/bin/gio

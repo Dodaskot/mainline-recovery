@@ -348,8 +348,30 @@ static const struct wl_touch_listener shell_wl_touch_listener={
 
 #include "desktop_accessibility.h"
 
-static void shell_wl_key_text(uint32_t key,bool pressed){
+/* Wayland virtual keyboards can assign any XKB symbol to an arbitrary keycode.
+ * Only translated command keys enter the shared UI's evdev command dispatcher. */
+static uint32_t shell_wl_command_key(xkb_keysym_t symbol){
+    static const struct { xkb_keysym_t symbol; uint32_t key; } commands[]={
+        {XKB_KEY_Return,KEY_ENTER},{XKB_KEY_KP_Enter,KEY_KPENTER},{XKB_KEY_BackSpace,KEY_BACKSPACE},
+        {XKB_KEY_Tab,KEY_TAB},{XKB_KEY_ISO_Left_Tab,KEY_TAB},{XKB_KEY_Escape,KEY_ESC},{XKB_KEY_space,KEY_SPACE},
+        {XKB_KEY_Left,KEY_LEFT},{XKB_KEY_Right,KEY_RIGHT},{XKB_KEY_Up,KEY_UP},{XKB_KEY_Down,KEY_DOWN},
+        {XKB_KEY_Home,KEY_HOME},{XKB_KEY_End,KEY_END},{XKB_KEY_Page_Up,KEY_PAGEUP},{XKB_KEY_Page_Down,KEY_PAGEDOWN},
+        {XKB_KEY_Delete,KEY_DELETE},{XKB_KEY_Insert,KEY_INSERT},{XKB_KEY_F12,KEY_F12},
+        {XKB_KEY_Shift_L,KEY_LEFTSHIFT},{XKB_KEY_Shift_R,KEY_RIGHTSHIFT},{XKB_KEY_Control_L,KEY_LEFTCTRL},
+        {XKB_KEY_Control_R,KEY_RIGHTCTRL},{XKB_KEY_Alt_L,KEY_LEFTALT},{XKB_KEY_Alt_R,KEY_RIGHTALT},
+        {XKB_KEY_Caps_Lock,KEY_CAPSLOCK},{XKB_KEY_c,KEY_C},{XKB_KEY_C,KEY_C},{XKB_KEY_v,KEY_V},{XKB_KEY_V,KEY_V},
+        {XKB_KEY_XF86AudioRaiseVolume,KEY_VOLUMEUP},{XKB_KEY_XF86AudioLowerVolume,KEY_VOLUMEDOWN},
+        {XKB_KEY_XF86AudioPlay,KEY_PLAYPAUSE},{XKB_KEY_XF86AudioNext,KEY_NEXTSONG},{XKB_KEY_XF86AudioPrev,KEY_PREVIOUSSONG}
+    };
+    for(size_t n=0;n<sizeof(commands)/sizeof(commands[0]);n++)
+        if(commands[n].symbol==symbol)return commands[n].key;
+    return KEY_RESERVED;
+}
+
+static void shell_wl_key_text(uint32_t raw_key,bool pressed){
     ShellWayland*w=&shell_wl;App*a=w->app;a->now=milliseconds();a->last_activity=a->now;
+    xkb_keysym_t symbol=w->keys?xkb_state_key_get_one_sym(w->keys,raw_key+8):XKB_KEY_NoSymbol;
+    uint32_t key=w->keys?shell_wl_command_key(symbol):raw_key;
     bool editing=a->screen==TERMINAL||a->screen==FILE_EDIT||a->screen==FILE_PROMPT||
                  (a->screen==WEB_BROWSER&&a->web_mode)||(a->kb_drawn&&!desktop_apps_visible(a));
     if((!editing||a->qs.visible)&&!(a->hw_mods&(HW_CTRL|HW_ALT))){
@@ -390,15 +412,14 @@ static void shell_wl_key_text(uint32_t key,bool pressed){
     if(ctrl&&!alt&&(a->screen==FILE_EDIT||a->screen==FILE_TEXT)&&(key==KEY_C||key==KEY_V)){
         clipboard_start(a,key==KEY_V);return;
     }
-    uint32_t cp=xkb_state_key_get_utf32(w->keys,key+8);
+    uint32_t cp=xkb_state_key_get_utf32(w->keys,raw_key+8);
     bool special=key==KEY_ENTER||key==KEY_KPENTER||key==KEY_BACKSPACE||key==KEY_TAB||key==KEY_ESC||
         key==KEY_LEFT||key==KEY_RIGHT||key==KEY_UP||key==KEY_DOWN||key==KEY_HOME||key==KEY_END||
         key==KEY_PAGEUP||key==KEY_PAGEDOWN||key==KEY_DELETE||key==KEY_INSERT;
     if(special){key_event(a,key,1);return;}
-    char bytes[128]={0};int n=xkb_state_key_get_utf8(w->keys,key+8,bytes,sizeof(bytes));
+    char bytes[128]={0};int n=xkb_state_key_get_utf8(w->keys,raw_key+8,bytes,sizeof(bytes));
     if(w->compose&&!ctrl&&!alt){
-        xkb_keysym_t sym=xkb_state_key_get_one_sym(w->keys,key+8);
-        xkb_compose_state_feed(w->compose,sym);
+        xkb_compose_state_feed(w->compose,symbol);
         enum xkb_compose_status status=xkb_compose_state_get_status(w->compose);
         if(status==XKB_COMPOSE_COMPOSING)return;
         if(status==XKB_COMPOSE_COMPOSED){
@@ -417,7 +438,10 @@ static void shell_wl_key_text(uint32_t key,bool pressed){
     if(!ctrl&&!alt&&cp>=32&&(a->kb_drawn||(a->screen==WEB_BROWSER&&a->web_mode))){
         hw_type_character(a,cp);a->dirty=true;return;
     }
-    if(cp<32||ctrl||alt)key_event(a,key,1);
+    if(!ctrl&&!alt&&cp>=32&&a->screen==WEB_BROWSER&&web_page_shown(a)){
+        char message[6]="T";message[1+utf8_encode(cp,message+1)]=0;web_send(a,message);return;
+    }
+    if(key&&(cp<32||ctrl||alt))key_event(a,key,1);
 }
 static void shell_wl_keymap(void*data,struct wl_keyboard*k,uint32_t format,int32_t fd,uint32_t size){
     (void)data;(void)k;ShellWayland*w=&shell_wl;

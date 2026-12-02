@@ -4,10 +4,11 @@
 import mmap
 import os
 from pathlib import Path
-import re
 import socket
 import sys
-from urllib.parse import quote_plus, urlsplit
+from urllib.parse import urlsplit
+
+from browser_policy import address, sandbox_permission_denied
 
 import cairo
 import gi
@@ -20,20 +21,6 @@ from common import private_directory
 WIDTH, HEIGHT = 1080, 2058
 SCALE = 3
 MAX_TABS = 12
-
-
-def address(text):
-    text = text.strip()
-    if not text or len(text) > 2048 or any(ord(c) < 32 for c in text):
-        raise ValueError('Enter an address or search')
-    parts = urlsplit(text)
-    if parts.scheme in ('http', 'https') and parts.hostname and not (parts.username or parts.password):
-        return text
-    if re.fullmatch(r'(?:localhost|[\w-]+(?:\.[\w-]+)+)(?::\d+)?(?:[/?#][^\s]*)?', text):
-        return 'https://' + text
-    if parts.scheme:
-        raise ValueError('Enter an HTTP or HTTPS address')
-    return 'https://www.google.com/search?q=' + quote_plus(text)
 
 
 class Browser:
@@ -287,5 +274,8 @@ if __name__ == '__main__':
     os.umask(0o077)
     if os.geteuid() == 0:
         sys.exit('Run the browser in a user session')
+    if sandbox_permission_denied():
+        # The renderer uses this exit status even when WebKit cannot start a child.
+        sys.exit(78)
     browser = Browser()
     Gtk.main()

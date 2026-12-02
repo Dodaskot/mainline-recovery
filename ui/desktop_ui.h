@@ -94,7 +94,7 @@ static bool desktop_spawn(App*a,const char*operation,const char*value,const char
         execv(a->python,args);_exit(127);
     }
     desktop_state.pid=pid;desktop_state.catalog_job=!strcmp(operation,"catalog");desktop_state.job_started=milliseconds();
-    desktop_state.hide_after=!strcmp(operation,"launch")||!strcmp(operation,"role")||!strcmp(operation,"open-file");a->dirty=true;return true;
+    desktop_state.hide_after=!strcmp(operation,"launch")||!strcmp(operation,"role")||!strcmp(operation,"open-file")||!strcmp(operation,"open-browser");a->dirty=true;return true;
 }
 static void desktop_request_catalog(App *a,int page,unsigned delay_ms){
     desktop_state.app_page=page;
@@ -336,6 +336,14 @@ static void desktop_show(App*a,int view){
     desktop_state.view=view;desktop_state.page=0;a->qs.visible=false;a->home_scroll=0;cancel_pointer(a);screen(a,HOME);a->shell.tab=view==1?TAB_SYSTEMS:TAB_OVERVIEW;a->dirty=true;
 }
 static bool desktop_action(App*a,int id){
+    if(id==D_TRASH_RESTORE){
+        if(a->screen==FILE_BROWSER&&ui_free(a)&&a->fs_restore_batch[0]){
+            FileRequest q=file_request(a,J_FS_TRASH_RESTORE);
+            copy(q.sha256,sizeof(q.sha256),a->fs_restore_batch);start_files_request(a,&q);
+        }
+        return true;
+    }
+    if(id==A_FS_SEL_DELETE&&(!a->fs_can_trash||a->screen!=FILE_BROWSER||!a->fs_select))return true;
     if(id==D_SUSPEND){desktop_suspend(a);return true;}
     if(id==D_ROTATION){desktop_rotation_switch(a);return true;}
     if(id==D_COPY_TEXT||id==D_PASTE_TEXT){clipboard_start(a,id==D_PASTE_TEXT);return true;}
@@ -385,6 +393,12 @@ static bool desktop_action(App*a,int id){
         a->qs.visible=false;a->page_scroll=0;screen(a,WEB_BROWSER);return true;
     }
     if(a->screen==WEB_BROWSER){
+        if(id==D_SYSTEM_BROWSER){
+            a->web_menu=false;
+            if(web_blank(a->web_url))(void)desktop_spawn(a,"role","browser",NULL,NULL);
+            else (void)desktop_spawn(a,"open-browser","--",a->web_url,NULL);
+            return true;
+        }
         if(id==A_WEB_DOWNLOADS){a->web_menu=false;(void)desktop_spawn(a,"role","downloads",NULL,NULL);return true;}
         if(id==A_WEB_CLEAR_DATA&&a->web_fd<0&&!web_open_page(a)){toast(a,"Web engine unavailable");return true;}
         if(id!=A_WEB_CATALOG&&id!=A_WEB_SHORTCUT+4&&id!=A_WEB_FLOAT&&web_action(a,id))return true;
@@ -405,6 +419,7 @@ static bool desktop_action(App*a,int id){
     if(id>=A_FS_ENTRY&&id<A_FS_ENTRY+a->file_count){
         if(a->fs_select)return false;
         FileEntry*e=&a->files[id-A_FS_ENTRY];
+        if(!strcmp(e->type,"symlink")){tap_action(a,A_FS_ENTRY_MENU+id-A_FS_ENTRY);return true;}
         if(file_is_regular(e)&&picture_file_name(e->name)&&!picture_needs_player(e->name))return false;
         if(file_is_regular(e)&&picture_file_name(e->name)){FileVolume*v=current_volume(a);if(v)(void)desktop_spawn(a,"open-file",v->id,v->token,e->path);return true;}
         return false;
@@ -426,7 +441,7 @@ static bool desktop_action(App*a,int id){
     case A_FS_SAVE:case A_FS_CANCEL_EDIT:case A_FS_DISCARD:case A_FS_DEST_NEXT:case A_FS_CONFIRM_PREV:case A_FS_CONFIRM_NEXT:
     case A_FS_CARET:case A_FS_LEFT:case A_FS_RIGHT:case A_FS_UP_LINE:case A_FS_DOWN_LINE:case A_FS_PAGE_UP:case A_FS_PAGE_DOWN:
     case A_FS_CHMOD:case A_FS_CHOWN:case A_FS_RESOLVE:case A_FS_FOLLOW:
-    case A_FS_SEL_CANCEL:case A_FS_SEL_ALL:case A_FS_SEL_ARCHIVE:case A_FS_EXTRACT:case A_FS_ARCHIVE_KINDS:
+    case A_FS_SEL_DELETE:case A_FS_SEL_CANCEL:case A_FS_SEL_ALL:case A_FS_SEL_ARCHIVE:case A_FS_EXTRACT:case A_FS_ARCHIVE_KINDS:
     case A_FS_QUERY:case A_FS_FILTER_TYPE:case A_FS_FILTER_DATE:case A_FS_FILTER_SORT:case A_FS_FILTER_RESET:
     case A_KB_SHIFT:case A_KB_LANG:case A_KB_SYMBOLS:case A_KB_BACKSPACE:case A_KB_SPACE:case A_KB_ENTER:
     case A_TERM_REFRESH:case A_TERM_START:case A_TERM_CLOSE:case A_TERM_LIVE:case A_TERM_TAB:case A_TERM_ESCAPE:case A_TERM_INTERRUPT:case A_TERM_EOF:case A_TERM_LEFT:case A_TERM_UP:case A_TERM_DOWN:case A_TERM_RIGHT:

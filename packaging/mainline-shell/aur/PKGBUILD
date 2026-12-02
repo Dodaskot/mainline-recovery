@@ -2,15 +2,16 @@
 # SPDX-License-Identifier: MIT
 # AUR recipe prepared here; publishing this file on GitHub does not publish to AUR.
 pkgname=mainline-shell-git
-pkgver=0.1.0.r2.g87ea062
+pkgver=0.1.1.r7.g1a0a99b
 pkgrel=1
 pkgdesc='Recovery UI adapted to Wayland; development preview with a Sway session'
 arch=('x86_64' 'aarch64')
 url='https://github.com/Dodaskot/mainline-recovery'
 license=('MIT' 'OFL-1.1' 'Apache-2.0' 'custom:BitstreamVera')
-depends=('at-spi2-core' 'zstd' 'pango' 'ffmpeg' 'alsa-lib' 'glibc' 'wayland' 'libxkbcommon' 'python' 'python-gobject' 'glib2' 'dbus' 'sway' 'swayidle' 'swaylock' 'squeekboard' 'wl-clipboard' 'webkit2gtk-4.1' 'python-cairo' 'gtk3' 'gtk-layer-shell' 'mesa' 'libglvnd')
+depends=('at-spi2-core' 'zstd' 'pango' 'ffmpeg' 'alsa-lib' 'glibc' 'wayland' 'libxkbcommon' 'python' 'python-gobject' 'glib2' 'dbus' 'sway' 'swayidle' 'swaylock' 'wl-clipboard' 'webkit2gtk-4.1' 'python-cairo' 'gtk3' 'gtk-layer-shell' 'mesa' 'libglvnd')
 makedepends=('gtk3' 'git' 'gcc' 'make' 'pkgconf' 'wayland-protocols' 'libdrm')
-optdepends=('foot: external terminal shortcut' 'networkmanager: network controls'
+optdepends=('squeekboard: optional input method and automatic keyboard'
+            'foot: external terminal shortcut' 'networkmanager: network controls'
             'bluez-utils: Bluetooth tools' 'wireplumber: audio controls'
             'udisks2: removable filesystem mount and unmount' 'polkit-kde-agent: graphical authorization prompts'
             'gtklock>=5: themed session lock'

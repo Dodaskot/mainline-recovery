@@ -49,6 +49,18 @@ def search_text(text):
     return unicodedata.normalize("NFC", text.casefold())
 
 
+def session_capabilities():
+    sway = os.environ.get("SWAYSOCK")
+    dedicated = os.environ.get("MAINLINE_SHELL_SESSION") == "1" and bool(sway and Path(sway).is_socket())
+    notices = os.environ.get("MAINLINE_SHELL_NOTIFICATIONS_SOCKET")
+    bundled = Path(os.environ.get("MAINLINE_SHELL_LIBDIR") or "/usr/lib/mainline-shell") / "mainline-shell-keyboard"
+    return {"applications": True, "user_files": True, "user_terminal": True,
+            "external_locker": bool(shutil.which("swaylock") or shutil.which("gtklock")),
+            "notification_server": dedicated and bool(notices and Path(notices).is_socket()),
+            "system_keyboard": dedicated and (os.access(bundled, os.X_OK) or
+                                 bool(shutil.which("squeekboard") or shutil.which("wvkbd-mobintl")))}
+
+
 def catalog(query="", page=0, limit=512):
     require(page >= 0 and 1 <= limit <= 512, "INVALID_PAGE", "Choose a valid application page")
     apps = applications()
@@ -81,9 +93,7 @@ def catalog(query="", page=0, limit=512):
             "apps": items, "total": len(apps), "matched": len(matches), "page": page,
             "truncated": len(matches) > len(items),
             "user": pwd.getpwuid(os.getuid()).pw_name, "os": os_name,
-            "capabilities": {"applications": True, "user_files": True, "user_terminal": True,
-                             "external_locker": bool(shutil.which("swaylock") or shutil.which("gtklock")),
-                             "notification_server": False, "system_keyboard": False}}
+            "capabilities": session_capabilities()}
 
 
 def application_workspace():
@@ -147,6 +157,24 @@ def open_file(volume_id, expected_token, path):
     return {'ok': True, 'mode': 'desktop', 'operation': 'open-file'}
 
 
+def open_browser(text):
+    from browser_policy import address
+    try:
+        uri = address(text)
+    except ValueError as error:
+        raise ShellError('INVALID_ADDRESS', str(error)) from error
+    Gio = gio()
+    from gi.repository import GLib
+    app = Gio.AppInfo.get_default_for_uri_scheme(uri.split(':', 1)[0].lower())
+    require(app is not None, 'APP_UNAVAILABLE', 'Choose a default web browser in the system settings')
+    application_workspace()
+    try:
+        require(app.launch_uris([uri], None), 'LAUNCH_FAILED', 'The system browser could not open this page')
+    except GLib.Error as error:
+        raise ShellError('LAUNCH_FAILED', 'The system browser could not open this page') from error
+    return {'ok': True, 'mode': 'desktop', 'operation': 'open-browser', 'app_id': app.get_id()}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
@@ -157,6 +185,7 @@ def main(argv=None):
     command.add_argument("--limit", type=int, default=512)
     command = commands.add_parser("launch"); command.add_argument("app_id")
     command = commands.add_parser("role"); command.add_argument("name")
+    command = commands.add_parser("open-browser"); command.add_argument("address")
     commands.add_parser("lock")
     command = commands.add_parser("open-file")
     command.add_argument("volume_id"); command.add_argument("expected_token"); command.add_argument("path")
@@ -166,6 +195,7 @@ def main(argv=None):
         if args.operation == "catalog": value = catalog(args.query, args.page, args.limit)
         elif args.operation == "launch": value = launch(args.app_id)
         elif args.operation == "role": value = role(args.name)
+        elif args.operation == "open-browser": value = open_browser(args.address)
         elif args.operation == "open-file": value = open_file(args.volume_id, args.expected_token, args.path)
         else: value = lock()
     except (ShellError, OSError, subprocess.SubprocessError) as error:

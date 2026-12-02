@@ -290,6 +290,13 @@ static void web_poll(App *a){
     int web_status=0;
     if(a->web_pid&&waitpid(a->web_pid,&web_status,WNOHANG)==a->web_pid){
         a->web_pid=0;
+#ifdef MAINLINE_SHELL
+        if(desktop_mode){
+            const char *reason=WIFEXITED(web_status)&&WEXITSTATUS(web_status)==78?
+                "The system denied browser sandbox setup":"Browser engine stopped";
+            copy(a->web_note,sizeof(a->web_note),reason);a->dirty=true;
+        }
+#endif
         fprintf(stderr,"[recovery-ui:web-exit] %s=%d\n",WIFSIGNALED(web_status)?"signal":"code",WIFSIGNALED(web_status)?WTERMSIG(web_status):WEXITSTATUS(web_status));
         if(a->web_keep)web_signins_run(a,"save");  /* what the session wrote last */
     }
@@ -727,7 +734,7 @@ static void render_web_menu(App*a){
         static const struct WebMenuItem desktop_items[]={
             {"New tab",A_WEB_NEW_TAB},{"Desktop site",A_WEB_DESKTOP},{"Dark sites",A_WEB_DARK},
             {"Keyboard",A_WEB_KEYBOARD},{"Downloads",A_WEB_DOWNLOADS},{"Browser settings",A_WEB_SETTINGS},
-            {"Close all tabs",A_WEB_CLOSE_TABS},{"Quit browser",A_WEB_QUIT}};
+            {"Open in system browser",D_SYSTEM_BROWSER},{"Close all tabs",A_WEB_CLOSE_TABS},{"Quit browser",A_WEB_QUIT}};
         items=desktop_items;count=(int)(sizeof(desktop_items)/sizeof(desktop_items[0]));
     }
 #endif
@@ -981,6 +988,9 @@ static void render_web_starting(App*a){
         centered(a,(Rect){0,cy+radius+50,CW,50},1,TEXT,"Browser");
         if(a->web_note[0])centered(a,(Rect){0,cy+radius+110,CW,40},0,MUTED,a->web_note);
         button(a,(Rect){CW/2-180,cy+radius+180,360,88},"Try again",A_WEB_RELOAD,!a->web_pid,true,0);
+#ifdef MAINLINE_SHELL
+        if(desktop_mode)button(a,(Rect){CW/2-260,cy+radius+292,520,88},"Open in system browser",D_SYSTEM_BROWSER,true,false,0);
+#endif
         return;
     }
     int percent=web_note_percent(a);

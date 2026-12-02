@@ -70,6 +70,60 @@ static void launcher_test(App *a,const char *runtime,const char *helper){
     await_catalog(a);
     xkb_state_unref(shell_wl.keys);xkb_keymap_unref(shell_wl.keymap);xkb_context_unref(shell_wl.xkb);
 }
+static void archive_ui_test(App*a){
+    a->preview=false;
+    assert(shell_wl_paths(a)&&desktop_initialize(a));await_catalog(a);
+    tap_action(a,A_FILES);assert(await_job(a)&&a->screen==FILE_VOLUMES);
+    int home=-1;
+    for(int i=0;i<a->volume_count;i++)if(!strcmp(a->volumes[i].id,"home"))home=i;
+    assert(home>=0);tap_action(a,A_FS_VOLUME_ITEM+home);assert(await_job(a)&&a->screen==FILE_BROWSER);
+    int folder=workflow_find_entry(a,"source-folder");assert(folder>=0);
+    Button*row=test_button(a,A_FS_ENTRY+folder);assert(row);
+    uint64_t start=milliseconds();int x=row->r.x+20,y=row->r.y+20;
+    pointer(a,true,x,y,start);a->now=start+FS_LONG_MS+1;hold_tick(a);pointer(a,false,x,y,a->now+20);
+    assert(a->fs_select&&sel_total(a)==1);
+    int file=-1;for(int i=0;i<a->file_count;i++)if(!strcmp(a->files[i].name,"sample.ppm"))file=i;
+    assert(file>=0&&test_press(a,A_FS_ENTRY+file,50)&&sel_total(a)==2);
+    assert(test_press(a,A_FS_SEL_ARCHIVE,50)&&a->screen==FILE_PROMPT);
+    copy(a->fs_prompt,sizeof(a->fs_prompt),"/published");
+    tap_action(a,A_FS_PROMPT_NEXT);assert(a->screen==FILE_CONFIRM&&test_press(a,A_FS_CONFIRM,2000));
+    assert(await_job(a)&&a->successful&&a->screen==FILE_BROWSER);
+    int archive=workflow_find_entry(a,"published.tar.zst");assert(archive>=0);
+    assert(test_press(a,A_FS_ENTRY_MENU+archive,50)&&await_job(a)&&a->screen==FILE_INFO);
+    assert(test_press(a,A_FS_EXTRACT,50)&&test_press(a,A_FS_CONFIRM,2000));
+    assert(await_job(a)&&a->successful&&a->screen==FILE_BROWSER);
+    char content[PATH_LEN];snprintf(content,sizeof(content),"%s/published/source-folder/inside.txt",getenv("HOME"));
+    assert(access(content,R_OK)==0);
+    folder=workflow_find_entry(a,"source-folder");assert(folder>=0);
+    files_long_press(a,folder);assert(a->fs_select&&a->fs_can_trash);
+    assert(test_press(a,A_FS_SEL_DELETE,50)&&await_job(a)&&a->screen==FILE_CONFIRM&&a->fs_delete_known);
+    assert(test_press(a,A_FS_CONFIRM,3000)&&await_job(a)&&a->successful&&a->fs_restore_batch[0]);
+    assert(workflow_find_entry(a,"source-folder")<0&&test_press(a,D_TRASH_RESTORE,50));
+    assert(await_job(a)&&a->successful&&workflow_find_entry(a,"source-folder")>=0&&!a->fs_restore_batch[0]);
+    puts("PASS Files selection, Move to Trash review, hold, restore from Trash and directory readback");
+    desktop_shutdown(a);
+    puts("PASS shared Files selection, confirmed archive creation, extraction and published folder");
+}
+static void browser_fallback_test(App *a,const char *helper){
+    a->preview=false;
+    assert(shell_wl_paths(a));
+    copy(desktop_browser_helper,sizeof(desktop_browser_helper),helper);
+    screen(a,WEB_BROWSER);
+    assert(test_press(a,A_WEB_ADDRESS,50)&&a->web_mode==1);
+    const char *url="https://example.test/a?x=1&y=two";
+    copy(a->web_entry,sizeof(a->web_entry),url);
+    render(a);a->now+=WEB_KB_MS+1;
+    assert(test_press(a,A_KB_ENTER,50)&&a->web_pid);
+    uint64_t deadline=milliseconds()+8000;
+    while(a->web_pid||a->web_fd>=0){
+        web_poll(a);assert(milliseconds()<deadline);poll(NULL,0,10);
+    }
+    if(strcmp(a->web_url,url)||strcmp(a->web_note,"The system denied browser sandbox setup"))
+        fprintf(stderr,"Browser fixture returned url=%s note=%s\n",a->web_url,a->web_note);
+    assert(!strcmp(a->web_url,url)&&!strcmp(a->web_note,"The system denied browser sandbox setup"));
+    assert(test_press(a,D_SYSTEM_BROWSER,50)&&desktop_state.pid);
+    await_catalog(a);
+}
 static void photo_theme_test(App*a){
     a->preview=false;
     assert(shell_wl_paths(a)&&desktop_initialize(a));
@@ -326,6 +380,8 @@ static void desktop_typography_test(App *a)
 int main(int argc,char **argv){
     App *a=calloc(1,sizeof(*a));assert(a);initialize(a);desktop_mode=true;
     a->preview=true;a->device=false;a->allow_power=false;a->animate=false;
+    if(argc==3&&!strcmp(argv[1],"--browser-fallback")){browser_fallback_test(a,argv[2]);free(a->pixels);free(a);return 0;}
+    if(argc==2&&!strcmp(argv[1],"--archives")){archive_ui_test(a);free(a->pixels);free(a);return 0;}
     if(argc==2&&!strcmp(argv[1],"--typography")){desktop_typography_test(a);free(a->pixels);free(a);return 0;}
     if(argc==2&&!strcmp(argv[1],"--radios")){radio_ui_test(a);free(a->pixels);free(a);return 0;}
     if(argc==3&&!strcmp(argv[1],"--clipboard")){clipboard_test(a,argv[2]);free(a->pixels);free(a);return 0;}
@@ -400,6 +456,6 @@ int main(int argc,char **argv){
     assert(!launch_job(a,J_WIPE,forbidden)&&!a->job.pid&&!strcmp(a->status,"SHELL_CAPABILITY_UNAVAILABLE"));
     assert(unlink(desktop_state.config_path)==0);
     free(a->theme_image);free(a->backdrop);free(a->pixels);free(a);
-    printf("{\"ok\":true,\"navigation_cases\":%u,\"checks\":[\"dirty_editor_resume\",\"new_empty_file_resume\",\"private_xdg_preferences\",\"terminal_palette_persistence\",\"recovery_actions_unavailable\",\"recovery_job_gate\",\"selected_entry_identity\",\"desktop_file_long_press_info\"]}\n",cases);
+    printf("{\"ok\":true,\"navigation_cases\":%u,\"checks\":[\"dirty_editor_resume\",\"new_empty_file_resume\",\"private_xdg_preferences\",\"terminal_palette_persistence\",\"recovery_actions_unavailable\",\"recovery_job_gate\",\"selected_entry_identity\",\"desktop_file_long_press_selection\"]}\n",cases);
     return 0;
 }
