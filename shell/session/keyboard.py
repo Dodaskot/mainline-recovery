@@ -34,7 +34,7 @@ class Keyboard:
         if os.environ.get('MAINLINE_SHELL_SESSION') != '1':
             self.fallback = None
             return
-        binary = shutil.which('squeekboard')
+        binary = shutil.which('squeekboard') or shutil.which('phosh-osk-stevia')
         if binary:
             self.proxy = Gio.DBusProxy.new_for_bus_sync(Gio.BusType.SESSION,
                 Gio.DBusProxyFlags.DO_NOT_AUTO_START, None, SERVICE, PATH, SERVICE, None)

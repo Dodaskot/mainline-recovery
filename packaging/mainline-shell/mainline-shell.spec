@@ -20,7 +20,7 @@ Requires:       /usr/bin/dbus-run-session
 Requires:       sway
 Requires:       swayidle
 Requires:       swaylock
-Requires:       squeekboard
+Requires:       stevia
 Requires:       wl-clipboard
 Requires:       gtk3
 Requires:       gtk-layer-shell

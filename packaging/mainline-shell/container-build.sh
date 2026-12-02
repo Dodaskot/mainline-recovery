@@ -110,7 +110,7 @@ test -r /usr/lib/mainline-shell/lock.ui
 test -r /usr/share/xdg-desktop-portal/mainline-portals.conf
 command -v wl-copy
 command -v wl-paste
-command -v squeekboard || command -v wvkbd-mobintl
+command -v squeekboard || command -v phosh-osk-stevia || command -v wvkbd-mobintl
 desktop-file-validate /usr/share/wayland-sessions/mainline-shell.desktop
 case "$ID" in
   debian|ubuntu|mobian) apt-get purge -y mainline-shell ;;
