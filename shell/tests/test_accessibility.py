@@ -36,7 +36,7 @@ def stop(process):
             process.wait(4)
 
 
-def session(base, radios=False):
+def session(base, radios=False, localized=False):
     import gi
     gi.require_version("Atspi", "2.0")
     from gi.repository import Atspi, GLib
@@ -81,12 +81,31 @@ def session(base, radios=False):
         Atspi.init()
         desktop = Atspi.get_desktop(0)
         app = wait(lambda: named(desktop, "Mainline Shell", Atspi.Role.APPLICATION), "shell AT-SPI application")
-        frame = wait(lambda: named(app, "Home", Atspi.Role.FRAME), "Home frame")
         def click(page, label):
             frame = wait(lambda: named(app, page, Atspi.Role.FRAME), page)
             btn = wait(lambda: named(frame, label, Atspi.Role.PUSH_BUTTON), label)
             assert btn.do_action(0), label
 
+        if localized:
+            evidence = os.environ.get("MAINLINE_SHELL_LOCALE_EVIDENCE")
+            if evidence:
+                Path(evidence).mkdir(parents=True, exist_ok=True)
+                home = wait(lambda: named(app, "Домівка", Atspi.Role.FRAME), "localized Home")
+                wait(lambda: named(home, "Програми", Atspi.Role.PUSH_BUTTON), "localized Applications tile")
+                subprocess.run(["grim", Path(evidence) / "home-uk.png"], check=True)
+            click("Домівка", "Програми")
+            catalog = wait(lambda: named(app, "Програми", Atspi.Role.FRAME), "localized launcher")
+            search = wait(lambda: named(catalog, "Пошук програм", Atspi.Role.ENTRY), "localized search")
+            assert search.set_text_contents("locale-parity-fixture")
+            # This is the installed application's localized name, already provided by GIO.
+            # The shell's own translation of "Files" must not replace it.
+            result = wait(lambda: named(catalog, "Files", Atspi.Role.PUSH_BUTTON), "verbatim application name")
+            if evidence:
+                subprocess.run(["grim", Path(evidence) / "applications-uk.png"], check=True)
+            assert result.do_action(0)
+            wait((base / "locale-launched").is_file, "localized launcher Exec receipt")
+            print("PASS locale fallback, Ukrainian Home and launcher, verbatim XDG entry name and launch", flush=True)
+            return
         click("Home", "Settings")
         if radios:
             def rescan(page, label):
@@ -174,8 +193,8 @@ def session(base, radios=False):
 
 
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] in ("--session", "--radio-session"):
-        session(Path(sys.argv[2]), radios=sys.argv[1] == "--radio-session")
+    if len(sys.argv) == 3 and sys.argv[1] in ("--session", "--radio-session", "--locale-session"):
+        session(Path(sys.argv[2]), radios=sys.argv[1] == "--radio-session", localized=sys.argv[1] == "--locale-session")
         return
     with tempfile.TemporaryDirectory(prefix="mainline-atspi-") as directory:
         base = Path(directory)
@@ -190,15 +209,19 @@ def main():
         (entries / "org.mainline.SapphireFixture.desktop").write_text(
             "[Desktop Entry]\nType=Application\nName=Sapphire fixture\n"
             f'Exec=/usr/bin/touch "{base / "launched"}"\nTerminal=false\n')
+        (entries / "org.mainline.LocaleFixture.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=Locale fixture\nName[uk]=Files\nKeywords=locale-parity-fixture;\n"
+            f'Exec=/usr/bin/touch "{base / "locale-launched"}"\n')
         env = dict(os.environ, **{k: str(v) for k, v in dirs.items()}, MAINLINE_SHELL_LIBDIR=str(ROOT / "shell"),
                    WLR_BACKENDS="headless", WLR_RENDERER="pixman", WLR_LIBINPUT_NO_DEVICES="1",
                    GIO_USE_VFS="local", GSETTINGS_BACKEND="memory", LC_ALL="C.UTF-8")
         for key in ("SWAYSOCK", "DISPLAY", "WAYLAND_DISPLAY", "AT_SPI_BUS_ADDRESS", "NO_AT_BRIDGE",
                     "DBUS_SESSION_BUS_ADDRESS"):
             env.pop(key, None)
-        for mode in (("--radio-session",) if "--radios-only" in sys.argv else ("--session", "--radio-session")):
+        for mode in (("--radio-session",) if "--radios-only" in sys.argv else ("--locale-session", "--session", "--radio-session")):
             subprocess.run(["dbus-run-session", "--", sys.executable, "-B", __file__, mode, directory],
-                           env=env, check=True, timeout=80)
+                           env=dict(env, LANGUAGE="zz:uk_UA:en" if mode == "--locale-session" else "en",
+                                    XDG_CONFIG_HOME=str(base / ("locale-config" if mode == "--locale-session" else "config"))), check=True, timeout=80)
 
 
 if __name__ == "__main__":

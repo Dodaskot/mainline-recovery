@@ -19,6 +19,45 @@ from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell
 from keyboard import Keyboard
 
 
+class HandleTouch:
+    """Complete a single touch on release and discard interrupted gestures."""
+
+    def __init__(self, navigation):
+        self.navigation = navigation
+        self.contacts = set()
+        self.origin = None
+        self.moved = False
+
+    def reset(self, *_):
+        self.contacts.clear()
+        self.origin = None
+        self.moved = False
+
+    def event(self, _widget, event):
+        kind = event.type
+        sequence = event.get_event_sequence()
+        if kind == Gdk.EventType.TOUCH_BEGIN:
+            self.contacts.add(sequence)
+            self.origin = (event.x, event.y) if len(self.contacts) == 1 else None
+            self.moved = False
+        elif kind == Gdk.EventType.TOUCH_CANCEL:
+            self.contacts.discard(sequence)
+            self.origin = None
+        elif sequence in self.contacts:
+            if self.origin is not None:
+                x, y = event.x - self.origin[0], event.y - self.origin[1]
+                self.moved |= max(abs(x), abs(y)) >= 8
+                if kind == Gdk.EventType.TOUCH_END:
+                    if self.moved:
+                        self.navigation.swipe(x, y)
+                    else:
+                        self.navigation.go_home()
+            if kind == Gdk.EventType.TOUCH_END:
+                self.contacts.discard(sequence)
+                self.origin = None
+        return True
+
+
 class Navigation:
     def __init__(self, shell_pid):
         self.keyboard = Keyboard()
@@ -96,23 +135,41 @@ class Navigation:
         """)
         for widget in (window, button, pill):
             widget.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        touch = HandleTouch(self)
+        button.add_events(Gdk.EventMask.TOUCH_MASK)
+        button.connect("touch-event", touch.event)
+        window.connect("unmap", touch.reset)
         drag = Gtk.GestureDrag.new(button)
         drag.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        drag.connect("begin", self.pointer_begin)
         drag.connect("drag-end", self.drag_end)
         window.home_gesture = drag
         return window
 
+    def pointer_begin(self, gesture, sequence):
+        # GTK identifies mouse events with a null sequence. Touch can end
+        # GestureDrag halfway through a stroke when a second finger arrives.
+        if sequence is not None:
+            gesture.set_sequence_state(sequence, Gtk.EventSequenceState.DENIED)
+
     def drag_end(self, gesture, x, y):
+        if gesture.get_last_updated_sequence() is not None:
+            return
+        if self.swipe(x, y):
+            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+
+    def swipe(self, x, y):
         if abs(x) >= 24 and abs(x) > abs(y):
-            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
             self.keyboard.set_visible(x > 0)
-        elif y <= -16 and -y > abs(x):
-            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+            return True
+        if y <= -16 and -y > abs(x):
             if self.keyboard.shown:
                 self.keyboard.set_visible(False)
             # Workspace focus is delivered before the tick on the same IPC stream.
             subprocess.run(["swaymsg", "-q", 'workspace "1: Home"'], check=True)
             subprocess.run(["swaymsg", "-q", "-t", "send_tick", "mainline-launcher"], check=True)
+            return True
+        return False
 
     def refresh(self):
         info = subprocess.run(["swaymsg", "-r", "-t", "get_outputs"],

@@ -128,13 +128,23 @@ static void qs_small_tile(App*a,Rect r,int glyph,bool on,const char*label,int ac
     register_button(a,r,action,true,0);
 }
 static void qs_time(char*out,size_t size,uint32_t ms){unsigned int s=ms/1000u;if(s>=3600)snprintf(out,size,"%u:%02u:%02u",s/3600,s/60%60,s%60);else snprintf(out,size,"%u:%02u",s/60,s%60);}
+static void qs_media_transport(App*a,int x,int y,int glyph,int action,bool enabled){
+    Rect disc={x,y,72,72},art={x+14,y+14,44,44};
+    bool play=action==A_QS_MEDIA_PLAY,raised=enabled&&desktop_raised_glass();
+    uint32_t fill=play?(enabled?ORANGE:PANEL2):PANEL;
+    if(raised){
+        glass_inlay=true;
+        surface(a,disc,36,fill,action);
+    }else if(play){
+        gradient(a,disc,36,fill,fill);
+        if(pressed(a,action))veil(a,disc,36,0xffffffu,30);
+    }else surface(a,disc,36,fill,action);
+    icon(a,glyph,art.x,art.y,art.w,enabled?(play?ON_ORANGE:TEXT):MUTED);
+    if(raised)glass_close_inlay(a,disc,art);
+    register_button(a,(Rect){x-6,y-6,84,84},action,enabled,0);
+}
 static void qs_media_card(App*a,int y,bool full){
-    const MediaCard*m=&a->media;int h=full?220:180;Rect card={28,y,664,h};rounded(a,card,28,PANEL);
-    /* No cover art is read from files: a tile of the theme with the kind of media. */
-    gradient(a,(Rect){48,y+22,120,120},22,ui_theme->tile_fill[3],ui_theme->tile_fill[0]);
-    icon(a,m->video?ICON_VIDEO:ICON_MUSIC,48+34,y+22+34,52,ui_theme->tile_ink[3]);
-    const char*title=m->title[0]?m->title:tr("Nothing plays");  /* tr() keeps raw text as it is */
-    raw_text(true);ellipsis(a,188,y+40,250,1,TEXT,title);ellipsis(a,188,y+86,250,0,MUTED,m->subtitle);raw_text(false);
+    const MediaCard*m=&a->media;int h=full?220:180;Rect card={28,y,664,h};
     bool prev=true,play=true,next=true,open=true,seek=m->duration_ms>0;
 #ifdef MAINLINE_SHELL
     if(desktop_mode){
@@ -143,12 +153,22 @@ static void qs_media_card(App*a,int y,bool full){
         seek=desktop_media_allowed(a,A_QS_MEDIA_SEEK);
     }
 #endif
-    int cx=560;
-    surface(a,(Rect){452,y+44,72,72},36,PANEL,A_QS_MEDIA_PREV);icon(a,ICON_PREV,466,y+58,44,prev?TEXT:MUTED);register_button(a,(Rect){446,y+38,84,84},A_QS_MEDIA_PREV,prev,0);
-    gradient(a,(Rect){cx-36,y+44,72,72},36,play?ORANGE:PANEL2,play?ORANGE:PANEL2);if(pressed(a,A_QS_MEDIA_PLAY))veil(a,(Rect){cx-36,y+44,72,72},36,0xffffffu,30);
-    icon(a,m->playing?ICON_PAUSE:ICON_PLAY,cx-22,y+58,44,play?ON_ORANGE:MUTED);register_button(a,(Rect){cx-42,y+38,84,84},A_QS_MEDIA_PLAY,play,0);
-    surface(a,(Rect){604,y+44,72,72},36,PANEL,A_QS_MEDIA_NEXT);icon(a,ICON_NEXT,618,y+58,44,next?TEXT:MUTED);register_button(a,(Rect){598,y+38,84,84},A_QS_MEDIA_NEXT,next,0);
-    register_button(a,(Rect){28,y,400,h-(full?60:0)},A_QS_MEDIA_OPEN,open,0);
+    bool raised=open&&desktop_raised_glass();
+    rounded(a,card,28,PANEL);
+    /* Only the album/title opens the player. Keep its raised pane clear of
+       the independent transport buttons and seek track. */
+    Rect opener={28,y,400,h-(full?60:0)};
+    if(raised){glass_inlay=true;surface(a,opener,28,PANEL,A_QS_MEDIA_OPEN);}
+    Rect art={48,y+22,120,120};
+    gradient(a,art,22,ui_theme->tile_fill[3],ui_theme->tile_fill[0]);
+    icon(a,m->video?ICON_VIDEO:ICON_MUSIC,art.x+34,art.y+34,52,ui_theme->tile_ink[3]);
+    if(raised)glass_close_inlay(a,opener,art);
+    const char*title=m->title[0]?m->title:tr("Nothing plays");
+    raw_text(true);ellipsis(a,188,y+40,250,1,TEXT,title);ellipsis(a,188,y+86,250,0,MUTED,m->subtitle);raw_text(false);
+    qs_media_transport(a,452,y+44,ICON_PREV,A_QS_MEDIA_PREV,prev);
+    qs_media_transport(a,524,y+44,m->playing?ICON_PAUSE:ICON_PLAY,A_QS_MEDIA_PLAY,play);
+    qs_media_transport(a,604,y+44,ICON_NEXT,A_QS_MEDIA_NEXT,next);
+    register_button(a,opener,A_QS_MEDIA_OPEN,open,0);
     if(full){
         uint32_t position=media_card_position(a);char left[24],right[24];qs_time(left,sizeof(left),position);qs_time(right,sizeof(right),m->duration_ms);
         text(a,48,y+h-56,0,MUTED,left);text(a,672-text_width(right,0),y+h-56,0,MUTED,right);

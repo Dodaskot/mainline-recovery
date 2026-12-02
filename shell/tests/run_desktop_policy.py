@@ -107,6 +107,17 @@ def main():
         isolated = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(settings),
                         XDG_DATA_HOME=str(build/'xdg-data'), XDG_RUNTIME_DIR=str(runtime), MAINLINE_SHELL_LIBDIR=str(ROOT / 'shell'),
                         DBUS_SYSTEM_BUS_ADDRESS='unix:path=' + str(runtime / 'absent'))
+        editor_home = build / 'editor-home'
+        (editor_home / 'source-folder').mkdir(parents=True)
+        (editor_home / 'source.txt').write_text('original\n')
+        (editor_home / 'collision.txt').write_text('untouched\n')
+        run([binary, '--save-as'], env=dict(isolated, HOME=str(editor_home)))
+        assert (editor_home / 'source.txt').read_text() == 'original\n'
+        assert (editor_home / 'collision.txt').read_text() == 'untouched\n'
+        assert (editor_home / 'source-folder/копія.txt').read_text() == 'оновлено\n'
+        assert (editor_home / 'read-only-copy.txt').read_text() == 'з іншого тому\n'
+        if '--save-as' in sys.argv:
+            return 0
         run([binary, '--archives'], env=isolated)
         run([sys.executable, '-B', ROOT / 'shell/tests/test_archives.py'])
         run([sys.executable, '-B', ROOT / 'shell/tests/test_trash.py'])

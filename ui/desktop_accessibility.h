@@ -36,7 +36,8 @@ G_DEFINE_TYPE_WITH_CODE(MainlineEntry, mainline_entry, mainline_button_get_type(
 
 static bool accessible_protected(const App *a)
 {
-    return a->locked || a->screen == LOCKSCREEN || a->screen == FILE_PROMPT || a->bt.pairing_kind;
+    return a->locked || a->screen == LOCKSCREEN || a->bt.pairing_kind ||
+        (a->screen == FILE_PROMPT && a->fs_prompt_kind != A_FS_SAVE_AS);
 }
 
 static const char *accessible_label(App *a, int i)
@@ -317,6 +318,7 @@ static void accessible_sync(App *a)
     if (!accessible_running) return;
     bool protected = accessible_protected(a);
     const char *page = protected ? "Protected input" : a->qs.visible ? "Quick settings" :
+        a->screen == FILE_PROMPT && a->fs_prompt_kind == A_FS_SAVE_AS ? "Save as" :
         a->screen == HOME ? (desktop_state.view == 1 ? "Applications" : desktop_state.view == 2 ? "Running applications" :
                             desktop_state.view == 4 ? "Notifications" : "Home") :
         a->screen == DISPLAY_SETTINGS ? "Display settings" : a->screen == SYSTEM ? "System information" : a->screen == POWER_CONFIRM ? "Power action" :

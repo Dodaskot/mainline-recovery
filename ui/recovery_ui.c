@@ -296,9 +296,10 @@ typedef struct {
     int kind;
     char volume[128],volume_token[256],path[PATH_LEN],destination_volume[128],destination_token[256],destination[PATH_LEN];
     char mode[16],sha256[80],entry_token[256],uid[24],gid[24],text_file[PATH_LEN],purpose[24],authorization[80];
-    bool create;
+    bool create,save_as;
     unsigned int offset;
 } FileRequest;
+enum { A_FS_SAVE_AS=52545 };
 typedef struct {
     pid_t pid;
     int fdout,fderr,kind,status;
@@ -663,6 +664,7 @@ typedef struct {
 #ifdef MAINLINE_SHELL
 /* Display/session adapters live outside the recovery startup path. */
 static bool desktop_mode;
+static bool accessible_protected(const App *a);
 enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION, D_SUSPEND, D_TRASH_RESTORE, D_SYSTEM_BROWSER, D_LOGOUT, D_SWITCH_USER };
 static void desktop_rotation_button(App*a);
 static void desktop_rotation_switch(App*a);
@@ -2549,6 +2551,13 @@ static int glass_theme_profile(void){
     if(ui_effects==FX_OFF||fx_aero()||(ui_effects==FX_BALANCED&&glass_light.style!=GLASS_REAL))return 0;
     return ui_theme->material;
 }
+static bool desktop_raised_glass(void){
+#ifdef MAINLINE_SHELL
+    return desktop_mode&&glass_theme_profile()!=0;
+#else
+    return false;
+#endif
+}
 static void fx_lay(App*a,const FxPane*p,bool container){
     bool clipped=a->clip_active;Rect saved=a->clip;a->clip_active=p->clip_active;a->clip=p->clip;
     Rect r=p->r;int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);
@@ -4101,7 +4110,7 @@ static void register_labeled_button(App *a,Rect r,int action,bool enabled,int ho
 #endif
     register_button(a,r,action,enabled,hold);
 #ifdef MAINLINE_SHELL
-    if(a->button_count>index&&!a->locked&&a->screen!=FILE_PROMPT&&label){
+    if(a->button_count>index&&!accessible_protected(a)&&label){
         size_t length=utf8_prefix(label,sizeof(a->accessible_labels[index])-1);
         memcpy(a->accessible_labels[index],label,length);
         a->accessible_labels[index][length]=0;
@@ -5945,7 +5954,8 @@ static void render_file_volumes(App*a){
     heading(a,title,sub,true);a->volume_scroll=(int64_t)scroll_clamp((double)a->volume_scroll,(double)volume_max_scroll(a));
     int first=(int)(a->volume_scroll/VOLUME_ROW_HEIGHT);a->clip_active=true;a->clip=volume_viewport(a);
     /* the group's panel, once: a glass theme's panel drawn twice would show where it overlaps */
-    if(a->volume_count){int y0=VOLUME_LIST_TOP-(int)a->volume_scroll,y1=y0+a->volume_count*VOLUME_ROW_HEIGHT;
+    bool raised=desktop_raised_glass();
+    if(a->volume_count&&!raised){int y0=VOLUME_LIST_TOP-(int)a->volume_scroll,y1=y0+a->volume_count*VOLUME_ROW_HEIGHT;
         if(y0<VOLUME_LIST_TOP-40)y0=VOLUME_LIST_TOP-40;
         if(y1>list_bottom+40)y1=list_bottom+40;
         rounded(a,(Rect){28,y0,664,y1-y0},26,PANEL);}
@@ -5954,9 +5964,16 @@ static void render_file_volumes(App*a){
         /* One list of full-width rows (2026-11-22, the owner's mock-ups: the service lists of variant 03):
            the group rounded at its ends, a hairline between the rows. */
         Rect r={28,y,664,VOLUME_ROW_HEIGHT};bool top=i==0,end=i==a->volume_count-1;
-        if(pressed(a,A_FS_VOLUME_ITEM+i))veil(a,r,top||end?26:0,TEXT,20);
-        if(!end)rectangle(a,(Rect){r.x+116,r.y+r.h-1,r.w-140,1},LINE);
+        Rect tile={r.x,r.y+3,r.w,r.h-10};
+        if(raised){
+            glass_inlay=true;
+            surface(a,tile,26,PANEL,A_FS_VOLUME_ITEM+i);
+        }else{
+            if(pressed(a,A_FS_VOLUME_ITEM+i))veil(a,r,top||end?26:0,TEXT,20);
+            if(!end)rectangle(a,(Rect){r.x+116,r.y+r.h-1,r.w-140,1},LINE);
+        }
         volume_icon(a,v,49,y+53);
+        if(raised)glass_close_inlay(a,tile,(Rect){47,y+51,50,50});
         raw_text(true);ellipsis(a,116,r.y+22,550,1,volume_color(v),v->label[0]?v->label:v->id);raw_text(false);
         char linebuf[256],size[64];human_bytes(v->bytes,size,sizeof(size));
         snprintf(linebuf,sizeof(linebuf),"%s  /  %.24s  /  %s",tr(volume_type_label(v)),v->fs_type[0]?v->fs_type:tr("raw"),v->bytes?size:tr("size unknown"));
@@ -6122,6 +6139,12 @@ static void files_long_press(App*a,int n){
     sel_toggle(a,a->files[n].name);
 }
 static int next_writable_volume(App*a,int index);
+static bool editor_writable(App*a){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)return next_writable_volume(a,-1)>=0;
+#endif
+    return files_writable(a);
+}
 static void w7_path_field(App*a,Rect r);static void w7_folder_commands(App*a,int y,bool up,bool volume,bool query,bool filtered,bool refresh);
 static void render_file_browser(App*a){
     FileVolume*v=current_volume(a);char sub[256];snprintf(sub,sizeof(sub),"%.150s  /  %s",v?(v->label[0]?v->label:v->id):tr("Volume"),tr(files_writable(a)?"Writable":"Read-only"));
@@ -6157,20 +6180,29 @@ static void render_file_browser(App*a){
         bool chosen=selecting&&index>=a->file_offset&&index-a->file_offset<(unsigned int)a->file_count&&entry_selected(a,&a->files[index-a->file_offset]);
         if(seven){if(chosen||pressed(a,A_FS_ENTRY+(int)(index-a->file_offset)))aero_select(a,(Rect){r.x,r.y+2,r.w,r.h-4},3,pressed(a,A_FS_ENTRY+(int)(index-a->file_offset)));
             else canvas_rect(a->pixels,canvas_bounds(a),nx(r.x+60),nx(r.y+r.h+5),nx(r.x+r.w-8),nx(r.y+r.h+5)+1,0xe2e8efu,255);}
-        else rounded(a,r,14,chosen?PANEL2:PANEL);
-        if(index<a->file_offset||index-a->file_offset>=(unsigned int)a->file_count){text(a,48,r.y+32,0,MUTED,"Loading...");continue;}
+        bool loaded=index>=a->file_offset&&index-a->file_offset<(unsigned int)a->file_count;
+        bool raised=loaded&&desktop_raised_glass();
+        /* The entries and their menu buttons are siblings in the glass pass. */
+        Rect tile=r;
+        if(!selecting)tile.w=548;
+        if(raised){
+            glass_inlay=true;
+            surface(a,tile,20,chosen?PANEL2:PANEL,A_FS_ENTRY+(int)(index-a->file_offset));
+        }else if(!seven)rounded(a,r,14,chosen?PANEL2:PANEL);
+        if(!loaded){text(a,48,r.y+32,0,MUTED,"Loading...");continue;}
         int n=(int)(index-a->file_offset);FileEntry*e=&a->files[n];
         bool usable=file_is_directory(e)||file_is_regular(e);
 #ifdef MAINLINE_SHELL
         if(desktop_mode&&!strcmp(e->type,"symlink"))usable=true;
 #endif
-        if(!seven){uint32_t bar=file_color(e);gradient(a,(Rect){35,r.y+20,5,62},3,bar,bar);}
         file_icon(a,e,48,r.y+30);
+        if(raised)glass_close_inlay(a,tile,(Rect){48,r.y+30,38,38});
+        if(!seven){uint32_t bar=file_color(e);gradient(a,(Rect){35,r.y+20,5,62},3,bar,bar);}
         /* A file's name is never translated (2026-11-11: the folder "backup" was listed as a word of the interface).
            Windows 7's look: names in the window's text, as Explorer's */
         raw_text(true);ellipsis(a,96,r.y+13,476,1,seven?0x10243eu:file_color(e),e->name);raw_text(false);
         /* The date at the right edge, before "..." (or the selection mark); the rest on the left. */
-        char desc[192],date[32];file_row_date(a,e,date,sizeof(date));int right=selecting?600:580,date_w=date[0]?text_width(date,0):0;
+        char desc[192],date[32];file_row_date(a,e,date,sizeof(date));int right=selecting?600:(raised?560:580),date_w=date[0]?text_width(date,0):0;
         file_row_details(a,e,desc,sizeof(desc),right-96-(date_w?date_w+24:0));
         raw_text(true);ellipsis(a,96,r.y+62,right-96-(date_w?date_w+24:0),0,MUTED,desc);if(date_w)text(a,right-date_w,r.y+62,0,MUTED,date);raw_text(false);
         if(selecting){
@@ -6475,10 +6507,11 @@ static void render_file_text(App*a,bool editing){
         cursor_buttons(a,856+dt);
 #ifdef MAINLINE_SHELL
         if(desktop_mode){
-            button(a,(Rect){28,934+dt,152,80},"Cancel",A_FS_CANCEL_EDIT,ui_free(a),false,0);
-            button(a,(Rect){196,934+dt,144,80},"Copy text",D_COPY_TEXT,a->fs_length>0,false,0);
-            button(a,(Rect){356,934+dt,144,80},"Paste",D_PASTE_TEXT,!a->fs_truncated,false,0);
-            button(a,(Rect){516,934+dt,176,80},"Save",A_FS_SAVE,ui_free(a)&&!a->fs_truncated&&(a->fs_dirty||a->fs_new_file),true,0);
+            button(a,(Rect){28,934+dt,114,80},"Cancel",A_FS_CANCEL_EDIT,ui_free(a),false,0);
+            button(a,(Rect){152,934+dt,136,80},"Copy text",D_COPY_TEXT,a->fs_length>0,false,0);
+            button(a,(Rect){298,934+dt,110,80},"Paste",D_PASTE_TEXT,!a->fs_truncated,false,0);
+            button(a,(Rect){418,934+dt,142,80},"Save as",A_FS_SAVE_AS,ui_free(a)&&!a->fs_truncated&&editor_writable(a),false,0);
+            button(a,(Rect){570,934+dt,122,80},"Save",A_FS_SAVE,ui_free(a)&&files_writable(a)&&!a->fs_truncated&&(a->fs_dirty||a->fs_new_file),true,0);
         }else
 #endif
         {
@@ -6489,9 +6522,10 @@ static void render_file_text(App*a,bool editing){
     }else{
         button(a,(Rect){28,1230+dt,320,74},"↑",A_FS_PAGE_UP,ui_free(a)&&a->fs_scroll>0,false,0);
         button(a,(Rect){372,1230+dt,320,74},"↓",A_FS_PAGE_DOWN,ui_free(a)&&(int64_t)a->fs_scroll<text_max_scroll(a,false,text_box(a)),false,0);
-        button(a,(Rect){28,1354+dt,320,88},"Edit text",A_FS_EDIT,ui_free(a)&&!a->fs_truncated&&files_writable(a),true,0);
+        button(a,(Rect){28,1354+dt,320,88},"Edit text",A_FS_EDIT,ui_free(a)&&!a->fs_truncated&&editor_writable(a),true,0);
         button(a,(Rect){372,1354+dt,320,88},"Volume",A_FS_VOLUME,ui_free(a),false,0);
         if(a->fs_truncated)text(a,34,1458+dt,0,ORANGE,"Editing disabled: file exceeds the 64 KiB UI limit.");
+        else if(!files_writable(a)&&editor_writable(a))text(a,34,1458+dt,0,MUTED,"Use Save as to keep edits on another volume.");
         else if(!files_writable(a))text(a,34,1458+dt,0,MUTED,current_volume(a)&&current_volume(a)->write_supported?"Enable writes in Volume before editing.":"This volume is available for reading only.");
     }
 }
@@ -6747,7 +6781,8 @@ static void render_file_prompt(App*a){
     if(a->fs_prompt_kind==J_BACKUP_NAME){render_backup_name_prompt(a);return;}
     if(a->fs_prompt_kind==J_THEME_NAME){render_theme_name_prompt(a);return;}
     if(account_prompt_kind(a->fs_prompt_kind)){render_account_prompt(a);return;}
-    const char*title=a->fs_prompt_kind==J_SYS_ACCOUNT_USER?"User name":(a->fs_prompt_kind==J_SYS_ACCOUNT_PASS?"Password":(a->fs_prompt_kind==J_FS_WRITE?"New text file":files_operation_title(a->fs_prompt_kind)));
+    bool saving_as=a->fs_prompt_kind==A_FS_SAVE_AS;
+    const char*title=saving_as?"Save as":a->fs_prompt_kind==J_SYS_ACCOUNT_USER?"User name":(a->fs_prompt_kind==J_SYS_ACCOUNT_PASS?"Password":(a->fs_prompt_kind==J_FS_WRITE?"New text file":files_operation_title(a->fs_prompt_kind)));
     bool metadata=a->fs_prompt_kind==J_FS_CHMOD||a->fs_prompt_kind==J_FS_CHOWN;
     bool copying=a->fs_prompt_kind==J_FS_COPY||a->fs_prompt_kind==J_FS_COPY_TREE||a->fs_prompt_kind==J_ARCHIVE_PACK;
     bool selected=copying||metadata||a->fs_prompt_kind==J_FS_RENAME;
@@ -6755,10 +6790,10 @@ static void render_file_prompt(App*a){
     bool account=account_prompt_kind(a->fs_prompt_kind);
     if(!account){rounded(a,(Rect){28,236,664,142},16,PANEL);
     if(a->fs_prompt_kind==J_ARCHIVE_PACK){char count[64];snprintf(count,sizeof(count),T("%u selected"),sel_total(a));text(a,48,254,0,ORANGE,count);raw_text(true);wrapped(a,48,296,624,0,TEXT,a->fs_path,2);raw_text(false);}
-    else{text(a,48,254,0,ORANGE,selected?"SELECTED ENTRY":"CURRENT FOLDER");
-    raw_text(true);wrapped(a,48,296,624,0,TEXT,selected?a->fs_selected.path:a->fs_path,2);raw_text(false);}}
+    else{text(a,48,254,0,ORANGE,saving_as?"OPEN DOCUMENT":selected?"SELECTED ENTRY":"CURRENT FOLDER");
+    raw_text(true);wrapped(a,48,296,624,0,TEXT,saving_as?a->fs_file:selected?a->fs_selected.path:a->fs_path,2);raw_text(false);}}
     text(a,34,410,0,ORANGE,metadata?(a->fs_prompt_kind==J_FS_CHMOD?"NEW MODE / OCTAL":"NEW OWNER / UID:GID"):(account_prompt_kind(a->fs_prompt_kind)?"VALUE":"NEW PATH"));text_viewport(a,(Rect){28,448,664,198},true,true);
-    if(copying){
+    if(copying||saving_as){
         FileVolume*v=a->fs_destination_index>=0&&a->fs_destination_index<a->volume_count?&a->volumes[a->fs_destination_index]:NULL;
         char label[240];snprintf(label,sizeof(label),T("To: %.170s"),v?(v->label[0]?v->label:v->id):tr("No writable volume"));
         button(a,(Rect){28,700,664,86},label,A_FS_DEST_NEXT,ui_free(a),false,0);
@@ -6800,7 +6835,7 @@ static void confirmation_path(App*a,int x,int y,int width,const char*s,unsigned 
    says and for the arguments (2026-11-14 review). */
 static bool backup_password_sent(const App*a){return a->backup_password[0]&&a->backup_password_file[0];}
 static void render_file_confirmation(App*a){
-    FileRequest*q=&a->fs_pending;if(q->kind==J_FS_FORMAT&&!strcmp(q->volume,"userdata")){render_android_format_confirmation(a);return;}heading(a,files_operation_title(q->kind),"Review the exact target before continuing.",true);
+    FileRequest*q=&a->fs_pending;if(q->kind==J_FS_FORMAT&&!strcmp(q->volume,"userdata")){render_android_format_confirmation(a);return;}heading(a,q->save_as?"Save as":files_operation_title(q->kind),"Review the exact target before continuing.",true);
     rounded(a,(Rect){28,240,664,420},24,PANEL);text(a,52,264,0,ORANGE,"VOLUME");raw_text(true);wrapped(a,52,306,606,1,TEXT,q->volume,2);raw_text(false);
     text(a,52,394,0,ORANGE,q->kind==J_FS_MOUNT?"ACCESS":"PATH");confirmation_path(a,52,436,606,q->kind==J_FS_MOUNT?tr("Read and write"):q->path,a->fs_confirm_page,7);
     if(q->kind==J_FS_RENAME||q->kind==J_FS_COPY||q->kind==J_FS_COPY_TREE){text(a,40,712,0,ORANGE,"DESTINATION");confirmation_path(a,40,754,640,q->destination,a->fs_confirm_page,6);if(q->kind==J_FS_COPY||q->kind==J_FS_COPY_TREE){raw_text(true);ellipsis(a,40,936,640,0,MUTED,q->destination_volume);raw_text(false);}}
@@ -8055,8 +8090,34 @@ static enum Screen file_error_return(int kind){
 }
 static bool android_unlock_begin(App*a,const FileRequest*q);
 static bool android_mount_begin(App*a,const FileRequest*q);
+static void parent_path(char*path);
 static int complete_files_job(App*a,const Json*j,int kind){
     a->successful=true;
+#ifdef MAINLINE_SHELL
+    if(a->fs_request.save_as&&(kind==J_FS_WRITE||kind==J_FS_READ)){
+        FileRequest*q=&a->fs_request;
+        char path[PATH_LEN];jstring(j,0,"path",path,sizeof(path));
+        char*hash=g_compute_checksum_for_data(G_CHECKSUM_SHA256,(const guchar*)a->fs_text,a->fs_length);
+        bool match=!strcmp(path,q->path)&&jequals(j,0,"volume_id",q->volume)&&
+            jequals(j,0,"volume_token",q->volume_token)&&hash&&jequals(j,0,"sha256",hash);
+        g_free(hash);
+        if(!match){files_problem(a,"SAVE_AS_CHANGED","Could not verify the saved copy. Your edits are still open.",FILE_EDIT);return J_NONE;}
+        if(kind==J_FS_WRITE)return J_FS_READ;
+        int n=0;
+        while(n<a->volume_count&&(strcmp(q->volume,a->volumes[n].id)||strcmp(q->volume_token,a->volumes[n].token)))n++;
+        if(n==a->volume_count||json_bool(j,json_get(j,0,"truncated"),1)){
+            files_problem(a,"SAVE_AS_UNAVAILABLE","Could not reopen the saved copy. Your edits are still open.",FILE_EDIT);return J_NONE;
+        }
+        /* The draft already contains the bytes whose hash the read just verified. */
+        a->volume_index=n;copy(a->volume_id,sizeof(a->volume_id),q->volume);
+        copy(a->fs_file,sizeof(a->fs_file),q->path);copy(a->fs_path,sizeof(a->fs_path),q->path);parent_path(a->fs_path);
+        jstring(j,0,"sha256",a->fs_sha256,sizeof(a->fs_sha256));
+        a->fs_open_root[0]=0;a->fs_query[0]=0;a->fs_filters=(BrowserFilters){.sort=a->fs_filters.sort};
+        memset(&a->fs_selected,0,sizeof(a->fs_selected));reset_browser(a);
+        a->fs_new_file=false;a->fs_dirty=false;a->fs_scroll=0;a->fs_cursor=0;
+        screen(a,FILE_TEXT);return J_NONE;
+    }
+#endif
     if(kind==J_ANDROID_PREPARE||kind==J_FS_MOUNT){
         int warnings=json_get(j,0,"storage_restore_failed");
         if(warnings>=0&&j->tokens[warnings].type==J_ARRAY&&json_next(j,warnings)>warnings+1)
@@ -8985,6 +9046,7 @@ static void complete_job(App*a){
             else if(a->systems_mounting){a->systems_mounting=false;files_problem(a,code,msg,SYSTEMS);}
             else if(a->copy_mounting){a->copy_mounting=false;files_problem(a,code,msg,LIST);}
             else if(a->id_mounting){a->id_mounting=false;files_problem(a,code,msg,IDENTITY);}
+            else if((kind==J_FS_READ||kind==J_FS_WRITE)&&a->fs_request.save_as)files_problem(a,code,msg,FILE_EDIT);
             else files_problem(a,code,msg,kind==J_FS_INVENTORY&&a->fs_inventory_destination==TOOLS_EXPORT?TOOLS:file_error_return(kind));
         }
         else if(kind==J_TOOLS_STATUS||kind==J_TOOLS_EXPORT){if(kind==J_TOOLS_STATUS){a->tools_known=false;a->logs_export_available=false;}files_problem(a,code,msg,kind==J_TOOLS_EXPORT?HOME:TOOLS);}
@@ -9040,7 +9102,10 @@ static void complete_job(App*a){
     free(tok);job_reply_done(a,ended);a->dirty=true;
     if(a->backup_relist){a->backup_relist=false;a->list_for_verify=false;if(!start_job(a,J_LIST))screen(a,LIST);return;}
     if((kind==J_FS_WRITE||kind==J_FS_DELETE_MANY||kind==J_FS_DELETE_PREVIEW||kind==J_ARCHIVE_PACK)&&a->fs_request.text_file[0]){unlink(a->fs_request.text_file);a->fs_request.text_file[0]=0;}
-    if(next_files_job!=J_NONE)start_files_job(a,next_files_job);
+    if(next_files_job==J_FS_READ&&kind==J_FS_WRITE&&a->fs_request.save_as){
+        FileRequest readback=a->fs_request;readback.kind=J_FS_READ;
+        start_files_request(a,&readback);
+    }else if(next_files_job!=J_NONE)start_files_job(a,next_files_job);
     else if(a->modules_refresh_after){a->modules_refresh_after=false;(void)start_android_tools_job(a,J_MODULE_LIST);}
     else if(kind==J_FS_INVENTORY&&a->id_list_after){a->id_list_after=false;start_identity_job(a,J_ID_LIST);}
     else if(a->systems_refresh_after){a->systems_refresh_after=false;start_systems_job(a,J_SYS_STATUS);}
@@ -9169,7 +9234,12 @@ static int next_writable_volume(App*a,int index){
 }
 static void begin_file_prompt(App*a,int kind){
     a->fs_prompt_kind=kind;a->prompt_scroll=0;
-    if(kind==J_FS_RENAME)copy(a->fs_prompt,sizeof(a->fs_prompt),a->fs_selected.path);
+    if(kind==A_FS_SAVE_AS){
+        a->fs_destination_index=files_writable(a)?a->volume_index:next_writable_volume(a,-1);
+        const char*name=files_writable(a)?a->fs_file:strrchr(a->fs_file,'/');
+        if(!name)name=a->fs_file;
+        copy(a->fs_prompt,sizeof(a->fs_prompt),name);
+    }else if(kind==J_FS_RENAME)copy(a->fs_prompt,sizeof(a->fs_prompt),a->fs_selected.path);
     else if(kind==J_FS_CHMOD)copy(a->fs_prompt,sizeof(a->fs_prompt),a->fs_selected.mode);
     else if(kind==J_FS_CHOWN)snprintf(a->fs_prompt,sizeof(a->fs_prompt),"%llu:%llu",(unsigned long long)a->fs_selected.uid,(unsigned long long)a->fs_selected.gid);
     else if(kind==J_ARCHIVE_PACK){
@@ -9237,6 +9307,15 @@ static void accept_file_prompt(App*a){
     }
     char path[PATH_LEN];
     if(!relative_path(a->fs_prompt,path,sizeof(path))||!strcmp(path,"/")){files_problem(a,"INVALID_PATH","Enter a file or folder path without '.' or '..' components.",FILE_PROMPT);return;}
+    if(a->fs_prompt_kind==A_FS_SAVE_AS){
+        int index=a->fs_destination_index;
+        FileVolume*v=index>=0&&index<a->volume_count?&a->volumes[index]:NULL;
+        if(!v||!v->mounted||v->read_only||!v->write_supported){files_problem(a,"DESTINATION_UNAVAILABLE","Choose a writable volume.",FILE_PROMPT);return;}
+        FileRequest q=file_request(a,J_FS_WRITE);q.create=true;q.save_as=true;
+        copy(q.volume,sizeof(q.volume),v->id);copy(q.volume_token,sizeof(q.volume_token),v->token);
+        copy(q.path,sizeof(q.path),path);
+        confirm_file_request(a,q,FILE_PROMPT);return;
+    }
     if(a->fs_prompt_kind==J_FS_WRITE){
         copy(a->fs_file,sizeof(a->fs_file),path);a->fs_text[0]=a->fs_sha256[0]=0;a->fs_length=a->fs_cursor=a->fs_scroll=0;
         a->fs_new_file=true;a->fs_dirty=false;a->fs_truncated=false;screen(a,FILE_EDIT);return;
@@ -9454,6 +9533,7 @@ static bool files_action(App*a,int id){
         else if(a->screen==FILE_CONFIRM)screen(a,a->fs_confirm_from);
         else if(a->screen==FILE_EDIT)leave_editor(a);
         else if(a->screen==FILE_DISCARD)screen(a,FILE_EDIT);
+        else if(a->screen==FILE_PROMPT&&a->fs_prompt_kind==A_FS_SAVE_AS)screen(a,FILE_EDIT);
         else if(a->screen==FILE_PROMPT&&a->fs_prompt_kind==J_ANDROID_UNLOCK)screen(a,a->fs_pending.kind==J_ANDROID_FORMAT_AUTH?a->android_format_from:FILE_VOLUME);
         else if(a->screen==FILE_PROMPT)screen(a,a->fs_prompt_kind==J_FS_COPY||a->fs_prompt_kind==J_FS_COPY_TREE||a->fs_prompt_kind==J_FS_RENAME||a->fs_prompt_kind==J_FS_CHMOD||a->fs_prompt_kind==J_FS_CHOWN?FILE_INFO:FILE_BROWSER);
         else{screen(a,FILE_BROWSER);start_files_job(a,J_FS_LIST);}
@@ -9488,7 +9568,7 @@ static bool files_action(App*a,int id){
         media_enqueue(a,v->id,a->fs_selected.path,a->fs_selected.name,id==A_FS_PLAY);
         if(id==A_FS_PLAY){bool video=false;(void)media_name(a->fs_selected.name,&video);a->mu.tab=video;tap_action(a,A_PLAYER);}
         return true;}
-    case A_FS_EDIT:if(!a->fs_truncated&&valid_sha256(a->fs_sha256)&&files_writable(a)){a->fs_new_file=false;screen(a,FILE_EDIT);}return true;
+    case A_FS_EDIT:if(!a->fs_truncated&&valid_sha256(a->fs_sha256)&&editor_writable(a)){a->fs_new_file=false;screen(a,FILE_EDIT);}return true;
     case A_FS_NEW_FILE:if(files_writable(a))begin_file_prompt(a,J_FS_WRITE);return true;
     case A_FS_MKDIR:if(files_writable(a))begin_file_prompt(a,J_FS_MKDIR);return true;
     case A_FS_RENAME:if(files_writable(a))begin_file_prompt(a,J_FS_RENAME);return true;
@@ -9500,6 +9580,9 @@ static bool files_action(App*a,int id){
     case A_FS_DELETE:if(files_writable(a)){FileRequest q=file_request(a,J_FS_DELETE);copy(q.path,sizeof(q.path),a->fs_selected.path);a->fs_delete_known=true;a->fs_delete_bytes=file_is_regular(&a->fs_selected)?a->fs_selected.size:0;confirm_file_request(a,q,FILE_INFO);}return true;
     case A_FS_PROMPT_NEXT:accept_file_prompt(a);return true;
     case A_FS_DEST_NEXT:a->fs_destination_index=next_writable_volume(a,a->fs_destination_index);a->dirty=true;return true;
+#ifdef MAINLINE_SHELL
+    case A_FS_SAVE_AS:if(desktop_mode&&a->screen==FILE_EDIT&&ui_free(a)&&!a->fs_truncated&&editor_writable(a))begin_file_prompt(a,A_FS_SAVE_AS);return true;
+#endif
     case A_FS_SAVE:if(!a->fs_truncated&&files_writable(a)&&(a->fs_new_file||valid_sha256(a->fs_sha256))){FileRequest q=file_request(a,J_FS_WRITE);copy(q.path,sizeof(q.path),a->fs_file);copy(q.sha256,sizeof(q.sha256),a->fs_sha256);q.create=a->fs_new_file;confirm_file_request(a,q,FILE_EDIT);}return true;
     case A_FS_CONFIRM:if(a->fs_confirm_page+1>=confirmation_pages(&a->fs_pending)&&(a->fs_pending.kind!=J_FS_DELETE_MANY||a->fs_delete_known)){if(a->fs_pending.kind==J_FS_MOUNT&&current_volume(a)&&!strcmp(current_volume(a)->id,"userdata")&&!current_volume(a)->mounted&&current_volume(a)->decrypt_supported)android_mount_begin(a,&a->fs_pending);else start_files_request(a,&a->fs_pending);}return true;
     case A_FS_CONFIRM_PREV:if(a->fs_confirm_page)a->fs_confirm_page--;a->dirty=true;return true;
@@ -15845,6 +15928,7 @@ static void usage(FILE*f){
 int main(int argc,char**argv){
 #ifdef MAINLINE_SHELL
     bool shell_layer=argc==1;unsigned shell_smoke=0;desktop_mode=argc==1;
+    ui_language=desktop_session_language();
 #endif
     App*a=calloc(1,sizeof(*a));if(!a)return 1;initialize(a);bool benchmark=false,benchmark_motion=false;int preview_press=0;const char*gpu_helper=NULL,*gpu_libs=NULL,*preview_light=NULL;const char*preview_name=NULL,*render_path=NULL,*workflow_name=NULL,*boot_theme=NULL,*splash_pictures=NULL;
     for(int n=1;n<argc;n++){

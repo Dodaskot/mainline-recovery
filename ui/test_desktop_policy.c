@@ -70,6 +70,59 @@ static void launcher_test(App *a,const char *runtime,const char *helper){
     await_catalog(a);
     xkb_state_unref(shell_wl.keys);xkb_keymap_unref(shell_wl.keymap);xkb_context_unref(shell_wl.xkb);
 }
+static void save_as_test(App *a){
+    a->preview=false;
+    assert(shell_wl_paths(a)&&desktop_initialize(a));await_catalog(a);
+    tap_action(a,A_FILES);assert(await_job(a)&&a->screen==FILE_VOLUMES);
+    int root=-1,home=-1;
+    for(int i=0;i<a->volume_count;i++){
+        if(!strcmp(a->volumes[i].id,"root"))root=i;
+        if(!strcmp(a->volumes[i].id,"home"))home=i;
+    }
+    assert(root>=0&&home>=0&&test_press(a,A_FS_VOLUME_ITEM+home,50)&&await_job(a));
+    int row=workflow_find_entry(a,"source.txt");
+    assert(row>=0&&test_press(a,A_FS_ENTRY+row,50)&&await_job(a)&&a->screen==FILE_TEXT);
+    const char *edited="Копія з редактора\n";
+    assert(test_press(a,A_FS_EDIT,50)&&workflow_type(a,edited,true));
+    size_t cursor=a->fs_cursor;
+    assert(test_press(a,A_FS_SAVE_AS,50)&&a->screen==FILE_PROMPT);
+    render(a);
+    const Button *review=test_button(a,A_FS_PROMPT_NEXT);
+    assert(review&&!accessible_protected(a));
+    assert(!strcmp(accessible_label(a,(int)(review-a->buttons)),tr("Review")));
+    assert(test_press(a,A_BACK,50)&&a->screen==FILE_EDIT&&a->fs_cursor==cursor);
+    assert(test_press(a,A_FS_SAVE_AS,50)&&workflow_type(a,"/collision.txt",true));
+    assert(test_press(a,A_FS_PROMPT_NEXT,50)&&test_press(a,A_FS_CONFIRM,2000)&&await_job(a));
+    assert(!a->successful&&a->screen==RESULT&&a->result_return==FILE_EDIT);
+    assert(test_press(a,A_DONE,50)&&a->fs_dirty&&!strcmp(a->fs_text,edited)&&!strcmp(a->fs_file,"/source.txt"));
+    assert(test_press(a,A_FS_SAVE_AS,50)&&workflow_type(a,"/source-folder/копія.txt",true));
+    assert(test_press(a,A_FS_PROMPT_NEXT,50)&&test_press(a,A_FS_CONFIRM,2000)&&await_job(a));
+    assert(a->successful&&a->screen==FILE_TEXT&&!a->fs_dirty&&!strcmp(a->fs_text,edited));
+    assert(!strcmp(a->fs_path,"/source-folder")&&!strcmp(a->fs_file,"/source-folder/копія.txt"));
+    assert(test_press(a,A_FS_EDIT,50)&&workflow_type(a,"оновлено\n",true));
+    assert(test_press(a,A_FS_SAVE,50)&&test_press(a,A_FS_CONFIRM,2000)&&await_job(a));
+    assert(a->successful&&a->screen==FILE_TEXT&&!strcmp(a->fs_text,"оновлено\n"));
+    /* Reopen the private source through the read-only Linux filesystem volume. */
+    tap_action(a,A_FILES);assert(await_job(a)&&a->screen==FILE_VOLUMES);
+    tap_action(a,A_FS_VOLUME_ITEM+root);assert(await_job(a)&&a->screen==FILE_BROWSER);
+    char path[PATH_LEN];copy(path,sizeof(path),getenv("HOME"));
+    char *rest=NULL;
+    for(char *name=strtok_r(path,"/",&rest);name;name=strtok_r(NULL,"/",&rest)){
+        row=workflow_find_entry(a,name);
+        assert(row>=0&&test_press(a,A_FS_ENTRY+row,50)&&await_job(a)&&a->screen==FILE_BROWSER);
+    }
+    row=workflow_find_entry(a,"source.txt");
+    assert(row>=0&&test_press(a,A_FS_ENTRY+row,50)&&await_job(a)&&a->screen==FILE_TEXT);
+    assert(!strcmp(a->fs_text,"original\n")&&test_press(a,A_FS_EDIT,50));
+    assert(workflow_type(a,"з іншого тому\n",true)&&!test_press(a,A_FS_SAVE,50));
+    assert(test_press(a,A_FS_SAVE_AS,50)&&a->fs_destination_index==home);
+    assert(workflow_type(a,"/read-only-copy.txt",true)&&test_press(a,A_FS_PROMPT_NEXT,50));
+    assert(test_press(a,A_FS_CONFIRM,2000)&&await_job(a)&&a->successful&&a->screen==FILE_TEXT);
+    assert(!strcmp(a->volume_id,"home")&&!strcmp(a->fs_text,"з іншого тому\n"));
+    desktop_shutdown(a);
+    puts("PASS editor Save as cancel, collision, nonoverwriting write, checked readback, later Save and read-only source");
+}
+
 static void archive_ui_test(App*a){
     a->preview=false;
     assert(shell_wl_paths(a)&&desktop_initialize(a));await_catalog(a);
@@ -401,16 +454,42 @@ static void desktop_typography_test(App *a)
     assert(!a->desktop_editor);
     puts("PASS system fonts, bidi, wrapped ellipsis, editor RTL hit testing, grapheme deletion, Tab and Space");
 }
-static const GgPane *desktop_action_pane(App *a,int action){
-    const Button *b=test_button(a,action);
-    assert(b&&b->enabled);
-    Rect r=b->r;
+static const GgPane *desktop_pane_at(Rect r){
     for(int i=0;i<gg_count;i++){
         const GgPane *p=&gg.panes[i];
         if(p->box[0]==nx(r.x)&&p->box[1]==nx(r.y)&&p->box[2]==nx(r.x+r.w)&&p->box[3]==nx(r.y+r.h))
             return p;
     }
     return NULL;
+}
+
+static const GgPane *desktop_action_pane(App *a,int action){
+    const Button *b=test_button(a,action);
+    assert(b&&b->enabled);
+    return desktop_pane_at(b->r);
+}
+static void desktop_inner_glass_test(App *a){
+    assert(preview(a,"files"));render(a);
+    Rect volume=test_button(a,A_FS_VOLUME_ITEM)->r;
+    volume.y+=3;volume.h-=10;
+    assert(desktop_pane_at(volume)&&desktop_pane_at(volume)->kind==GG_INLAID_BUTTON);
+    assert(preview(a,"file-browser"));render(a);
+    assert(desktop_action_pane(a,A_FS_ENTRY)->kind==GG_INLAID_BUTTON);
+    assert(desktop_action_pane(a,A_FS_ENTRY_MENU)->kind==GG_INLAID_BUTTON);
+    assert(preview(a,"file-select"));render(a);
+    assert(desktop_action_pane(a,A_FS_ENTRY)->kind==GG_INLAID_BUTTON);
+    a->fs_select=false;
+    assert(preview(a,"quick-settings"));a->mu.count=2;render(a);
+    assert(desktop_action_pane(a,A_QS_MEDIA_OPEN)->kind==GG_INLAID_BUTTON);
+    const int transport[]={A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT};
+    for(size_t i=0;i<sizeof(transport)/sizeof(*transport);i++){
+        Rect r=test_button(a,transport[i])->r;
+        r.x+=6;r.y+=6;r.w-=12;r.h-=12;
+        assert(desktop_pane_at(r)&&desktop_pane_at(r)->kind==GG_INLAID_BUTTON);
+    }
+    assert(!glass_inlay);
+    assert(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT));
+    a->qs.visible=false;
 }
 
 static void desktop_glass_test(App *a,const char *helper){
@@ -453,6 +532,7 @@ static void desktop_glass_test(App *a,const char *helper){
             desktop_state.search_keyboard=false;
             a->screen=TOOLS;render(a);assert(desktop_action_pane(a,A_GLASS)->kind==GG_INLAID_BUTTON);
             assert(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT));
+            desktop_inner_glass_test(a);
         }
     }
     ui_effects=FX_OFF;a->screen=HOME;desktop_state.view=0;render(a);
@@ -466,6 +546,7 @@ int main(int argc,char **argv){
     a->preview=true;a->device=false;a->allow_power=false;a->animate=false;
     if(argc==3&&!strcmp(argv[1],"--glass")){desktop_glass_test(a,argv[2]);free(a->pixels);free(a);return 0;}
     if(argc==3&&!strcmp(argv[1],"--browser-fallback")){browser_fallback_test(a,argv[2]);free(a->pixels);free(a);return 0;}
+    if(argc==2&&!strcmp(argv[1],"--save-as")){save_as_test(a);free(a->pixels);free(a);return 0;}
     if(argc==2&&!strcmp(argv[1],"--archives")){archive_ui_test(a);free(a->pixels);free(a);return 0;}
     if(argc==2&&!strcmp(argv[1],"--typography")){desktop_typography_test(a);free(a->pixels);free(a);return 0;}
     if(argc==2&&!strcmp(argv[1],"--radios")){radio_ui_test(a);free(a->pixels);free(a);return 0;}

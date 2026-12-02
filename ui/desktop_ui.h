@@ -29,6 +29,15 @@ static struct {
     char config_path[PATH_LEN],result_path[PATH_LEN],os_name[192],last_config[1024];
 } desktop_state;
 
+/* GLib expands locale variants and respects LANGUAGE, LC_ALL, LC_MESSAGES and LANG. */
+static unsigned desktop_session_language(void){
+    const gchar *const *names=g_get_language_names();
+    for(;*names;names++){
+        if(!strcmp(*names,"C")||!strcmp(*names,"POSIX"))return 0;
+        for(unsigned n=0;n<LANGUAGE_COUNT;n++)if(!strcmp(*names,language_codes[n]))return n;
+    }
+    return 0;
+}
 static char*desktop_read_json(const char*path){
     int fd=open(path,O_RDONLY|O_NOFOLLOW|O_CLOEXEC);if(fd<0)return NULL;
     struct stat st;if(fstat(fd,&st)<0||!S_ISREG(st.st_mode)||st.st_uid!=getuid()||st.st_size<0||st.st_size>JSON_LIMIT){close(fd);return NULL;}
@@ -258,8 +267,10 @@ static void desktop_tile(App*a,Rect box,const char*title,const char*note,int gly
                     desktop_state.apps[id-D_APP].icon,DESKTOP_ICON_PX,DESKTOP_ICON_PX);
     }else icon(a,glyph,box.x+32,box.y+30,36,ORANGE);
     glass_close_inlay(a,box,(Rect){box.x+20,box.y+18,60,60});
-    raw_text(true);ellipsis(a,box.x+20,box.y+96,box.w-40,1,TEXT,title);if(note&&note[0])ellipsis(a,box.x+20,box.y+143,box.w-40,0,MUTED,note);raw_text(false);
-    register_labeled_button(a,box,id,true,0,title);button_glyph(a,id,glyph);
+    /* GIO already localized desktop entry names and descriptions. */
+    bool entry=id>=D_APP&&id<D_APP+desktop_state.count;
+    raw_text(entry);ellipsis(a,box.x+20,box.y+96,box.w-40,1,TEXT,title);if(note&&note[0])ellipsis(a,box.x+20,box.y+143,box.w-40,0,MUTED,note);raw_text(false);
+    register_labeled_button(a,box,id,true,0,entry?title:tr(title));button_glyph(a,id,glyph);
 }
 static bool desktop_apps_visible(const App *a){
     return desktop_mode&&a->screen==HOME&&desktop_state.view==1&&!a->qs.visible;
@@ -276,7 +287,7 @@ static void desktop_app_list(App *a){
     bool pending=desktop_state.catalog_pending||(desktop_state.pid&&desktop_state.catalog_job);
     char summary[96];
     if(pending||desktop_state.catalog_failed)summary[0]=0;
-    else snprintf(summary,sizeof(summary),"%d applications",desktop_state.matched);
+    else snprintf(summary,sizeof(summary),T("Applications: %d"),desktop_state.matched);
     desktop_title(a,"Applications",summary);
 
     Rect search={28,232,desktop_state.query[0]?544:664,84};
@@ -335,7 +346,7 @@ static void desktop_home(App*a){
     if(desktop_state.view==4){notices_render(a);return;}
     if(desktop_state.view==1){desktop_app_list(a);return;}
     if(desktop_state.view==2){
-        desktop_title(a,"Running applications",wayland_has_window_management()?"Select a window to return to it":"Window management is unavailable in this session");
+        desktop_title(a,"Running applications",tr(wayland_has_window_management()?"Select a window to return to it":"Window management is unavailable in this session"));
         int count=wayland_window_count(),pages=(count+DESKTOP_PAGE-1)/DESKTOP_PAGE;if(pages<1)pages=1;if(desktop_state.page>=pages)desktop_state.page=pages-1;
         memset(desktop_state.task_ids,0,sizeof(desktop_state.task_ids));
         for(int n=0;n<DESKTOP_PAGE;n++){int index=desktop_state.page*DESKTOP_PAGE+n;if(index>=count)break;desktop_state.task_ids[n]=wayland_window_id(index);
@@ -350,7 +361,7 @@ static void desktop_home(App*a){
     char clock[24],date[128];clock_text(a,clock,sizeof(clock),date,sizeof(date));
     Rect clock_box={28,272,664,204};desktop_tile_surface(a,clock_box,32,D_HOME);
     glass_close_inlay(a,clock_box,(Rect){0});text(a,56,310,3,TEXT,clock);raw_text(true);ellipsis(a,58,402,602,0,MUTED,date);raw_text(false);
-    char apps[64],tasks[64];snprintf(apps,sizeof(apps),"%d installed",desktop_state.total);snprintf(tasks,sizeof(tasks),"%d windows",wayland_window_count());
+    char apps[64],tasks[64];snprintf(apps,sizeof(apps),T("Installed: %d"),desktop_state.total);snprintf(tasks,sizeof(tasks),T("Windows: %d"),wayland_window_count());
     desktop_tile(a,(Rect){28,510,324,216},"Applications",apps,A_OS,D_APPS);
     desktop_tile(a,(Rect){368,510,324,216},"Running apps",tasks,ICON_OVERVIEW,D_TASKS);
     desktop_tile(a,(Rect){28,752,324,216},"Files","Home and mounted storage",A_FILES,A_FILES);
@@ -487,7 +498,7 @@ static bool desktop_action(App*a,int id){
     case A_THEME:case A_HOME_THEME:case A_GLASS:case A_GLASS_MIRROR:case A_ANIMATIONS:case A_LANGUAGE:case A_TERMINAL_THEME:
     case A_FS_PREV:case A_FS_NEXT:case A_FS_OPEN:case A_FS_UP:case A_FS_VOLUME:case A_FS_REFRESH:
     case A_FS_READ:case A_FS_EDIT:case A_FS_NEW_FILE:case A_FS_MKDIR:case A_FS_RENAME:case A_FS_COPY:case A_FS_DELETE:case A_FS_PROMPT_NEXT:case A_FS_CONFIRM:
-    case A_FS_SAVE:case A_FS_CANCEL_EDIT:case A_FS_DISCARD:case A_FS_DEST_NEXT:case A_FS_CONFIRM_PREV:case A_FS_CONFIRM_NEXT:
+    case A_FS_SAVE_AS:case A_FS_SAVE:case A_FS_CANCEL_EDIT:case A_FS_DISCARD:case A_FS_DEST_NEXT:case A_FS_CONFIRM_PREV:case A_FS_CONFIRM_NEXT:
     case A_FS_CARET:case A_FS_LEFT:case A_FS_RIGHT:case A_FS_UP_LINE:case A_FS_DOWN_LINE:case A_FS_PAGE_UP:case A_FS_PAGE_DOWN:
     case A_FS_CHMOD:case A_FS_CHOWN:case A_FS_RESOLVE:case A_FS_FOLLOW:
     case A_FS_SEL_DELETE:case A_FS_SEL_CANCEL:case A_FS_SEL_ALL:case A_FS_SEL_ARCHIVE:case A_FS_EXTRACT:case A_FS_ARCHIVE_KINDS:
