@@ -49,6 +49,12 @@ def run(artifacts):
                 wait_for(lambda:'presented frame=' in (artifacts/'renderer.log').read_text(), 'first shell frame', shell)
                 pointer = VirtualPointer(work, env)
                 command('create_output')
+                probe = ROOT/'ui/mainline-shell-output-modes'
+                mode_flags = subprocess.check_output([probe], text=True, env=env, timeout=3).splitlines()
+                for line in mode_flags:
+                    connector, width, height, refresh = line.split('\t')
+                    assert any(o['name'] == connector for o in outputs())
+                    assert int(width) > 0 and int(height) > 0 and int(refresh) >= 0
                 command('focus','output','HEADLESS-1')
                 Atspi.init()
                 def find(parent, name, role):
@@ -136,7 +142,7 @@ def run(artifacts):
                     client.close()
                     if supervisor.poll() is None:supervisor.terminate();supervisor.wait(timeout=6)
                 result={'cases':records,'saved':saved,'renderer_crash_rollback':True, 'worker_sigterm_rollback':True, 'concurrent_preview_rejected':True,
-                        'external_scale_preserved':True,
+                        'external_scale_preserved':True, 'protocol_preferred_modes':mode_flags,
                         'shell_sha256':hashlib.sha256((ROOT/'ui/mainline-shell').read_bytes()).hexdigest()}
                 (artifacts/'receipt.json').write_text(json.dumps(result,indent=2)+'\n')
             finally:

@@ -47,6 +47,19 @@ def mode_key(mode):
 
 
 def preferred_modes():
+    helper = Path(os.environ.get('MAINLINE_SHELL_LIBDIR', '/usr/lib/mainline-shell'))/'mainline-shell-output-modes'
+    try:
+        proc = subprocess.run([helper], capture_output=True, text=True, timeout=2, check=True)
+    except FileNotFoundError:
+        pass
+    else:
+        result = {}
+        for line in proc.stdout.splitlines():
+            name, width, height, refresh = line.split('\t')
+            result[name] = (int(width), int(height), int(refresh))
+        return result
+
+    # Development and older installations can use the external client.
     # Noble's wlr-randr predates --json. This output comes from the Wayland
     # output-management protocol's preferred flag, which Sway IPC omits.
     proc = subprocess.run(['wlr-randr'], capture_output=True, text=True, timeout=2,

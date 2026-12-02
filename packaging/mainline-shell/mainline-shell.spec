@@ -20,7 +20,6 @@ Requires:       python3-gobject
 Requires:       /usr/bin/gio
 Requires:       /usr/bin/dbus-run-session
 Requires:       sway
-Requires:       wlr-randr
 Requires:       swayidle
 Requires:       swaylock
 Requires:       zstd

@@ -15,4 +15,4 @@ override_dh_auto_install:
 	sh packaging/mainline-shell/stage.sh "$(CURDIR)/debian/mainline-shell" /usr
 
 override_dh_auto_clean:
-	rm -f ui/mainline-shell ui/mainline-shell-glass-gpu ui/mainline-shell-player
+	$(MAKE) -C ui wayland-clean

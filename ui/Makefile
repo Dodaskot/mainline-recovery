@@ -256,7 +256,13 @@ MS_PROTOCOLS = $(MS_WL)/presentation-time-protocol.c $(MS_WL)/xdg-shell-protocol
 MS_WL_CFLAGS = $(shell pkg-config --cflags wayland-client xkbcommon pangocairo atk-bridge-2.0 atk)
 MS_WL_LIBS = $(shell pkg-config --libs wayland-client xkbcommon pangocairo atk-bridge-2.0 atk)
 .PHONY: wayland wayland-clean
-wayland: mainline-shell mainline-shell-glass-gpu mainline-shell-player mainline-lock-keyboard.so mainline-shell-keyboard
+wayland: mainline-shell mainline-shell-glass-gpu mainline-shell-player mainline-lock-keyboard.so mainline-shell-keyboard mainline-shell-output-modes
+
+mainline-shell-output-modes: output_modes.c wayland-protocols/wlr-output-management-unstable-v1.xml
+	mkdir -p $(MS_WL)
+	wayland-scanner client-header wayland-protocols/wlr-output-management-unstable-v1.xml $(MS_WL)/output-management-client.h
+	wayland-scanner private-code wayland-protocols/wlr-output-management-unstable-v1.xml $(MS_WL)/output-management-protocol.c
+	$(CC) $(CFLAGS) -std=gnu11 -I$(MS_WL) $(shell pkg-config --cflags wayland-client) output_modes.c $(MS_WL)/output-management-protocol.c $(LDFLAGS) -o $@ $(shell pkg-config --libs wayland-client)
 
 MS_KEYBOARD_LIBS = gtk-layer-shell-0 gdk-wayland-3.0 gtk+-3.0 wayland-client xkbcommon
 mainline-shell-keyboard: session_keyboard.c keyboard_rows.h wayland-protocols/virtual-keyboard-unstable-v1.xml
@@ -291,7 +297,7 @@ mainline-shell-player: ../media/a22x_media.c
 	$(CC) $(CFLAGS) -std=gnu11 -DMAINLINE_SHELL $(shell pkg-config --cflags $(MS_MEDIA_LIBS)) $< $(LDFLAGS) -o $@ $(shell pkg-config --libs $(MS_MEDIA_LIBS)) -pthread
 
 wayland-clean:
-	rm -f mainline-shell mainline-shell-glass-gpu mainline-shell-player mainline-lock-keyboard.so mainline-shell-keyboard
+	rm -f mainline-shell mainline-shell-glass-gpu mainline-shell-player mainline-lock-keyboard.so mainline-shell-keyboard mainline-shell-output-modes
 	rm -rf $(MS_WL)
 
 .PHONY: wayland-input-test

@@ -29,7 +29,6 @@ pkgbase = mainline-shell-git
 	depends = glib2
 	depends = dbus
 	depends = sway
-	depends = wlr-randr
 	depends = swayidle
 	depends = swaylock
 	depends = wl-clipboard
