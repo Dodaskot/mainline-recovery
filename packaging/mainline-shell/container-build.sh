@@ -33,7 +33,11 @@ arch|archarm|manjaro|manjaro-arm)
     # Package download isolation cannot use Landlock in all CI Docker kernels.
     # This applies only inside this throwaway container, not to the user's host.
     sandbox=
-    pacman --help | grep -q disable-sandbox && sandbox=--disable-sandbox || true
+    sync_help=$(LC_ALL=C pacman -S --help)
+    case "$sync_help" in
+      *--disable-sandbox-filesystem*) sandbox=--disable-sandbox-filesystem ;;
+      *--disable-sandbox*) sandbox=--disable-sandbox ;;
+    esac
     pacman -Syu --noconfirm --needed $sandbox base-devel git python python-gobject dbus wayland libxkbcommon \
         wayland-protocols libdrm sway mesa libglvnd glib2 desktop-file-utils
     ;;
