@@ -1,19 +1,19 @@
 Package: mainline-shell
 Architecture: arm64
-Version: 0.1.0-1
+Version: 0.1.1-1
 Priority: optional
 Section: x11
 Maintainer: Dodaskot <86083703+Dodaskot@users.noreply.github.com>
-Installed-Size: 14782
-Depends: libc6 (>= 2.38), libwayland-client0 (>= 1.20.0), libxkbcommon0 (>= 0.5.0), python3, python3-gi, gir1.2-glib-2.0, libglib2.0-bin, dbus-daemon, sway, libegl1, libgles2
-Recommends: libgl1-mesa-dri, foot, fonts-dejavu-core, dbus-user-session
-Suggests: network-manager, bluez, wireplumber, policykit-1
-Filename: ./mainline-shell_0.1.0-1_arm64.deb
-Size: 3443634
-MD5sum: 608f44a92cc9a8cbe7bb2b3371e3cc81
-SHA1: 32fb2059860a60dcd22b551e5d444797b3a7c6b1
-SHA256: 622b2250942a2b54906d1c437a05578eeaca70fb03c9f83e19adc9b7634c3de7
-SHA512: a1a13435603d0ebe713bc04694fe6327660a0a681dbc109f499921f532db88e203fd51daaa7909ae50340cdbeda7190336f221aa5e942f15c8848af22ddda11f
+Installed-Size: 15351
+Depends: libasound2t64 (>= 1.0.16), libatk-bridge2.0-0t64 (>= 2.5.3), libatk1.0-0t64 (>= 1.12.4), libavcodec60 (>= 7:6.1), libavformat60 (>= 7:6.0), libavutil58 (>= 7:6.0), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libglib2.0-0t64 (>= 2.79.0), libgtk-3-0t64 (>= 3.21.4), libgtk-layer-shell0 (>= 0.6.0), libpango-1.0-0 (>= 1.29.4), libpangocairo-1.0-0 (>= 1.14.0), libswresample4 (>= 7:6.0), libswscale7 (>= 7:6.0), libwayland-client0 (>= 1.20.0), libxkbcommon0 (>= 1.0.0), at-spi2-core, python3, python3-gi, gir1.2-glib-2.0, libglib2.0-bin, dbus-daemon, sway, swayidle, swaylock, zstd, wl-clipboard, gir1.2-webkit2-4.1, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-gtklayershell-0.1, libegl1, libgles2
+Recommends: squeekboard | wvkbd, libgl1-mesa-dri, foot, udisks2, fonts-dejavu-core, dbus-user-session, polkit-kde-agent-1 | policykit-1-gnome, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr
+Suggests: gtklock (>= 5), network-manager, bluez, wireplumber, x-www-browser
+Filename: ./mainline-shell_0.1.1-1_arm64.deb
+Size: 3566664
+MD5sum: b84c22e240f956db22fbd962e2823e47
+SHA1: 4b0c57e82c12d9a9ec08a479dff67f4bdac08ba1
+SHA256: cc08dfe3c35e12267e390bfb9300a6a3209cc1da551d3dd2c9d14dbc94730452
+SHA512: 929c265b862b0b5d6c39b9f9604dbc8da7fda3ac9b0f8eb7d2df65eb8de9d74fbd3d1d1acdcc35849560ebd85024515a160887450251f278afe0a4b89dbbb5c2
 Homepage: https://github.com/Dodaskot/mainline-recovery
 Description: Recovery UI adapted to Wayland (development preview)
  Reuses the existing Mainline Recovery drawing code, themes and widgets inside
