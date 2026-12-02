@@ -306,6 +306,7 @@ shell_packages() {
 # What a shell may also have: each package is installed when the distribution has it.
 shell_extras() {
     case "$1:$2" in
+    mainline-shell:apt|mainline-shell:dnf|mainline-shell:pacman) echo "bluez upower iio-sensor-proxy" ;;
     phosh:apt) echo "adwaita-icon-theme librsvg2-common gnome-backgrounds fonts-cantarell phosh-mobile-settings gnome-control-center gnome-console stevia squeekboard" ;;
     sxmo:apt) echo "fonts-noto-color-emoji wvkbd" ;;
     # Plasma's on-screen keyboard (maliit-keyboard) is still a Qt 5 program in Debian 13, and Qt 5's
@@ -367,6 +368,34 @@ greeter_extras() {
     *" plasma "*) ;;
     *) [ "$GREETER" != sddm ] || echo weston ;;
     esac
+}
+
+# BlueZ needs its system-bus alias, and UPower can start at graphical login.
+# SensorProxy is static: its packaged udev rules select supported devices.
+mainline_providers() {
+    for unit in bluetooth.service upower.service; do
+        [ -f "/usr/lib/systemd/system/$unit" ] || continue
+        systemctl --root=/ enable "$unit" || say "could not enable $unit"
+    done
+    # Recovery may have mounted its own /sys in the target. Coldplug on the
+    # installed system will apply the new rules before its first login.
+    [ -z "${A22X_CHROOT:-}" ] && [ -d /run/systemd/system ] || return 0
+    systemctl daemon-reload || { say "could not reload the installed units"; return 0; }
+    for unit in bluetooth.service upower.service; do
+        [ -f "/usr/lib/systemd/system/$unit" ] || continue
+        systemctl start --no-block "$unit" || say "could not start $unit"
+    done
+    [ -f /usr/lib/systemd/system/iio-sensor-proxy.service ] || return 0
+    command -v udevadm >/dev/null || return 0
+    udevadm control --reload || { say "could not reload the sensor rules"; return 0; }
+    # Reclassify existing IIO devices and input accelerometers. A device
+    # already active in systemd may not start a newly added SYSTEMD_WANTS.
+    udevadm trigger --settle --action=add --subsystem-match=iio &&
+        udevadm trigger --settle --action=add --subsystem-match=input --property-match=ID_INPUT_ACCELEROMETER=1 ||
+        { say "could not replay sensor device events"; return 0; }
+    if [ -n "$(udevadm trigger --dry-run --verbose '--property-match=IIO_SENSOR_PROXY_TYPE=?*')" ]; then
+        systemctl start --no-block iio-sensor-proxy.service || say "could not start iio-sensor-proxy"
+    fi
 }
 
 packages() {
@@ -453,6 +482,9 @@ packages() {
             sleep 5
         done
     done
+    case " $SHELLS " in
+    *" mainline-shell "*) mainline_providers ;;
+    esac
     # A phone without a terminal is hard to repair; a download failure must not leave it so.
     if [ "$family" = apt ]; then
         command -v kgx >/dev/null || command -v gnome-terminal >/dev/null ||

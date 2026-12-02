@@ -722,6 +722,60 @@ class Shells(unittest.TestCase):
         self.assertNotIn('building', self.calls())
         self.assertFalse((self.root / 'etc/systemd/system/a22x-rebuild.service').exists())
 
+    def test_mainline_profile_installs_available_device_providers(self):
+        self.write('etc/os-release', 'ID=debian\n')
+        self.stub('kgx')
+        for tool in ('apt-get', 'dnf', 'pacman'):
+            self.stub(tool)
+        self.write('opt/a22x-conn/build/a22x-mainline-shell.sh', STUB % 'signed-shell', 0o755)
+        for family in ('apt', 'dnf', 'pacman'):
+            with self.subTest(family=family):
+                self.run_sh('manager() { echo "$FAMILY"; }\npacman_keys() { :; }\n'
+                            'pacman_upgrade() { :; }\navailable() { [ "$1:$2" != pacman:upower ]; }\n'
+                            'install_one() { echo "extra $1 $2" >> /calls; }\npackages',
+                            f'FAMILY={family}\nGREETER=auto\nSHELLS="phosh mainline-shell"')
+                calls = self.calls()
+                self.assertIn('signed-shell ' + family, calls)
+                self.assertIn('extra ' + family + ' bluez', calls)
+                self.assertIn('extra ' + family + ' iio-sensor-proxy', calls)
+                if family == 'pacman':
+                    self.assertIn('say: no upower package', calls)
+                    self.assertNotIn('extra pacman upower', calls)
+                else:
+                    self.assertIn('extra ' + family + ' upower', calls)
+                (self.root / 'calls').unlink()
+        self.assertEqual(self.run_sh('shell_extras mainline-shell apt').split(),
+                         ['bluez', 'upower', 'iio-sensor-proxy'])
+        self.assertEqual(self.run_sh('shell_extras mainline-shell zypper'), '')
+        self.assertNotIn('iio-sensor-proxy', self.run_sh('shell_extras phosh apt'))
+
+    def test_mainline_device_provider_activation(self):
+        for unit in ('bluetooth', 'upower', 'iio-sensor-proxy'):
+            self.write(f'usr/lib/systemd/system/{unit}.service', '[Service]\n')
+        (self.root / 'run/systemd/system').mkdir(parents=True)
+        self.stub('udevadm', STUB % 'udevadm' +
+                  'case "$*" in *--dry-run*) [ -f /tagged-sensor ] && echo /sys/devices/sensor ;; esac\n'
+                  'exit 0\n')
+        self.run_sh('mainline_providers', 'A22X_CHROOT=1')
+        self.assertEqual(self.calls().splitlines(), [
+            'systemctl --root=/ enable bluetooth.service', 'systemctl --root=/ enable upower.service'])
+        for sensor in (False, True):
+            with self.subTest(sensor=sensor):
+                (self.root / 'calls').unlink()
+                if sensor:
+                    self.write('tagged-sensor', '')
+                self.run_sh('mainline_providers')
+                calls = self.calls().splitlines()
+                self.assertIn('systemctl start --no-block bluetooth.service', calls)
+                self.assertIn('systemctl start --no-block upower.service', calls)
+                self.assertIn('udevadm control --reload', calls)
+                self.assertIn('udevadm trigger --settle --action=add --subsystem-match=iio', calls)
+                self.assertIn('udevadm trigger --settle --action=add --subsystem-match=input '
+                              '--property-match=ID_INPUT_ACCELEROMETER=1', calls)
+                self.assertIn('udevadm trigger --dry-run --verbose --property-match=IIO_SENSOR_PROXY_TYPE=?*', calls)
+                self.assertEqual('systemctl start --no-block iio-sensor-proxy.service' in calls, sensor)
+                self.assertNotIn('systemctl --root=/ enable iio-sensor-proxy.service', calls)
+
     def test_package_lists_follow_shells_and_sign_in(self):
         body = ('manager() { echo pacman; }\npacman_keys() { :; }\n'
                 'pacman_upgrade() { echo "upgrade $*" >> /calls; }\n'
