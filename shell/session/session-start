@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 set -u
-libdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+libdir=${MAINLINE_SHELL_LIBDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}
 idle_pid=
 agent_pid=
 navigation_pid=
@@ -46,7 +46,9 @@ if [ "${MAINLINE_SHELL_NESTED:-0}" = 0 ]; then
     fi
 fi
 
-if command -v swayidle >/dev/null && { command -v swaylock >/dev/null || command -v gtklock >/dev/null; }; then
+if [ "${MAINLINE_SHELL_NESTED:-0}:${MAINLINE_SHELL_ANDROID_PREVIEW:-0}" = "1:1" ]; then
+    echo "Mainline Shell preview uses the Android screen lock." >&2
+elif command -v swayidle >/dev/null && { command -v swaylock >/dev/null || command -v gtklock >/dev/null; }; then
     # --daemonize returns only when the compositor has acquired the lock.
     lock_command='mainline-shell --lock'
     if [ "${MAINLINE_SHELL_NESTED:-0}" = 0 ]; then

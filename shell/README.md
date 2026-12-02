@@ -47,9 +47,9 @@ recent-page cards and external toplevel windows are different data sources.
 
 ## Native packages
 
-The signed APT, DNF and pacman channels provide the preview by name. Version 0.1.1 passed install, upgrade from 0.1.0 and removal on all eleven targets.
-The readiness matrix identifies the tested targets and the capabilities added
-after that release. [Installation instructions](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages) · [Verification matrix](../docs/mainline-shell-readiness.uk.md)
+Preview 0.1.2 ships through signed APT, DNF and pacman channels. All eleven targets installed 0.1.1 by name, upgraded to 0.1.2, verified the executable and Wayland session entry, and removed the package. The release includes 21 files with verified SHA-256 digests. Both x86_64 and ARM64 passed the Sway session tests. [Release](https://github.com/Dodaskot/mainline-recovery/releases/tag/shell-v0.1.2-preview-bd5b90a3) · [Installation](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages) · [Upgrade CI](https://github.com/Dodaskot/mainline-recovery/actions/runs/46826043898)
+
+On Arch x86_64, `yay -Bi .` built and installed `mainline-shell-git 0.1.2.r11.gbd5b90a35a5d-1` from a local `PKGBUILD` and `.SRCINFO` using the public GitHub source. The AUR lookup for `mainline-shell-git` returned zero matches. Installation by name with `yay -S mainline-shell-git` awaits AUR publication. [Recipe and kit generation](../packaging/mainline-shell/README.md)
 
 ## Build and run
 
@@ -84,6 +84,10 @@ power-off, disabling rotation or ending the session releases the sensor.
 The user-session adapters query the Linux services and display available
 capabilities for the current hardware.
 
+On an Ubuntu 24.04 KVM seat, a locally built 0.1.2 DEB drove Restart and Power off through the shell's confirmation dialogs. QEMU recorded a guest reset, a return to greetd with a new boot ID and a guest shutdown. A separate Bluetooth test on the 0.1.1 package with the corrected workers used BlueZ and two virtual HCI controllers for discovery, numeric pairing, reconnection, a 28-byte encrypted GATT read and bond removal.
+
+On a OnePlus 15, rootless Debian ARM64 under Termux upgraded from 0.1.1 to 0.1.2 through the signed APT channel. The saved 1280×1024 Home frame came from the running 0.1.1 client. A full Linux seat on the phone and visual confirmation by the user remain open. [Hardware and test conditions](../docs/mainline-shell-readiness.uk.md)
+
 The compositor supplies frame feedback through the presentation-time protocol.
 The renderer samples its strided GPU buffer directly into released Wayland
 SHM buffers. The readiness report distinguishes measured user-session behavior,
@@ -99,3 +103,23 @@ native package tests and physical phone qualification. [Results and remaining ha
 Code presence, host tests, compositor smoke tests and device qualification are
 reported separately. A successful package build does not qualify every feature
 on that distribution or on the phone.
+
+
+## Test on an Android phone
+
+Install Termux and the Termux:X11 Android app. In Termux, run the following
+from a checkout of this branch. Setup creates the separate Debian 13 arm64
+environment `mainline-shell-trixie` and installs the signed package by name.
+The first command also installs its companion Termux:X11 CLI.
+
+```sh
+sh shell/preview/termux.sh setup
+sh shell/preview/termux.sh start
+```
+
+Open Termux:X11 to use the session. To end it from a second Termux tab, run
+`sh shell/preview/termux.sh stop`. The preview uses Android's screen lock.
+On the OnePlus 15, Settings rendered at 1272×2772 in the outer X11 window
+after the Android activity supplied its portrait dimensions. The phone runs
+the Linux programs locally in PRoot. Android provides the display and owns
+the hardware. [Termux:X11 installation](https://github.com/termux/termux-x11#setup-instructions)
