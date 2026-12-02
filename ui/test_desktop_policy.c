@@ -123,6 +123,12 @@ static void browser_fallback_test(App *a,const char *helper){
     assert(!strcmp(a->web_url,url)&&!strcmp(a->web_note,"The system denied browser sandbox setup"));
     assert(test_press(a,D_SYSTEM_BROWSER,50)&&desktop_state.pid);
     await_catalog(a);
+    pid_t failed=fork();assert(failed>=0);
+    if(!failed)_exit(1);
+    a->web_pid=failed;
+    deadline=milliseconds()+8000;
+    while(a->web_pid){web_poll(a);assert(milliseconds()<deadline);poll(NULL,0,10);}
+    assert(!strcmp(a->web_note,"Browser engine stopped"));
 }
 static void photo_theme_test(App*a){
     a->preview=false;

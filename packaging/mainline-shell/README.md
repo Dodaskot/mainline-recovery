@@ -5,9 +5,8 @@ Wayland session. The renderer, themes, glass effects, text, controls and
 internal application interfaces are reused. The separate Sway session
 provides window management for external applications.
 
-It is not yet a complete Plasma Mobile or Android replacement. In particular,
-a recovery lock screen is not a verified Wayland session lock. See the UI
-audit and capability matrix shipped in this directory.
+The dedicated session uses a compositor session locker and PAM. The readiness
+matrix records which workflows have run in a virtual machine or on hardware.
 
 ## Start
 
@@ -15,6 +14,10 @@ audit and capability matrix shipped in this directory.
 The **Mainline Shell (Development)** entry in your login screen starts the
 separate session. Installing the package adds that entry; it does not select
 it, change automatic login, or replace your current desktop.
+
+The built-in browser uses the WebKitGTK sandbox. If the system denies sandbox
+setup, **Open in system browser** sends the current address or search to your
+default HTTP or HTTPS handler. You can also choose it from the browser menu.
 
 External applications open on the Apps workspace. Tap the bottom Home handle
 or drag upward from it to return from a fullscreen application. Swipe right on
@@ -51,13 +54,14 @@ The AUR recipe for
 
 ## Build and stage
 
-Development dependencies:
+The native build links Wayland, xkbcommon, DRM, Pango/Cairo, ATK Bridge,
+GTK 3, gtk-layer-shell, FFmpeg and ALSA. It also needs a C compiler, Make,
+pkg-config, wayland-protocols and Python 3. Use the complete package list for
+your target and its native packaging tools.
 
-- Debian/Ubuntu/Mobian: build-essential, pkg-config, libwayland-dev,
-  libxkbcommon-dev, libdrm-dev, wayland-protocols; packaging also needs debhelper and dpkg-dev.
-- Fedora: gcc, make, pkgconf-pkg-config, wayland-devel, libxkbcommon-devel,
-  libdrm-devel, wayland-protocols-devel; packaging also needs rpm-build.
-- Arch/Manjaro: base-devel, wayland, libxkbcommon, wayland-protocols, libdrm, python.
+- Debian, Ubuntu and Mobian declare the package names in [debian/control](debian/control).
+- Fedora declares the required pkg-config interfaces in [mainline-shell.spec](mainline-shell.spec).
+- Arch and Manjaro list the runtime and build dependencies in [PKGBUILD.in](PKGBUILD.in).
 
 ```sh
 make -C ui wayland

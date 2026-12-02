@@ -12,13 +12,15 @@ from unittest.mock import patch
 
 SHELL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SHELL))
-from browser_policy import sandbox_permission_denied
+from browser_policy import address, sandbox_permission_denied
 
 
 def check_probe():
     scenarios = [
         ('1', 1, b'bwrap: setting up uid map: Permission denied', True),
         ('1', 1, b'bwrap: Creating new namespace failed: Operation not permitted', True),
+        ('1', 1, b'bwrap: No permissions to create new namespace', True),
+        ('1', 1, b'bwrap: execvp /usr/bin/true: Permission denied', False),
         ('1', 0, b'', False),
         ('1', 1, b'bwrap: execvp /usr/bin/true: No such file or directory', False),
         ('0', 1, b'bwrap: setting up uid map: Permission denied', False),
@@ -37,6 +39,8 @@ def check_probe():
 
 
 def check_dispatch(root, binary):
+    assert address('browser search') == 'https://www.google.com/search?q=browser+search'
+    assert address('example.test/page') == 'https://example.test/page'
     for name in ('runtime', 'config', 'home', 'empty', 'cache'):
         (root/name).mkdir(mode=0o700)
     apps = root/'data/applications'
@@ -80,5 +84,5 @@ if __name__ == '__main__':
     check_probe()
     with tempfile.TemporaryDirectory(prefix='mainline-browser-policy-') as name:
         check_dispatch(Path(name), sys.argv[1] if len(sys.argv)>1 else None)
-    print(json.dumps({'sandbox_probe_cases': 5, 'gio_uri_readback': True, 'invalid_uri_rejected': True,
+    print(json.dumps({'sandbox_probe_cases': 7, 'gio_uri_readback': True, 'invalid_uri_rejected': True,
                       'missing_handler_reported': True, 'c_fallback_button': len(sys.argv)>1}))

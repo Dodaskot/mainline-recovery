@@ -518,6 +518,22 @@ static bool web_open_page(App*a){
     return a->web_fd>=0||web_tab_select(a,"");
 }
 
+static void web_navigate(App *a,const char *target){
+    if(web_open_page(a)){
+        char command[2050];snprintf(command,sizeof(command),"N%s",target);web_send(a,command);
+    }else{
+        copy(a->web_note,sizeof(a->web_note),"Web engine unavailable");
+#ifdef MAINLINE_SHELL
+        if(!desktop_mode)return;
+#else
+        return;
+#endif
+    }
+    a->web_mode=0;
+    copy(a->web_url,sizeof(a->web_url),target);
+    copy(a->web_tabs[a->web_tab].url,sizeof(a->web_tabs[0].url),target);
+}
+
 static void web_tab_new(App*a){
     web_tab_store(a);
     if(a->web_tab_count>=WEB_TABS){toast(a,T("Close a tab first: 12 is the most."));return;}
@@ -1055,9 +1071,15 @@ static void render_web(App *a){
 static void web_resume(App *a){
     web_tabs_init(a);
     const char*url=a->web_tabs[a->web_tab].url[0]?a->web_tabs[a->web_tab].url:a->web_last_url;
+    bool can_resume=!strncmp(url,"https://",8)||!strncmp(url,"http://",7);
+#ifdef MAINLINE_SHELL
+    /* A desktop entry can still contain the search or hostname the user
+       submitted when sandbox setup failed before the engine normalized it. */
+    if(desktop_mode)can_resume=!web_blank(url);
+#endif
     /* Only a web page opens again: the engine's own pages (its new tab page after a failed start,
        2026-11-21) are refused by the session and leave the tab on the interface's new tab page. */
-    if(strncmp(url,"https://",8)&&strncmp(url,"http://",7)){if(!web_blank(url)){a->web_tabs[a->web_tab].url[0]=0;a->web_url[0]=0;}return;}
+    if(!can_resume){if(!web_blank(url)){a->web_tabs[a->web_tab].url[0]=0;a->web_url[0]=0;}return;}
     if(a->web_fd>=0||!web_tab_select(a,url))return;
     copy(a->web_url,sizeof(a->web_url),url);copy(a->web_title,sizeof(a->web_title),a->web_tabs[a->web_tab].title);
 }
@@ -1098,8 +1120,7 @@ static bool web_action(App *a,int id){
         const char*url=web_shortcuts[id-A_WEB_SHORTCUT].url;
         a->web_mode=0;  /* the keyboard goes away, as when a link is followed (2026-11-21, #6) */
         if(!url){a->web_menu=false;return installer_action(a,A_WEB_CATALOG);}  /* the catalog: its own page */
-        if(web_open_page(a)){char cmd[2050];snprintf(cmd,sizeof(cmd),"N%s",url);web_send(a,cmd);copy(a->web_url,sizeof(a->web_url),url);copy(a->web_tabs[a->web_tab].url,sizeof(a->web_tabs[0].url),url);}
-        else copy(a->web_note,sizeof(a->web_note),"Web engine unavailable");
+        web_navigate(a,url);
     }
     else if(id==A_WEB_KEYBOARD)a->web_mode=2;
     else if(id==A_WEB_CLEAR)a->web_entry[0]=0;
@@ -1125,12 +1146,7 @@ static bool web_action(App *a,int id){
     else if(id==A_KB_SYMBOLS)a->kb_symbols=!a->kb_symbols;
     else if(id==A_KB_ENTER){
         if(a->web_mode==2)web_send(a,"KEnter");
-        else if(a->web_entry[0]){
-            if(web_open_page(a)){
-                char cmd[2050];snprintf(cmd,sizeof(cmd),"N%s",a->web_entry);web_send(a,cmd);
-                a->web_mode=0;copy(a->web_tabs[a->web_tab].url,sizeof(a->web_tabs[0].url),a->web_entry);copy(a->web_url,sizeof(a->web_url),a->web_entry);
-            }else copy(a->web_note,sizeof(a->web_note),"Web engine unavailable");
-        }
+        else if(a->web_entry[0])web_navigate(a,a->web_entry);
     }else if(id==A_KB_BACKSPACE){
         if(a->web_mode==2)web_send(a,"KBackspace");
         else a->web_entry[utf8_previous(a->web_entry,strlen(a->web_entry))]=0;

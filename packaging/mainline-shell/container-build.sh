@@ -106,6 +106,7 @@ esac
 /usr/bin/mainline-shell --help
 python3 -c 'import gi; gi.require_version("GtkLayerShell", "0.1"); from gi.repository import Gio, GtkLayerShell; assert Gio.AppInfo and GtkLayerShell'
 python3 -B /usr/lib/mainline-shell/desktop.py --help
+python3 -B -c "import sys; sys.path.insert(0, '/usr/lib/mainline-shell'); from browser_policy import address; assert address('example.test') == 'https://example.test'"
 python3 -B /usr/lib/mainline-shell/files.py --help
 python3 -B /usr/lib/mainline-shell/terminal.py --help
 test -r /usr/lib/mainline-shell/navigation.py

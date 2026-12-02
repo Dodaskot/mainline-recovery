@@ -78,8 +78,10 @@ def main():
              UI / 'test_desktop_policy.c', UI / 'json_min.c', *sources, '-o', binary,
              '-lm', '-pthread', *flags])
         run([binary, '--typography'])
-        run([sys.executable, '-B', ROOT / 'shell/tests/test_browser_policy.py', binary])
         if '--typography' in sys.argv:
+            return 0
+        run([sys.executable, '-B', ROOT / 'shell/tests/test_browser_policy.py', binary])
+        if '--browser' in sys.argv:
             return 0
         settings = build / 'config'
         settings.mkdir(mode=0o700)

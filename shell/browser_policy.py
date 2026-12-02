@@ -40,5 +40,7 @@ def sandbox_permission_denied():
     except (OSError, subprocess.TimeoutExpired):
         return False
     return result.returncode != 0 and any(
-        line.startswith(b'bwrap:') and (b'Permission denied' in line or b'Operation not permitted' in line)
+        line.startswith(b'bwrap:') and not line.startswith(b'bwrap: execvp ') and
+        (b'Permission denied' in line or b'Operation not permitted' in line or
+         b'No permissions to create new namespace' in line)
         for line in result.stderr.splitlines())
