@@ -1,0 +1,27 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Selected by a display manager, or started explicitly from a logged-in TTY.
+set -eu
+if [ "$(id -u)" -eq 0 ]; then
+    echo "Mainline Shell must run as your desktop user, not root." >&2
+    exit 1
+fi
+command -v sway >/dev/null 2>&1 || { echo "Install Sway to start this session." >&2; exit 1; }
+config=${MAINLINE_SHELL_SESSION_CONFIG:-/usr/share/mainline-shell/sway.conf}
+[ -r "$config" ] || { echo "Missing Mainline Shell session configuration: $config" >&2; exit 1; }
+# A nested preview has its own bus and must not replace the outer session's
+# systemd/DBus activation environment.
+if [ -n "${WAYLAND_DISPLAY-}" ] || [ -n "${DISPLAY-}" ]; then
+    MAINLINE_SHELL_NESTED=1
+else
+    MAINLINE_SHELL_NESTED=0
+fi
+XDG_CURRENT_DESKTOP=Mainline:Sway
+XDG_SESSION_DESKTOP=mainline-shell
+XDG_SESSION_TYPE=wayland
+MAINLINE_SHELL_SESSION=1
+export MAINLINE_SHELL_NESTED XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE MAINLINE_SHELL_SESSION
+if [ "$MAINLINE_SHELL_NESTED" -eq 1 ] || [ -z "${DBUS_SESSION_BUS_ADDRESS-}" ]; then
+    exec dbus-run-session -- sway --config "$config" "$@"
+fi
+exec sway --config "$config" "$@"

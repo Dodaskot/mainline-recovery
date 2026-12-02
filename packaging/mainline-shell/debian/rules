@@ -1,0 +1,18 @@
+#!/usr/bin/make -f
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export PYTHONDONTWRITEBYTECODE = 1
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	$(MAKE) -C ui wayland
+
+override_dh_auto_test:
+	./ui/mainline-shell --help
+
+override_dh_auto_install:
+	sh packaging/mainline-shell/stage.sh "$(CURDIR)/debian/mainline-shell" /usr
+
+override_dh_auto_clean:
+	rm -f ui/mainline-shell ui/mainline-shell-glass-gpu

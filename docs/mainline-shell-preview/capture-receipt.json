@@ -1,0 +1,93 @@
+{
+  "ok": true,
+  "binary_sha256": "6bcdffa69ed34b36f21fbe8eff81daea63146f016593eb3cb15305c68a647e1e",
+  "catalog": "isolated XDG desktop entries for installed Weston demos",
+  "events": [
+    {
+      "capture": "home-daylight.png",
+      "sha256": "094f72b979db4d5d673f3f8a6632ee4e9e45b3b754b6e7b3004c8e65fe80c4a5",
+      "size": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "virtual_pointer": [
+        142,
+        464
+      ],
+      "ok": true
+    },
+    {
+      "capture": "applications-daylight.png",
+      "sha256": "0dd286ce7124b452567eeee07d6f3ef652bc05d4325385dd7488d9c63f388f30",
+      "size": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "virtual_pointer": [
+        397,
+        464
+      ],
+      "ok": true
+    },
+    {
+      "capture": "tasks-daylight.png",
+      "sha256": "872680f327c192e9a26d5b60a840db9647fb3e0a61264b406b9d703a21c2a46c",
+      "size": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "virtual_pointer": [
+        180,
+        245
+      ],
+      "ok": true
+    },
+    {
+      "capture": "external-window.png",
+      "sha256": "47650a847c72248db7f5cb5318937524cea9d06e41817bd82fe21bad70f0530e",
+      "size": [
+        1080,
+        2400
+      ]
+    },
+    {
+      "focused_external_app": "org.freedesktop.weston.simple-shm"
+    },
+    {
+      "virtual_pointer": [
+        397,
+        464
+      ],
+      "ok": true
+    },
+    {
+      "virtual_pointer": [
+        474,
+        245
+      ],
+      "ok": true
+    },
+    {
+      "external_close_exit": 0
+    },
+    {
+      "capture": "tasks-after-close.png",
+      "sha256": "7ef4b4eefc2d09f316f9f588863715c8cceb73917327d70b6a98ecef6cfdb702",
+      "size": [
+        1080,
+        2400
+      ]
+    }
+  ],
+  "capture_method": "Real Sway headless compositor screenshots via grim, 1080x2400 output, integer scale 2, Daylight theme, max effects; isolated XDG application catalog.",
+  "screenshots": {
+    "home.png": "home-daylight.png",
+    "apps.png": "applications-daylight.png"
+  }
+}

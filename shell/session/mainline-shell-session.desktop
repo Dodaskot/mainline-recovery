@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Mainline Shell (Development)
+Name[uk]=Mainline Shell (розробка)
+Comment=Mobile shell development session using Sway
+Exec=mainline-shell-session
+TryExec=mainline-shell-session

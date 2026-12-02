@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# A normal launch is an xdg-shell window; a dedicated session adds --shell.
+set -eu
+libdir=${MAINLINE_SHELL_LIBDIR:-/usr/lib/mainline-shell}
+helper=${MAINLINE_SHELL_HELPER:-$libdir/desktop.py}
+export MAINLINE_SHELL_LIBDIR="$libdir" MAINLINE_SHELL_HELPER="$helper"
+exec "$libdir/mainline-shell" --wayland --shell-helper "$helper" "$@"

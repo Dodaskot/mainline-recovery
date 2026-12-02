@@ -1,0 +1,203 @@
+name: Mainline Shell development packages
+
+on:
+  push:
+    branches: [feature/mainline-shell-wayland-20261201]
+    tags: ['shell-v*']
+    paths:
+      - 'ui/**'
+      - 'shell/**'
+      - 'terminal.py'
+      - 'operation_lock.py'
+      - 'packaging/mainline-shell/**'
+      - 'docs/mainline-shell*'
+      - '.github/workflows/mainline-shell.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a development prerelease after every build passes
+        type: boolean
+        default: false
+      release_tag:
+        description: New immutable prerelease tag
+        type: string
+        default: shell-v0.1.0-preview1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mainline-shell-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    name: Desktop policy and Wayland input
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build prerequisites in the ephemeral test runner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+            libwayland-dev libxkbcommon-dev libdrm-dev wayland-protocols \
+            python3 python3-gi gir1.2-glib-2.0
+      - name: Check desktop policy, file transactions, user PTY and Wayland input
+        env:
+          PYTHONNOUSERSITE: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          /usr/bin/python3 -B shell/tests/run_desktop_policy.py
+          make -C ui wayland-input-test CFLAGS='-O0 -Wall -Wextra -Werror -Wno-format-truncation'
+
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: debian-13-amd64, runner: ubuntu-24.04, image: 'debian:trixie' }
+          - { target: debian-13-arm64, runner: ubuntu-24.04-arm, image: 'debian:trixie' }
+          - { target: mobian-13-arm64, runner: ubuntu-24.04-arm, image: 'debian:trixie' }
+          - { target: ubuntu-24.04-amd64, runner: ubuntu-24.04, image: 'ubuntu:24.04' }
+          - { target: ubuntu-24.04-arm64, runner: ubuntu-24.04-arm, image: 'ubuntu:24.04' }
+          - { target: ubuntu-26.04-arm64, runner: ubuntu-24.04-arm, image: 'ubuntu:26.04' }
+          - { target: fedora-45-amd64, runner: ubuntu-24.04, image: 'registry.fedoraproject.org/fedora:45' }
+          - { target: fedora-45-arm64, runner: ubuntu-24.04-arm, image: 'registry.fedoraproject.org/fedora:45' }
+          - { target: archlinux-amd64, runner: ubuntu-24.04, image: 'archlinux:base-devel' }
+          - { target: archlinuxarm-arm64, runner: ubuntu-24.04-arm, rootfs: archlinuxarm }
+          - { target: manjaro-arm64, runner: ubuntu-24.04-arm, rootfs: manjaro }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify and import the Arch Linux ARM root filesystem
+        if: matrix.rootfs == 'archlinuxarm'
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz
+          curl -fL --retry 4 -o rootfs.tar.gz "$base"
+          curl -fL --retry 4 -o rootfs.tar.gz.sig "$base.sig"
+          mkdir -m700 "$RUNNER_TEMP/gnupg"
+          gpg --batch --homedir "$RUNNER_TEMP/gnupg" --import keys/archlinuxarm.asc
+          gpg --batch --homedir "$RUNNER_TEMP/gnupg" --verify rootfs.tar.gz.sig rootfs.tar.gz
+          docker import rootfs.tar.gz mainline-shell-build:latest
+          rm rootfs.tar.gz rootfs.tar.gz.sig
+
+      - name: Verify and import the Manjaro ARM root filesystem
+        if: matrix.rootfs == 'manjaro'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Immutable release and SHA256 from GitHub's release-asset digest, verified 2026-12-01.
+          base=https://github.com/manjaro-arm/rootfs/releases/download/20261102/Manjaro-ARM-aarch64-latest.tar.gz
+          curl -fL --retry 4 -o rootfs.tar.gz "$base"
+          echo '9840d044552f5af222d040fd444361fbbb6406d9a9bcbe9f7d08263875686b26  rootfs.tar.gz' | sha256sum -c -
+          docker import rootfs.tar.gz mainline-shell-build:latest
+          rm rootfs.tar.gz
+
+      - name: Build native package in an isolated target system
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          image="$IMAGE"
+          test -n "$image" || image=mainline-shell-build:latest
+          mkdir -p "$RUNNER_TEMP/mainline-shell-out"
+          docker run --rm -e MAINLINE_SHELL_BUILD_CONTAINER=1 \
+            -v "$PWD:/src:ro" -v "$RUNNER_TEMP/mainline-shell-out:/out" \
+            "$image" sh /src/packaging/mainline-shell/container-build.sh "$TARGET"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mainline-shell-${{ matrix.target }}
+          path: ${{ runner.temp }}/mainline-shell-out/
+          if-no-files-found: error
+
+  publish:
+    needs: [build, regression]
+    # The first feature-branch publication is authorized by the owner. Later branch
+    # commits publish only with an explicit [shell-release] marker; ordinary CI does not.
+    if: ${{ needs.build.result == 'success' && needs.regression.result == 'success' && (startsWith(github.ref, 'refs/tags/shell-v') || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.ref == 'refs/heads/feature/mainline-shell-wayland-20261201' && (github.event.created || contains(github.event.head_commit.message, '[shell-release]')))) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mainline-shell-*
+          path: artifacts
+      - name: Collect immutable release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir release
+          python3 - <<'PY'
+          import hashlib, json, pathlib, shutil, tarfile
+          output = pathlib.Path('release')
+          entries = []
+          versions = set()
+          source_hash = None
+          for manifest in sorted(pathlib.Path('artifacts').rglob('packages.json')):
+              data = json.loads(manifest.read_text())
+              versions.add(data['version'])
+              for package in data['packages']:
+                  path = manifest.parent / package['file']
+                  digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                  if digest != package['sha256']:
+                      raise SystemExit('Artifact digest mismatch: ' + str(path))
+                  name = data['target'] + '_' + path.name
+                  shutil.copyfile(path, output / name)
+                  entries.append(dict(package, file=name, target=data['target'], architecture=data['architecture']))
+          if not entries or len(versions) != 1:
+              raise SystemExit('Missing packages or inconsistent versions')
+          for path in sorted(pathlib.Path('artifacts').rglob('mainline-shell-*.tar.xz')):
+              with tarfile.open(path, 'r:xz') as source:
+                  info = source.extractfile(path.name.removesuffix('.tar.xz') + '/SOURCE_MANIFEST.json').read()
+              digest = hashlib.sha256(info).hexdigest()
+              if source_hash is not None and digest != source_hash:
+                  raise SystemExit('Target jobs used different source content')
+              if source_hash is None:
+                  shutil.copyfile(path, output / path.name)
+              source_hash = digest
+          (output / 'packages.json').write_text(json.dumps({'schema':'mainline-shell.release.v1','version':versions.pop(),'packages':entries}, indent=2) + '\n')
+          with (output / 'SHA256SUMS').open('w') as stream:
+              for path in sorted(output.iterdir()):
+                  if path.name != 'SHA256SUMS':
+                      stream.write(hashlib.sha256(path.read_bytes()).hexdigest() + '  ' + path.name + '\n')
+          PY
+      - name: Publish explicitly marked development preview
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tag="$INPUT_TAG"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+              tag="${GITHUB_REF#refs/tags/}"
+          elif [[ -z "$tag" ]]; then
+              version=$(python3 -c 'import json; print(json.load(open("release/packages.json"))["version"])')
+              tag="shell-v${version}-preview-${GITHUB_SHA:0:8}"
+          fi
+          [[ "$tag" =~ ^shell-v[0-9][A-Za-z0-9._-]*$ ]] || exit 2
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release already exists; choose a new tag instead of replacing its assets." >&2
+              exit 1
+          fi
+          cat > notes.md <<'EOF'
+          Development preview of the existing Recovery UI adapted to a regular Wayland user session.
+          Includes a separate Sway session and native package files. This is not a feature-complete
+          Plasma Mobile or Android replacement. No recovery image, flashing service, or system
+          display-manager configuration is installed. See the UI audit and package manifest.
+          These files do not establish APT/DNF/pacman repositories or an AUR publication.
+          EOF
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Mainline Shell development preview" --notes-file notes.md release/*

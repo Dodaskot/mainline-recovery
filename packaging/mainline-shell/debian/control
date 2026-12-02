@@ -1,0 +1,19 @@
+Source: mainline-shell
+Section: x11
+Priority: optional
+Maintainer: Dodaskot <86083703+Dodaskot@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), pkg-config, libwayland-dev, libxkbcommon-dev, libdrm-dev, wayland-protocols, python3
+Standards-Version: 4.7.0
+Homepage: https://github.com/Dodaskot/mainline-recovery
+Rules-Requires-Root: no
+
+Package: mainline-shell
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, python3, python3-gi, gir1.2-glib-2.0, libglib2.0-bin, dbus-daemon, sway, libegl1, libgles2
+Recommends: libgl1-mesa-dri, foot, fonts-dejavu-core, dbus-user-session
+Suggests: network-manager, bluez, wireplumber, policykit-1
+Description: Recovery UI adapted to Wayland (development preview)
+ Reuses the existing Mainline Recovery drawing code, themes and widgets inside
+ a normal user Wayland session. Includes an optional dedicated Sway session.
+ This is a development preview, not a feature-complete mobile environment.
+ It does not install recovery flashing or disk-formatting services.

@@ -1,0 +1,59 @@
+Name:           mainline-shell
+Version:        0.1.0
+Release:        1%{?dist}
+Summary:        Recovery UI adapted to Wayland (development preview)
+License:        MIT AND OFL-1.1 AND Apache-2.0 AND Bitstream-Vera
+URL:            https://github.com/Dodaskot/mainline-recovery
+Source0:        mainline-shell-%{version}.tar.xz
+BuildRequires:  gcc
+BuildRequires:  make
+BuildRequires:  pkgconfig(wayland-client)
+BuildRequires:  pkgconfig(xkbcommon)
+BuildRequires:  pkgconfig(libdrm)
+BuildRequires:  wayland-protocols-devel
+BuildRequires:  python3
+Requires:       python3
+Requires:       python3-gobject
+Requires:       /usr/bin/gio
+Requires:       /usr/bin/dbus-run-session
+Requires:       sway
+Requires:       libglvnd-egl
+Requires:       libglvnd-gles
+Recommends:     mesa-dri-drivers
+Recommends:     foot
+Suggests:       NetworkManager-wifi
+Suggests:       bluez
+Suggests:       wireplumber
+
+%description
+Reuses Mainline Recovery's drawing code, themes and widgets in an ordinary
+user Wayland session. Includes a separate Sway session entry. This is a
+development preview, not a feature-complete mobile environment. Recovery
+flashing and disk-formatting services are not installed.
+
+%prep
+%autosetup
+
+%build
+%make_build -C ui wayland
+
+%check
+./ui/mainline-shell --help
+
+%install
+sh packaging/mainline-shell/stage.sh "%{buildroot}" /usr
+
+%files
+%{_bindir}/mainline-shell
+%{_bindir}/mainline-shell-session
+/usr/lib/mainline-shell/
+%{_datadir}/mainline-shell/
+%{_datadir}/applications/org.dodaskot.MainlineShell.desktop
+%{_datadir}/wayland-sessions/mainline-shell.desktop
+%{_datadir}/icons/hicolor/scalable/apps/mainline-shell.svg
+%{_datadir}/doc/mainline-shell/
+%license %{_datadir}/licenses/mainline-shell/
+
+%changelog
+* Tue Dec 01 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.0-1
+- Initial development preview.

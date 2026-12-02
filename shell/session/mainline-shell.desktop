@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Mainline Shell Preview
+Name[uk]=Попередня версія Mainline Shell
+Comment=Explore the Recovery interface adapted to a regular Wayland window
+Comment[uk]=Інтерфейс Recovery у звичайному вікні Wayland
+Exec=mainline-shell
+TryExec=mainline-shell
+Icon=mainline-shell
+Terminal=false
+Categories=System;
+StartupNotify=false
+Keywords=Wayland;Mobile;Shell;Recovery;

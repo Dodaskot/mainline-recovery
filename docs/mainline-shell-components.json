@@ -1,0 +1,1987 @@
+{
+  "schema": "mainline-shell.components.v1",
+  "audit_date": "2026-12-01",
+  "source_commit": "e245af36260c588338debaebdff7b7cb007ec496",
+  "source": "ui/recovery_ui.c enum Screen",
+  "scope": "101 recovery UI screens at immutable baseline; migration classifications, not claims of shell functionality.",
+  "validation": {
+    "screen_enum_count": 101,
+    "mapped_screen_count": 101,
+    "status_counts": {
+      "reuse": 13,
+      "adapt": 28,
+      "recovery-only": 60
+    },
+    "source_inspection": true,
+    "new_device_tests_run_by_auditor": false,
+    "scope": "immutable baseline screen inventory; runtime evidence for the new port is separate under migration_verification",
+    "baseline_runtime_retests_run_by_auditor": false
+  },
+  "status_definitions": {
+    "reuse": "Renderer/widget/state logic is reusable; presentation, storage and operation adapters may still change. Does not mean delivered desktop support.",
+    "adapt": "Keep existing UI and behavior, replace recovery-specific services or extend it for the user session.",
+    "recovery-only": "Preserve in recovery/maintenance application; do not activate destructive or privileged recovery operations in the regular desktop shell."
+  },
+  "public_builtin_themes": [
+    "graphite",
+    "daylight",
+    "aurora",
+    "amoled"
+  ],
+  "private_asset_exclusions": [
+    "ui/font_w7.h",
+    "private Windows 7/Aero theme files and wallpaper/screenshots"
+  ],
+  "languages": [
+    "en",
+    "uk",
+    "de",
+    "es",
+    "fr",
+    "pl"
+  ],
+  "catalog_at_baseline": [
+    {
+      "id": "debian-13",
+      "name": "Debian",
+      "version": "13 trixie",
+      "family": "debian",
+      "package_manager": "apt"
+    },
+    {
+      "id": "ubuntu-26.04",
+      "name": "Ubuntu Server",
+      "version": "26.04 LTS",
+      "family": "ubuntu",
+      "package_manager": "apt"
+    },
+    {
+      "id": "ubuntu-24.04",
+      "name": "Ubuntu Server",
+      "version": "24.04 LTS",
+      "family": "ubuntu",
+      "package_manager": "apt"
+    },
+    {
+      "id": "fedora-45",
+      "name": "Fedora Cloud Base",
+      "version": "45",
+      "family": "fedora",
+      "package_manager": "dnf"
+    },
+    {
+      "id": "archlinuxarm",
+      "name": "Arch Linux ARM",
+      "version": "aarch64",
+      "family": "arch",
+      "package_manager": "pacman"
+    },
+    {
+      "id": "manjaro-minimal",
+      "name": "Manjaro ARM Minimal",
+      "version": "20261012",
+      "family": "manjaro",
+      "package_manager": "pacman"
+    },
+    {
+      "id": "manjaro-phosh",
+      "name": "Manjaro ARM Phosh",
+      "version": "beta37",
+      "family": "manjaro",
+      "package_manager": "pacman"
+    },
+    {
+      "id": "manjaro-plasma",
+      "name": "Manjaro ARM Plasma Mobile",
+      "version": "beta16",
+      "family": "manjaro",
+      "package_manager": "pacman"
+    },
+    {
+      "id": "mobian-phosh",
+      "name": "Mobian",
+      "version": "13 Phosh",
+      "family": "mobian",
+      "package_manager": "apt"
+    },
+    {
+      "id": "mobian-plasma",
+      "name": "Mobian",
+      "version": "13 Plasma Mobile",
+      "family": "mobian",
+      "package_manager": "apt"
+    }
+  ],
+  "screens": [
+    {
+      "screen": "HOME",
+      "group": "shell",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/shell_ui.h",
+        "ui/recovery_ui.c"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти розкладку та компоненти; додати програми поточної Linux-сесії замість recovery home actions.",
+      "required_integration": "XDG applications, compositor, user settings"
+    },
+    {
+      "screen": "SPLASH",
+      "group": "shell",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/shell_ui.h",
+        "ui/recovery_ui.c"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти розкладку та компоненти; додати програми поточної Linux-сесії замість recovery home actions.",
+      "required_integration": "XDG applications, compositor, user settings"
+    },
+    {
+      "screen": "FLASH",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "FLASH_REVIEW",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "LANGUAGE",
+      "group": "appearance",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/theme.h",
+        "ui/theme_editor.h",
+        "ui/theme_files.h",
+        "ui/recovery_ui.c",
+        "ui/gpu/glass_gpu.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти renderer, мови, кольори, контролери й формати тем; приватні Windows assets не включати.",
+      "required_integration": "XDG config/data, Wayland presentation"
+    },
+    {
+      "screen": "THEME",
+      "group": "appearance",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/theme.h",
+        "ui/theme_editor.h",
+        "ui/theme_files.h",
+        "ui/recovery_ui.c",
+        "ui/gpu/glass_gpu.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти renderer, мови, кольори, контролери й формати тем; приватні Windows assets не включати.",
+      "required_integration": "XDG config/data, Wayland presentation"
+    },
+    {
+      "screen": "TERMINAL_THEME",
+      "group": "appearance",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/theme.h",
+        "ui/theme_editor.h",
+        "ui/theme_files.h",
+        "ui/recovery_ui.c",
+        "ui/gpu/glass_gpu.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти renderer, мови, кольори, контролери й формати тем; приватні Windows assets не включати.",
+      "required_integration": "XDG config/data, Wayland presentation"
+    },
+    {
+      "screen": "ANIMATIONS",
+      "group": "appearance",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/theme.h",
+        "ui/theme_editor.h",
+        "ui/theme_files.h",
+        "ui/recovery_ui.c",
+        "ui/gpu/glass_gpu.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти renderer, мови, кольори, контролери й формати тем; приватні Windows assets не включати.",
+      "required_integration": "XDG config/data, Wayland presentation"
+    },
+    {
+      "screen": "LOCKSCREEN",
+      "group": "lock",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "settings.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти вигляд; замінити recovery auth на PAM і compositor session lock.",
+      "required_integration": "PAM, ext-session-lock-v1 or compositor-native lock"
+    },
+    {
+      "screen": "ACCESS_REQUEST",
+      "group": "access_recovery",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/adb_ui.h",
+        "access_gate.py",
+        "ui/recovery_ui.c"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Залишити в recovery maintenance mode; не відкривати root/ADB доступ із desktop shell.",
+      "required_integration": "recovery access gate"
+    },
+    {
+      "screen": "OS_MENU",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "SYSTEMS_SETUP",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "BACKUP",
+      "group": "backup_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/copies_ui.h",
+        "ui/identity_ui.h",
+        "backend/",
+        "identity_backup.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти всі backup/restore/verify та identity workflows у recovery; generic widgets можна ділити з оболонкою.",
+      "required_integration": "recovery block/backup backend"
+    },
+    {
+      "screen": "LIST",
+      "group": "backup_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/copies_ui.h",
+        "ui/identity_ui.h",
+        "backend/",
+        "identity_backup.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти всі backup/restore/verify та identity workflows у recovery; generic widgets можна ділити з оболонкою.",
+      "required_integration": "recovery block/backup backend"
+    },
+    {
+      "screen": "DETAIL",
+      "group": "backup_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/copies_ui.h",
+        "ui/identity_ui.h",
+        "backend/",
+        "identity_backup.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти всі backup/restore/verify та identity workflows у recovery; generic widgets можна ділити з оболонкою.",
+      "required_integration": "recovery block/backup backend"
+    },
+    {
+      "screen": "PLAN",
+      "group": "backup_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/copies_ui.h",
+        "ui/identity_ui.h",
+        "backend/",
+        "identity_backup.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти всі backup/restore/verify та identity workflows у recovery; generic widgets можна ділити з оболонкою.",
+      "required_integration": "recovery block/backup backend"
+    },
+    {
+      "screen": "PROGRESS",
+      "group": "jobs",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/shell_ui.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти показ справжнього прогресу й результатів; desktop jobs повинні повертати перевірений власний контракт.",
+      "required_integration": "user job execution"
+    },
+    {
+      "screen": "RESULT",
+      "group": "jobs",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/shell_ui.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти показ справжнього прогресу й результатів; desktop jobs повинні повертати перевірений власний контракт.",
+      "required_integration": "user job execution"
+    },
+    {
+      "screen": "STORAGE",
+      "group": "files",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/automount_ui.h",
+        "filesystem.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
+      "required_integration": "user filesystem, UDisks2, XDG user dirs"
+    },
+    {
+      "screen": "SYSTEM",
+      "group": "system",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "sysinfo.py",
+        "management.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Читати стан поточної системи; diagnostics експортують лише дозволені користувачеві журнали.",
+      "required_integration": "procfs/sysfs read, journal access"
+    },
+    {
+      "screen": "POWER",
+      "group": "power_display",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "display.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти форми й підтвердження; замінити supervisor exit codes і прямий DRM/sysfs control.",
+      "required_integration": "logind, compositor output management, UPower/backlight"
+    },
+    {
+      "screen": "POWER_CONFIRM",
+      "group": "power_display",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "display.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти форми й підтвердження; замінити supervisor exit codes і прямий DRM/sysfs control.",
+      "required_integration": "logind, compositor output management, UPower/backlight"
+    },
+    {
+      "screen": "POWER_MENU",
+      "group": "power_display",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "display.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти форми й підтвердження; замінити supervisor exit codes і прямий DRM/sysfs control.",
+      "required_integration": "logind, compositor output management, UPower/backlight"
+    },
+    {
+      "screen": "TOOLS",
+      "group": "shell",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/shell_ui.h",
+        "ui/recovery_ui.c"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти розкладку та компоненти; додати програми поточної Linux-сесії замість recovery home actions.",
+      "required_integration": "XDG applications, compositor, user settings"
+    },
+    {
+      "screen": "TOOLS_EXPORT",
+      "group": "system",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "sysinfo.py",
+        "management.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Читати стан поточної системи; diagnostics експортують лише дозволені користувачеві журнали.",
+      "required_integration": "procfs/sysfs read, journal access"
+    },
+    {
+      "screen": "DISPLAY_SETTINGS",
+      "group": "power_display",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "display.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти форми й підтвердження; замінити supervisor exit codes і прямий DRM/sysfs control.",
+      "required_integration": "logind, compositor output management, UPower/backlight"
+    },
+    {
+      "screen": "PREPARE_FILESYSTEM",
+      "group": "backup_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/copies_ui.h",
+        "ui/identity_ui.h",
+        "backend/",
+        "identity_backup.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти всі backup/restore/verify та identity workflows у recovery; generic widgets можна ділити з оболонкою.",
+      "required_integration": "recovery block/backup backend"
+    },
+    {
+      "screen": "USB_FILES",
+      "group": "usb",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "usb_files.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Показувати лише за наявності підтримуваного USB gadget service; desktop session не налаштовує gadget як root.",
+      "required_integration": "optional privileged USB broker"
+    },
+    {
+      "screen": "TERMINAL",
+      "group": "terminal",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/terminal_ui.h",
+        "ui/terminal_model.h",
+        "terminal.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти ANSI/UTF-8 terminal model; PTY належить поточному користувачеві.",
+      "required_integration": "user PTY, user shell"
+    },
+    {
+      "screen": "SYSTEMS",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "SYSTEMS_PLAN",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "SYSTEMS_RECOVER",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "INSTALL",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "INSTALL_PLAN",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "INSTALL_RESULT",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "FILE_VOLUMES",
+      "group": "files",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/automount_ui.h",
+        "filesystem.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
+      "required_integration": "user filesystem, UDisks2, XDG user dirs"
+    },
+    {
+      "screen": "FILE_VOLUME",
+      "group": "files",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/automount_ui.h",
+        "filesystem.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
+      "required_integration": "user filesystem, UDisks2, XDG user dirs"
+    },
+    {
+      "screen": "FILE_BROWSER",
+      "group": "files",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/automount_ui.h",
+        "filesystem.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
+      "required_integration": "user filesystem, UDisks2, XDG user dirs"
+    },
+    {
+      "screen": "FILE_INFO",
+      "group": "files",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/automount_ui.h",
+        "filesystem.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
+      "required_integration": "user filesystem, UDisks2, XDG user dirs"
+    },
+    {
+      "screen": "FILE_TEXT",
+      "group": "files",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/automount_ui.h",
+        "filesystem.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
+      "required_integration": "user filesystem, UDisks2, XDG user dirs"
+    },
+    {
+      "screen": "FILE_EDIT",
+      "group": "files",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/automount_ui.h",
+        "filesystem.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
+      "required_integration": "user filesystem, UDisks2, XDG user dirs"
+    },
+    {
+      "screen": "FILE_PROMPT",
+      "group": "file_dialogs",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/recovery_ui.c"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти UTF-8 prompt, hold confirmation і захист незбереженого редактора.",
+      "required_integration": "user filesystem operation results"
+    },
+    {
+      "screen": "FILE_CONFIRM",
+      "group": "file_dialogs",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/recovery_ui.c"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти UTF-8 prompt, hold confirmation і захист незбереженого редактора.",
+      "required_integration": "user filesystem operation results"
+    },
+    {
+      "screen": "FILE_DISCARD",
+      "group": "file_dialogs",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/recovery_ui.c"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти UTF-8 prompt, hold confirmation і захист незбереженого редактора.",
+      "required_integration": "user filesystem operation results"
+    },
+    {
+      "screen": "SYSTEMS_EXTRAS",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "SYSTEMS_DONE",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "WIFI",
+      "group": "network",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/wifi_ui.h",
+        "ui/bluetooth_ui.h",
+        "wifi.py",
+        "media_service.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти списки й pairing UI; не стартувати паралельні wpa_supplicant/BlueZ у chroot.",
+      "required_integration": "NetworkManager, system BlueZ"
+    },
+    {
+      "screen": "SYSTEMS_NEW",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "SYSTEMS_CATALOG",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "SYSTEMS_APP_LIST",
+      "group": "app_packages",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/packages_ui.h",
+        "ui/systems_ui.h",
+        "distro.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Поточний код обирає пакети чужого rootfs; окремо адаптувати як frontend пакетів поточної системи, не називати готовим launcher.",
+      "required_integration": "PackageKit/native package adapter, policy broker"
+    },
+    {
+      "screen": "SYSTEMS_SEARCH",
+      "group": "app_packages",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/packages_ui.h",
+        "ui/systems_ui.h",
+        "distro.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Поточний код обирає пакети чужого rootfs; окремо адаптувати як frontend пакетів поточної системи, не називати готовим launcher.",
+      "required_integration": "PackageKit/native package adapter, policy broker"
+    },
+    {
+      "screen": "IDENTITY",
+      "group": "backup_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/copies_ui.h",
+        "ui/identity_ui.h",
+        "backend/",
+        "identity_backup.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти всі backup/restore/verify та identity workflows у recovery; generic widgets можна ділити з оболонкою.",
+      "required_integration": "recovery block/backup backend"
+    },
+    {
+      "screen": "IDENTITY_RESTORE",
+      "group": "backup_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/copies_ui.h",
+        "ui/identity_ui.h",
+        "backend/",
+        "identity_backup.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти всі backup/restore/verify та identity workflows у recovery; generic widgets можна ділити з оболонкою.",
+      "required_integration": "recovery block/backup backend"
+    },
+    {
+      "screen": "SYSTEMS_SHELLS",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "SYSTEMS_LOCALE",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "SYSTEMS_TIMEZONE",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "SYSTEMS_REMOVE",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "SYSTEMS_IMAGES",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "ADB_REQUEST",
+      "group": "access_recovery",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/adb_ui.h",
+        "access_gate.py",
+        "ui/recovery_ui.c"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Залишити в recovery maintenance mode; не відкривати root/ADB доступ із desktop shell.",
+      "required_integration": "recovery access gate"
+    },
+    {
+      "screen": "APLAN",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "FLASH_SUPER",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "ICON_SHEET",
+      "group": "appearance",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/theme.h",
+        "ui/theme_editor.h",
+        "ui/theme_files.h",
+        "ui/recovery_ui.c",
+        "ui/gpu/glass_gpu.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти renderer, мови, кольори, контролери й формати тем; приватні Windows assets не включати.",
+      "required_integration": "XDG config/data, Wayland presentation"
+    },
+    {
+      "screen": "WIPE",
+      "group": "wipe_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/wipe_ui.h",
+        "filesystem.py",
+        "format_authorization.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти лише в явному recovery maintenance mode з backend authorisation.",
+      "required_integration": "recovery block/filesystem backend"
+    },
+    {
+      "screen": "WIPE_REVIEW",
+      "group": "wipe_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/wipe_ui.h",
+        "filesystem.py",
+        "format_authorization.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти лише в явному recovery maintenance mode з backend authorisation.",
+      "required_integration": "recovery block/filesystem backend"
+    },
+    {
+      "screen": "ANDROID_MENU",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "SAMSUNG_REVIEW",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "ANDROID_IMAGE",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "LINUX_DATA",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "LINUX_DATA_RESTORE",
+      "group": "linux_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/systems_ui.h",
+        "ui/shells_ui.h",
+        "ui/linuxdata_ui.h",
+        "distro.py",
+        "linux_data.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як окремий maintenance frontend; не виконувати offline rootfs provisioning над активною системою оболонки.",
+      "required_integration": "recovery backend / explicit administration application"
+    },
+    {
+      "screen": "ROOT_PAGE",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "ZIP_REVIEW",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "CARD_PAGE",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "COPY_DETAIL",
+      "group": "backup_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/copies_ui.h",
+        "ui/identity_ui.h",
+        "backend/",
+        "identity_backup.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти всі backup/restore/verify та identity workflows у recovery; generic widgets можна ділити з оболонкою.",
+      "required_integration": "recovery block/backup backend"
+    },
+    {
+      "screen": "ANDROID_LOG",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "UPDATES",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "FLASH_MEMBERS",
+      "group": "flash_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/flash_ui.h",
+        "ui/install_ui.h",
+        "ui/android_plan_ui.h",
+        "ui/card_ui.h",
+        "ui/updates_ui.h",
+        "flash.py",
+        "install.py",
+        "updates.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Firmware, images, root і recovery update — окрема maintenance capability; не належить звичайному launcher.",
+      "required_integration": "recovery verified storage/flash backend"
+    },
+    {
+      "screen": "ANDROID_BACKUP_CHOICE",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_DATA_BACKUP",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_PASSWORD_SETTINGS",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_COMPAT",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_MODULES",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_MODULE_DETAIL",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_MODULE_CONFIRM",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_MEDIA_BACKUP",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_MEDIA_RESTORE",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_TWRP_REVIEW",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "WIPE_VOLUMES",
+      "group": "wipe_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/wipe_ui.h",
+        "filesystem.py",
+        "format_authorization.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти лише в явному recovery maintenance mode з backend authorisation.",
+      "required_integration": "recovery block/filesystem backend"
+    },
+    {
+      "screen": "WIPE_VOLUME",
+      "group": "wipe_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/wipe_ui.h",
+        "filesystem.py",
+        "format_authorization.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти лише в явному recovery maintenance mode з backend authorisation.",
+      "required_integration": "recovery block/filesystem backend"
+    },
+    {
+      "screen": "WIPE_DALVIK",
+      "group": "wipe_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/wipe_ui.h",
+        "filesystem.py",
+        "format_authorization.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти лише в явному recovery maintenance mode з backend authorisation.",
+      "required_integration": "recovery block/filesystem backend"
+    },
+    {
+      "screen": "WEB_BROWSER",
+      "group": "browser",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/web_ui.h",
+        "ui/web_compositor.c",
+        "web_session.py",
+        "web_launch.py",
+        "web_signins.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти browser chrome; runtime та input/presentation adapter мають працювати як користувач.",
+      "required_integration": "native browser runtime, Wayland or existing controlled browser bridge"
+    },
+    {
+      "screen": "THEME_EDITOR",
+      "group": "appearance",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/theme.h",
+        "ui/theme_editor.h",
+        "ui/theme_files.h",
+        "ui/recovery_ui.c",
+        "ui/gpu/glass_gpu.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти renderer, мови, кольори, контролери й формати тем; приватні Windows assets не включати.",
+      "required_integration": "XDG config/data, Wayland presentation"
+    },
+    {
+      "screen": "ANDROID_APP_BACKUP_PICK",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_MIGRATE_OPTIONS",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "ANDROID_SWITCH",
+      "group": "android_maintenance",
+      "migration_status": "recovery-only",
+      "source_files": [
+        "ui/android_ui.h",
+        "ui/android_tools_ui.h",
+        "ui/android_data_backup_ui.h",
+        "android_data.py",
+        "android_compat.py",
+        "android_modules.py",
+        "android_migration.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти як recovery functionality; UI presence не підтверджує Android decrypt або migration на всіх firmware.",
+      "required_integration": "recovery Android backend"
+    },
+    {
+      "screen": "AUTOMOUNT_SETTINGS",
+      "group": "files",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recovery_ui.c",
+        "ui/automount_ui.h",
+        "filesystem.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
+      "required_integration": "user filesystem, UDisks2, XDG user dirs"
+    },
+    {
+      "screen": "RECENTS",
+      "group": "recents",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/recents_ui.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти картки й жести; поточні 8 внутрішніх Screen не є зовнішніми task windows.",
+      "required_integration": "compositor toplevel enumeration/activation/close"
+    },
+    {
+      "screen": "PLAYER",
+      "group": "media",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/player_ui.h",
+        "ui/photo_ui.h",
+        "ui/media_client.h",
+        "media_service.py",
+        "media/"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти player/gallery UI й decoder logic; прибрати припущення root/chroot/private audio daemons.",
+      "required_integration": "native FFmpeg, PipeWire/PulseAudio, MPRIS, user decoder sandbox"
+    },
+    {
+      "screen": "BT_PAGE",
+      "group": "network",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/wifi_ui.h",
+        "ui/bluetooth_ui.h",
+        "wifi.py",
+        "media_service.py"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти списки й pairing UI; не стартувати паралельні wpa_supplicant/BlueZ у chroot.",
+      "required_integration": "NetworkManager, system BlueZ"
+    },
+    {
+      "screen": "PHOTO_VIEW",
+      "group": "media",
+      "migration_status": "adapt",
+      "source_files": [
+        "ui/player_ui.h",
+        "ui/photo_ui.h",
+        "ui/media_client.h",
+        "media_service.py",
+        "media/"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти player/gallery UI й decoder logic; прибрати припущення root/chroot/private audio daemons.",
+      "required_integration": "native FFmpeg, PipeWire/PulseAudio, MPRIS, user decoder sandbox"
+    },
+    {
+      "screen": "GLASS_SETTINGS",
+      "group": "appearance",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/theme.h",
+        "ui/theme_editor.h",
+        "ui/theme_files.h",
+        "ui/recovery_ui.c",
+        "ui/gpu/glass_gpu.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти renderer, мови, кольори, контролери й формати тем; приватні Windows assets не включати.",
+      "required_integration": "XDG config/data, Wayland presentation"
+    },
+    {
+      "screen": "WINDOW_COLOR",
+      "group": "appearance",
+      "migration_status": "reuse",
+      "source_files": [
+        "ui/theme.h",
+        "ui/theme_editor.h",
+        "ui/theme_files.h",
+        "ui/recovery_ui.c",
+        "ui/gpu/glass_gpu.h"
+      ],
+      "code_presence": true,
+      "host_tested_in_this_audit": false,
+      "device_verified_in_this_audit": false,
+      "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
+      "intended_shell_action_uk": "Зберегти renderer, мови, кольори, контролери й формати тем; приватні Windows assets не включати.",
+      "required_integration": "XDG config/data, Wayland presentation"
+    }
+  ],
+  "migration_verification": {
+    "date": "2026-12-01",
+    "branch": "feature/mainline-shell-wayland-20261201",
+    "host": "archlinux",
+    "user": "akisha",
+    "scope": "New desktop adapters, shared C policy and CLI/PTY contract in isolated temporary directories. This is not device or full mobile-shell acceptance.",
+    "device_verified": false,
+    "live_user_compositor_modified": false,
+    "receipts": [
+      {
+        "command": "python3 -B shell/tests/run_desktop_policy.py",
+        "request_id": "ui-shell-longpress-policy-write-20261201-01",
+        "exit_code": 0,
+        "python_tests_passed": 21,
+        "c_navigation_cases": 32,
+        "c_dispatch": "tap_action",
+        "c_checks": [
+          "dirty_editor_resume",
+          "new_empty_file_resume",
+          "private_xdg_preferences",
+          "terminal_palette_persistence",
+          "recovery_actions_unavailable",
+          "recovery_job_gate",
+          "selected_entry_identity",
+          "desktop_file_long_press_info"
+        ],
+        "real_pty_cli_c_parser": true,
+        "lifecycle_checks": [
+          "shutdown_without_session",
+          "shutdown_live_private_pty_without_ui_token",
+          "idempotent_shutdown",
+          "non_desktop_shutdown_rejected_before_context",
+          "supervisor_clean_receipt_and_socket_cleanup",
+          "real_sigterm_staged_edit_cleanup",
+          "real_sigterm_staged_copy_cleanup"
+        ],
+        "identity_checks": [
+          "missing_selected_entry_token_rejected",
+          "stale_entry_token_rejected",
+          "stale_text_hash_rejected",
+          "copy_source_identity_rechecked",
+          "copy_read_only_source_to_writable_home",
+          "chmod_chown_owner_and_group_bounds"
+        ],
+        "device_used": false,
+        "live_compositor_used": false
+      }
+    ],
+    "source_files": [
+      "ui/wayland_backend.h",
+      "ui/desktop_ui.h",
+      "shell/common.py",
+      "shell/desktop.py",
+      "shell/files.py",
+      "terminal.py",
+      "ui/terminal_ui.h",
+      "ui/test_desktop_policy.c",
+      "shell/tests/test_services.py",
+      "shell/tests/run_desktop_policy.py"
+    ],
+    "not_claimed": [
+      "full Plasma Mobile equivalence",
+      "embedded browser/media/photo parity",
+      "system OSK",
+      "notification server",
+      "native networking/audio/sensor integration",
+      "per-distro installed acceptance",
+      "published named package repositories or AUR entry"
+    ],
+    "runtime_tests_run_by_auditor": true
+  }
+}

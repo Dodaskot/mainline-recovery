@@ -1,0 +1,229 @@
+{
+  "interface": "Adwaita Sans variable (Inter-based), SIL OFL 1.1",
+  "fallback": "Noto Sans, SIL OFL 1.1",
+  "styles": [
+    [
+      30,
+      400,
+      29
+    ],
+    [
+      39,
+      500,
+      38
+    ],
+    [
+      51,
+      600,
+      48
+    ],
+    [
+      75,
+      700,
+      71
+    ],
+    [
+      32,
+      350,
+      29
+    ],
+    [
+      31,
+      400,
+      29
+    ],
+    [
+      31,
+      450,
+      29
+    ],
+    [
+      31.5,
+      400,
+      29
+    ],
+    [
+      32,
+      400,
+      29
+    ],
+    [
+      32,
+      450,
+      29
+    ],
+    [
+      32,
+      500,
+      29
+    ],
+    [
+      33,
+      400,
+      29
+    ],
+    [
+      40.5,
+      550,
+      38
+    ],
+    [
+      41,
+      550,
+      38
+    ],
+    [
+      30,
+      450,
+      29
+    ],
+    [
+      30,
+      500,
+      29
+    ],
+    [
+      39,
+      575,
+      38
+    ],
+    [
+      31.5,
+      475,
+      29
+    ]
+  ],
+  "semantic_styles": [
+    {
+      "name": "NOTE_32_LIGHT",
+      "size_panel_px": 32,
+      "weight": 350,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 400
+    },
+    {
+      "name": "SMALL_31",
+      "size_panel_px": 31,
+      "weight": 400,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 400
+    },
+    {
+      "name": "SMALL_31_MEDIUM",
+      "size_panel_px": 31,
+      "weight": 450,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 400
+    },
+    {
+      "name": "SMALL_31_HALF",
+      "size_panel_px": 31.5,
+      "weight": 400,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 400
+    },
+    {
+      "name": "SMALL_32",
+      "size_panel_px": 32,
+      "weight": 400,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 400
+    },
+    {
+      "name": "SMALL_32_MEDIUM",
+      "size_panel_px": 32,
+      "weight": 450,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 400
+    },
+    {
+      "name": "SMALL_32_STRONG",
+      "size_panel_px": 32,
+      "weight": 500,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 500
+    },
+    {
+      "name": "SMALL_33",
+      "size_panel_px": 33,
+      "weight": 400,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 400
+    },
+    {
+      "name": "TITLE_40_HALF",
+      "size_panel_px": 40.5,
+      "weight": 550,
+      "baseline_from_line_top_px": 38,
+      "fallback_weight": 500
+    },
+    {
+      "name": "TITLE_41",
+      "size_panel_px": 41,
+      "weight": 550,
+      "baseline_from_line_top_px": 38,
+      "fallback_weight": 500
+    },
+    {
+      "name": "SMALL_30_MEDIUM",
+      "size_panel_px": 30,
+      "weight": 450,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 400
+    },
+    {
+      "name": "SMALL_30_STRONG",
+      "size_panel_px": 30,
+      "weight": 500,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 500
+    },
+    {
+      "name": "SYSTEM_39",
+      "size_panel_px": 39,
+      "weight": 575,
+      "baseline_from_line_top_px": 38,
+      "fallback_weight": 500
+    },
+    {
+      "name": "TOOL_31_HALF",
+      "size_panel_px": 31.5,
+      "weight": 475,
+      "baseline_from_line_top_px": 29,
+      "fallback_weight": 500
+    }
+  ],
+  "trace_style_first": 4,
+  "scale": 8,
+  "gamma": 0.8,
+  "alpha_bytes": 4740916,
+  "source_size_policy": "native 8x vector rasterization, BOX coverage reduction; no bitmap scaling",
+  "fallback_codepoints": [
+    "0xad",
+    "0x149",
+    "0x47a",
+    "0x47b",
+    "0x47c",
+    "0x47d",
+    "0x47e",
+    "0x47f",
+    "0x49e",
+    "0x49f",
+    "0xfffd"
+  ],
+  "sources": [
+    {
+      "file": "AdwaitaSans-Regular.ttf",
+      "sha256": "8381c33b9a44f066f2b99dba3d416a2342891e28c956a35dfd8d16ee2987e6d4"
+    },
+    {
+      "file": "NotoSans-Medium.ttf",
+      "sha256": "635d93d1131d791f2576de90b3bb0f7cdf61929906e8420a61b5f7f8e76420bb"
+    },
+    {
+      "file": "NotoSans-Regular.ttf",
+      "sha256": "478c558ea716033cd60c03438f628dfa75694dcf6b5f6d505a2f05fd2b4f3823"
+    }
+  ],
+  "header_sha256": "6fdea2e45d80644a5a6ae386051b5441364a33fd2da32a173cfe3dec4e649256"
+}
