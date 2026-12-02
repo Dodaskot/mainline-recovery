@@ -1,38 +1,38 @@
 Package: mainline-shell-dbgsym
 Architecture: arm64
-Version: 0.1.5-1
+Version: 0.1.6-1
 Auto-Built-Package: debug-symbols
 Priority: optional
 Section: debug
 Source: mainline-shell
 Maintainer: Dodaskot <86083703+Dodaskot@users.noreply.github.com>
-Installed-Size: 16940
-Depends: mainline-shell (= 0.1.5-1)
-Filename: ./mainline-shell-dbgsym_0.1.5-1_arm64.deb
-Size: 2490808
-MD5sum: dd19a1f9fff6c38a70e48b5229f72e94
-SHA1: 74fe229f6181bb50198f7d72c6aaa9c6344bed9b
-SHA256: e1407e469cfec2732c4d2500c81764fe96728a649ec1981abe0aa4ce11f1dd4c
-SHA512: ce7cf0415d1f202edac6eeb3c67ddb8bbb4c6fc510b2dd5cae02390b3124a4c6687ad8f18ad848825ad5d31c4f36d2ec825cbc3b64da93263f7879f2c99bbc39
+Installed-Size: 16963
+Depends: mainline-shell (= 0.1.6-1)
+Filename: ./mainline-shell-dbgsym_0.1.6-1_arm64.deb
+Size: 2499824
+MD5sum: 07c11f15fd3d4022f9340a4515181ee5
+SHA1: 5015abb0eeba7e301d5cbeed43b9927a430a7c4e
+SHA256: dd1c5ba0fd431cce61b7443dca06ae37f01a0bc713da296a589fde5ebbd2e3c1
+SHA512: c021013adb1accde4f9d5e75dbe73a4f544f5e154eb957092b403217be451af4a04adf52f82b9cc6bbbcc6b32f16b08f3bcd98ed15730dfa47f0a8b9b5239cf2
 Description: debug symbols for mainline-shell
-Build-Ids: 1a353b381ebea0df53d8c5e6c0706e4a17351753 42a42ab76cbeb55003d08117e0371ca96f2ba4ed 7021431514f64eb51c33f85264cf0050b1c704da 830dffc5423b40ec94b79e72bdf208c7e611216e 9658ce4d8da0e04a9190a536b24c2838b843ff4e c8dacc7b69039b0c0caa12fbd6a6560c2048e4f1
+Build-Ids: 1a353b381ebea0df53d8c5e6c0706e4a17351753 42a42ab76cbeb55003d08117e0371ca96f2ba4ed 7021431514f64eb51c33f85264cf0050b1c704da 830dffc5423b40ec94b79e72bdf208c7e611216e 9658ce4d8da0e04a9190a536b24c2838b843ff4e c8d3fb96b53e3d3f568f228843514e721cdf4a9b e871fad4f5aa9ac1d05eb75f4cdfcf1187cf0f71
 
 Package: mainline-shell
 Architecture: arm64
-Version: 0.1.5-1
+Version: 0.1.6-1
 Priority: optional
 Section: x11
 Maintainer: Dodaskot <86083703+Dodaskot@users.noreply.github.com>
-Installed-Size: 15493
+Installed-Size: 15626
 Depends: libasound2t64 (>= 1.0.16), libatk-bridge2.0-0t64 (>= 2.5.3), libatk1.0-0t64 (>= 1.12.4), libavcodec61 (>= 7:7.1.5), libavformat61 (>= 7:7.1.5), libavutil59 (>= 7:7.1.5), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libglib2.0-0t64 (>= 2.80.0), libgtk-3-0t64 (>= 3.21.4), libgtk-layer-shell0 (>= 0.6.0), libpango-1.0-0 (>= 1.29.4), libpangocairo-1.0-0 (>= 1.14.0), libswresample5 (>= 7:7.1.5), libswscale8 (>= 7:7.1.5), libwayland-client0 (>= 1.20.0), libxkbcommon0 (>= 1.0.0), at-spi2-core, python3, python3-gi, gir1.2-glib-2.0, libglib2.0-bin, dbus-daemon, sway, swayidle, swaylock, zstd, wl-clipboard, gir1.2-webkit2-4.1, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-gtklayershell-0.1, libegl1, libgles2
-Recommends: squeekboard | wvkbd, libgl1-mesa-dri, foot, udisks2, fonts-dejavu-core, dbus-user-session, polkit-kde-agent-1 | policykit-1-gnome, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr
-Suggests: gtklock (>= 5), network-manager, bluez, wireplumber, pipewire-alsa, x-www-browser
-Filename: ./mainline-shell_0.1.5-1_arm64.deb
-Size: 3302588
-MD5sum: 616b7244fff4ec8ad203e183917995ba
-SHA1: 7b3cfa235a31fb39d3ad7afbe9950626bca0d905
-SHA256: 311db1deda056520e62e03e5b796529b8c0cc55ac8851bdb684838fe3d07b928
-SHA512: cbb554834a48e43e5bf5b2e1c5f26698bdee3c2f8a460ffecf346be68037636948aa9588a8d6e9af4a74332202596306b4c90dc2f115a1e17109396f68abdad1
+Recommends: squeekboard | wvkbd, gtklock (>= 4), libgl1-mesa-dri, foot, udisks2, upower, iio-sensor-proxy, fonts-dejavu-core, dbus-user-session, polkit-kde-agent-1 | policykit-1-gnome, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr
+Suggests: network-manager, bluez, wireplumber, pipewire-alsa, x-www-browser
+Filename: ./mainline-shell_0.1.6-1_arm64.deb
+Size: 3304768
+MD5sum: ddc4de3071dc2d00b4243f47895e035d
+SHA1: 857081b9b095322bbbeaca25f4d593e93ddf30cf
+SHA256: b41eddbfc155e8ace673290a70499c84d40c3b6b1116c892e42892591cbb7757
+SHA512: 5baa3c909f62ab54034feb920929565177afc38947573c6cc69f4f43ee48b978961715a7cfeccc9e0908a1fbf5a4bf163bba9dc34437610df4a7a49906bdf05d
 Homepage: https://github.com/Dodaskot/mainline-recovery
 Description: Recovery UI adapted to Wayland (development preview)
  Reuses the existing Mainline Recovery drawing code, themes and widgets inside
