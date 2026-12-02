@@ -154,7 +154,8 @@ static AtkStateSet *accessible_states(AtkObject *object)
     }
     atk_state_set_add_state(states, ATK_STATE_VISIBLE);
     atk_state_set_add_state(states, ATK_STATE_SHOWING);
-    if (atk_object_get_role(object) == ATK_ROLE_RADIO_BUTTON) {
+    AtkRole role = atk_object_get_role(object);
+    if (role == ATK_ROLE_RADIO_BUTTON || role == ATK_ROLE_TOGGLE_BUTTON) {
         atk_state_set_add_state(states, ATK_STATE_CHECKABLE);
         if (node->checked) atk_state_set_add_state(states, ATK_STATE_CHECKED);
     }
@@ -384,6 +385,8 @@ static void accessible_sync(App *a)
         if (!label || !*label) continue;
         Button *button = &a->buttons[i];
         bool effect = button->action >= A_EFFECTS && button->action < A_EFFECTS + FX_COUNT;
+        bool mirror = button->action == A_GLASS_MIRROR;
+        bool motion_toggle = button->action == A_GLASS_MOTION;
         bool entry = button->action == D_SEARCH && desktop_apps_visible(a);
         MainlineAccessible *node = seen < children->len ? children->pdata[seen] : NULL;
         char key[160];
@@ -391,8 +394,10 @@ static void accessible_sync(App *a)
         if (!node || node->action != button->action || g_strcmp0(node->identity, identity) ||
             g_strcmp0(atk_object_get_name(ATK_OBJECT(node)), label)) {
             accessible_trim(accessible_page, seen);
+            AtkRole role = entry ? ATK_ROLE_ENTRY : effect ? ATK_ROLE_RADIO_BUTTON :
+                (mirror || motion_toggle) ? ATK_ROLE_TOGGLE_BUTTON : ATK_ROLE_PUSH_BUTTON;
             node = (MainlineAccessible *)accessible_object(entry ? mainline_entry_get_type() : mainline_button_get_type(),
-                entry ? ATK_ROLE_ENTRY : effect ? ATK_ROLE_RADIO_BUTTON : ATK_ROLE_PUSH_BUTTON, label);
+                role, label);
             node->index = i;
             node->action = button->action;
             node->identity = g_strdup(identity);
@@ -403,7 +408,8 @@ static void accessible_sync(App *a)
         }
         seen++;
         node->index = i;
-        bool checked = effect && button->action == A_EFFECTS + (int)ui_effects;
+        bool checked = (effect && button->action == A_EFFECTS + (int)ui_effects) ||
+            (mirror && glass_mirror_wanted) || (motion_toggle && button->enabled && a->glass_motion);
         if (node->checked != checked) {
             node->checked = checked;
             atk_object_notify_state_change(ATK_OBJECT(node), ATK_STATE_CHECKED, checked);

@@ -74,6 +74,9 @@ static const struct wp_presentation_feedback_listener profile_feedback_listener 
 static void profile_commit(struct wl_surface *surface, unsigned serial) {
     MotionSampleStamp sample=motion_frame_source();
     uint64_t observed=0;
+    if(desktop_panel_light)
+        fprintf(stderr,"shell-profile panel-light frame=%u azimuth=%.3f elevation=%.3f\n",
+                serial,(double)glass_live.azimuth,(double)glass_live.height_exact);
     if(sample.observed_ns&&(sample.generation!=shell_profile.motion_generation||sample.seq!=shell_profile.motion_seq)){
         shell_profile.motion_generation=sample.generation;shell_profile.motion_seq=sample.seq;
         observed=sample.observed_ns;

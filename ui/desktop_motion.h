@@ -10,11 +10,18 @@
 #include "desktop_iio.h"
 #include "desktop_motion_android.h"
 
+typedef enum {
+    DESKTOP_SENSOR_KEEP = -1, DESKTOP_SENSOR_WAITING, DESKTOP_SENSOR_LIVE, DESKTOP_SENSOR_BUSY
+} DesktopSensorState;
+
+/* UI thread only. An output transform is a compositor event, not an accelerometer sample. */
+static bool desktop_panel_light;
 static struct {
     pthread_mutex_t lock;
     pthread_t thread;
     int control, notify;
-    bool started, wanted, quit, present, available, changed;
+    bool started, wanted, quit, present, changed;
+    DesktopSensorState state;
     int transform;
     uint64_t generation;
     MotionSampleStamp latest;
@@ -32,11 +39,11 @@ static void desktop_motion_drain(int fd) {
 
 static int desktop_motion_fd(void) { return desktop_motion.notify; }
 
-static bool desktop_motion_available(void) {
+static DesktopSensorState desktop_motion_state(void) {
     pthread_mutex_lock(&desktop_motion.lock);
-    bool available = desktop_motion.available;
+    DesktopSensorState state = desktop_motion.state;
     pthread_mutex_unlock(&desktop_motion.lock);
-    return available;
+    return state;
 }
 
 static bool desktop_motion_present(void) {
@@ -94,17 +101,17 @@ static int desktop_motion_wait(int watch, bool fixture, int source, int timeout)
 
 /* A pause or rotation may arrive during a sysfs read. Never publish old axes
  * after the consumer has selected a different output transform or session. */
-static void desktop_motion_publish(uint64_t generation, bool present, int available, const MotionSampleStamp *sample) {
+static void desktop_motion_publish(uint64_t generation, bool present, DesktopSensorState state, const MotionSampleStamp *sample) {
     pthread_mutex_lock(&desktop_motion.lock);
     if (generation == desktop_motion.generation) {
         bool changed = present != desktop_motion.present;
         desktop_motion.present = present;
-        if (available >= 0) {
-            changed |= desktop_motion.available != (available != 0);
-            desktop_motion.available = available != 0;
+        if (state != DESKTOP_SENSOR_KEEP) {
+            changed |= desktop_motion.state != state;
+            desktop_motion.state = state;
         }
         desktop_motion.changed |= changed;
-        if (!desktop_motion.available) desktop_motion.latest = (MotionSampleStamp){0};
+        if (desktop_motion.state != DESKTOP_SENSOR_LIVE) desktop_motion.latest = (MotionSampleStamp){0};
         if (sample) desktop_motion.latest = *sample;
         if (changed || sample) desktop_motion_signal(desktop_motion.notify);
     }
@@ -155,7 +162,7 @@ static void *desktop_motion_worker(void *unused) {
 
         DesktopIio iio = {0};
         bool present = android ? access(getenv("MAINLINE_SHELL_GRAVITY_HELPER"), X_OK) == 0 : desktop_iio_find(&iio);
-        desktop_motion_publish(generation, present, present ? -1 : 0, NULL);
+        desktop_motion_publish(generation, present, present ? DESKTOP_SENSOR_KEEP : DESKTOP_SENSOR_WAITING, NULL);
         if (!present || !want) {
             desktop_motion_wait(watch, fixture, -1, want && (watch < 0 || fixture) ? 2000 : -1);
             continue;
@@ -165,6 +172,7 @@ static void *desktop_motion_worker(void *unused) {
         motion_filter_reset(&filter);
         DesktopGravityHelper helper = {0};
         bool failed = android ? !desktop_gravity_helper_start(&helper) : !desktop_iio_prepare(&iio);
+        DesktopSensorState failure = DESKTOP_SENSOR_WAITING;
         uint64_t last_valid = motion_ns();
         while (!failed) {
             int32_t raw[3] = {0};
@@ -176,7 +184,8 @@ static void *desktop_motion_worker(void *unused) {
                 if (got < 0 || (got == 0 && motion_ns() - last_valid >= 2000000000u)) { failed = true; break; }
                 if (!got) continue;
             } else if (!desktop_iio_sample(&iio, xyz, raw)) {
-                /* In particular, never disable another client's buffer on EBUSY. */
+                /* A driver can deny direct reads while another client owns the buffer. */
+                if (errno == EBUSY) failure = DESKTOP_SENSOR_BUSY;
                 failed = true;
                 break;
             }
@@ -189,7 +198,7 @@ static void *desktop_motion_worker(void *unused) {
             memcpy(stamp.raw, raw, sizeof(raw));
             bool news = desktop_motion_accept(&filter, xyz, transform, &stamp);
             if (filter.last.seq == stamp.seq) last_valid = now;
-            if (news) desktop_motion_publish(generation, true, 1, &filter.told_sample);
+            if (news) desktop_motion_publish(generation, true, DESKTOP_SENSOR_LIVE, &filter.told_sample);
             if (now - last_valid >= 2000000000u) { failed = true; break; }
             if (!android) {
                 int delay = now / 1000000u - filter.told_at > 750 ? 100 : 25;
@@ -198,7 +207,7 @@ static void *desktop_motion_worker(void *unused) {
         }
         desktop_gravity_helper_stop(&helper);
         if (failed) {
-            desktop_motion_publish(generation, present, 0, NULL);
+            desktop_motion_publish(generation, present, failure, NULL);
             desktop_motion_wait(watch, fixture, -1, 2000);
         }
     }
@@ -211,7 +220,9 @@ static void desktop_motion_start(void) {
     if (desktop_motion.started) return;
     desktop_motion.control = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
     desktop_motion.notify = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
-    desktop_motion.quit = desktop_motion.wanted = desktop_motion.present = desktop_motion.available = false;
+    desktop_motion.quit = desktop_motion.wanted = desktop_motion.present = false;
+    desktop_motion.state = DESKTOP_SENSOR_WAITING;
+    desktop_panel_light = false;
     desktop_motion.changed = false;
     desktop_motion.latest = (MotionSampleStamp){0};
     desktop_motion.generation++;
@@ -225,11 +236,22 @@ static void desktop_motion_start(void) {
     desktop_motion.control = desktop_motion.notify = -1;
 }
 
-static void desktop_motion_rest(App *a) {
-    if (motion_applied.source == MOTION_SOURCE_NONE) return;
-    glass_live_set(glass_light.azimuth, glass_light.height, glass_light.power);
+static void desktop_motion_fixed(App *a, bool panel, int transform) {
+    if (!panel && !desktop_panel_light && motion_applied.source == MOTION_SOURCE_NONE) return;
+    desktop_panel_light = panel;
+    /* Keep the configured lamp on the same side of the panel. Its azimuth is
+     * clockwise from +Y, so undoing wl_output's rotation adds a quarter turn.
+     * Reflection then reverses azimuth. No tilt or elevation is inferred. */
+    float azimuth = glass_light.azimuth;
+    if (panel) {
+        azimuth += 90.f * (transform & 3);
+        if (transform & 4) azimuth = -azimuth;
+    }
+    unsigned before = glass_live.stamp;
+    glass_live_set(azimuth, glass_light.height, glass_light.power);
     motion_applied = (MotionSampleStamp){0};
     motion_applied_light_stamp = glass_live.stamp;
+    if (before == glass_live.stamp) return;
     if (gg.ready && gg_mode && gg_synced) gg_light_dirty = true;
     else a->dirty = true;
 }
@@ -249,12 +271,15 @@ static void desktop_motion_tick(App *a, bool want, int transform) {
     }
     MotionSampleStamp sample = desktop_motion.latest;
     desktop_motion.latest = (MotionSampleStamp){0};
-    bool available = desktop_motion.available;
+    DesktopSensorState state = desktop_motion.state;
     bool changed = desktop_motion.changed;
     desktop_motion.changed = false;
     pthread_mutex_unlock(&desktop_motion.lock);
     if (changed) a->dirty = true;
-    if (reset || !available) desktop_motion_rest(a);
+    if (want && state == DESKTOP_SENSOR_BUSY)
+        desktop_motion_fixed(a, true, transform);
+    else if (reset || state != DESKTOP_SENSOR_LIVE || desktop_panel_light)
+        desktop_motion_fixed(a, false, 0);
     if (want && sample.source != MOTION_SOURCE_NONE) {
         pthread_mutex_lock(&motion.lock);
         memcpy(motion.up, sample.up, sizeof(motion.up));
@@ -276,6 +301,8 @@ static void desktop_motion_stop(void) {
     close(desktop_motion.control);
     close(desktop_motion.notify);
     desktop_motion.control = desktop_motion.notify = -1;
-    desktop_motion.started = desktop_motion.present = desktop_motion.available = false;
+    desktop_motion.started = desktop_motion.present = false;
+    desktop_motion.state = DESKTOP_SENSOR_WAITING;
+    desktop_panel_light = false;
 }
 #endif

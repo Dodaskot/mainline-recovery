@@ -53,6 +53,7 @@ def exercise(out):
     conf.write_text("xwayland disable\noutput * mode 540x1204\nseat seat0 fallback true\n")
     env = dict(os.environ, LANGUAGE="uk", WLR_BACKENDS="headless", WLR_RENDERER="pixman",
                WLR_LIBINPUT_NO_DEVICES="1", MAINLINE_SHELL_LIBDIR=str(ROOT / "shell"),
+               MAINLINE_SHELL_IIO_ROOT=str(runtime / "absent-iio"),
                DBUS_SYSTEM_BUS_ADDRESS=f"unix:path={runtime}/absent-system")
     prefs = Path(env["XDG_CONFIG_HOME"]) / "mainline-shell/settings.json"
     prefs.parent.mkdir(parents=True)
@@ -97,6 +98,16 @@ def exercise(out):
                     title = heading_bounds(out / f"{label}-settings.png", display_box)
                     tap(get(settings,"Скло",Atspi.Role.PUSH_BUTTON))
                     glass = get(app,"Скло",Atspi.Role.FRAME)
+                    reflection = get(glass,"Відбиття на склі",Atspi.Role.TOGGLE_BUTTON)
+                    tilt = get(glass,"Світло стежить за телефоном",Atspi.Role.TOGGLE_BUTTON)
+                    assert not tilt.get_state_set().contains(Atspi.StateType.SENSITIVE)
+                    def has_reflection():
+                        current = get(glass,"Відбиття на склі",Atspi.Role.TOGGLE_BUTTON)
+                        return current.get_state_set().contains(Atspi.StateType.CHECKED)
+                    assert has_reflection() and reflection.do_action(0)
+                    wait_for(lambda: not has_reflection(), "reflection disabled", shell)
+                    assert get(glass,"Відбиття на склі",Atspi.Role.TOGGLE_BUTTON).do_action(0)
+                    wait_for(has_reflection, "reflection restored", shell)
                     def options():
                         return [get(glass,name,Atspi.Role.RADIO_BUTTON) for name in modes]
                     def selected():

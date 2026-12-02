@@ -71,6 +71,7 @@ jobs:
           /usr/bin/python3 -B shell/tests/test_notification_history.py --artifacts "$RUNNER_TEMP/mainline-shell-session/notifications"
           /usr/bin/python3 -B shell/tests/test_orientation.py
           /usr/bin/python3 -B shell/tests/test_adaptive.py --artifacts "$RUNNER_TEMP/mainline-shell-session/adaptive"
+          /usr/bin/python3 -B shell/tests/test_glass_effects.py --artifacts "$RUNNER_TEMP/mainline-shell-session/glass"
           /usr/bin/python3 -B shell/tests/test_display_settings.py --artifacts "$RUNNER_TEMP/mainline-shell-session/display"
           /usr/bin/python3 -B shell/tests/test_sway_session.py --artifacts "$RUNNER_TEMP/mainline-shell-session"
           MAINLINE_SHELL_OSK=builtin /usr/bin/python3 -B shell/tests/test_sway_session.py --artifacts "$RUNNER_TEMP/mainline-shell-session/builtin-keyboard"

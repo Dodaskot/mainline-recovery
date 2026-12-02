@@ -18,6 +18,13 @@ tracks the available desktop evidence. [Component register](../docs/mainline-she
 - The existing renderer and public Graphite, Daylight, Aurora and AMOLED themes.
   The existing surfaceless EGL/GLES helper runs without recovery DRM or module
   setup. The renderer composites directly from the GPU helper buffer into a released Wayland SHM buffer, with a CPU fallback.
+- Glass lighting follows continuous tilt when the Linux IIO accelerometer permits
+  direct reads. On drivers that return `EBUSY` while a service owns the hardware
+  buffer, the configured light direction stays anchored to the panel and follows
+  Wayland output rotations and reflections. Elevation stays at its configured
+  value. Continuous tilt resumes when the next raw or processed read succeeds.
+  SensorProxy 3.7 supplies named orientations for auto-rotation and exposes no
+  continuous gravity vector. [SensorProxy 3.7 D-Bus interface](https://gitlab.freedesktop.org/hadess/iio-sensor-proxy/-/blob/3.7/src/net.hadess.SensorProxy.xml)
 - A searchable, paginated XDG application launcher using GIO. Desktop `Exec=` is not parsed
   as shell code by this project.
 - Real external-window listing, activation and closing on compositors that
@@ -47,9 +54,9 @@ recent-page cards and external toplevel windows are different data sources.
 
 ## Native packages
 
-Preview 0.1.5 ships through signed APT, DNF and pacman channels. All eleven targets installed 0.1.4 by name, upgraded to 0.1.5, verified dependencies, the executable and Wayland session entry, and removed the package. The release includes 21 files with verified SHA-256 digests. Both x86_64 and ARM64 passed the Sway session tests. [Release](https://github.com/Dodaskot/mainline-recovery/releases/tag/shell-v0.1.5-preview-e0e76c23) · [Installation](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages) · [Upgrade CI](https://github.com/Dodaskot/mainline-recovery/actions/runs/46870733851)
+Preview 0.1.6 ships through signed APT, DNF and pacman channels. All eleven targets installed 0.1.5 by name, upgraded to 0.1.6, verified dependencies, the executable and Wayland session entry, and removed the package. The release includes 21 files with verified SHA-256 digests. Both x86_64 and ARM64 passed the Sway session tests. [Release](https://github.com/Dodaskot/mainline-recovery/releases/tag/shell-v0.1.6-preview-e455329c) · [Installation](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages) · [Upgrade CI](https://github.com/Dodaskot/mainline-recovery/actions/runs/46896342466)
 
-The public 0.1.5 source produces an AUR submission kit at version `0.1.5.r19.ge0e76c23f330`. In an earlier Arch x86_64 test, `yay -Bi .` built and installed `mainline-shell-git 0.1.3.r15.g895d21e86299-1` from a local `PKGBUILD` and `.SRCINFO` using the public GitHub source. The AUR lookup for `mainline-shell-git` returned zero matches. Installation by name with `yay -S mainline-shell-git` awaits AUR publication. [Recipe and kit generation](../packaging/mainline-shell/README.md)
+In isolated Arch x86_64, `yay -Bi .` built and installed `mainline-shell-git 0.1.6.r24.ge455329cada0` using the release's `PKGBUILD`, `.SRCINFO` and public GitHub source. Pacman checked all 82 installed files. The AUR lookup returned zero matches. Installation by name with `yay -S mainline-shell-git` awaits AUR publication. [Recipe and kit generation](../packaging/mainline-shell/README.md)
 
 ## Build and run
 
@@ -100,6 +107,8 @@ On an Ubuntu 24.04 KVM seat, a locally built 0.1.2 DEB drove Restart and Power o
 On a physical Arch x86_64 PC, a window in the existing Sway session ran the executable extracted from the signed 0.1.5 pacman package. The Radeon RX 5600 XT rendered Home. The captured window was 1004×1750, and an independent AT-SPI client read the Ukrainian labels for Home and Applications.
 
 On a Samsung Galaxy A22 5G (SM-A226B), the graphical Recovery installed Debian 13 ARM64 and the signed 0.1.5 package on internal eMMC. The phone booted kernel `7.2.0-a22x+ #166`. After installing Debian's `layer-shell-qt` plugin, SDDM authenticated a regular user and started Mainline Shell on seat0. Panfrost rendered Home on Mali-G57 at 1080×2408. A synthetic swipe through the Himax input device opened Applications, and the back gesture returned Home. [Samsung installer fix](https://github.com/Dodaskot/mainline-recovery/commit/4e3d9626e53c67b9c65fcf10b4d0698bdad8aa0c)
+
+APT later upgraded the same phone to signed 0.1.6 by name. The running renderer and the installed gtklock 4 module matched the release's ARM64 package. With the installed module, the on-screen keyboard authenticated through PAM and returned to the existing session. The Recovery installer profile can provision compatible gtklock and the optional Bluetooth, battery and rotation providers. [Recovery provisioning source](https://github.com/Dodaskot/mainline-recovery/commit/e19fd5b9ea8532c76b08f279a1c9d784ea6737d9)
 
 On a physical OnePlus 15, signed APT upgraded the rootless Debian ARM64 preview from 0.1.4-1 to 0.1.5-1. The running executable matched the release package. The outer Termux:X11 window showed Home at 1272×2772 using the native Android EGL helper and Adreno 840. With the gravity helper running from the Termux filesystem, Sway reported 555 presented frames driven by the physical sensor. The renderer reused the scene for 526 lighting-only updates. An earlier 0.1.4 test exercised Files and Quick Settings with a synthetic pointer in Sway. [Qualification matrix](../docs/mainline-shell-readiness.uk.md)
 

@@ -5615,19 +5615,20 @@ static void render_glass_settings(App*a){
      ellipsis(a,130,y+20,420,1,TEXT,"Reflection on the glass");
      ellipsis(a,130,y+68,420,0,MUTED,"A window's light mirrored in each pane");
      Rect sw={572,y+36,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,on);else{rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
-     register_button(a,r,A_GLASS_MIRROR,true,0);
+     register_labeled_button(a,r,A_GLASS_MIRROR,true,0,tr("Reflection on the glass"));
      y+=row_step;}
     /* the light follows the phone: the accelerometer turns it, the light sensor sets its strength (motion_ui.h) */
-    {bool sensor=motion.started||a->preview,available=sensor;
+    {bool sensor=motion.started||a->preview,available=sensor,busy=false;
 #ifdef MAINLINE_SHELL
-     if(desktop_mode){sensor=desktop_motion_present();available=desktop_motion_available();}
+     if(desktop_mode){DesktopSensorState state=desktop_motion_state();sensor=desktop_motion_present();
+         available=state==DESKTOP_SENSOR_LIVE;busy=state==DESKTOP_SENSOR_BUSY;}
 #endif
      bool on=a->glass_motion&&sensor;Rect r={28,y,664,row_step-12};rounded(a,r,26,PANEL);
      icon_tile(a,ICON_PHONE,46,y+30,64,ICON_FILL);
      ellipsis(a,130,y+20,420,1,sensor?TEXT:MUTED,"Light follows the phone");
-     ellipsis(a,130,y+68,420,0,MUTED,available||(!a->glass_motion&&sensor)?"Tilt the phone: the light turns":sensor?"Waiting for sensor data":"No motion sensor found");
+     ellipsis(a,130,y+68,420,0,MUTED,available||(!a->glass_motion&&sensor)?"Tilt the phone: the light turns":busy?"Sensor busy: screen rotation only":sensor?"Waiting for sensor data":"No motion sensor found");
      Rect sw={572,y+36,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,on);else{rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
-     register_button(a,r,A_GLASS_MOTION,sensor,0);
+     register_labeled_button(a,r,A_GLASS_MOTION,sensor,0,tr("Light follows the phone"));
      y+=row_step;}
     /* the glass on the GPU (2026-11-30): where the image has the renderer; off, or with none, the CPU draws it */
     if(gg_available()||a->preview)   /* a build without the renderer has no row for it */

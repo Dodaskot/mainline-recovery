@@ -106,9 +106,9 @@ int main(void) {
     desktop_motion_start();
     assert(desktop_motion_fd() >= 0);
     pump_desktop(&a, false, 0, 100);
-    assert(desktop_motion_present() && !desktop_motion_available() && !atomic_load(&axis_reads));
+    assert(desktop_motion_present() && desktop_motion_state() != DESKTOP_SENSOR_LIVE && !atomic_load(&axis_reads));
     pump_desktop(&a, true, 0, 140);
-    assert(desktop_motion_available() && motion_applied.source == MOTION_SOURCE_SYSFS);
+    assert(desktop_motion_state() == DESKTOP_SENSOR_LIVE && motion_applied.source == MOTION_SOURCE_SYSFS);
     assert(fabsf(motion_applied.up[1] - .447214f) < .001f);
     pump_desktop(&a, true, 1, 140);
     assert(fabsf(motion_applied.up[0] - .447214f) < .001f && motion_applied.up[1] == 0);
@@ -121,10 +121,20 @@ int main(void) {
     assert(atomic_load(&axis_reads) == reads && motion_applied.source == MOTION_SOURCE_NONE);
     atomic_store(&axis_busy, true);
     pump_desktop(&a, true, 0, 200);
-    assert(desktop_motion_present() && !desktop_motion_available());
+    assert(desktop_motion_present() && desktop_motion_state() != DESKTOP_SENSOR_LIVE);
+    assert(desktop_motion_state() == DESKTOP_SENSOR_BUSY && desktop_panel_light);
+    for (int t = 0; t < 8; ++t) {
+        pump_desktop(&a, true, t, 65);
+        float angle = fmodf((t & 4 ? -1.f : 1.f) * (glass_light.azimuth + 90.f * (t & 3)) + 720.f, 360.f);
+        assert(fabsf(glass_live.azimuth - angle) < .001f);
+        assert(glass_live.height_exact == glass_light.height && glass_live.power_exact == glass_light.power);
+        assert(motion_applied.source == MOTION_SOURCE_NONE && desktop_panel_light);
+    }
+    pump_desktop(&a, false, 0, 65);
+    assert(!desktop_panel_light && glass_live.azimuth == glass_light.azimuth);
     atomic_store(&axis_busy, false);
     pump_desktop(&a, true, 0, 2150);
-    assert(desktop_motion_available());
+    assert(desktop_motion_state() == DESKTOP_SENSOR_LIVE);
     char preserved[8];
     assert(desktop_iio_text(buffer, "enable", preserved, sizeof(preserved)) && !strcmp(preserved, "1"));
     assert(desktop_iio_text(device, "sampling_frequency", preserved, sizeof(preserved)) && !strcmp(preserved, "100"));
@@ -135,10 +145,10 @@ int main(void) {
     snprintf(removed, sizeof(removed), "%s/disconnected", root);
     assert(!rename(device, removed));
     pump_desktop(&a, false, 0, 100);
-    assert(!desktop_motion_present() && !desktop_motion_available());
+    assert(!desktop_motion_present() && desktop_motion_state() != DESKTOP_SENSOR_LIVE);
     assert(!rename(removed, device));
     pump_desktop(&a, false, 0, 100);
-    assert(desktop_motion_present() && !desktop_motion_available());
+    assert(desktop_motion_present() && desktop_motion_state() != DESKTOP_SENSOR_LIVE);
     desktop_motion_stop();
     assert(desktop_motion_fd() == -1);
     printf("{\"raw_calibration_mount\":true,\"processed_si\":true,\"transforms\":8,"

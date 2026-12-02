@@ -127,7 +127,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти розкладку та компоненти; додати програми поточної Linux-сесії замість recovery home actions.",
       "required_integration": "XDG applications, compositor, user settings",
-      "desktop_stage": "Sway on x86_64, Ukrainian launcher with AT-SPI, rootless OnePlus 15 graphics and Linux KVM wl_touch navigation"
+      "desktop_stage": "Sway on x86_64, Ukrainian launcher with AT-SPI, rootless OnePlus 15 graphics, and native A22x DSI scanout with Himax event injection"
     },
     {
       "screen": "SPLASH",
@@ -279,7 +279,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти вигляд; замінити recovery auth на PAM і compositor session lock.",
       "required_integration": "PAM, ext-session-lock-v1 or compositor-native lock",
-      "desktop_stage": "seat-pam-s3-resume-tested"
+      "desktop_stage": "Seat PAM and S3 in Ubuntu KVM; A22x authenticated with the signed 0.1.6 gtklock 4 touch keypad and restored the same SDDM session"
     },
     {
       "screen": "ACCESS_REQUEST",
@@ -540,7 +540,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти розкладку та компоненти; додати програми поточної Linux-сесії замість recovery home actions.",
       "required_integration": "XDG applications, compositor, user settings",
-      "desktop_stage": "settings-wide-pointer-tested"
+      "desktop_stage": "Settings and Glass tested with the Wayland pointer and AT-SPI in compact and wide layouts; A22x SensorProxy claim and release through Settings"
     },
     {
       "screen": "TOOLS_EXPORT",
@@ -1803,7 +1803,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти browser chrome; runtime та input/presentation adapter мають працювати як користувач.",
       "required_integration": "native browser runtime, Wayland or existing controlled browser bridge",
-      "desktop_stage": "webkit-downloads-and-seat-system-browser-tested"
+      "desktop_stage": "Native WebKit downloads in Arch; exact local IPv6 URL handed to sandboxed Epiphany on a Noble seat"
     },
     {
       "screen": "THEME_EDITOR",
@@ -1954,7 +1954,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти списки й pairing UI; не стартувати паралельні wpa_supplicant/BlueZ у chroot.",
       "required_integration": "NetworkManager, system BlueZ",
-      "desktop_stage": "kvm-bluez-vhci-bond-encrypted-gatt-and-forget-tested"
+      "desktop_stage": "Bonding, encrypted GATT and removal on virtual HCI in KVM; physical A22x-to-PC discovery with live RSSI"
     },
     {
       "screen": "PHOTO_VIEW",
@@ -1992,7 +1992,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти renderer, мови, кольори, контролери й формати тем; приватні Windows assets не включати.",
       "required_integration": "XDG config/data, Wayland presentation",
-      "desktop_stage": "Physical OnePlus gravity to Adreno via private Sway, Linux IIO fixture with rotation and visibility gating, saved user preference"
+      "desktop_stage": "Physical OnePlus gravity to Adreno; Linux IIO fixture verified rotation, visibility gating and panel-fixed lighting while raw reads return EBUSY"
     },
     {
       "screen": "WINDOW_COLOR",
