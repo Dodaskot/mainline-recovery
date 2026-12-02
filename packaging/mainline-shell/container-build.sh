@@ -122,6 +122,17 @@ test -r /usr/share/dbus-1/services/org.a11y.Bus.service
 test -x /usr/lib/mainline-shell/mainline-shell-output-modes
 test -x /usr/lib/mainline-shell/mainline-shell-keyboard
 desktop-file-validate /usr/share/wayland-sessions/mainline-shell.desktop
+case "$target" in
+  debian-13-amd64|debian-13-arm64)
+    # Debian 13 provides gtklock 4. Exercise the installed module and lock UI
+    # on this native target, where the locker can load that ABI.
+    apt-get install -y --no-install-recommends gtklock grim fonts-dejavu-core
+    useradd --create-home lock-test
+    install -d -m755 -o lock-test "/out/$target/gtklock"
+    runuser -u lock-test -- env -u GNUPGHOME python3 -B shell/tests/test_gtklock_version.py \
+        --libdir /usr/lib/mainline-shell --artifacts "/out/$target/gtklock"
+    ;;
+esac
 case "$ID" in
   debian|ubuntu|mobian) apt-get purge -y mainline-shell ;;
   fedora) dnf -y remove --setopt=clean_requirements_on_remove=False mainline-shell ;;

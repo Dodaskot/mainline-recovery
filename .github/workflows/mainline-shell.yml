@@ -59,7 +59,6 @@ jobs:
           make -C ui wayland
           /usr/bin/python3 -B shell/tests/run_desktop_policy.py --clipboard --player
           /usr/bin/python3 -B shell/tests/test_controls.py
-          /usr/bin/python3 -B shell/tests/test_gtklock_version.py
           cc -std=c11 -O2 ui/test_desktop_motion.c -pthread -lm -ldl -o "$RUNNER_TEMP/test-desktop-motion"
           "$RUNNER_TEMP/test-desktop-motion"
           cc -std=c11 -O2 ui/test_desktop_motion_android.c -lm -o "$RUNNER_TEMP/test-gravity-transport"
