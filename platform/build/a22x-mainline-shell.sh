@@ -13,7 +13,7 @@ case "$machine:$family:$ID:${VERSION_ID:-}" in
     aarch64:pacman:manjaro:*|aarch64:pacman:manjaro-arm:*) target=manjaro-arm64 ;;
     *) echo "No Mainline Shell package channel for $ID ${VERSION_ID:-} ($machine, $family)" >&2; exit 1 ;;
 esac
-url=https://raw.githubusercontent.com/Dodaskot/mainline-recovery/mainline-shell-packages/$target
+url=https://raw.githubusercontent.com/Dodaskot/mainline-shell/mainline-shell-packages/$target
 key=/opt/a22x-conn/build/keys/mainline-shell.gpg
 fingerprint=AF8FA89C6EF24A2CC551E6BEB527FBF797719246
 work=$(mktemp -d)
