@@ -374,9 +374,9 @@ static void desktop_home(App*a){
     button(a,(Rect){368,1250,324,100},"Themes and glass",A_THEME,true,false,0);
 }
 static void desktop_tools(App*a){
-    a->tools_scroll=0;desktop_title(a,"Settings","Mainline Shell");
-    button(a,(Rect){364,110,172,80},"Display",A_DISPLAY,true,false,0);
-    button(a,(Rect){552,110,140,80},"Power",A_POWER,true,false,0);
+    a->tools_scroll=0;desktop_title(a,"Settings",NULL);
+    button(a,(Rect){28,182,324,74},"Display",A_DISPLAY,true,false,0);
+    button(a,(Rect){368,182,324,74},"Power",A_POWER,true,false,0);
     const char*labels[]={"Theme","Glass","Animations","Language","Terminal colors","System settings"};
     const int actions[]={A_THEME,A_GLASS,A_ANIMATIONS,A_LANGUAGE,A_TERMINAL_THEME,D_SYSTEM_SETTINGS};
     const int glyphs[]={ICON_THEME,ICON_SUN,ICON_EXPAND,ICON_LANGUAGE,ICON_TERM_COLORS,ICON_TUNE};

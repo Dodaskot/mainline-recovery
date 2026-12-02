@@ -2088,6 +2088,6 @@
   "desktop_stage_reference": {
     "date": "2026-12-02",
     "report": "mainline-shell-readiness.uk.md",
-    "scope": "The linked report distinguishes isolated Sway, dedicated KVM seats, the physical Arch GPU and rootless Android preview. The Samsung native Wayland session awaits Linux installation."
+    "scope": "The linked report covers isolated Sway, dedicated KVM seats, the physical Arch GPU, the OnePlus rootless Android preview and a native Debian 13 Wayland session on the Samsung SM-A226B with SDDM, Mali-G57 and internal DSI scanout."
   }
 }

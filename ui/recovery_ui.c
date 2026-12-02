@@ -664,6 +664,8 @@ typedef struct {
 #ifdef MAINLINE_SHELL
 /* Display/session adapters live outside the recovery startup path. */
 static bool desktop_mode;
+enum { DESKTOP_GLASS_SAMPLE_Y=296, DESKTOP_GLASS_ROW_STEP=120,
+       DESKTOP_GLASS_SPLIT_Y=DESKTOP_GLASS_SAMPLE_Y+148+100+2*DESKTOP_GLASS_ROW_STEP };
 static bool accessible_protected(const App *a);
 enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION, D_SUSPEND, D_TRASH_RESTORE, D_SYSTEM_BROWSER, D_LOGOUT, D_SWITCH_USER };
 static void desktop_rotation_button(App*a);
@@ -968,6 +970,7 @@ static unsigned int ui_language;static bool ui_raw;
    rims and shadows; maximum, frosted glass with gloss, glow and smoother motion. Chosen apart from the theme. */
 enum { FX_OFF, FX_BALANCED, FX_MAX, FX_COUNT };
 static unsigned int ui_effects=FX_BALANCED;
+static const char*const effects_names[FX_COUNT]={"Off","Balanced","Maximum"};
 static const char*const effects_codes[FX_COUNT]={"off","balanced","max"};
 /* Set while the children of a glass container are drawn: their panels are layers on it, not new glass. */
 static bool fx_nested;
@@ -5361,7 +5364,7 @@ static void render_tools(App*a){
     {static const char*const styles[ANIMATION_COUNT]={"Zoom","Zoom with blur","Slide","Fade","Blur dissolve","Off"};settings_row(a,y,ICON_ANIMATION,"Animations",styles[a->animation],A_ANIMATIONS,free_ui);y+=116;}
     /* Graphic effects (2026-11-28, the owner): apart from the theme, taken at once and kept. */
     rounded(a,(Rect){28,y,664,264},24,PANEL);icon_tile(a,ICON_EFFECTS,46,y+16,56,ICON_FILL);text(a,120,y+26,1,TEXT,"Graphic effects");
-    {const char*modes[FX_COUNT]={"Off","Balanced","Maximum"};for(unsigned int n=0;n<FX_COUNT;n++)button(a,(Rect){46+(int)n*212,y+88,204,72},modes[n],A_EFFECTS+(int)n,true,ui_effects==n,0);}
+    for(unsigned int n=0;n<FX_COUNT;n++)button(a,(Rect){46+(int)n*212,y+88,204,72},effects_names[n],A_EFFECTS+(int)n,true,ui_effects==n,0);
     /* the light and the glass of the maximum (2026-11-28) */
     button(a,(Rect){46,y+172,628,72},"Light and glass",A_GLASS,true,false,0);
     y+=276;
@@ -5563,8 +5566,16 @@ static void animation_glyph(App*a,Rect box,int kind,bool chosen){
 /* Light and glass (2026-11-28, the owner: lighting that can be set): where the glass's light comes from, how high and how
    strong it is, and how far the glass splits colours; the page's own panes show each change at once. */
 static void render_glass_settings(App*a){
+    int y=232,row_step=136;bool lit=ui_effects==FX_MAX||gg_readable();
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){
+        heading(a,"Light and glass","Graphic effects",true);
+        for(unsigned n=0;n<FX_COUNT;n++)button(a,(Rect){28+(int)n*226,206,212,74},
+            effects_names[n],A_EFFECTS+(int)n,true,ui_effects==n,0);
+        y=DESKTOP_GLASS_SAMPLE_Y;row_step=DESKTOP_GLASS_ROW_STEP;
+    }else
+#endif
     heading(a,"Light and glass","How light falls on the glass panels.",true);
-    int y=232;bool lit=ui_effects==FX_MAX||gg_readable();
     /* The sample follows the tiles: printed artwork under the glass, readable
        words on its front, with the same boundary on the GPU and CPU. */
     Rect sample={28,y,664,132};glass_inlay=glass_theme_profile()!=0;
@@ -5580,7 +5591,7 @@ static void render_glass_settings(App*a){
     static const char*const titles[GLASS_SETTING_COUNT]={"Light direction","Light height","Light strength","Rainbow"};
     static const int glyphs[GLASS_SETTING_COUNT]={ICON_SUN,ICON_EXPAND,ICON_TORCH,ICON_TUNE};
     for(int k=0;k<GLASS_SETTING_COUNT;k++){
-        Rect r={28,y,664,124};rounded(a,r,26,PANEL);
+        Rect r={28,y,664,row_step-12};rounded(a,r,26,PANEL);
         icon_tile(a,glyphs[k],46,y+30,64,ICON_FILL);
         text(a,130,y+20,1,TEXT,titles[k]);
         char value[24];int v=glass_setting(k);snprintf(value,sizeof(value),k<2?"%d°":"%d %%",v);
@@ -5596,43 +5607,50 @@ static void render_glass_settings(App*a){
         }
         button(a,(Rect){516,y+26,72,72},k==GLASS_AZIMUTH?"←":"-",A_GLASS_DOWN+k,true,false,0);
         button(a,(Rect){602,y+26,72,72},k==GLASS_AZIMUTH?"→":"+",A_GLASS_UP+k,true,false,0);
-        y+=136;
+        y+=row_step;
     }
     /* the room mirrored in the panes' flat faces */
-    {bool on=glass_mirror_wanted;Rect r={28,y,664,124};rounded(a,r,26,PANEL);
+    {bool on=glass_mirror_wanted;Rect r={28,y,664,row_step-12};rounded(a,r,26,PANEL);
      icon_tile(a,ICON_IMAGE,46,y+30,64,ICON_FILL);
      ellipsis(a,130,y+20,420,1,TEXT,"Reflection on the glass");
      ellipsis(a,130,y+68,420,0,MUTED,"A window's light mirrored in each pane");
      Rect sw={572,y+36,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,on);else{rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
      register_button(a,r,A_GLASS_MIRROR,true,0);
-     y+=136;}
+     y+=row_step;}
     /* the light follows the phone: the accelerometer turns it, the light sensor sets its strength (motion_ui.h) */
     {bool sensor=motion.started||a->preview,available=sensor;
 #ifdef MAINLINE_SHELL
      if(desktop_mode){sensor=desktop_motion_present();available=desktop_motion_available();}
 #endif
-     bool on=a->glass_motion&&sensor;Rect r={28,y,664,124};rounded(a,r,26,PANEL);
+     bool on=a->glass_motion&&sensor;Rect r={28,y,664,row_step-12};rounded(a,r,26,PANEL);
      icon_tile(a,ICON_PHONE,46,y+30,64,ICON_FILL);
      ellipsis(a,130,y+20,420,1,sensor?TEXT:MUTED,"Light follows the phone");
      ellipsis(a,130,y+68,420,0,MUTED,available||(!a->glass_motion&&sensor)?"Tilt the phone: the light turns":sensor?"Waiting for sensor data":"No motion sensor found");
      Rect sw={572,y+36,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,on);else{rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
      register_button(a,r,A_GLASS_MOTION,sensor,0);
-     y+=136;}
+     y+=row_step;}
     /* the glass on the GPU (2026-11-30): where the image has the renderer; off, or with none, the CPU draws it */
     if(gg_available()||a->preview)   /* a build without the renderer has no row for it */
-    {bool have=true,on=a->glass_gpu&&have&&!gg.failed;Rect r={28,y,664,124};rounded(a,r,26,PANEL);
+    {bool have=true,on=a->glass_gpu&&have&&!gg.failed;Rect r={28,y,664,row_step-12};rounded(a,r,26,PANEL);
      icon_tile(a,ICON_CPU,46,y+30,64,ICON_FILL);
      ellipsis(a,130,y+20,420,1,have?TEXT:MUTED,"Glass on the GPU");
-     ellipsis(a,130,y+68,420,0,MUTED,!have?"This build has no GPU renderer":(gg.failed?"The GPU renderer failed: drawn by the CPU":(gg_readable()?"Balanced":"Maximum effects: the graphics chip draws the glass")));
+     const char *description=!have?"This build has no GPU renderer":(gg.failed?"The GPU renderer failed: drawn by the CPU":(gg_readable()?"Balanced":"Maximum effects: the graphics chip draws the glass"));
+#ifdef MAINLINE_SHELL
+     if(desktop_mode&&!gg.failed)description=effects_names[ui_effects];
+#endif
+     ellipsis(a,130,y+68,420,0,MUTED,description);
      Rect sw={572,y+36,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,on);else{rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
      bool enabled=have&&!gg.failed;
 #ifdef MAINLINE_SHELL
      if(desktop_mode)enabled=desktop_gpu_available();
 #endif
      register_labeled_button(a,r,A_GLASS_GPU,enabled,0,tr("Glass on the GPU"));
-     y+=136;}
+     y+=row_step;}
     bool changed=!a->glass_motion||!glass_mirror_wanted||glass_light.style!=GLASS_REAL;for(int k=0;k<GLASS_SETTING_COUNT;k++)changed|=glass_setting(k)!=glass_ranges[k].initial;
     button(a,(Rect){28,y+8,664,84},"Reset light and glass",A_GLASS_RESET,changed,false,0);y+=108;
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)return;
+#endif
     if(!lit)text_tile(a,y,0,MUTED,"Shown with the Maximum graphic effects.",2);
 }
 /* The page is drawn again while the chosen animation's picture plays (the main loop's tick). */

@@ -9,7 +9,7 @@ typedef struct {
     AtkObject parent;
     GPtrArray *children;
     int index, action;
-    bool enabled, focused;
+    bool enabled, focused, checked;
     gchar *identity;
 } MainlineAccessible;
 typedef AtkObjectClass MainlineAccessibleClass;
@@ -130,6 +130,10 @@ static AtkStateSet *accessible_states(AtkObject *object)
     }
     atk_state_set_add_state(states, ATK_STATE_VISIBLE);
     atk_state_set_add_state(states, ATK_STATE_SHOWING);
+    if (atk_object_get_role(object) == ATK_ROLE_RADIO_BUTTON) {
+        atk_state_set_add_state(states, ATK_STATE_CHECKABLE);
+        if (node->checked) atk_state_set_add_state(states, ATK_STATE_CHECKED);
+    }
     if (node->enabled) {
         atk_state_set_add_state(states, ATK_STATE_ENABLED);
         atk_state_set_add_state(states, ATK_STATE_SENSITIVE);
@@ -353,6 +357,7 @@ static void accessible_sync(App *a)
         const char *label = accessible_label(a, i);
         if (!label || !*label) continue;
         Button *button = &a->buttons[i];
+        bool effect = button->action >= A_EFFECTS && button->action < A_EFFECTS + FX_COUNT;
         bool entry = button->action == D_SEARCH && desktop_apps_visible(a);
         MainlineAccessible *node = seen < children->len ? children->pdata[seen] : NULL;
         char key[160];
@@ -361,7 +366,7 @@ static void accessible_sync(App *a)
             g_strcmp0(atk_object_get_name(ATK_OBJECT(node)), label)) {
             accessible_trim(accessible_page, seen);
             node = (MainlineAccessible *)accessible_object(entry ? mainline_entry_get_type() : mainline_button_get_type(),
-                entry ? ATK_ROLE_ENTRY : ATK_ROLE_PUSH_BUTTON, label);
+                entry ? ATK_ROLE_ENTRY : effect ? ATK_ROLE_RADIO_BUTTON : ATK_ROLE_PUSH_BUTTON, label);
             node->index = i;
             node->action = button->action;
             node->identity = g_strdup(identity);
@@ -370,6 +375,11 @@ static void accessible_sync(App *a)
         }
         seen++;
         node->index = i;
+        bool checked = effect && button->action == A_EFFECTS + (int)ui_effects;
+        if (node->checked != checked) {
+            node->checked = checked;
+            atk_object_notify_state_change(ATK_OBJECT(node), ATK_STATE_CHECKED, checked);
+        }
         if (node->enabled != button->enabled) {
             node->enabled = button->enabled;
             atk_object_notify_state_change(ATK_OBJECT(node), ATK_STATE_ENABLED, node->enabled);

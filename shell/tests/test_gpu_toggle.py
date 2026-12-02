@@ -187,7 +187,7 @@ def exercise(binary, helper, libs, out):
         run('failure', ['--gpu',shutil.which('false')], {}, retry)
     # Exclude the clock, cursor and navigation. The same Glass sample should
     # regain its original material after a restart and an explicit switch.
-    region=(85,145,455,225)
+    region=(85,185,455,248)
     def sample(name):
         return Image.open(out/(name+'.png')).convert('RGB').crop(region)
     def changed(first,second):

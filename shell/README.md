@@ -97,6 +97,8 @@ On an Ubuntu 24.04 KVM seat, a locally built 0.1.2 DEB drove Restart and Power o
 
 On a physical Arch x86_64 PC, a window in the existing Sway session ran the executable extracted from the signed 0.1.5 pacman package. The Radeon RX 5600 XT rendered Home. The captured window was 1004×1750, and an independent AT-SPI client read the Ukrainian labels for Home and Applications.
 
+On a Samsung Galaxy A22 5G (SM-A226B), the graphical Recovery installed Debian 13 ARM64 and the signed 0.1.5 package on internal eMMC. The phone booted kernel `7.2.0-a22x+ #166`. After installing Debian's `layer-shell-qt` plugin, SDDM authenticated a regular user and started Mainline Shell on seat0. Panfrost rendered Home on Mali-G57 at 1080×2408. A synthetic swipe through the Himax input device opened Applications, and the back gesture returned Home. [Samsung installer fix](https://github.com/Dodaskot/mainline-recovery/commit/4e3d9626e53c67b9c65fcf10b4d0698bdad8aa0c)
+
 On a physical OnePlus 15, signed APT upgraded the rootless Debian ARM64 preview from 0.1.4-1 to 0.1.5-1. The running executable matched the release package. The outer Termux:X11 window showed Home at 1272×2772 using the native Android EGL helper and Adreno 840. With the gravity helper running from the Termux filesystem, Sway reported 555 presented frames driven by the physical sensor. The renderer reused the scene for 526 lighting-only updates. An earlier 0.1.4 test exercised Files and Quick Settings with a synthetic pointer in Sway. [Qualification matrix](../docs/mainline-shell-readiness.uk.md)
 
 The compositor supplies frame feedback through the presentation-time protocol.
