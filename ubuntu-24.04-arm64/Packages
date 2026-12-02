@@ -1,19 +1,19 @@
 Package: mainline-shell
 Architecture: arm64
-Version: 0.1.2-1
+Version: 0.1.3-1
 Priority: optional
 Section: x11
 Maintainer: Dodaskot <86083703+Dodaskot@users.noreply.github.com>
-Installed-Size: 15365
+Installed-Size: 15486
 Depends: libasound2t64 (>= 1.0.16), libatk-bridge2.0-0t64 (>= 2.5.3), libatk1.0-0t64 (>= 1.12.4), libavcodec60 (>= 7:6.1), libavformat60 (>= 7:6.0), libavutil58 (>= 7:6.0), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libglib2.0-0t64 (>= 2.79.0), libgtk-3-0t64 (>= 3.21.4), libgtk-layer-shell0 (>= 0.6.0), libpango-1.0-0 (>= 1.29.4), libpangocairo-1.0-0 (>= 1.14.0), libswresample4 (>= 7:6.0), libswscale7 (>= 7:6.0), libwayland-client0 (>= 1.20.0), libxkbcommon0 (>= 1.0.0), at-spi2-core, python3, python3-gi, gir1.2-glib-2.0, libglib2.0-bin, dbus-daemon, sway, swayidle, swaylock, zstd, wl-clipboard, gir1.2-webkit2-4.1, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-gtklayershell-0.1, libegl1, libgles2
 Recommends: squeekboard | wvkbd, libgl1-mesa-dri, foot, udisks2, fonts-dejavu-core, dbus-user-session, polkit-kde-agent-1 | policykit-1-gnome, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr
 Suggests: gtklock (>= 5), network-manager, bluez, wireplumber, pipewire-alsa, x-www-browser
-Filename: ./mainline-shell_0.1.2-1_arm64.deb
-Size: 3579934
-MD5sum: d629434d0a37eda86505783385e969b2
-SHA1: 9530f119d78d37d5449a7b99152caa2abf08d94a
-SHA256: 23c39ec934a9e4e6ed1cc24a83442f86a7e906ffaee698a5f806e9a9ed211b94
-SHA512: 976d83045ed4c56b7a53f4c4e830d9d2c1b058e42ad6e6ed7a6bd71bc29e90592295fff6eeef606120604c406344ecbed7dc36f0f3f9137a4ecd9e16c2764668
+Filename: ./mainline-shell_0.1.3-1_arm64.deb
+Size: 3596138
+MD5sum: ccd762a95d23463fa288273b6a6ef415
+SHA1: cb578d0d3a387c20965456416781fe7d1d18c033
+SHA256: 4fccc4b54d3a47c43a4aa3f68eb5b25d5e63659432c73920f7ca83aa36579c86
+SHA512: b7c496fe9e45ffea4525fcb9a75bf193a48f7c184e99a8f8a28c0ee16f6bfdf046945754b6e46738a8af3e1fce0c88d0af7b5d9e1a09236c37c0e3b6b27f9377
 Homepage: https://github.com/Dodaskot/mainline-recovery
 Description: Recovery UI adapted to Wayland (development preview)
  Reuses the existing Mainline Recovery drawing code, themes and widgets inside

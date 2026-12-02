@@ -1,38 +1,38 @@
 Package: mainline-shell-dbgsym
 Architecture: amd64
-Version: 0.1.2-1
+Version: 0.1.3-1
 Auto-Built-Package: debug-symbols
 Priority: optional
 Section: debug
 Source: mainline-shell
 Maintainer: Dodaskot <86083703+Dodaskot@users.noreply.github.com>
-Installed-Size: 14757
-Depends: mainline-shell (= 0.1.2-1)
-Filename: ./mainline-shell-dbgsym_0.1.2-1_amd64.deb
-Size: 2454080
-MD5sum: e3827a2aca054fe959c59ec9de7cf956
-SHA1: 22d0805125933ab077dfb8382ace8f4b8a9b38cc
-SHA256: 4035a180d67e792948e82b571f6a6ddf20cac1c78d5766239d540bf4275d7615
-SHA512: 946cdcc16f1b7763f6e714c5bb41537a8d6ba1c405cf9be268de0006e36abab08403fb2643ce0b755980d3a567dab0a2acf6451fa97765cb44ecd2c142f04809
+Installed-Size: 14787
+Depends: mainline-shell (= 0.1.3-1)
+Filename: ./mainline-shell-dbgsym_0.1.3-1_amd64.deb
+Size: 2470104
+MD5sum: 425c8dbfc97079618ecbfd79d6ff87d1
+SHA1: 79c756ebed7d7db2ee6f0cd0f071ae5106d391e1
+SHA256: 2936a371827c95648543168ed4caf0f554eed8a1cc4e373be0eeccf47a92edbe
+SHA512: c2981b345922ed4c23bb753f00f7551d1c3839b214b73bed9e0428573a147589aba105240b96c3f2ad44af5b3940c9f2b03ee487f6dffe7bb0b4746240caf80a
 Description: debug symbols for mainline-shell
-Build-Ids: 08f5ccfbb78d79dcf3303805e9989815342df0c3 3726ee503afaa116b0e63ce90c356cdfb523fc88 a9c1c6e6603fcccbdedfae1ba433258eee3e912a b3a1554b41212afb32eb150e441a24366573ca0e b67293077cea9d655f595c7faa357685cfd80e89
+Build-Ids: 08f5ccfbb78d79dcf3303805e9989815342df0c3 16f31fc592bc50899a34e502a005950b708ddf16 258df4c9731c600d761b717b4a411316e888ca90 3726ee503afaa116b0e63ce90c356cdfb523fc88 88086a4d35134c8c1d9c945123fd441a49014f7b b67293077cea9d655f595c7faa357685cfd80e89
 
 Package: mainline-shell
 Architecture: amd64
-Version: 0.1.2-1
+Version: 0.1.3-1
 Priority: optional
 Section: x11
 Maintainer: Dodaskot <86083703+Dodaskot@users.noreply.github.com>
-Installed-Size: 15204
+Installed-Size: 15285
 Depends: libasound2t64 (>= 1.0.16), libatk-bridge2.0-0t64 (>= 2.5.3), libatk1.0-0t64 (>= 1.12.4), libavcodec61 (>= 7:7.1.5), libavformat61 (>= 7:7.1.5), libavutil59 (>= 7:7.1.5), libc6 (>= 2.38), libcairo2 (>= 1.2.4), libglib2.0-0t64 (>= 2.80.0), libgtk-3-0t64 (>= 3.21.4), libgtk-layer-shell0 (>= 0.6.0), libpango-1.0-0 (>= 1.29.4), libpangocairo-1.0-0 (>= 1.14.0), libswresample5 (>= 7:7.1.5), libswscale8 (>= 7:7.1.5), libwayland-client0 (>= 1.20.0), libxkbcommon0 (>= 1.0.0), at-spi2-core, python3, python3-gi, gir1.2-glib-2.0, libglib2.0-bin, dbus-daemon, sway, swayidle, swaylock, zstd, wl-clipboard, gir1.2-webkit2-4.1, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-gtklayershell-0.1, libegl1, libgles2
 Recommends: squeekboard | wvkbd, libgl1-mesa-dri, foot, udisks2, fonts-dejavu-core, dbus-user-session, polkit-kde-agent-1 | policykit-1-gnome, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr
 Suggests: gtklock (>= 5), network-manager, bluez, wireplumber, pipewire-alsa, x-www-browser
-Filename: ./mainline-shell_0.1.2-1_amd64.deb
-Size: 3342652
-MD5sum: d31d2f2f1f83b82a06848567815db6b7
-SHA1: 425afcd4f7916c3f5353742d16b62f5cfe92aa67
-SHA256: b747f774401161958fd7bbff3fed1153ccf61d830876fe75857623f643a4430d
-SHA512: b6be2fcd026e501b32503bf4769c1e4cc44d63dddee75afea4b245af26f59752995867b91301b52d2fbf8801a428b9bd503256f958793d8c4db9b0d68d5a0d5b
+Filename: ./mainline-shell_0.1.3-1_amd64.deb
+Size: 3359208
+MD5sum: 876bdd581a258190f9dd9b960ea34ee9
+SHA1: 28298b808b0542c428e7a5fb0845c8611df17b8d
+SHA256: 48818b2d874427eb7bcea6cb31a304b9d7b3bf4cd8e2e4a591c8fef26fea88d6
+SHA512: 8f4f5a897a34629b180cf49f6b97a348de59187a215036584fffcb75cd760a64d51f66baa055c116e91bef72af1b6705c310dbd432f9dcbfc8413cb07be019df
 Homepage: https://github.com/Dodaskot/mainline-recovery
 Description: Recovery UI adapted to Wayland (development preview)
  Reuses the existing Mainline Recovery drawing code, themes and widgets inside
