@@ -16,18 +16,24 @@ def android_owns_lock():
             and os.environ.get("MAINLINE_SHELL_ANDROID_PREVIEW") == "1")
 
 
-def lock_palette():
+def lock_preferences():
+    colors = ("0e1013", "191c21", "f4f5f7", "ff9a4b", "2b1605")
+    language = None
     config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     try:
-        values = json.loads((config / "mainline-shell/settings.json").read_text())["lock_palette"]
+        settings = json.loads((config / "mainline-shell/settings.json").read_text())
+        if not isinstance(settings, dict):
+            return colors, language
+        language = settings.get("language")
+        values = settings.get("lock_palette", [])
         if len(values) == 5 and all(type(v) is int and 0 <= v <= 0xffffff for v in values):
-            return tuple(f"{value:06x}" for value in values)
-    except (OSError, ValueError, TypeError, KeyError):
+            colors = tuple(f"{value:06x}" for value in values)
+    except (OSError, ValueError, TypeError):
         pass
-    return ("0e1013", "191c21", "f4f5f7", "ff9a4b", "2b1605")
+    return colors, language if type(language) is int else None
 
 
-def gtk_lock(executable, runtime, wallpaper, colors):
+def gtk_lock(executable, runtime, wallpaper, colors, language=None):
     # Both releases support ext-session-lock and our GTK layout. The loader
     # requires the module's exported major ABI to match the executable.
     version = subprocess.run([executable, "--version"], capture_output=True, text=True, timeout=2)
@@ -38,9 +44,15 @@ def gtk_lock(executable, runtime, wallpaper, colors):
     bg, panel, text, accent, on_accent = colors
     css = f"""
         window {{ background-color: #{bg}; color: #{text}; }}
+        #lock-scroll, #lock-scroll > viewport {{ background-color: transparent; border: 0; }}
         label, image {{ color: #{text}; }}
         #lock-keys button {{ color: #{text}; background: #{panel}; border-radius: 6px;
-                              min-width: 20px; min-height: 32px; border: 0; padding: 2px; }}
+                              min-width: 16px; min-height: 40px; border: 0; padding: 2px; }}
+        .compact-lock #lock-keys button {{ min-height: 26px; padding: 2px 0; }}
+        .compact-lock #clock-label {{ font-size: 32px; }}
+        .compact-lock #date-label {{ font-size: 14px; }}
+        .compact-lock #input-field {{ padding: 4px 8px; }}
+        .compact-lock #unlock-button {{ padding: 4px 12px; }}
         #keyboard-toggle {{ color: #{text}; background: #{panel}; border-radius: 12px; }}
         #unlock-button label {{ color: #{on_accent}; }}
         #clock-label {{ font-family: Inter, Sans; font-weight: 600; font-size: 64px; }}
@@ -68,7 +80,10 @@ def gtk_lock(executable, runtime, wallpaper, colors):
             command.extend(["--modules", str(module)])
         if wallpaper.is_file():
             command.extend(["--background", str(wallpaper)])
-        return subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL).returncode == 0
+        env = os.environ.copy()
+        if language is not None:
+            env["MAINLINE_SHELL_LOCK_LANGUAGE"] = str(language)
+        return subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, env=env).returncode == 0
 
 
 def lock():
@@ -76,11 +91,11 @@ def lock():
             "Use the Android power button to lock this phone")
     runtime = runtime_directory()
     wallpaper = runtime / "lock-wallpaper.png"
-    colors = lock_palette()
+    colors, language = lock_preferences()
     gtk = shutil.which("gtklock")
     if gtk:
         try:
-            if gtk_lock(gtk, runtime, wallpaper, colors):
+            if gtk_lock(gtk, runtime, wallpaper, colors, language):
                 return {"ok": True, "mode": "desktop", "operation": "lock", "backend": "gtklock"}
         except (OSError, subprocess.SubprocessError):
             pass

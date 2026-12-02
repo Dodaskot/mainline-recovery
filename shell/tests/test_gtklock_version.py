@@ -17,10 +17,14 @@ from private_bus import start_private_test
 from test_sway_session import ROOT, VirtualPointer, verify_lock_key_input, wait_for
 
 
-def exercise(libdir, out):
+def exercise(libdir, out, width, height, ukrainian):
     runtime = Path(os.environ['XDG_RUNTIME_DIR'])
     config = runtime / 'sway.conf'
-    config.write_text('xwayland disable\noutput * mode 540x960\nseat seat0 fallback true\n')
+    config.write_text(f'xwayland disable\noutput * mode {width}x{height}\nseat seat0 fallback true\n')
+    if ukrainian:
+        prefs = Path(os.environ['XDG_CONFIG_HOME']) / 'mainline-shell/settings.json'
+        prefs.parent.mkdir(parents=True, exist_ok=True)
+        prefs.write_text(json.dumps({'language': 1}))
     env = dict(os.environ, WLR_BACKENDS='headless', WLR_RENDERER='pixman', WLR_LIBINPUT_NO_DEVICES='1',
                GDK_BACKEND='wayland', XDG_CURRENT_DESKTOP='sway', MAINLINE_SHELL_ANDROID_PREVIEW='0',
                DBUS_SYSTEM_BUS_ADDRESS=f'unix:path={runtime}/absent-system')
@@ -62,9 +66,19 @@ def exercise(libdir, out):
 
                 time.sleep(.25)
                 snap('locked.png')
-                verify_lock_key_input(out, pointer, snap, [0x0e1013, 0x191c21, 0xf4f5f7, 0xff9a4b, 0x2b1605])
+                geometry = verify_lock_key_input(out, pointer, snap, [0x0e1013, 0x191c21, 0xf4f5f7, 0xff9a4b, 0x2b1605])
+                assert geometry['numeric_row_width'] >= min(width * .65, 600), geometry
+                if width < height:
+                    ipc = next(runtime.glob('sway-ipc*.sock'))
+                    for mode, name in [('680x360', 'rotated-landscape.png'), (f'{width}x{height}', 'rotated-portrait.png')]:
+                        subprocess.run(['swaymsg', '-s', str(ipc), '-q', 'output HEADLESS-1 mode ' + mode], env=env, check=True)
+                        time.sleep(.5)
+                        snap(name)
+                        # A too-large lock widget can commit the old minimum
+                        # buffer size. Sway rejects that buffer and the client.
+                        assert loaded() == pid and 'Protocol error' not in trace.read_text(), mode
                 (out / 'result.json').write_text(json.dumps({'gtklock': version, 'module': module, 'pid': pid,
-                    'protocol': 'ext_session_lock_v1.locked', 'masked_pointer_keys': 3}, indent=2) + '\n')
+                    'protocol': 'ext_session_lock_v1.locked', 'masked_pointer_keys': 3, 'geometry': geometry}, indent=2) + '\n')
         finally:
             sway.terminate()
     print(f'PASS {version}, {module}, compositor lock and masked pointer input')
@@ -73,6 +87,8 @@ def exercise(libdir, out):
 if __name__ == '__main__':
     start_private_test()
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--size', default='540x960', help='Logical dimensions of the private Sway output')
+    parser.add_argument('--ukrainian', action='store_true', help='Use the explicit Ukrainian shell preference')
     parser.add_argument('--libdir', type=Path, help='Staged shell library directory containing both ABI modules')
     parser.add_argument('--artifacts', type=Path)
     args = parser.parse_args()
@@ -88,4 +104,5 @@ if __name__ == '__main__':
             shutil.copyfile(ROOT / 'shell/session/lock.ui', libdir / 'lock.ui')
             for name in ('lock-keyboard.so', 'lock-keyboard-4.so'):
                 shutil.copyfile(ROOT / 'ui' / ('mainline-' + name), libdir / name)
-        exercise(libdir.resolve(), out.resolve())
+        width, height = map(int, args.size.split('x'))
+        exercise(libdir.resolve(), out.resolve(), width, height, args.ukrainian)

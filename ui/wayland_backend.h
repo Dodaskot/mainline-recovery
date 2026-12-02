@@ -543,9 +543,36 @@ static void shell_wl_keyboard_enter(void*data,struct wl_keyboard*k,uint32_t seri
 static void shell_wl_keyboard_leave(void*data,struct wl_keyboard*k,uint32_t serial,struct wl_surface*s){
     (void)data;(void)k;(void)serial;(void)s;shell_wl.repeat_at=0;shell_wl.app->hw_mods=0;if(shell_wl.compose)xkb_compose_state_reset(shell_wl.compose);
 }
+/* Browser chrome handles these once per physical key press, before text input or repeat. */
+static bool shell_wl_browser_shortcut(ShellWayland*w,uint32_t raw_key){
+    App*a=w->app;
+    if(!w->keys||a->screen!=WEB_BROWSER||a->web_page||a->web_menu||a->web_grid||
+       a->qs.visible||a->locked||a->display_input_blocked||a->soft_blanked)return false;
+    if(xkb_state_mod_name_is_active(w->keys,XKB_MOD_NAME_LOGO,XKB_STATE_MODS_EFFECTIVE)>0)return false;
+
+    xkb_keysym_t sym=xkb_keysym_to_lower(xkb_state_key_get_one_sym(w->keys,raw_key+8));
+    int id=0;
+    if(a->hw_mods==HW_CTRL){
+        if(sym==XKB_KEY_t)id=A_WEB_NEW_TAB;
+        if(sym==XKB_KEY_w)id=A_WEB_TAB_CLOSE+a->web_tab;
+        if(sym==XKB_KEY_r)id=A_WEB_RELOAD;
+    }else if(a->hw_mods==HW_ALT){
+        if(sym==XKB_KEY_Left&&a->web_can_back)id=A_WEB_HISTORY;
+        if(sym==XKB_KEY_Right&&a->web_can_forward)id=A_WEB_FORWARD;
+    }else if(!a->hw_mods&&sym==XKB_KEY_F5)id=A_WEB_RELOAD;
+    if(!id||(id==A_WEB_RELOAD&&!web_page_shown(a)))return false;
+
+    a->last_activity=a->now=milliseconds();
+    int previous_tabs=a->web_tab_count;
+    action(a,id);
+    if(id==A_WEB_NEW_TAB&&a->web_tab_count>previous_tabs)action(a,A_WEB_ADDRESS);
+    a->dirty=true;
+    return true;
+}
 static void shell_wl_keyboard_key(void*data,struct wl_keyboard*k,uint32_t serial,uint32_t time,uint32_t key,uint32_t state){
     profile_input();
     (void)data;(void)k;(void)serial;(void)time;ShellWayland*w=&shell_wl;bool pressed=state==WL_KEYBOARD_KEY_STATE_PRESSED;
+    if(pressed&&shell_wl_browser_shortcut(w,key)){w->repeat_at=0;return;}
     shell_wl_key_text(key,pressed);
     if(pressed&&w->keymap&&w->repeat_rate>0&&xkb_keymap_key_repeats(w->keymap,key+8)){w->repeat_key=key;w->repeat_at=milliseconds()+(unsigned)w->repeat_delay;}
     else if(!pressed&&key==w->repeat_key)w->repeat_at=0;

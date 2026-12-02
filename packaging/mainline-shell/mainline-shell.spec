@@ -1,5 +1,5 @@
 Name:           mainline-shell
-Version:        0.1.6
+Version:        0.1.7
 Release:        1%{?dist}
 Summary:        Recovery UI adapted to Wayland (development preview)
 License:        MIT AND OFL-1.1 AND Apache-2.0 AND Bitstream-Vera
@@ -76,6 +76,12 @@ sh packaging/mainline-shell/stage.sh "%{buildroot}" /usr
 %license %{_datadir}/licenses/mainline-shell/
 
 %changelog
+* Wed Dec 02 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.7-1
+- Filter idle IIO noise and keep configured glass lighting when IIO is busy.
+- Expose reflection and tilt preferences to desktop accessibility clients.
+- Add keyboard shortcuts for browser history, reload, and tabs.
+- Fit the translated touch keyboard to the locked output after rotation.
+
 * Wed Dec 02 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.6-1
 - Support the touch keyboard in gtklock 4 as well as gtklock 5.
 - Add adaptive notification history and expose its messages and actions to AT-SPI.

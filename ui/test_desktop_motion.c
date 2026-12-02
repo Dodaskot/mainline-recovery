@@ -41,7 +41,56 @@ static void pump_desktop(App *a, bool want, int transform, unsigned ms) {
     desktop_motion_tick(a, want, transform);
 }
 
+static void check_idle_noise(void) {
+    DesktopMotionFilter filter = {0};
+    motion_filter_reset(&filter.pose);
+    uint32_t random = 0x7d17e427u;
+    unsigned reads = 0, updates = 0;
+    for (uint64_t ms = 1000; ms < 41000; ms += desktop_motion_interval(&filter, ms)) {
+        /* Independent jitter on each axis, with less than half a degree of tilt. */
+        float gravity[3] = {0.f, 0.f, 9.81f};
+        for (int i = 0; i < 2; ++i) {
+            random = random * 1664525u + 1013904223u;
+            gravity[i] = ((int)(random >> 24) - 128) * .00043f;
+        }
+        MotionSampleStamp sample = {
+            .source = MOTION_SOURCE_SYSFS, .seq = ++reads, .observed_ns = ms * 1000000u
+        };
+        if (desktop_motion_accept(&filter, gravity, 0, &sample) && ms > 3000) ++updates;
+    }
+    assert(updates < 15 && reads < 1150);
+}
+
+static void check_held_turn(float degrees, uint64_t turn_limit_ms, uint64_t return_limit_ms) {
+    const uint64_t turn_ms = 4000, return_ms = 12000;
+    DesktopMotionFilter filter = {0};
+    motion_filter_reset(&filter.pose);
+    uint64_t first_update[2] = {UINT64_MAX, UINT64_MAX};
+    float error[2] = {0.f, 0.f};
+    for (uint64_t ms = 1000; ms < 20500; ms += desktop_motion_interval(&filter, ms)) {
+        unsigned leg = ms >= return_ms;
+        float radians = ms >= turn_ms && !leg ? degrees * .01745329f : 0.f;
+        float target[3] = {sinf(radians), 0.f, cosf(radians)};
+        float gravity[3] = {9.81f * target[0], 0.f, 9.81f * target[2]};
+        MotionSampleStamp sample = {
+            .source = MOTION_SOURCE_SYSFS, .seq = ms, .observed_ns = ms * 1000000u
+        };
+        bool updated = desktop_motion_accept(&filter, gravity, 0, &sample);
+        error[leg] = motion_angle(filter.pose.told_up, target);
+        if (ms >= turn_ms && updated && first_update[leg] == UINT64_MAX &&
+                error[leg] < degrees * .8f)
+            first_update[leg] = ms - (leg ? return_ms : turn_ms);
+    }
+    assert(first_update[0] <= turn_limit_ms && first_update[1] <= return_limit_ms);
+    assert(error[0] < .065f && error[1] < .065f);
+}
+
 int main(void) {
+    check_idle_noise();
+    check_held_turn(.14f, 1600, 2500);
+    check_held_turn(.35f, 375, 2400);
+    check_held_turn(12.f, 125, 125);
+
     char root[] = "/tmp/mainline-motion-XXXXXX";
     assert(mkdtemp(root));
     assert(!setenv("MAINLINE_SHELL_IIO_ROOT", root, 1));
@@ -151,7 +200,7 @@ int main(void) {
     assert(desktop_motion_present() && desktop_motion_state() != DESKTOP_SENSOR_LIVE);
     desktop_motion_stop();
     assert(desktop_motion_fd() == -1);
-    printf("{\"raw_calibration_mount\":true,\"processed_si\":true,\"transforms\":8,"
+    printf("{\"idle_jitter\":true,\"held_turns\":3,\"raw_calibration_mount\":true,\"processed_si\":true,\"transforms\":8,"
            "\"busy_retry\":true,\"paused_reads\":0,\"hotplug\":true,\"fixture\":\"%s\"}\n", root);
     return 0;
 }

@@ -86,6 +86,15 @@ def session(base, radios=False, localized=False):
             btn = wait(lambda: named(frame, label, Atspi.Role.PUSH_BUTTON), label)
             assert btn.do_action(0), label
 
+        def search_catalog(entry, query):
+            assert entry.set_text_contents(query)
+            # The input changes before the renderer replaces the previous rows.
+            # The entry description is published with the updated AT-SPI tree.
+            def published():
+                entry.clear_cache()
+                return entry.get_description() == query
+            wait(published, f"published launcher query {query!r}")
+
         if localized:
             evidence = os.environ.get("MAINLINE_SHELL_LOCALE_EVIDENCE")
             if evidence:
@@ -96,7 +105,7 @@ def session(base, radios=False, localized=False):
             click("Домівка", "Програми")
             catalog = wait(lambda: named(app, "Програми", Atspi.Role.FRAME), "localized launcher")
             search = wait(lambda: named(catalog, "Пошук програм", Atspi.Role.ENTRY), "localized search")
-            assert search.set_text_contents("locale-parity-fixture")
+            search_catalog(search, "locale-parity-fixture")
             # This is the installed application's localized name, already provided by GIO.
             # The shell's own translation of "Files" must not replace it.
             result = wait(lambda: named(catalog, "Files", Atspi.Role.PUSH_BUTTON), "verbatim application name")
@@ -180,7 +189,7 @@ def session(base, radios=False, localized=False):
         catalog = wait(lambda: named(app, "Applications", Atspi.Role.FRAME), "application catalog")
         entry = wait(lambda: named(catalog, "Search applications", Atspi.Role.ENTRY), "editable search")
         assert entry.grab_focus()
-        assert entry.set_text_contents("Sapphire fixture")
+        search_catalog(entry, "Sapphire fixture")
         wait(lambda: Atspi.Text.get_text(entry, 0, -1) == "Sapphire fixture", "AT-SPI query readback")
         result = wait(lambda: named(catalog, "Sapphire fixture", Atspi.Role.PUSH_BUTTON), "filtered GIO result")
         assert result.do_action(0)

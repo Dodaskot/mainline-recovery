@@ -107,6 +107,8 @@ def verify_idle_lock(renderer_pid, command, window, pointer, visible, trace, ses
 
 
 def verify_lock_key_input(artifacts, pointer, snap, palette):
+    import gi
+    gi.require_version("GdkPixbuf", "2.0")
     from gi.repository import GdkPixbuf
 
     def load(name):
@@ -131,20 +133,38 @@ def verify_lock_key_input(artifacts, pointer, snap, palette):
         return starts
 
     panel, accent = palette[1].to_bytes(3, 'big'), palette[3].to_bytes(3, 'big')
-    pointer.click(254, 643)
+    pixel, width, height = load('locked.png')
+
+    def tap(x, y):
+        pointer.send(f'move {x} {y} {width} {height}')
+        pointer.send('press')
+        pointer.send('release')
+
+    # The full-width panel following the accent-colored Unlock button is the
+    # keyboard toggle. Its position depends on the output and the GTK theme.
+    unlock_bottom = max(y for y in range(height) if any(b-a>=100 for a,b in spans(pixel,width,y,accent)))
+    for y in range(unlock_bottom+1,height):
+        toggle = [(a,b) for a,b in spans(pixel,width,y,panel) if b-a>=100]
+        if toggle:
+            break
+    else:
+        raise AssertionError('The keyboard toggle is outside the lock surface')
+    tap(sum(toggle[0])//2, y+8)
     time.sleep(.25)
     snap("locked-keyboard.png")
     pixel, width, height = load("locked-keyboard.png")
-    # Locate the first full row of the locker's themed keys and the outline
-    # of its entry, independent of the distributor's GTK font metrics.
-    for y in range(height // 2, height):
+    for y in range(height):
         keys = spans(pixel, width, y, panel)
-        if len(keys) >= 8:
+        if len(keys) == 10:
             break
     else:
         raise AssertionError("The secure keyboard did not open on the locked output")
-    key_x = sum(keys[1]) // 2
-    for entry_y in range(height // 4, y):
+    # The rounded top edge of each key is narrower than its usable interior.
+    for sample_y in range(y+1, min(height,y+11)):
+        samples = spans(pixel,width,sample_y,panel)
+        if len(samples)==10 and samples[-1][1]-samples[0][0] > keys[-1][1]-keys[0][0]:
+            keys = samples
+    for entry_y in range(y):
         edge = [start for start, end in spans(pixel, width, entry_y, accent) if end-start >= 100]
         if edge:
             break
@@ -155,13 +175,15 @@ def verify_lock_key_input(artifacts, pointer, snap, palette):
         return sum(min(pixel(x, yy)) > 150 for yy in range(entry_y + 12, entry_y + 37)
                    for x in range(edge[0], edge[0] + 52))
     before = bright_samples(pixel)
-    for _ in range(3):
-        pointer.click(key_x, y + 5)
+    for key in (keys[0], keys[4], keys[9]):
+        tap(sum(key)//2, y+9)
         time.sleep(.10)
     time.sleep(1.2)  # GTK themes may briefly reveal the last typed character.
     snap("locked-keyboard-input.png")
     after, _, _ = load("locked-keyboard-input.png")
     assert bright_samples(after) > before + 25, "Tapping the locker's keys did not fill its masked entry"
+    return {'size':[width,height], 'numeric_row_width':keys[-1][1]-keys[0][0],
+            'number_key_width':min(b-a for a,b in keys)}
 
 
 class VirtualPointer:

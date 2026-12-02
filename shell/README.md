@@ -33,6 +33,9 @@ tracks the available desktop evidence. [Component register](../docs/mainline-she
 - The existing file browser, text editor, search/sort controls and basic file
   operations backed by Home, the system tree (read-only), and mounted user
   media. Volume/entry identities and stale text checks remain explicit.
+- In the embedded browser, Alt+Left and Alt+Right follow the current tab’s
+  history. Ctrl+R or F5 reloads the page. Ctrl+T opens a tab ready for an
+  address, and Ctrl+W closes the current tab.
 - The existing terminal UI and supervisor, now with `--mode desktop`: current
   user shell, private IPC, bounded output ring, PTY resize and descendant
   cleanup, without a recovery storage lease.

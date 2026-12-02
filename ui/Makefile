@@ -273,7 +273,7 @@ mainline-shell-keyboard: session_keyboard.c keyboard_rows.h wayland-protocols/vi
 
 mainline-lock-keyboard.so: GTKLOCK_ABI_MAJOR = 5
 mainline-lock-keyboard-4.so: GTKLOCK_ABI_MAJOR = 4
-mainline-lock-keyboard.so mainline-lock-keyboard-4.so: lock_keyboard.c keyboard_rows.h
+mainline-lock-keyboard.so mainline-lock-keyboard-4.so: lock_keyboard.c keyboard_rows.h lock_labels.h
 	$(CC) $(CFLAGS) -DGTKLOCK_ABI_MAJOR=$(GTKLOCK_ABI_MAJOR) -fPIC -shared lock_keyboard.c $(LDFLAGS) -o $@ $(shell pkg-config --cflags --libs gtk+-3.0)
 
 $(MS_WL)/protocols.stamp: Makefile $(WAYLAND_PROTOCOLS)/stable/presentation-time/presentation-time.xml wayland-protocols/wlr-layer-shell-unstable-v1.xml wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml

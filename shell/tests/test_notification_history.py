@@ -36,8 +36,10 @@ def exercise(binary, out):
                DBUS_SYSTEM_BUS_ADDRESS=f'unix:path={runtime}/absent-system',
                MAINLINE_SHELL_NOTIFICATIONS_SOCKET=str(endpoint), MAINLINE_SHELL_SESSION='1',
                MAINLINE_SHELL_NESTED='1')
-    prefs = Path(env['XDG_CONFIG_HOME']) / 'mainline-shell/settings.json'
-    prefs.parent.mkdir(parents=True)
+    config = Path(env['XDG_CONFIG_HOME'])
+    config.mkdir(mode=0o700)
+    prefs = config / 'mainline-shell/settings.json'
+    prefs.parent.mkdir(mode=0o700)
     prefs.write_text(json.dumps({'theme': 'daylight', 'effects': 1, 'animation': 5}))
     sender = Gio.bus_get_sync(Gio.BusType.SESSION)
     received = []

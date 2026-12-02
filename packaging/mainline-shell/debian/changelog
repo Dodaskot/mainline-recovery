@@ -1,3 +1,12 @@
+mainline-shell (0.1.7-1) unstable; urgency=medium
+
+  * Filter idle IIO noise and keep configured glass lighting when IIO is busy.
+  * Expose reflection and tilt preferences to desktop accessibility clients.
+  * Add keyboard shortcuts for browser history, reload, and tabs.
+  * Fit the translated touch keyboard to the locked output after rotation.
+
+ -- Dodaskot <86083703+Dodaskot@users.noreply.github.com>  Wed, 02 Dec 2026 15:43:00 +0100
+
 mainline-shell (0.1.6-1) unstable; urgency=medium
 
   * Support the touch keyboard in gtklock 4 as well as gtklock 5.

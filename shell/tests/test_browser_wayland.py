@@ -167,6 +167,28 @@ def exercise(artifacts, work, server):
             wait_for(lambda: grid_visible('one-tab', [(50, 120, 68), None]), 'one surviving card', shell)
             tap(165, 400)
             wait_for(lambda: page_visible('after-tab-close', (50, 120, 68)), 'surviving tab', shell)
+            def keyboard(*keys):
+                subprocess.run(['wtype', '-s', '250', *keys], env=env, check=True)
+
+            keyboard('-M', 'alt', '-k', 'Left', '-m', 'alt')
+            wait_for(lambda: page_visible('keyboard-back', (18, 102, 164)), 'keyboard Back', shell)
+            keyboard('-M', 'alt', '-k', 'Right', '-m', 'alt')
+            wait_for(lambda: page_visible('keyboard-forward', (50, 120, 68)), 'keyboard Forward', shell)
+            for shortcut, keys in [('Ctrl+R', ['-M', 'ctrl', '-k', 'r', '-m', 'ctrl']),
+                                   ('F5', ['-k', 'F5'])]:
+                count = server.requests.count('/next')
+                keyboard(*keys)
+                wait_for(lambda: server.requests.count('/next') > count, shortcut + ' HTTP reload', shell)
+                wait_for(lambda: page_visible('keyboard-reload', (50, 120, 68)), shortcut + ' frame', shell)
+
+            # Holding a shortcut past the seat repeat delay must open just one card.
+            keyboard('-M', 'ctrl', '-P', 't', '-s', '900', '-p', 't', '-m', 'ctrl')
+            capture('keyboard-new-tab')
+            keyboard('-d', '20', url + 'detail')
+            keyboard('-k', 'Return')
+            wait_for(lambda: page_visible('keyboard-new-page', (156, 129, 46)), 'new tab address', shell)
+            keyboard('-M', 'ctrl', '-k', 'w', '-m', 'ctrl')
+            wait_for(lambda: page_visible('keyboard-tab-closed', (50, 120, 68)), 'previous tab restored', shell)
             Atspi.init()
             app = wait_for(lambda: child(Atspi.get_desktop(0), 'Mainline Shell', Atspi.Role.APPLICATION),
                            'shell accessibility tree', shell)
@@ -203,6 +225,8 @@ def exercise(artifacts, work, server):
                     'partial_hidden': True, 'existing_preserved': True, 'opened_in_files': True,
                     'native_page_render': True, 'backend': 'WebKitGTK 4.1 on Wayland',
                     'requests': server.requests, 'pixel_colors': ['1266a4', '327844', 'a65432', '9c812e'],
+                    'keyboard_shortcuts': ['Alt+Left', 'Alt+Right', 'Ctrl+R', 'F5', 'Ctrl+T', 'Ctrl+W'],
+                    'held_shortcut_opened_one_tab': True, 'new_tab_address_focused': True,
                     'link_opened_in_new_tab': True, 'independent_tab_history': True, 'closed_linked_tab': True}
         finally:
             server.release.set()

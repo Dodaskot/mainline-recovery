@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Drive the gtklock module against a masked GTK entry on a test display."""
 import ctypes
+import os
 from pathlib import Path
 import sys
 
@@ -10,14 +11,16 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
 
-def run(module):
+def run(module, index, captions):
+    if index is None:
+        os.environ.pop("MAINLINE_SHELL_LOCK_LANGUAGE", None)
+    else:
+        os.environ["MAINLINE_SHELL_LOCK_LANGUAGE"] = str(index)
+    builder = Gtk.Builder.new_from_file(str(Path(__file__).resolve().parents[1] / "session/lock.ui"))
     window = Gtk.Window()
-    grid = Gtk.Grid()
-    window.add(grid)
-    entry = Gtk.Entry()
-    entry.set_name("input-field")
-    entry.set_visibility(False)
-    grid.attach(entry, 0, 0, 1, 1)
+    window.set_default_size(540, 960)
+    window.add(builder.get_object("window-box"))
+    entry = builder.get_object("input-field")
     plugin = ctypes.CDLL(str(module))
     major = 4 if module.name.endswith("-4.so") else 5
     assert ctypes.c_uint.in_dll(plugin, "module_major_version").value == major
@@ -35,10 +38,19 @@ def run(module):
     def press(label):
         next(key for key in buttons(window) if key.get_label() == label).clicked()
 
-    press("Keyboard")
+    password, unlock, keyboard, space = captions
+    assert builder.get_object("input-label").get_text() == password
+    assert builder.get_object("unlock-button").get_label() == unlock
+    error = builder.get_object("error-label")
+    assert not error.get_visible()
+    error.set_text("Test message")
+    assert error.get_visible()
+    error.set_text("")
+    assert not error.get_visible()
+    press(keyboard)
     press("4")
     press("2")
-    press("Shift")
+    press("⇧")
     press("A")
     press("EN")
     press("Ї")
@@ -50,6 +62,8 @@ def run(module):
     assert entry.get_text() == "42#~"
     press("⌫")
     assert entry.get_text() == "42~"
+    press(space)
+    assert entry.get_text() == "42 ~" and not entry.get_visibility()
     window.destroy()
     print("GTK lock keypad passed masked input, UTF-8 shift, symbols, selection replacement and deletion")
 
@@ -58,4 +72,8 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         raise SystemExit("Pass at least one gtklock keyboard module")
     for module in sys.argv[1:]:
-        run(Path(module).resolve())
+        uk = ("Пароль", "Розблокувати", "Клавіатура", "Пробіл")
+        os.environ["LANGUAGE"] = "uk_UA:en"
+        run(Path(module).resolve(), None, uk)
+        run(Path(module).resolve(), 0, ("Password", "Unlock", "Keyboard", "Space"))
+        run(Path(module).resolve(), 1, uk)

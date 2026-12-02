@@ -130,17 +130,62 @@ static void desktop_motion_transform(float xyz[3], int transform) {
     if (transform & 4) xyz[0] = -xyz[0];
 }
 
-static bool desktop_motion_accept(MotionFilter *filter, float xyz[3], int transform, MotionSampleStamp *stamp) {
+typedef struct {
+    MotionFilter pose;
+    float previous[3];
+    uint64_t active_until_ms, settling_until_ms;
+} DesktopMotionFilter;
+
+/* Sparse direct IIO readings need more averaging in a held pose. Keep the
+ * fast turn path and use the higher cadence while the estimates diverge. */
+#define DESKTOP_IIO_CALM_S 2.5f
+#define DESKTOP_IIO_SETTLE_MS 1500u
+
+static bool desktop_motion_accept(DesktopMotionFilter *filter, float xyz[3], int transform,
+                                  const MotionSampleStamp *stamp) {
     /* Both source contracts provide m/s². Free fall and strong translation do
      * not give a usable gravity direction. Retain the last credible sample. */
     float length = hypotf(hypotf(xyz[0], xyz[1]), xyz[2]);
     if (!isfinite(length) || length < 4.9f || length > 14.8f) return false;
     desktop_motion_transform(xyz, transform);
     motion_unit(xyz);
-    uint64_t now = stamp->observed_ns;
-    float dt = filter->first ? 0.f : (float)(now - filter->last.observed_ns) * 1e-9f;
-    motion_filter_vector(filter, xyz, -expm1f(-dt / MOTION_SETTLE_S), -expm1f(-dt / MOTION_CALM_S), stamp);
-    return motion_filter_news(filter, MOTION_NEWS_FINE_DEG, now / 1000000, NULL);
+    MotionFilter *pose = &filter->pose;
+    uint64_t now_ms = stamp->observed_ns / 1000000u;
+    float dt = pose->first ? 0.f : (float)(stamp->observed_ns - pose->last.observed_ns) * 1e-9f;
+    bool direct = stamp->source != MOTION_SOURCE_ANDROID_GRAVITY;
+    if (direct) {
+        /* Blend adjacent samples to reduce jitter. A stale or opposing
+         * observation cannot represent the current turn. */
+        float previous[3];
+        memcpy(previous, filter->previous, sizeof(previous));
+        memcpy(filter->previous, xyz, sizeof(filter->previous));
+        float alignment = 0.f;
+        for (int i = 0; i < 3; ++i) alignment += xyz[i] * previous[i];
+        if (dt <= .25f && alignment > 0.f) {
+            for (int i = 0; i < 3; ++i) xyz[i] += previous[i];
+            motion_unit(xyz);
+        }
+    }
+
+    float calm = direct && now_ms >= filter->settling_until_ms ? DESKTOP_IIO_CALM_S : MOTION_CALM_S;
+    motion_filter_vector(pose, xyz, -expm1f(-dt / MOTION_SETTLE_S), -expm1f(-dt / calm), stamp);
+    bool news = motion_filter_news(pose, MOTION_NEWS_FINE_DEG, now_ms, NULL);
+    if (direct) {
+        float separation = motion_angle(pose->up, pose->calm);
+        if (separation > MOTION_STILL_DEG)
+            filter->active_until_ms = now_ms + MOTION_REST_MS;
+        /* Warm-start the held-pose average and settle at the quicker rate
+         * after a confirmed turn. */
+        if (news && separation > MOTION_NEWS_FINE_DEG) {
+            memcpy(pose->calm, pose->up, sizeof(pose->calm));
+            filter->settling_until_ms = now_ms + DESKTOP_IIO_SETTLE_MS;
+        }
+    }
+    return news;
+}
+
+static int desktop_motion_interval(const DesktopMotionFilter *filter, uint64_t now_ms) {
+    return now_ms - filter->pose.told_at > 750 && now_ms >= filter->active_until_ms ? 100 : 25;
 }
 
 static void *desktop_motion_worker(void *unused) {
@@ -168,8 +213,8 @@ static void *desktop_motion_worker(void *unused) {
             continue;
         }
 
-        MotionFilter filter;
-        motion_filter_reset(&filter);
+        DesktopMotionFilter filter = {0};
+        motion_filter_reset(&filter.pose);
         DesktopGravityHelper helper = {0};
         bool failed = android ? !desktop_gravity_helper_start(&helper) : !desktop_iio_prepare(&iio);
         DesktopSensorState failure = DESKTOP_SENSOR_WAITING;
@@ -197,11 +242,11 @@ static void *desktop_motion_worker(void *unused) {
                                iio.scale[0] == iio.scale[2] ? (float)iio.scale[0] : 0.f};
             memcpy(stamp.raw, raw, sizeof(raw));
             bool news = desktop_motion_accept(&filter, xyz, transform, &stamp);
-            if (filter.last.seq == stamp.seq) last_valid = now;
-            if (news) desktop_motion_publish(generation, true, DESKTOP_SENSOR_LIVE, &filter.told_sample);
+            if (filter.pose.last.seq == stamp.seq) last_valid = now;
+            if (news) desktop_motion_publish(generation, true, DESKTOP_SENSOR_LIVE, &filter.pose.told_sample);
             if (now - last_valid >= 2000000000u) { failed = true; break; }
             if (!android) {
-                int delay = now / 1000000u - filter.told_at > 750 ? 100 : 25;
+                int delay = desktop_motion_interval(&filter, now / 1000000u);
                 if (desktop_motion_wait(watch, fixture, -1, delay) == DESKTOP_MOTION_RESET) break;
             }
         }
