@@ -87,5 +87,11 @@ int main(void){
     C(31,!systems_image_debian(a)&&!shell_available(a,6)&&shell_available(a,4));
     copy(a->systems_manifest,sizeof(a->systems_manifest),"/Images/mobian-rockchip-phosh-13.0.img.xz");
     C(32,systems_image_debian(a)&&shell_available(a,6));
-    printf("{\"ok\":true,\"checks\":32}\n");free(a->pixels);free(a);return 0;
+    screen(a,SYSTEMS_SETUP);render(a);
+    C(33,test_button(a,A_SYS_DESKTOP+8)&&test_button(a,A_SYS_DESKTOP+8)->enabled);
+    action(a,A_SYS_DESKTOP+8);C(34,!strcmp(systems_desktops[a->systems_desktop],"mainline-shell"));
+    action(a,A_SYS_SETUP_NEXT);render(a);C(35,a->screen==SYSTEMS_SHELLS&&!test_button(a,A_SHELL_ITEM+6)->enabled);
+    action(a,A_BACK);action(a,A_SYS_DESKTOP+2);action(a,A_SYS_SETUP_NEXT);action(a,A_SHELL_ITEM+6);
+    n=shells_append_args(a,args,0);C(36,has_args(args,n,"--shell","mainline-shell"));
+    printf("{\"ok\":true,\"checks\":36}\n");free(a->pixels);free(a);return 0;
 }

@@ -185,6 +185,20 @@ class Shells(unittest.TestCase):
         self.assertIn('chpasswd -e root:' + hashed, calls)  # a clean install's root, as with a typed password
         self.assertNotIn('chpasswd -c', calls)
 
+    def test_mainline_shell_session_and_switch(self):
+        self.write('usr/bin/mainline-shell-session', '#!/bin/sh\necho Mainline-started\n', 0o755)
+        self.write('usr/share/wayland-sessions/mainline-shell.desktop',
+                   '[Desktop Entry]\nType=Application\nName=Mainline Shell (Development)\nName[uk]=Mainline Shell (розробка)\nComment=Mobile shell development session using Sway\nExec=mainline-shell-session\nTryExec=mainline-shell-session\n')
+        self.session('mainline-shell phosh', 'auto')
+        self.assertEqual(self.read('etc/a22x/shells').splitlines()[0],
+                         'mainline-shell|Mainline Shell|/usr/bin/mainline-shell-session')
+        self.assertIn('a22x-shell', self.read('etc/greetd/config.toml'))
+        self.assertIn('Exec=/usr/bin/mainline-shell-session',
+                      self.read('usr/share/a22x/sessions/a22x-mainline-shell.desktop'))
+        self.session('phosh mainline-shell', 'auto')
+        self.write('home/user/.config/a22x/shell', 'mainline-shell\n')
+        self.assertIn('Mainline-started', self.run_sh('HOME=/home/user /usr/bin/a22x-shell'))
+
     def test_automatic_sign_in_with_two_shells(self):
         self.session('phosh plasma', 'auto')
         config = self.read('etc/greetd/config.toml')

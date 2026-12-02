@@ -274,6 +274,9 @@ swap_off() {
 # Packages of one shell for one package family. The sign-in screen brings its own (2026-11-09).
 shell_packages() {
     case "$1:$2" in
+    mainline-shell:apt) echo "gnupg ca-certificates network-manager wpasupplicant" ;;
+    mainline-shell:dnf) echo "gnupg2 ca-certificates NetworkManager-wifi" ;;
+    mainline-shell:pacman) echo "gnupg ca-certificates networkmanager wpa_supplicant" ;;
     phosh:apt) echo "phosh-core network-manager wpasupplicant libgl1-mesa-dri dbus-user-session" ;;
     phosh:dnf) echo "phosh NetworkManager-wifi mesa-dri-drivers" ;;
     phosh:pacman) echo "phosh phoc phosh-mobile-settings stevia networkmanager wpa_supplicant mesa gnome-control-center gnome-console" ;;
@@ -433,6 +436,9 @@ packages() {
         zypper --non-interactive --gpg-auto-import-keys refresh &&
             zypper --non-interactive install --no-recommends $list || return 1
         ;;
+    esac
+    case " $SHELLS " in
+    *" mainline-shell "*) /opt/a22x-conn/build/a22x-mainline-shell.sh "$family" || return 1 ;;
     esac
     for extra in $extras; do
         available "$family" "$extra" || { say "no $extra package"; continue; }
@@ -1683,7 +1689,7 @@ shell_switch() {
 list=/usr/share/a22x/shells
 state=${XDG_CONFIG_HOME:-$HOME/.config}/a22x
 choice=
-[ ! -f "$state/shell" ] || choice=$(head -c 32 "$state/shell" | tr -cd 'a-z')
+[ ! -f "$state/shell" ] || choice=$(head -c 32 "$state/shell" | tr -cd 'a-z-')
 main=$(head -n 1 "$list" | cut -d'|' -f1)
 mark=/tmp/a22x-shell-$(id -u)
 fails=0
@@ -1799,7 +1805,12 @@ session() {
     : > /etc/a22x/shells.new
     rm -f /usr/share/a22x/sessions/a22x-*.desktop
     for shell in $SHELLS; do
-        "${shell}_shell" || say "the $shell shell was not set up"
+        case "$shell" in
+        mainline-shell)
+            [ -x /usr/bin/mainline-shell-session ] && [ -f /usr/share/wayland-sessions/mainline-shell.desktop ] || return 1
+            shell_entry "$shell" "Mainline Shell" /usr/bin/mainline-shell-session 'sway;' || return 1 ;;
+        *) "${shell}_shell" || say "the $shell shell was not set up" ;;
+        esac
     done
     if [ ! -s /etc/a22x/shells.new ]; then
         rm -f /etc/a22x/shells.new
@@ -1861,7 +1872,7 @@ fi
 shells=
 for shell in $DESKTOP ${EXTRA_SHELLS:-}; do
     case "$shell" in
-    phosh|gnome|plasma|xfce) ;;
+    mainline-shell|phosh|gnome|plasma|xfce) ;;
     sxmo|lomiri) command -v apt-get >/dev/null || { say "$shell is packaged for Debian and Ubuntu only; skipped"; continue; } ;;
     *) continue ;;
     esac

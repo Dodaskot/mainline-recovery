@@ -29,12 +29,12 @@ static void systems_forget_plan(App*a){
     if(a->systems_plan_path[0]){unlink(a->systems_plan_path);a->systems_plan_path[0]=0;}
     a->systems_plan_seal[0]=a->systems_plan_hash[0]=0;a->systems_plan_page=0;
 }
-static const char*const systems_desktops[]={"image","console","phosh","gnome","plasma","xfce","sxmo","lomiri"};
-static const char*const systems_desktop_labels[]={"As in image","Console","Phosh","GNOME","Plasma Mobile","Xfce","Sxmo","Lomiri"};
-#define SYSTEMS_DESKTOPS 8u
+static const char*const systems_desktops[]={"image","console","phosh","gnome","plasma","xfce","sxmo","lomiri","mainline-shell"};
+static const char*const systems_desktop_labels[]={"As in image","Console","Phosh","GNOME","Plasma Mobile","Xfce","Sxmo","Lomiri","Mainline Shell"};
+#define SYSTEMS_DESKTOPS 9u
 /* Sxmo and Lomiri are packaged by Debian and Ubuntu only (2026-11-08). An image from the
    catalog tells its family; a file may be anything, and the first start falls back to Phosh. */
-static bool systems_desktop_debian(unsigned int n){return n>=6;}
+static bool systems_desktop_debian(unsigned int n){return n==6||n==7;}
 /* Apps for the first start; distro.py and a22x-firstboot.sh know the same names. */
 static const char*const systems_app_ids[]={"browser","settings","files","terminal","editor","store","keyboard","telegram","ssh",
     "email","music","video","photos","documents","office","calculator","clock","weather","maps","camera",

@@ -1821,7 +1821,7 @@ def install(context, plan, confirmed=False):
                 'home_preserved': True, 'validation': readiness, 'rootfs': scan}
 
 
-DESKTOPS = ('image', 'console', 'phosh', 'gnome', 'plasma', 'xfce', 'sxmo', 'lomiri')  # Sxmo, Lomiri: Debian and Ubuntu
+DESKTOPS = ('image', 'console', 'phosh', 'gnome', 'plasma', 'xfce', 'sxmo', 'lomiri', 'mainline-shell')  # Sxmo, Lomiri: Debian and Ubuntu
 # More shells beside the main one, and the sign-in screen that switches between them (2026-11-09):
 # automatic sign-in, Phrog (touch login made of Phosh), a text login, GDM, SDDM or LightDM.
 SHELLS = DESKTOPS[2:]
@@ -1843,7 +1843,7 @@ IMAGE_MARGIN = 1024**3
 # (2026-11-10: Debian 13 with Phosh and GNOME ran out of space while apt fetched them, after the
 # plan had said 2.6 GiB were enough).
 SHELL_BYTES = {'phosh': 1536 * 1024**2, 'gnome': 2048 * 1024**2, 'plasma': 2560 * 1024**2, 'xfce': 1024 * 1024**2,
-               'sxmo': 512 * 1024**2, 'lomiri': 2048 * 1024**2}
+               'sxmo': 512 * 1024**2, 'lomiri': 2048 * 1024**2, 'mainline-shell': 1536 * 1024**2}
 APP_BYTES = 192 * 1024**2
 COUNT_PACKAGES = None  # None: on the phone only (fixtures live on a small tmpfs); tests set True
 
@@ -4202,7 +4202,7 @@ def install_image_system(context, plan, confirmed=False):
                 id=slot, platform=str(platform_root), platform_paths=paths + list(PLATFORM_EXTRAS),
                 platform_optional=PLATFORM_OPTIONAL, helpers=helpers,
                 platform_fallback=optional_platform(context, stage_path / 'platform-optional'),
-                keep_firmware=False, console=desktop in ('console', 'phosh', 'gnome', 'plasma', 'xfce'),
+                keep_firmware=False, console=desktop in ('console', 'phosh', 'gnome', 'plasma', 'xfce', 'mainline-shell'),
                 allow_no_ssh=True, trial_seconds=options['trial_seconds'], authorized_key=options['authorized_key'],
                 firstboot=firstboot)
             if clean and (root / 'home').is_dir() and not (root / 'home').is_symlink():

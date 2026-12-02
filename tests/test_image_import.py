@@ -359,6 +359,22 @@ class TestImageInstall(unittest.TestCase):
         self.assertIn('EXTRA_SHELLS=\'\'', conf)
         self.assertIn('GREETER=auto', conf)
 
+    def test_mainline_recovery_install_carries_the_native_channel_and_session(self):
+        helpers = Path(os.environ['A22X_PLATFORM_HELPERS'])
+        (helpers / 'wpa_supplicant').write_bytes(b'static wpa_supplicant')
+        src = Path(__file__).resolve().parents[1] / 'platform/build'
+        for name in ('a22x-mainline-shell.sh', 'keys/mainline-shell.gpg'):
+            dest = helpers / 'build' / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes((src / name).read_bytes())
+        plan = self.plan(desktop='mainline-shell', account='new', username='olena', password='fixture')
+        d.install(self.f.context, plan, True)
+        root = self.root('distro-1-0')
+        self.assertIn('DESKTOP=mainline-shell', (root / 'etc/a22x/firstboot.conf').read_text())
+        for name in ('a22x-mainline-shell.sh', 'keys/mainline-shell.gpg'):
+            self.assertEqual((root / 'opt/a22x-conn/build' / name).read_bytes(), (src / name).read_bytes())
+        self.assertTrue(os.access(root / 'opt/a22x-conn/build/a22x-mainline-shell.sh', os.X_OK))
+
     def test_the_reason_of_a_failed_setup_comes_from_its_log(self):
         """2026-11-10: apt found no room, and the page said a download had failed."""
         root = Path(self.tmp.name) / 'slotroot'
