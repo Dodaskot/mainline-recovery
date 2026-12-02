@@ -633,7 +633,7 @@ static int picture_turn(const AVPacketSideData *side, int count)
 #if LIBAVFORMAT_VERSION_MAJOR >= 61
 static int tile_stream(const AVStreamGroup *group, unsigned index)
 {
-#if LIBAVFORMAT_VERSION_MAJOR >= 63
+#if LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(63, 10, 100)
 	if (index >= group->nb_entries || group->entries[index]->type != AV_STREAM_GROUP_ENTRY_STREAM)
 		return -1;
 	return group->entries[index]->stream->index;
@@ -748,10 +748,13 @@ static AVFrame *picture_grid(AVFormatContext *fmt, const AVStreamGroup *group, i
 		canvas->width = grid->width;
 		canvas->height = grid->height;
 	}
-#if LIBAVFORMAT_VERSION_MAJOR >= 63
+#if LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(63, 10, 100)
 	*turn = picture_turn(group->coded_side_data, group->nb_coded_side_data);
-#else
+#elif LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(61, 9, 100)
 	*turn = picture_turn(grid->coded_side_data, grid->nb_coded_side_data);
+#else
+	/* Older tile-grid headers expose geometry only. */
+	*turn = 0;
 #endif
 	for (unsigned int s = 0; s < fmt->nb_streams; s++)
 		av_packet_free(&first[s]);

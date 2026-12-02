@@ -32,8 +32,12 @@ concurrency:
 
 jobs:
   regression:
-    name: Desktop policy and Wayland input
-    runs-on: ubuntu-24.04
+    name: Desktop session on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +45,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+            libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev libasound2-dev ffmpeg \
             libwayland-dev libxkbcommon-dev libdrm-dev wayland-protocols \
             python3 python3-gi gir1.2-glib-2.0 gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
             sway swayidle swaylock wvkbd wl-clipboard dbus-daemon weston grim foot
@@ -49,10 +54,11 @@ jobs:
           PYTHONNOUSERSITE: '1'
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
-          /usr/bin/python3 -B shell/tests/run_desktop_policy.py --clipboard
+          /usr/bin/python3 -B shell/tests/run_desktop_policy.py --clipboard --player
           /usr/bin/python3 -B shell/tests/test_controls.py
           dbus-run-session -- /usr/bin/python3 -B shell/tests/test_udisks.py
           dbus-run-session -- /usr/bin/python3 -B shell/tests/test_notifications.py
+          dbus-run-session -- /usr/bin/python3 -B shell/tests/test_orientation.py
           make -C ui wayland
           /usr/bin/python3 -B shell/tests/test_sway_session.py --artifacts "$RUNNER_TEMP/mainline-shell-session"
           make -C ui wayland-input-test CFLAGS='-O0 -Wall -Wextra -Werror -Wno-format-truncation'
@@ -60,7 +66,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: headless-session-evidence
+          name: headless-session-evidence-${{ matrix.runner }}
           path: ${{ runner.temp }}/mainline-shell-session
           if-no-files-found: warn
 

@@ -329,7 +329,7 @@ def main():
     try:
         from gi.repository import GLibUnix
         install_signal = GLibUnix.signal_add
-    except ImportError:  # Older GLib exposes these functions in GLib itself.
+    except (ImportError, AttributeError):  # Older GLib exposes these functions in GLib itself.
         install_signal = GLib.unix_signal_add
     for sig in (signal.SIGTERM, signal.SIGINT):
         install_signal(GLib.PRIORITY_DEFAULT, sig, lambda *_: (loop.quit(), False)[1])
