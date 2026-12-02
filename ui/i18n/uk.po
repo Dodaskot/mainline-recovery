@@ -4605,8 +4605,8 @@ msgstr "Відкрийте телефон у файловому менеджер
 msgid "Open the result"
 msgstr "Відкрити результат"
 
-msgid "Open Wipe > Data for Android, verify the current Android password, then confirm formatting. Return to the installation afterwards."
-msgstr "Відкрийте Очищення > Дані для Android, перевірте поточний пароль Android і підтвердьте форматування. Потім поверніться до встановлення."
+msgid "Open Wipe > Android factory reset, verify your current Android password or PIN and confirm the reset. Then return to the installer."
+msgstr "Відкрийте «Очищення» > «Заводське скидання», введіть поточний пароль або PIN-код Android і підтвердьте скидання. Потім поверніться до інсталятора."
 
 msgid "openfd-paused\n"
 msgstr "openfd-paused\n"
@@ -5204,6 +5204,9 @@ msgstr "Recovery і cache в копію не входять і лишаютьс�
 
 msgid "Recovery and cache were not touched."
 msgstr "Recovery і cache не змінювалися."
+
+msgid "Recovery cannot verify the Android credential for this data. If Android starts, request a factory data reset in Android Settings. This erases all user data."
+msgstr "Recovery не може перевірити пароль або PIN-код Android для цих даних. Якщо Android запускається, виберіть скидання до заводських налаштувань у налаштуваннях Android. Це зітре всі дані користувача."
 
 msgid "Recovery copies the script into the new system and does not run it. Read it first: it gets full control of the new system."
 msgstr "Рекавері копіює скрипт у нову систему і не запускає його. Спершу прочитайте його: він отримає повний контроль над новою системою."

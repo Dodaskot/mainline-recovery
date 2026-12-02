@@ -713,6 +713,50 @@ class TestImageInstall(unittest.TestCase):
         self.assertEqual((root / 'last').read_text(), 'owned')
 
 
+class TestCleanInstallAuthorization(unittest.TestCase):
+    def test_missing_device_profile_refuses_online_and_card_plans_before_review(self):
+        import android_decrypt
+        import format_authorization as auth
+
+        context = mock.Mock(mode='device')
+        volume = {'id': 'userdata', 'external': False, 'mounted': False,
+                  'fs_type': None, 'encrypted_container': True}
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(android_decrypt, 'PROFILE', Path(tmp) / 'android-decrypt.json'), \
+                mock.patch.object(auth, 'android_requested_reset', return_value=True) as reset, \
+                mock.patch.object(d, 'boot_for_linux') as boot:
+            context.volume.return_value = android_decrypt.decorate(context, [volume])[0]
+            self.assertEqual(auth.annotate(context, [dict(volume)])[0]['format_auth_state'], 'unavailable')
+            for source, path, remote in ((None, None, {'id': 'debian-13'}),
+                                         ('sdcard-p1', '/debian.qcow2', None)):
+                with self.subTest(source=source), self.assertRaises(d.fs.FilesystemError) as error:
+                    d.image_plan(context, source, path, {}, wipe=True, remote=remote)
+                self.assertEqual(error.exception.code, 'FORMAT_AUTH_UNAVAILABLE')
+            self.assertEqual(context.method_calls, [mock.call.volume('userdata')] * 2)
+            boot.assert_not_called()
+            reset.assert_not_called()  # A Settings reset request cannot authorize the Linux ext4 format.
+
+    def test_password_and_mounted_device_report_their_own_blockers(self):
+        context = mock.Mock(mode='device')
+        for mounted, code in ((False, 'FORMAT_AUTH_REQUIRED'), (True, 'FORMAT_AUTH_RESTART_REQUIRED')):
+            context.volume.return_value = dict(id='userdata', mounted=mounted, decrypt_supported=True,
+                                               decrypt_state='mounted' if mounted else 'locked',
+                                               credential_type='password')
+            with self.subTest(mounted=mounted), self.assertRaises(d.fs.FilesystemError) as error:
+                d.image_plan(context, 'sdcard-p1', '/debian.qcow2', {}, wipe=True)
+            self.assertEqual(error.exception.code, code)
+
+    def test_add_and_unprotected_clean_install_reach_normal_planning(self):
+        context = mock.Mock(mode='device')
+        context.volume.return_value = dict(id='userdata', fs_type='ext4', fscrypt_feature=False)
+        with mock.patch.object(d, 'load_profile', side_effect=d.fs.FilesystemError('TEST_PLAN', 'reached')):
+            for wipe in (False, True):
+                with self.subTest(wipe=wipe), self.assertRaises(d.fs.FilesystemError) as error:
+                    d.image_plan(context, 'sdcard-p1', '/debian.qcow2', {}, wipe=wipe)
+                self.assertEqual(error.exception.code, 'TEST_PLAN')
+            context.volume.assert_called_once_with('userdata')
+
+
 class TestCleanInstall(unittest.TestCase):
     """2026-11-08: after userdata is formatted, one system is installed with the account, Wi-Fi,
     apps and setup script chosen in recovery, and it is the active system right away."""

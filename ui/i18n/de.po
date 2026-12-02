@@ -4605,8 +4605,8 @@ msgstr "Öffnen Sie das Telefon im Dateimanager Ihres Computers."
 msgid "Open the result"
 msgstr "Ergebnis öffnen"
 
-msgid "Open Wipe > Data for Android, verify the current Android password, then confirm formatting. Return to the installation afterwards."
-msgstr "Öffnen Sie »Löschen« > »Daten für Android«, prüfen Sie das aktuelle Android-Passwort und bestätigen Sie dann das Formatieren. Kehren Sie danach zur Installation zurück."
+msgid "Open Wipe > Android factory reset, verify your current Android password or PIN and confirm the reset. Then return to the installer."
+msgstr "Öffnen Sie »Löschen« > »Android-Werksreset«, geben Sie Ihr aktuelles Android-Passwort oder Ihre PIN ein und bestätigen Sie das Zurücksetzen. Kehren Sie danach zum Installationsprogramm zurück."
 
 msgid "openfd-paused\n"
 msgstr "openfd-paused\n"
@@ -5204,6 +5204,9 @@ msgstr "Recovery und cache sind in keiner Kopie und bleiben. Die Kopie wird zuer
 
 msgid "Recovery and cache were not touched."
 msgstr "Recovery und cache wurden nicht angerührt."
+
+msgid "Recovery cannot verify the Android credential for this data. If Android starts, request a factory data reset in Android Settings. This erases all user data."
+msgstr "Recovery kann das Android-Passwort oder die PIN für diese Daten nicht prüfen. Wenn Android startet, setzen Sie das Gerät in den Android-Einstellungen auf die Werkseinstellungen zurück. Dabei werden alle Benutzerdaten gelöscht."
 
 msgid "Recovery copies the script into the new system and does not run it. Read it first: it gets full control of the new system."
 msgstr "Recovery kopiert das Skript in das neue System und führt es nicht aus. Lesen Sie es zuerst: Es erhält volle Kontrolle über das neue System."

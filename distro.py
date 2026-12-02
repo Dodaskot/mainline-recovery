@@ -3190,6 +3190,11 @@ def image_plan(context, source_volume, image_path, options, expected_source=None
     saved = store_name(image_path) if remote is None and source_volume == 'userdata' else None
     if remote is None and saved is None:
         require(source_volume != 'userdata', 'BUNDLE_ON_USERDATA', 'Choose an image on external SD/USB storage')
+    if wipe and context.mode == 'device':
+        # The installer has no credential grant. Refuse before offering the hold,
+        # using the same read-only authorization check as the eventual ext4 format.
+        import format_authorization
+        format_authorization.preflight(context, context.volume('userdata'), 'ext4', 'format')
     profile, boot = load_profile(context), boot_for_linux(context, fresh=wipe)
     # 2026-11-11: Android's userdata (or one that cannot be read) holds nothing to mount or keep. A
     # clean installation is planned on the partition as it will be once it is formatted for Linux.

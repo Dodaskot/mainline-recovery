@@ -1532,7 +1532,7 @@ Open resolved target
 Open Systems
 Open the phone in your computer's file manager.
 Open the result
-Open Wipe > Data for Android, verify the current Android password, then confirm formatting. Return to the installation afterwards.
+Open Wipe > Android factory reset, verify your current Android password or PIN and confirm the reset. Then return to the installer.
 openfd-paused\n
 openfd\n
 Opening Samsung Download
@@ -1732,6 +1732,7 @@ Recover module state before starting Android
 Recovery
 Recovery and cache are in no copy and stay. The copy is checked first; only what differs is written, and each partition is read back.
 Recovery and cache were not touched.
+Recovery cannot verify the Android credential for this data. If Android starts, request a factory data reset in Android Settings. This erases all user data.
 Recovery copies the script into the new system and does not run it. Read it first: it gets full control of the new system.
 Recovery could not prepare Android storage. The password was not submitted.
 Recovery could not set it up: %s

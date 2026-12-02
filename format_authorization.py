@@ -447,7 +447,8 @@ def preflight(context, volume, fs_type, purpose, token=None):
         return
     if token is None:
         state = annotate(context, [dict(volume)])[0]
-        code = 'FORMAT_AUTH_RESTART_REQUIRED' if state['format_auth_state'] == 'restart_required' else 'FORMAT_AUTH_REQUIRED'
+        code = {'restart_required': 'FORMAT_AUTH_RESTART_REQUIRED',
+                'unavailable': 'FORMAT_AUTH_UNAVAILABLE'}.get(state['format_auth_state'], 'FORMAT_AUTH_REQUIRED')
         fs.fail(code, state['format_auth_reason'])
     validate(context, volume, fs_type, purpose, token)
 

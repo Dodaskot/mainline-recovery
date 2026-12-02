@@ -6441,7 +6441,8 @@ static void reopen(App*a,enum Screen s);
 static void problem(App*a,const char*code,const char*message){
     if(storage_result_title(code))fprintf(stderr,"[recovery-ui:storage-state] %s\n",code);
     /* Format refusals from every installer route have the same actionable wording. */
-    if(!strcmp(code,"FORMAT_AUTH_REQUIRED"))message=T("Open Wipe > Data for Android, verify the current Android password, then confirm formatting. Return to the installation afterwards.");
+    if(!strcmp(code,"FORMAT_AUTH_REQUIRED"))message=T("Open Wipe > Android factory reset, verify your current Android password or PIN and confirm the reset. Then return to the installer.");
+    if(!strcmp(code,"FORMAT_AUTH_UNAVAILABLE"))message=T("Recovery cannot verify the Android credential for this data. If Android starts, request a factory data reset in Android Settings. This erases all user data.");
     if(!strcmp(code,"FORMAT_AUTH_RESTART_REQUIRED"))message=T("Restart recovery, then open Data formatting before unlocking Android. Enter the current Android password there.");
     if(!strcmp(code,"FORMAT_AUTH_EXPIRED"))message=T("The format confirmation expired. Verify the current Android password again.");
     if(!strcmp(code,"FORMAT_AUTH_CONSUMED"))message=T("This format confirmation was already used or cancelled. Data will not be erased again by this request.");

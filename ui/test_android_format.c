@@ -87,6 +87,18 @@ static void begin_password(App*a,bool reset){
 }
 static void submit(App*a,const char*password){copy(a->android_secret,257,password);accept_file_prompt(a);assert(a->job.pid&&a->job.kind==J_ANDROID_FORMAT_AUTH&&!a->android_secret);pid_t pid=a->job.pid;accept_file_prompt(a);assert(a->job.pid==pid);assert(await_job(a));}
 static void revoke_grant(App*a){android_format_tick(a);assert(a->job.pid&&a->job.kind==J_ANDROID_FORMAT_CANCEL);assert(await_job(a));assert(state_read().revoke==1&&!state_read().erases);}
+static void test_install_plan_refusal(const char*code,const char*guidance,const char*name){
+    App*a=app_new("synthetic-format-unavailable");
+    a->screen=SYSTEMS_SETUP;a->systems_wipe=true;a->systems_plan_valid=true;
+    char response[256];Json json;JsonToken tokens[16];
+    snprintf(response,sizeof(response),"{\"ok\":false,\"error\":{\"code\":\"%s\",\"message\":\"Synthetic refusal\"}}",code);
+    assert(json_parse(&json,response,tokens,16)>0);
+    assert(complete_systems_job(a,&json,J_SYS_IMPORT_PLAN,false)==J_NONE);
+    assert(a->screen==RESULT&&!a->systems_plan_valid&&!a->successful);
+    assert(!strcmp(a->status,code)&&strstr(a->message,guidance));
+    render(a);assert(!test_press(a,A_SYS_PLAN_CONFIRM,5100)&&!a->job.pid&&!state_read().erases);
+    shot(a,name);app_free(a);
+}
 int main(int argc,char**argv){
     if(argc>1&&!strncmp(argv[1],"synthetic-format-",17))return fake_backend(argc,argv);
     copy(state_path,sizeof(state_path),"/tmp/a22x-ui-format-test-XXXXXX");int state_fd=mkstemp(state_path);assert(state_fd>=0);close(state_fd);assert(!setenv("A22X_UI_FORMAT_TEST_STATE",state_path,1));state_write((TestState){0});ui_language=1;
@@ -94,7 +106,15 @@ int main(int argc,char**argv){
     const char*states[]={"VOLUME_BUSY","DECRYPT_OUTCOME_UNKNOWN","VOLUME_CHANGED","FORMAT_AUTH_UNAVAILABLE","FORMAT_AUTH_EXPIRED","FORMAT_VOLUME_MOUNTED","CREDENTIAL_REJECTED","DATA_RESET_CACHE_FAILED"};
     for(size_t n=0;n<sizeof(states)/sizeof(states[0]);n++){const char*title=storage_result_title(states[n]);assert(title&&strcmp(title,states[n])&&strcmp(tr(title),title));}
     assert(!storage_result_title("SYNTHETIC_UNRELATED_ERROR"));
-    App*a=app_new("synthetic-format-good");shot(a,"files-locked-uk");
+    test_install_plan_refusal("FORMAT_AUTH_UNAVAILABLE","у налаштуваннях Android","installer-format-unavailable-uk");
+    test_install_plan_refusal("FORMAT_AUTH_REQUIRED","«Очищення» > «Заводське скидання»","installer-format-password-required-uk");
+    App*a=app_new("synthetic-format-unavailable");
+    assert(android_format_start(a,"ext4",false,FILE_VOLUME)&&await_job(a));
+    assert(a->screen==RESULT&&!strcmp(a->status,"FORMAT_AUTH_UNAVAILABLE"));
+    assert(strstr(a->message,"у налаштуваннях Android")&&!state_read().prepare&&!state_read().format_attempts);
+    app_free(a);
+
+    a=app_new("synthetic-format-good");shot(a,"files-locked-uk");
     FileRequest denied=file_request(a,J_FS_FORMAT);copy(denied.mode,sizeof(denied.mode),"f2fs");assert(!start_files_request(a,&denied)&&!state_read().format_attempts);
     begin_password(a,false);shot(a,"format-password-uk");submit(a,SAMPLE);
     assert(a->screen==FILE_CONFIRM&&android_format_ready(a)&&state_read().auth==1&&!state_read().erases);shot(a,"format-review-uk");
