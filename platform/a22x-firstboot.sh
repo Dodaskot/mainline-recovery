@@ -470,6 +470,10 @@ packages() {
     case " $SHELLS " in
     *" mainline-shell "*)
         /opt/a22x-conn/build/a22x-mainline-shell.sh "$family" || return 1
+        if [ "$GREETER:$family" = sddm:apt ] &&
+           [ -f /usr/share/sddm/themes/mainline-shell/metadata.desktop ]; then
+            extras="$extras qml6-module-qtquick-controls qml6-module-qtquick-templates qml6-module-qtquick-window"
+        fi
         if [ "$family" = apt ]; then
             # APT was refreshed above. The touch keypad supports gtklock 4/5;
             # keep the stock swaylock fallback when the distro has another ABI.
@@ -1587,6 +1591,19 @@ gdm_greeter() {
     use_display_manager "$unit"
 }
 
+sddm_has_mainline_theme() {
+    case " $SHELLS " in *" mainline-shell "*) ;; *) return 1 ;; esac
+    command -v sddm-greeter-qt6 >/dev/null || return 1
+    for theme_file in metadata.desktop Main.qml GlassButton.qml TouchKeyboard.qml; do
+        [ -r "/usr/share/sddm/themes/mainline-shell/$theme_file" ] || return 1
+    done
+    for qml_dir in /usr/lib/qt6/qml /usr/lib64/qt6/qml /usr/lib/*/qt6/qml; do
+        [ -r "$qml_dir/QtQuick/Controls/qmldir" ] &&
+            [ -r "$qml_dir/QtQuick/Templates/qmldir" ] && return 0
+    done
+    return 1
+}
+
 sddm_greeter() {
     unit_exists sddm.service || return 1
     # The login screen should come out at about 2.2. KWin scales this panel by itself (2.7), and
@@ -1602,11 +1619,17 @@ sddm_greeter() {
     elif command -v weston >/dev/null; then
         compositor='weston --shell=kiosk' scale=2.2
     fi
+    sddm_theme= sddm_input=qtvirtualkeyboard
+    if [ -n "$compositor" ] && sddm_has_mainline_theme; then
+        sddm_theme=mainline-shell sddm_input=
+    elif [ -f /usr/share/sddm/themes/breeze/metadata.desktop ]; then
+        sddm_theme=breeze
+    fi
     mkdir -p /etc/sddm.conf.d
     {
         printf '[General]\n'
         if [ -n "$compositor" ]; then
-            printf 'DisplayServer=wayland\nInputMethod=qtvirtualkeyboard\n'
+            printf 'DisplayServer=wayland\nInputMethod=%s\n' "$sddm_input"
             printf 'GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=%s,QT_SCALE_FACTOR=%s,MESA_LOADER_DRIVER_OVERRIDE=%s\n' "$integration" "$scale" "$(mesa_driver)"
             printf '[Wayland]\nCompositorCommand=%s\n' "$compositor"
         else
@@ -1614,9 +1637,9 @@ sddm_greeter() {
         fi
         printf 'SessionDir=/usr/local/share/wayland-sessions\n[X11]\nSessionDir=/usr/local/share/xsessions\n'
         # Ubuntu's built-in default names a theme it does not ship (ubuntu-theme).
-        if [ -f /usr/share/sddm/themes/breeze/metadata.desktop ]; then printf '[Theme]\nCurrent=breeze\n'; fi
+        if [ -n "$sddm_theme" ]; then printf '[Theme]\nCurrent=%s\n' "$sddm_theme"; fi
     } > /etc/sddm.conf.d/10-a22x.conf
-    if [ ! -f /usr/share/sddm/themes/breeze/metadata.desktop ]; then
+    if [ -z "$sddm_theme" ]; then
         say "SDDM: no Breeze theme; its built-in screen is made for desktops"
     fi
     # SDDM starts with the last session it remembers, else the first by name (GNOME before Plasma).

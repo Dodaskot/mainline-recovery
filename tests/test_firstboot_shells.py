@@ -452,6 +452,31 @@ class Shells(unittest.TestCase):
         self.assertIn('QT_WAYLAND_SHELL_INTEGRATION=xdg-shell,QT_SCALE_FACTOR=2.2,', conf)
         self.assertIn('InputMethod=qtvirtualkeyboard', conf)
 
+    def test_sddm_uses_an_installed_mainline_wayland_greeter(self):
+        self.write('usr/lib/systemd/system/sddm.service', '')
+        self.write('usr/share/sddm/themes/breeze/metadata.desktop', '[SddmGreeterTheme]\n')
+        self.stub('kwin_wayland')
+        self.stub('sddm-greeter-qt6')
+        self.stub('mainline-shell-session')
+        self.write('usr/share/wayland-sessions/mainline-shell.desktop',
+                   '[Desktop Entry]\nName=Mainline Shell\nExec=mainline-shell-session\n')
+        base = 'usr/share/sddm/themes/mainline-shell/'
+        for file in ('Main.qml', 'GlassButton.qml', 'TouchKeyboard.qml', 'metadata.desktop'):
+            self.write(base + file, '')
+        controls = 'usr/lib/aarch64-linux-gnu/qt6/qml/QtQuick/'
+        self.write(controls + 'Controls/qmldir', '')
+        self.session('mainline-shell phosh', 'sddm')
+        self.assertIn('Current=breeze\n', self.read('etc/sddm.conf.d/10-a22x.conf'))
+        self.write(controls + 'Templates/qmldir', '')
+        self.session('mainline-shell phosh', 'sddm')
+        conf = self.read('etc/sddm.conf.d/10-a22x.conf')
+        self.assertIn('DisplayServer=wayland\nInputMethod=\n', conf)
+        self.assertIn('[Theme]\nCurrent=mainline-shell\n', conf)
+        self.assertEqual(sorted(p.name for p in (self.root / 'usr/local/share/wayland-sessions').iterdir()),
+                         ['a22x-mainline-shell.desktop', 'a22x-phosh.desktop'])
+        self.session('phosh', 'sddm')
+        self.assertIn('Current=breeze\n', self.read('etc/sddm.conf.d/10-a22x.conf'))
+
     def test_sddm_installs_wayland_platform_and_layer_plugins(self):
         packages = {'apt': ('qt6-wayland', 'layer-shell-qt'), 'dnf': ('qt6-qtwayland', 'layer-shell-qt'),
                     'pacman': ('qt6-wayland', 'layer-shell-qt'), 'zypper': ('qt6-wayland', 'layer-shell-qt6')}
