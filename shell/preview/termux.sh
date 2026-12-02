@@ -38,15 +38,8 @@ setup)
         rm -f -- "$native"
         trap - EXIT
     fi
-    gravity_source=$(dirname -- "$0")/android_gravity.c
-    if [ -f "$gravity_source" ] && command -v clang >/dev/null; then
-        native=$(mktemp "${TMPDIR:?}/gravity.XXXXXXXX")
-        trap 'rm -f -- "$native"' EXIT
-        if clang --target=aarch64-linux-android30 -O2 -std=c11 "$gravity_source" -landroid -o "$native" && "$native" --probe >/dev/null; then
-            copy_guest_script "$native" /usr/local/lib/mainline-android-preview/gravity.android
-        fi
-        rm -f -- "$native"
-        trap - EXIT
+    if [ -f "$(dirname -- "$0")/android_gravity.c" ] && command -v clang >/dev/null; then
+        sh "$0" setup-gravity || echo "Android gravity unavailable to the guest." >&2
     fi
     supervisor=$(dirname -- "$0")/../session/session-start
     if [ -f "$supervisor" ]; then
@@ -54,6 +47,34 @@ setup)
     fi
     copy_guest_script "$0" /usr/local/bin/mainline-android-preview
     exec proot-distro login "$guest" -- /usr/local/bin/mainline-android-preview guest-setup
+    ;;
+setup-gravity)
+    # Android's linker selects the libandroid/APEX namespace from the
+    # executable's location. Keep it in Termux app storage, also visible
+    # inside PRoot, and expose its usual guest path through a symlink.
+    host_dir="$HOME/.local/share/mainline-shell-preview"
+    install -d -m700 "$host_dir"
+    native=$(mktemp "$host_dir/.gravity.XXXXXXXX")
+    trap 'rm -f -- "$native"' EXIT
+    clang --target=aarch64-linux-android30 -O2 -std=c11 "$(dirname -- "$0")/android_gravity.c" -landroid -o "$native"
+    chmod 700 "$native"
+    proot-distro login "$guest" --shared-tmp -- sh -ec '
+        target=$1
+        candidate=$2
+        dir=/usr/local/lib/mainline-android-preview
+        install -d "$dir"
+        stage=$(mktemp -d "$dir/.gravity-link.XXXXXXXX")
+        cleanup_link() { rm -f -- "$stage/gravity.android"; rmdir -- "$stage"; }
+        trap cleanup_link EXIT
+        ln -s -- "$candidate" "$stage/gravity.android"
+        "$stage/gravity.android" --probe >/dev/null
+        if ! cmp -s "$candidate" "$target"; then mv -f -- "$candidate" "$target"; fi
+        if [ "$(readlink "$dir/gravity.android" || :)" != "$target" ]; then
+            ln -sfn -- "$target" "$stage/gravity.android"
+            mv -Tf -- "$stage/gravity.android" "$dir/gravity.android"
+        fi
+        "$dir/gravity.android" --probe >/dev/null
+    ' sh "$host_dir/gravity.android" "$native"
     ;;
 guest-setup)
     . /etc/os-release
@@ -154,5 +175,5 @@ guest-start)
     done
     WAYLAND_DISPLAY="$parent_socket" mainline-shell-session
     ;;
-*) echo "Usage: sh termux.sh setup | start | stop" >&2; exit 2 ;;
+*) echo "Usage: sh termux.sh setup | setup-gravity | start | stop" >&2; exit 2 ;;
 esac

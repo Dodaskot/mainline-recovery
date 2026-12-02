@@ -47,9 +47,9 @@ recent-page cards and external toplevel windows are different data sources.
 
 ## Native packages
 
-Preview 0.1.4 ships through signed APT, DNF and pacman channels. All eleven targets installed 0.1.3 by name, upgraded to 0.1.4, verified the executable and Wayland session entry, and removed the package. The release includes 21 files with verified SHA-256 digests. Both x86_64 and ARM64 passed the Sway session tests. [Release](https://github.com/Dodaskot/mainline-recovery/releases/tag/shell-v0.1.4-preview-e1482a57) · [Installation](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages) · [Upgrade CI](https://github.com/Dodaskot/mainline-recovery/actions/runs/46852325641)
+Preview 0.1.5 ships through signed APT, DNF and pacman channels. All eleven targets installed 0.1.4 by name, upgraded to 0.1.5, verified dependencies, the executable and Wayland session entry, and removed the package. The release includes 21 files with verified SHA-256 digests. Both x86_64 and ARM64 passed the Sway session tests. [Release](https://github.com/Dodaskot/mainline-recovery/releases/tag/shell-v0.1.5-preview-e0e76c23) · [Installation](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages) · [Upgrade CI](https://github.com/Dodaskot/mainline-recovery/actions/runs/46870733851)
 
-On Arch x86_64, `yay -Bi .` built and installed `mainline-shell-git 0.1.3.r15.g895d21e86299-1` from a local `PKGBUILD` and `.SRCINFO` using the public GitHub source. The AUR lookup for `mainline-shell-git` returned zero matches. Installation by name with `yay -S mainline-shell-git` awaits AUR publication. [Recipe and kit generation](../packaging/mainline-shell/README.md)
+The public 0.1.5 source produces an AUR submission kit at version `0.1.5.r19.ge0e76c23f330`. In an earlier Arch x86_64 test, `yay -Bi .` built and installed `mainline-shell-git 0.1.3.r15.g895d21e86299-1` from a local `PKGBUILD` and `.SRCINFO` using the public GitHub source. The AUR lookup for `mainline-shell-git` returned zero matches. Installation by name with `yay -S mainline-shell-git` awaits AUR publication. [Recipe and kit generation](../packaging/mainline-shell/README.md)
 
 ## Build and run
 
@@ -95,7 +95,9 @@ enabled, a change in lighting reuses the already uploaded scene.
 
 On an Ubuntu 24.04 KVM seat, a locally built 0.1.2 DEB drove Restart and Power off through the shell's confirmation dialogs. QEMU recorded a guest reset, a return to greetd with a new boot ID and a guest shutdown. A separate Bluetooth test on the 0.1.1 package with the corrected workers used BlueZ and two virtual HCI controllers for discovery, numeric pairing, reconnection, a 28-byte encrypted GATT read and bond removal.
 
-On a physical OnePlus 15, signed APT upgraded the rootless Debian ARM64 preview from 0.1.3-1 to 0.1.4-1. The native Android EGL helper used Adreno 840. Frames from the outer Termux:X11 display at 1272×2772 show Home, Files volume and folder tiles, and Quick Settings. Navigation was exercised with a synthetic pointer in Sway. [Qualification matrix](../docs/mainline-shell-readiness.uk.md)
+On a physical Arch x86_64 PC, a window in the existing Sway session ran the executable extracted from the signed 0.1.5 pacman package. The Radeon RX 5600 XT rendered Home. The captured window was 1004×1750, and an independent AT-SPI client read the Ukrainian labels for Home and Applications.
+
+On a physical OnePlus 15, signed APT upgraded the rootless Debian ARM64 preview from 0.1.4-1 to 0.1.5-1. The running executable matched the release package. The outer Termux:X11 window showed Home at 1272×2772 using the native Android EGL helper and Adreno 840. With the gravity helper running from the Termux filesystem, Sway reported 555 presented frames driven by the physical sensor. The renderer reused the scene for 526 lighting-only updates. An earlier 0.1.4 test exercised Files and Quick Settings with a synthetic pointer in Sway. [Qualification matrix](../docs/mainline-shell-readiness.uk.md)
 
 The compositor supplies frame feedback through the presentation-time protocol.
 The renderer samples its strided GPU buffer directly into released Wayland
@@ -119,7 +121,7 @@ on that distribution or on the phone.
 Install Termux and the Termux:X11 Android app. In Termux, run the following
 from a checkout of this branch. Setup creates the separate Debian 13 arm64
 environment `mainline-shell-trixie` and installs the signed package by name.
-Setup installs the companion Termux:X11 CLI. From the source checkout, Termux Clang builds the native EGL helper and probes the Android gravity sensor. A successful gravity probe enables **Light follows the phone** in the preview. To add this support to an existing installation, run setup from the updated source checkout and restart the preview.
+Setup installs the companion Termux:X11 CLI. From the source checkout, Termux Clang builds the native EGL helper and probes the Android gravity sensor. The **Light follows the phone** setting requires the preview process to receive samples from that helper. On the OnePlus 15, the helper ran from the Termux filesystem through a link in Debian. To update the helper on an existing installation, run setup from the updated source checkout and restart the preview.
 
 ```sh
 sh shell/preview/termux.sh setup
