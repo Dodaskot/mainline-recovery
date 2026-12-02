@@ -105,6 +105,13 @@ def launch(identifier: str):
 
 def role(name: str):
     Gio = gio()
+    if name == "downloads":
+        from gi.repository import GLib
+        folder = Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or Path.home() / "Downloads")
+        folder.mkdir(parents=True, exist_ok=True)
+        application_workspace()
+        require(Gio.AppInfo.launch_default_for_uri(folder.as_uri(), None), "LAUNCH_FAILED", "Could not open Downloads")
+        return {"ok": True, "mode": "desktop", "operation": "launch"}
     if name == "browser":
         app = Gio.AppInfo.get_default_for_uri_scheme("https")
         require(app is not None, "APP_UNAVAILABLE", "Choose a default web browser in the system settings")

@@ -11,6 +11,8 @@ import sys
 
 from gi.repository import Gio, GLib
 
+from bluez import Bluetooth
+from wireless import Wireless, ssid_label
 import orientation
 from mpris import Mpris
 
@@ -27,6 +29,9 @@ UNAVAILABLE = (GLib.Error, OSError, ValueError, subprocess.SubprocessError)
 class Controls:
     def __init__(self):
         self.players = Mpris()
+        self.wlan = Wireless(self)
+        self.bluez = Bluetooth(self)
+        self.page = "home"
 
     def media(self):
         return self.players.snapshot()
@@ -35,7 +40,7 @@ class Controls:
         bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
         flags = Gio.DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION if write else Gio.DBusCallFlags.NO_AUTO_START
         return bus.call_sync(service, path, interface, method, params, None, flags,
-                             8000 if write else 1200, None).unpack()
+                             120000 if method == "Suspend" else 8000 if write else 1200, None).unpack()
 
     def properties(self, service, path, interface):
         return self.call(service, path, PROPS, "GetAll", GLib.Variant("(s)", (interface,)))[0]
@@ -58,7 +63,7 @@ class Controls:
             ap = self.properties(NM, path, NM + ".Device.Wireless").get("ActiveAccessPoint", "/")
             if ap != "/":
                 props = self.properties(NM, ap, NM + ".AccessPoint")
-                state.update(connected=True, ssid=bytes(props.get("Ssid", [])).decode("utf-8", "replace"))
+                state.update(connected=True, ssid=ssid_label(props.get("Ssid", [])))
                 break
         return state
 
@@ -83,6 +88,24 @@ class Controls:
         if not props.get("IsPresent") or props.get("Type") not in (2, 3):
             return None
         return {"percent": round(props["Percentage"]), "charging": props.get("State") in (1, 4, 5)}
+
+    def sleep(self):
+        if (os.environ.get("MAINLINE_SHELL_SESSION") != "1" or os.environ.get("MAINLINE_SHELL_NESTED") != "0"
+                or not os.environ.get("MAINLINE_SHELL_IDLE_PID", "").isdecimal()):
+            return None
+        # The session's own swayidle must hold the delay inhibitor. It acquires
+        # the compositor lock at PrepareForSleep, after any interactive Polkit check.
+        path = "/org/freedesktop/login1"
+        props = self.properties(LOGIN, path + "/session/auto", LOGIN + ".Session")
+        if not props.get("Active") or props.get("Remote") or not props.get("Seat", ("",))[0]:
+            return None
+        inhibitors, = self.call(LOGIN, path, LOGIN + ".Manager", "ListInhibitors")
+        pid = int(os.environ["MAINLINE_SHELL_IDLE_PID"])
+        if not any("sleep" in what.split(":") and mode == "delay" and uid == os.getuid() and holder == pid
+                   for what, _, _, mode, uid, holder in inhibitors):
+            return None
+        permission, = self.call(LOGIN, path, LOGIN + ".Manager", "CanSuspend")
+        return {"authorization": permission} if permission in ("yes", "challenge") else None
 
     def light(self):
         root = Path("/sys/class/backlight")
@@ -117,11 +140,17 @@ class Controls:
 
     def snapshot(self):
         state = {}
-        for read in (self.wifi, self.bluetooth, self.battery, self.light, self.sound, self.media, self.rotation):
+        for read in (self.wifi, self.bluetooth, self.battery, self.light, self.sound, self.media, self.rotation, self.sleep):
             try:
                 state[read.__name__] = read()
             except UNAVAILABLE:
                 state[read.__name__] = None
+        details = self.wlan.networks if self.page == "wifi" else self.bluez.details if self.page == "bluetooth" else None
+        if details:
+            try:
+                state["radio_page"] = dict(details(), page=self.page)
+            except UNAVAILABLE as error:
+                state["radio_page"] = {"page": self.page, "error": str(error)[:200], "rows": []}
         return state
 
     def change(self, words):
@@ -130,10 +159,23 @@ class Controls:
         if len(words) < 2:
             raise ValueError("Incomplete control request")
         key, value, *target = words
-        if key == "rotation" and value in ("on", "off") and not target:
+        if key == "radio-page" and value in ("home", "wifi", "bluetooth") and not target:
+            if self.page == "bluetooth" and value != self.page:
+                self.bluez.leave()
+            self.page = value
+        elif key == "wlan" and self.page == "wifi":
+            self.wlan.change(words[1:])
+        elif key == "bluez" and self.page == "bluetooth":
+            self.bluez.change(words[1:])
+        elif key == "rotation" and value in ("on", "off") and not target:
             if not self.rotation():
                 raise ValueError("No accelerometer and active built-in display")
             orientation.atomic_json(orientation.config_file(), {"enabled": value == "on"})
+        elif words == ["sleep", "suspend"]:
+            if not self.sleep():
+                raise ValueError("Suspend requires an active local session with pre-sleep locking")
+            self.call(LOGIN, "/org/freedesktop/login1", LOGIN + ".Manager", "Suspend",
+                      GLib.Variant("(b)", (True,)), write=True)
         elif key == "media":
             self.players.change(words[1:])
         elif key == "wifi" and value in ("on", "off") and not target:

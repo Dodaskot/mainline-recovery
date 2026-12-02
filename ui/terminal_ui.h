@@ -64,7 +64,15 @@ static uint32_t terminal_color(uint32_t color){
 static void terminal_glyph(App*a,int x,int y,uint32_t cp,uint32_t color,bool bold){
     unsigned lo=0,hi=TERMINAL_GLYPHS;
     while(lo<hi){unsigned middle=(lo+hi)/2;if(terminal_codepoints[middle]<cp)lo=middle+1;else hi=middle;}
-    if(lo>=TERMINAL_GLYPHS||terminal_codepoints[lo]!=cp)lo=TERMINAL_GLYPHS-1;
+    if(lo>=TERMINAL_GLYPHS||terminal_codepoints[lo]!=cp){
+#ifdef MAINLINE_SHELL
+        char glyph[5];utf8_encode(cp,glyph);
+        desktop_paint_layout(a,nx(x),nx(y),color,desktop_single_line(glyph,bold?5:4,-1));
+        return;
+#else
+        lo=TERMINAL_GLYPHS-1;
+#endif
+    }
     const Glyph*g=&terminal_glyphs[lo];
     if(!g->w||!g->h)return;
     Bounds b=canvas_bounds(a);const uint8_t*alpha=terminal_font_alpha+g->off;

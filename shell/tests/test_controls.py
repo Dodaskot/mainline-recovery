@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Desktop quick-settings contracts, including private worker IPC."""
 import json
+import os
 from pathlib import Path
 import socket
 import subprocess
@@ -65,6 +66,34 @@ class DeviceControls(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         self.backend.change(["brightness", value, device])
                 call.assert_called_once()
+
+    def test_suspend_rechecks_active_seat_and_our_pre_sleep_inhibitor(self):
+        uid = os.getuid()
+        slot = {"Active": True, "Seat": ("seat0", "/seat"), "Remote": False}
+        holds = [("sleep", "swayidle", "lock before sleep", "delay", uid, 123)]
+        writes = []
+        permission = "challenge"
+        def call(service, path, interface, method, params=None, *, write=False):
+            self.assertEqual((service, path, interface), (controls.LOGIN, "/org/freedesktop/login1", controls.LOGIN+".Manager"))
+            if method == "ListInhibitors": return (holds,)
+            if method == "CanSuspend": return (permission,)
+            self.assertTrue(write)
+            writes.append((method, params.unpack()))
+        env = {"MAINLINE_SHELL_SESSION": "1", "MAINLINE_SHELL_NESTED": "0", "MAINLINE_SHELL_IDLE_PID": "123"}
+        with patch.dict(os.environ, env), patch.object(self.backend, "properties", return_value=slot), patch.object(self.backend, "call", side_effect=call):
+            self.assertEqual(self.backend.sleep(), {"authorization": "challenge"})
+            self.backend.change(["sleep", "suspend"])
+            with patch.dict(os.environ, {"MAINLINE_SHELL_NESTED":"1"}):
+                self.assertIsNone(self.backend.sleep())
+            permission = "no"
+            with self.assertRaises(ValueError): self.backend.change(["sleep", "suspend"])
+            permission = "yes"
+            slot["Remote"] = True
+            self.assertIsNone(self.backend.sleep())
+            slot["Remote"] = False
+            holds[0] = ("sleep", "other", "lock", "delay", uid, 122)
+            with self.assertRaises(ValueError): self.backend.change(["sleep", "suspend"])
+        self.assertEqual(writes, [("Suspend", (True,))])
 
     def test_worker_session_read_and_bad_request(self):
         parent, child = socket.socketpair(type=socket.SOCK_SEQPACKET)

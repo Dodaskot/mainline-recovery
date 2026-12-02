@@ -12,6 +12,7 @@ import argparse
 from contextlib import contextmanager
 import ctypes
 import hashlib
+import file_tree
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -157,7 +158,7 @@ def read_data(fd, maximum=MAX_TEXT + 1):
 
 
 def checked_entry(vol, args):
-    if args.operation in ("rename", "copy", "delete"):
+    if args.operation in ("rename", "copy", "copy-tree", "delete"):
         require(bool(args.expected_entry_token), "ENTRY_TOKEN_REQUIRED",
                 "Refresh and inspect the selected entry before changing it")
     selected = entry(vol, args.path)
@@ -189,7 +190,7 @@ def execute(args):
     if args.operation == "inventory":
         rows, udisks = volume_inventory()
         return {"ok": True, "mode": "desktop", "operation": "inventory", "volumes": rows,
-                "capabilities": {"copy_directories": False, "udisks2": udisks, "mount": any(v["mountable"] for v in rows), "format": False, "archives": False}}
+                "capabilities": {"copy_directories": True, "udisks2": udisks, "mount": any(v["mountable"] for v in rows), "format": False, "archives": True}}
     if args.operation in ('mount', 'unmount'):
         require(args.volume.startswith('udisks-'), 'MOUNT_UNAVAILABLE', 'Choose a removable UDisks2 filesystem')
         from udisks import UDisks
@@ -229,7 +230,8 @@ def execute(args):
                      item["mtime_ns"] if args.order == "oldest" else 0)
             return (item["type"] != "directory", value, item["name"].casefold(), item["name"])
         items.sort(key=key)
-        return {**common, "entries": items[args.offset:args.offset + args.limit], "total": len(items),
+        revision = digest(sorted((row["name"],row["entry_token"]) for row in items))
+        return {**common, "listing_revision": revision, "entries": items[args.offset:args.offset + args.limit], "total": len(items),
                 "offset": args.offset, "has_more": args.offset + args.limit < len(items)}
     if args.operation == "stat":
         return {**common, "entry": entry(vol, args.path)}
@@ -250,7 +252,41 @@ def execute(args):
         require("\0" not in content, "NOT_TEXT", "This file contains binary data")
         return {**common, "content": content, "truncated": truncated,
                 "sha256": "" if truncated else hashlib.sha256(data).hexdigest()}
-    require(args.confirm and (args.operation == "copy" or not vol["read_only"]),
+    if args.operation in ("pack","unpack"):
+        from archives import archive_stem, directory, pack, unpack
+        require(args.confirm,"CONFIRMATION_REQUIRED","Review the archive operation first")
+        destvol = volume(args,destination=True) if args.operation=="pack" else vol
+        require(not destvol["read_only"],"READ_ONLY","Choose a writable archive destination")
+        def recheck_directory(relative, fd, destination=False):
+            current = volume(args,destination=destination)
+            with parent_fd(current, relative) as (p, leaf), directory(p,[leaf]) as now:
+                require(os.path.samestat(os.fstat(now),os.fstat(fd)),"VOLUME_CHANGED","The selected directory moved")
+        if args.operation == "pack":
+            parts = path_parts(args.destination)
+            require(parts,"INVALID_DESTINATION","Choose an archive file name")
+            with os.fdopen(os.open(args.selection_file, os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC),'rb') as selection:
+                info=os.fstat(selection.fileno())
+                require(stat.S_ISREG(info.st_mode) and info.st_uid==os.getuid() and not info.st_mode & 0o077
+                        and info.st_size<=1024*1024,"INVALID_SELECTION","Choose entries in Files")
+                request=json.load(selection)
+            with parent_fd(vol,args.path) as (p,name), directory(p,[name]) as source, parent_fd(destvol,args.destination) as (dest,target):
+                def recheck():
+                    recheck_directory(args.path,source)
+                    recheck_directory(str(PurePosixPath(args.destination).parent),dest,True)
+                result=pack(source,dest,target,request,args,entry_identity,digest,no_replace,recheck,write_all)
+        else:
+            require(args.expected_entry_token,"ENTRY_TOKEN_REQUIRED","Inspect the selected archive again")
+            with parent_fd(vol,args.path) as (dest,name), file_fd(vol,args.path) as source:
+                stem=archive_stem(name)
+                require(stem and stem not in (".","..") and not name.lower().endswith(".enc"),
+                        "NOT_AN_ARCHIVE","Select an unencrypted tar archive")
+                def recheck():
+                    recheck_directory(str(PurePosixPath(args.path).parent),dest)
+                    require(entry(vol,args.path)["entry_token"]==args.expected_entry_token,"ENTRY_CHANGED","The selected archive changed")
+                result=unpack(source,dest,stem,name,args.expected_entry_token,entry_identity,no_replace,recheck)
+                result["folder"]=str(PurePosixPath(args.path).parent/stem)
+        return {**common,**result}
+    require(args.confirm and (args.operation in ("copy", "copy-tree") or not vol["read_only"]),
             "WRITE_NOT_ADMITTED", "Confirm a write in a writable user directory")
     require(bool(path_parts(args.path)), "ROOT_PROTECTED", "The root directory cannot be changed")
     if args.operation == "write":
@@ -290,7 +326,7 @@ def execute(args):
         return {**common, "sha256": hashlib.sha256(data).hexdigest(), "bytes_written": len(data)}
     if args.operation == "mkdir":
         with parent_fd(vol, args.path) as (parent, name): os.mkdir(name, 0o755, dir_fd=parent)
-    elif args.operation in ("rename", "copy"):
+    elif args.operation in ("rename", "copy", "copy-tree"):
         selected = checked_entry(vol, args)
         destvol = vol if args.operation == "rename" else volume(args, destination=True)
         require(not destvol["read_only"], "READ_ONLY", "The destination directory is read-only")
@@ -298,6 +334,16 @@ def execute(args):
         with parent_fd(vol, args.path) as (source, name), parent_fd(destvol, args.destination) as (dest, target):
             current = os.stat(name, dir_fd=source, follow_symlinks=False)
             require(entry_identity(current) == selected["entry_token"], "ENTRY_CHANGED", "The selected entry changed")
+            if args.operation == "copy-tree":
+                def recheck_destination(parent_id):
+                    current_volume = volume(args, destination=True)
+                    with parent_fd(current_volume, args.destination) as (current_dir, _):
+                        actual = os.fstat(current_dir)
+                        require((actual.st_dev, actual.st_ino) == parent_id, 'DESTINATION_CHANGED',
+                                'The destination directory moved during copying')
+                counts = file_tree.copy(source, name, dest, target, selected["entry_token"],
+                                        entry_identity, no_replace, write_all, recheck_destination)
+                return {**common, **counts, "destination": args.destination, "published": True}
             if args.operation == "rename": no_replace(source, name, dest, target)
             else:
                 require(selected["type"] == "file", "NOT_REGULAR", "Copy supports regular files")
@@ -368,9 +414,9 @@ def main(argv=None):
     parser.add_argument("--desktop", action="store_true")
     # Compatibility with the existing UI's old prefix, not fixture behavior.
     parser.add_argument("--fixture", help=argparse.SUPPRESS)
-    parser.add_argument("operation", choices=("inventory", "mount", "unmount", "list", "stat", "read", "write", "mkdir", "rename", "copy", "delete", "chmod", "chown", "resolve"))
+    parser.add_argument("operation", choices=("inventory", "mount", "unmount", "list", "stat", "read", "write", "mkdir", "rename", "copy", "copy-tree", "delete", "chmod", "chown", "resolve", "pack", "unpack"))
     for name in ("volume", "expected-volume-token", "destination-volume", "expected-destination-volume-token",
-                 "expected-entry-token", "expected-sha256", "destination", "text-file", "uid", "gid"):
+                 "expected-entry-token", "expected-sha256", "destination", "text-file", "selection-file", "kinds", "uid", "gid"):
         parser.add_argument("--" + name, default="")
     parser.add_argument("--path", default="/")
     parser.add_argument("--mode", default="0644")

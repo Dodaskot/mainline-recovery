@@ -74,7 +74,7 @@ class Navigation:
         button.set_can_focus(False)
         button.set_size_request(96, 24)
         button.get_accessible().set_name("Home")
-        button.set_tooltip_text("Home · swipe right for keyboard, left to hide")
+        button.get_accessible().set_description("Swipe right for keyboard, left to hide")
         button.connect("clicked", self.go_home)
         pill = Gtk.Box()
         pill.set_size_request(64, 5)

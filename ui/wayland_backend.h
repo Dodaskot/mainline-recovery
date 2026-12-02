@@ -10,6 +10,7 @@
 #include <xkbcommon/xkbcommon-compose.h>
 #include <locale.h>
 #include "wayland_profile.h"
+#include "wayland_layout.h"
 #include "xdg-shell-client-protocol.h"
 #include "wlr-layer-shell-client-protocol.h"
 #include "wlr-foreign-toplevel-client-protocol.h"
@@ -32,6 +33,7 @@ typedef struct {
 typedef struct {struct wl_output*handle;uint32_t name;int scale;bool entered;} ShellWlOutput;
 typedef struct {
     App *app;
+    ShellLayout layout;
     struct wl_display *display;
     struct wl_registry *registry;
     struct wl_compositor *compositor;
@@ -250,7 +252,7 @@ static bool shell_wl_size(int width,int height){
     if(width<=0)width=w->width;
     if(height<=0)height=w->height;
     if(width<1||height<1||width>8192||height>8192||(uint64_t)width*height>16u*1024u*1024u)return false;
-    if(width!=w->width||height!=w->height){cancel_pointer(w->app);w->app->dirty=true;}
+    if(width!=w->width||height!=w->height){w->layout.count=0;cancel_pointer(w->app);w->app->dirty=true;}
     w->width=width;w->height=height;
     if((int64_t)width*CH<=(int64_t)height*CW){w->vw=width;w->vh=width*CH/CW;}
     else{w->vh=height;w->vw=height*CW/CH;}
@@ -259,6 +261,12 @@ static bool shell_wl_size(int width,int height){
 }
 static bool shell_wl_position(double x,double y,int*px,int*py){
     ShellWayland*w=&shell_wl;
+    if(w->layout.count){
+        if(layout_position(&w->layout,x,y,px,py))return true;
+        *px=(int)(fmax(0,fmin(w->width-1,x))*CW/w->width);
+        *py=(int)(fmax(0,fmin(w->height-1,y))*CH/w->height);
+        return x>=0&&x<w->width&&((y>=0&&y<12)||(y>=w->height-12&&y<w->height));
+    }
     if(w->vw<=0||w->vh<=0)return false;
     bool inside=x>=w->vx&&y>=w->vy&&x<w->vx+w->vw&&y<w->vy+w->vh;
     int xx=(int)((x-w->vx)*CW/w->vw),yy=(int)((y-w->vy)*CH/w->vh);
@@ -338,8 +346,34 @@ static const struct wl_touch_listener shell_wl_touch_listener={
     .down=shell_wl_touch_down,.up=shell_wl_touch_up,.motion=shell_wl_touch_motion,.frame=shell_wl_touch_frame,.cancel=shell_wl_touch_cancel
 };
 
+#include "desktop_accessibility.h"
+
 static void shell_wl_key_text(uint32_t key,bool pressed){
     ShellWayland*w=&shell_wl;App*a=w->app;a->now=milliseconds();a->last_activity=a->now;
+    bool editing=a->screen==TERMINAL||a->screen==FILE_EDIT||a->screen==FILE_PROMPT||
+                 (a->screen==WEB_BROWSER&&a->web_mode)||(a->kb_drawn&&!desktop_apps_visible(a));
+    if((!editing||a->qs.visible)&&!(a->hw_mods&(HW_CTRL|HW_ALT))){
+        if(key==KEY_TAB){
+            if(pressed&&a->button_count){
+                cancel_pointer(a);
+                int step=(a->hw_mods&HW_SHIFT)?-1:1;
+                int f=a->focus<0?(step<0?0:-1):a->focus;
+                for(int n=0;n<a->button_count;n++){
+                    f=(f+step+a->button_count)%a->button_count;
+                    if(a->buttons[f].enabled){a->focus=f;a->dirty=true;break;}
+                }
+            }
+            return;
+        }
+        if(a->focus>=0&&a->focus<a->button_count&&(key==KEY_ENTER||key==KEY_KPENTER||key==KEY_SPACE)){
+            Button *button=&a->buttons[a->focus];
+            if(button->enabled){
+                Rect r=button->r;
+                pointer(a,pressed,r.x+r.w/2,r.y+r.h/2,a->now);
+            }
+            return;
+        }
+    }
     if(desktop_apps_visible(a)){
         if(key==KEY_BACKSPACE){if(pressed)action(a,A_KB_BACKSPACE);return;}
         if((key==KEY_ENTER||key==KEY_KPENTER)&&desktop_state.query[0]&&a->focus<0){
@@ -537,8 +571,8 @@ static bool shell_wl_wait(int timeout){
     while(wl_display_prepare_read(w->display)!=0)if(wl_display_dispatch_pending(w->display)<0)return false;
     int flushed=wl_display_flush(w->display);
     if(flushed<0&&errno!=EAGAIN){wl_display_cancel_read(w->display);return false;}
-    struct pollfd fds[3]={{wl_display_get_fd(w->display),POLLIN|(flushed<0?POLLOUT:0),0},{w->app->job.pid?w->app->job.fdout:-1,POLLIN,0},{w->app->job.pid?w->app->job.fderr:-1,POLLIN,0}};
-    int rc=poll(fds,3,timeout);
+    struct pollfd fds[4]={{wl_display_get_fd(w->display),POLLIN|(flushed<0?POLLOUT:0),0},{w->app->job.pid?w->app->job.fdout:-1,POLLIN,0},{w->app->job.pid?w->app->job.fderr:-1,POLLIN,0},{w->app->web_fd,POLLIN,0}};
+    int rc=poll(fds,4,timeout);
     if(rc>0&&(fds[0].revents&POLLIN)){if(wl_display_read_events(w->display)<0)return false;}
     else wl_display_cancel_read(w->display);
     if(rc<0&&errno!=EINTR)return false;
@@ -558,7 +592,9 @@ static bool shell_wl_present(App*a){
         }else{fprintf(stderr,"mainline-shell: GPU helper failed; CPU material fallback\n");render(a);pixels=a->pixels;}
     }
     if(start_ns)copy_ns=profile_now(CLOCK_MONOTONIC);
-    if(!compose_native_stride(pixels,stride,b->pixels,b->width,b->height,w->vx*w->scale,w->vy*w->scale,w->vw*w->scale,w->vh*w->scale))return false;
+    w->layout=layout_home(a,w->width,w->height);
+    if(w->layout.count)layout_compose(a,&w->layout,pixels,stride,b->pixels,b->width,b->height,w->scale);
+    else if(!compose_native_stride(pixels,stride,b->pixels,b->width,b->height,w->vx*w->scale,w->vy*w->scale,w->vw*w->scale,w->vh*w->scale))return false;
     if(start_ns){
         uint64_t composed=profile_now(CLOCK_MONOTONIC);
         fprintf(stderr,"shell-profile submit frame=%u draw_us=%" PRIu64 " helper_us=%" PRIu64 " copy_us=%" PRIu64 " compose_us=%" PRIu64 "\n",
@@ -587,6 +623,7 @@ static bool shell_wl_paths(App*a){
     if(lib[0]!='/'){fprintf(stderr,"mainline-shell: MAINLINE_SHELL_LIBDIR must be absolute\n");return false;}
     if(!strcmp(a->filesystem_helper,"/opt/a22x-recovery/filesystem.py"))snprintf(a->filesystem_helper,sizeof(a->filesystem_helper),"%s/files.py",lib);
     if(!strcmp(a->terminal_helper,"/opt/a22x-recovery/terminal.py"))snprintf(a->terminal_helper,sizeof(a->terminal_helper),"%s/terminal.py",lib);
+    if(snprintf(desktop_browser_helper,sizeof(desktop_browser_helper),"%s/browser.py",lib)>=(int)sizeof(desktop_browser_helper))return false;
     if(snprintf(desktop_theme_helper,sizeof(desktop_theme_helper),"%s/theme_store.py",lib)>=(int)sizeof(desktop_theme_helper))return false;
     if(!desktop_helper_path[0]){const char*helper=getenv("MAINLINE_SHELL_HELPER");if(helper&&*helper)copy(desktop_helper_path,sizeof(desktop_helper_path),helper);else snprintf(desktop_helper_path,sizeof(desktop_helper_path),"%s/desktop.py",lib);}
     if(desktop_helper_path[0]!='/'){fprintf(stderr,"mainline-shell: desktop helper path must be absolute\n");return false;}
@@ -650,9 +687,11 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
     a->tr.from=malloc((size_t)NW*NH*sizeof(uint32_t));a->tr.to=malloc((size_t)NW*NH*sizeof(uint32_t));a->animate=a->animation!=ANIM_OFF&&a->tr.from&&a->tr.to;
     notices.session=layer&&getenv("MAINLINE_SHELL_NOTIFICATIONS_SOCKET");
     controls_start(a);
+    accessible_start(a);
     uint64_t began=a->now;int rc=0;
     while(a->running&&!w->closed&&!stop_signal){
         a->now=milliseconds();
+        for(int events=0;events<16&&g_main_context_iteration(NULL,FALSE);events++){}
         if(smoke_frames&&a->now-began>20000u){fprintf(stderr,"mainline-shell: smoke timeout, submitted=%u callbacks=%u\n",w->submitted,w->callbacks);rc=1;break;}
         if(shell_wl_home){
             shell_wl_home=0;wayland_home_hide();tap_action(a,A_NAV_HOME);a->dirty=true;
@@ -665,6 +704,8 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
             }
             tap_action(a,A_NAV_HOME);a->dirty=true;
         }
+        web_poll(a);web_tick(a);
+        if(web_frame_wanted(a)||web_animating(a))a->dirty=true;
         clipboard_tick(a);notices_tick(a);controls_tick(a);desktop_tick(a);poll_job(a);desktop_player_tick(a);photo_pump(a);terminal_pump(a);tick_inertia(a,a->now);
         if(w->repeat_at&&a->now>=w->repeat_at){shell_wl_key_text(w->repeat_key,true);w->repeat_at=a->now+(unsigned)(1000/(w->repeat_rate?w->repeat_rate:25));}
         if(a->nav_settle_end){if(a->now>=a->nav_settle_end)a->nav_settle_end=0;a->dirty=true;}
@@ -679,6 +720,7 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
             if(shell_profile.enabled)shell_profile.draw_ns=profile_now(CLOCK_MONOTONIC);
             if(a->tr.armed)transition_start(a);
             if(!a->tr.active||!transition_frame(a,a->now))render(a);
+            accessible_sync(a);
             if(!shell_wl_present(a)){rc=1;break;}
             if(a->tr.active)a->dirty=true;
         }
@@ -688,6 +730,8 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
     }
     if(smoke_frames)printf("{\"ok\":%s,\"backend\":\"%s\",\"submitted\":%u,\"frame_callbacks\":%u,\"buffer_releases\":%u,\"buffer_scale\":%d,\"windows\":%d,\"gpu\":%s}\n",
         !rc&&w->callbacks>=smoke_frames?"true":"false",w->layer_surface?"layer-shell":"xdg-shell",w->submitted,w->callbacks,w->released,w->scale,wayland_window_count(),gg.ready?"true":"false");
+    accessible_stop();
+    web_close(a);desktop_stop_child(a->web_pid);
     clipboard_stop();notices_disconnect();desktop_player_stop(a);photo_stop_decoder(a);controls_stop();gg_client_stop(false);desktop_shutdown(a);shell_wl_close();
     free(a->tr.from);free(a->tr.to);a->tr.from=a->tr.to=NULL;
     return rc;

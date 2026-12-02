@@ -316,7 +316,13 @@ typedef struct {
 } DisplayControl;
 /* One visible Wi-Fi network as wifi.py reports it; the name is shown as it is. */
 #define WIFI_MAX 32u
-typedef struct { char ssid[132],hex[72],security[16],band[16];unsigned int bars;bool secure,supported,connected,saved; } WifiNet;
+typedef struct {
+    char ssid[132],hex[72],security[16],band[16];
+#ifdef MAINLINE_SHELL
+    char target[65];
+#endif
+    unsigned int bars;bool secure,supported,connected,saved;
+} WifiNet;
 /* One image of the installer catalog (installer_ui.h). */
 #define CATALOG_MAX 90u  /* A_CATALOG_ITEM..A_CATALOG_ITEM+89 */
 /* Android images too (2026-11-10): category gsi or port, Android version, type (aosp, gms,
@@ -489,6 +495,9 @@ typedef struct {
     uint64_t sideload_checked; /* The last look for a file sideloaded over adb. */
     char card_helper[PATH_LEN],card_error[256],card_linux_arg[16],card_swap_arg[16];CardDisk cards[CARD_DISKS];unsigned int card_count,card_linux,card_swap,card_files_fs;int card_index;bool card_known;
     Button buttons[MAX_BUTTONS]; int button_count,focus;
+#ifdef MAINLINE_SHELL
+    char accessible_labels[MAX_BUTTONS][256];
+#endif
     bool pointer_down,pointer_requires_release; int pressed_action,pressed_hold,pressed_glyph; Rect pressed_rect;
     /* The key just pressed shows above the finger; Delete held down repeats (2026-11-08). */
     uint32_t kb_bubble_cp; Rect kb_bubble_rect; uint64_t kb_bubble_until,kb_repeat_at; bool kb_repeated,kb_drawn;
@@ -525,6 +534,9 @@ typedef struct {
     uint64_t fs_delete_bytes;bool fs_delete_known;
     char fs_file[PATH_LEN],fs_sha256[80],fs_text[TEXT_LIMIT+1],fs_prompt[PATH_LEN];
     size_t fs_length,fs_cursor,fs_scroll,prompt_cursor,prompt_scroll;
+#ifdef MAINLINE_SHELL
+    struct DesktopEditor *desktop_editor;
+#endif
     uint32_t text_rows[TEXT_LIMIT+2];unsigned int text_row_count;
     uint64_t text_cache_hash;size_t text_cache_length;int text_cache_width;
     bool text_cache_prompt,fs_caret_follow,prompt_caret_follow;
@@ -552,6 +564,9 @@ typedef struct {
     bool backup_encrypt,pw_wrong;unsigned int pw_rejected_dots;uint64_t pw_shake_until;char backup_password[260],backup_password_file[PATH_LEN];int pw_retry_kind;enum Screen pw_return;
     bool ld_known,ld_linux;char ld_os[96],ld_accounts[160],ld_reason[64];uint64_t ld_home,ld_settings,ld_home_entries,ld_settings_entries,ld_max_entries;unsigned int ld_account_count,ld_parts,ld_restore_parts,ld_dest_count,ld_archive_count;int ld_packages,ld_dest_index,ld_selected;unsigned int ld_page;LdDest ld_dest[LD_DESTS];LdArchive ld_archives[LD_ARCHIVES];
     bool fs_select,fs_select_all;unsigned int fs_sel_count;char fs_sel[FS_SEL_MAX][256];int fs_archive_kinds; /* archive_kind_presets */
+#ifdef MAINLINE_SHELL
+    char fs_list_revision[65],fs_all_revision[65],fs_sel_tokens[FS_SEL_MAX][65];
+#endif
     BrowserFilters fs_filters,fs_filter_draft;char fs_query[257];
     int fs_prompt_kind,fs_destination_index;
     char *android_secret; int android_fd,android_write_fd; uint64_t android_retry_until;
@@ -647,14 +662,16 @@ typedef struct {
 #ifdef MAINLINE_SHELL
 /* Display/session adapters live outside the recovery startup path. */
 static bool desktop_mode;
-enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION };
+enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION, D_SUSPEND };
 static void desktop_rotation_button(App*a);
 static void desktop_rotation_switch(App*a);
+static void desktop_suspend(App*a);
 static void clipboard_start(App *a,bool paste);
 static void clipboard_leave_editor(void);
 static void notices_tick(App *a);
 static void notices_render(App *a);
 static bool notices_action(App *a,int id);
+static char desktop_browser_helper[PATH_LEN];
 static char desktop_helper_path[PATH_LEN],desktop_theme_helper[PATH_LEN],desktop_theme_dir[PATH_LEN];
 static void desktop_shade_tap(App*a,int id);
 static void desktop_shade_slide(App*a,unsigned percent,bool done);
@@ -666,6 +683,8 @@ static void desktop_media_control(App *a,int action);
 static void desktop_home(App*a);
 static void desktop_tools(App*a);
 static bool desktop_action(App*a,int action);
+static bool desktop_radio_action(App*,int);
+static bool desktop_wifi_request(App*,int);
 static bool desktop_initialize(App*a);
 static void desktop_tick(App*a);
 static void desktop_shutdown(App*a);
@@ -3684,6 +3703,9 @@ static const Glyph*find_glyph(uint32_t cp,int font,const uint8_t**alpha){
 #endif
     (void)seven;*alpha=extra_font_alpha;return&extra_glyphs[font][lo];
 }
+#ifdef MAINLINE_SHELL
+#include "desktop_text.h"
+#endif
 /* Advances are 1/64 panel pixel, so text keeps its real spacing at every size. */
 static int codepoint_advance(uint32_t cp,int font){
     if(cp=='\t'){const uint8_t*alpha;return find_glyph(' ',font,&alpha)->advance*4;}
@@ -3698,7 +3720,11 @@ static void draw_glyph(App*a,Bounds b,int pen,int y,int font,uint32_t color,uint
     if(g->w&&g->h)canvas_text_mask(a->pixels,b,((pen+32)>>6)+g->x+text_font_dx(font),y+g->y+text_font_dy(font),g->w,g->h,alpha+g->off,color);
 }
 static int draw_codepoint(App*a,int x,int y,int font,uint32_t color,uint32_t cp){draw_glyph(a,canvas_bounds(a),nx(x)*64,nx(y),font,color,cp);return codepoint_width(cp,font);}
-static int text_width(const char *s,int font){s=tr(s);int w=0;while(*s)w+=codepoint_advance(utf8_next(&s),font);return(w*2+191)/192;}
+static int text_width(const char *s,int font){s=tr(s);
+#ifdef MAINLINE_SHELL
+    if(desktop_system_text(s))return (desktop_single_line(s,font,-1)->measured*2+2)/3;
+#endif
+    int w=0;while(*s)w+=codepoint_advance(utf8_next(&s),font);return(w*2+191)/192;}
 /* Text that lies on the theme's picture itself, not on a pane, gets Windows 7's glow behind it in the Aero look
    (aero_glow): where its box shows the picture as the frame began with it. Set for each frame (render). */
 static bool aero_text_glow;
@@ -3790,6 +3816,12 @@ static void text(App *a,int x,int y,int font,uint32_t color,const char *s){
     if(text_trace&&s[0]){int w=0;{const char*q=s;while(*q)w+=codepoint_advance(utf8_next(&q),font);}
         fprintf(text_trace,"text %d %d %d %d %d %s\n",nx(x)+text_font_dx(font),nx(y)+text_font_dy(font),(w+32)/64,nx((int[]){28,36,46,64}[font]),text_font_trace(font),s);}
     if(aero_text_glow)text_glow(a,x,y,font,s);  /* (wrapped() calls text only to draw) */
+#ifdef MAINLINE_SHELL
+    if(desktop_system_text(s)){
+        desktop_paint_layout(a,nx(x)+text_font_dx(font),nx(y)+text_font_dy(font),color,desktop_single_line(s,font,-1));
+        return;
+    }
+#endif
     Bounds b=canvas_bounds(a);int pen=nx(x)*64,top=nx(y);
     while(*s){uint32_t cp=utf8_next(&s);draw_glyph(a,b,pen,top,font,color,cp);pen+=codepoint_advance(cp,font);}
 }
@@ -3797,6 +3829,13 @@ static void centered(App*a,Rect r,int font,uint32_t color,const char*s){text(a,r
 static bool wrap_measuring; /* wrapped() counts lines without drawing them. */
 static int wrapped(App*a,int x,int y,int width,int font,uint32_t color,const char*src,int max_lines){
     src=tr(src);const int height=(int[]){28,36,46,64}[font];char row[2048];int lines=0;const char*p=src;
+#ifdef MAINLINE_SHELL
+    if(max_lines>0&&desktop_system_text(src)){
+        DesktopText *item=desktop_layout(src,font,width,max_lines,nx(height),false);
+        if(!wrap_measuring)desktop_paint_layout(a,nx(x)+text_font_dx(font),nx(y+text_nudge)+text_font_dy(font),color,item);
+        return item->lines*height;
+    }
+#endif
     while(lines<max_lines){
         const char*start=p,*end=p,*next=p,*space=NULL;int used=0;
         while(*p){
@@ -3830,7 +3869,14 @@ static int text_tile(App*a,int y,int font,uint32_t color,const char*src,int max_
     return h+32;
 }
 static void ellipsis(App*a,int x,int y,int width,int font,uint32_t color,const char*src){
-    src=tr(src);char out[512];size_t n=utf8_prefix(src,sizeof(out)-4);memcpy(out,src,n);out[n]=0;
+    src=tr(src);
+#ifdef MAINLINE_SHELL
+    if(desktop_system_text(src)){
+        desktop_paint_layout(a,nx(x)+text_font_dx(font),nx(y+text_nudge)+text_font_dy(font),color,desktop_single_line(src,font,width));
+        return;
+    }
+#endif
+    char out[512];size_t n=utf8_prefix(src,sizeof(out)-4);memcpy(out,src,n);out[n]=0;
     bool shortened=src[n]!=0;
     /* One pass over the advances (2026-11-14 review: every step measured the whole prefix again,
        each time through tr(); long file names cost that on every frame of a scroll). */
@@ -3879,7 +3925,15 @@ static const char*block_line(const char*p,int width,int font,const char**end,boo
 static int text_block_spaced(App*a,int x,int y,int width,int font,int line,uint32_t color,const char*src,int max_lines,int align,bool draw){
     if(!src||!src[0]||max_lines<1)return 0;
     if(line<=0)line=font_line[font];
-    src=tr(src);bool raw=ui_raw;ui_raw=true;int lines=0;const char*p=src;
+    src=tr(src);
+#ifdef MAINLINE_SHELL
+    if(desktop_system_text(src)){
+        DesktopText *item=desktop_layout(src,font,width,max_lines,nx(line),align!=0);
+        if(draw)desktop_paint_layout(a,nx(x)+text_font_dx(font),nx(y+text_nudge)+text_font_dy(font),color,item);
+        return item->lines;
+    }
+#endif
+    bool raw=ui_raw;ui_raw=true;int lines=0;const char*p=src;
     while(*p&&lines<max_lines){
         const char*end;bool hyphen;const char*next=block_line(p,width,font,&end,&hyphen);
         char row[600];
@@ -4026,7 +4080,27 @@ static void register_button(App*a,Rect r,int action,bool enabled,int hold){
     if(a->clip_active){int x=r.x>a->clip.x?r.x:a->clip.x,y=r.y>a->clip.y?r.y:a->clip.y;
         int right=r.x+r.w<a->clip.x+a->clip.w?r.x+r.w:a->clip.x+a->clip.w,bottom=r.y+r.h<a->clip.y+a->clip.h?r.y+r.h:a->clip.y+a->clip.h;
         r=(Rect){x,y,right-x,bottom-y};if(r.w<=0||r.h<=0)return;}
-    if(a->button_count<MAX_BUTTONS)a->buttons[a->button_count++]=(Button){r,action,hold,enabled,0};
+    if(a->button_count<MAX_BUTTONS){
+#ifdef MAINLINE_SHELL
+        a->accessible_labels[a->button_count][0]=0;
+#endif
+        a->buttons[a->button_count++]=(Button){r,action,hold,enabled,0};
+    }
+}
+static void register_labeled_button(App *a,Rect r,int action,bool enabled,int hold,const char *label){
+#ifdef MAINLINE_SHELL
+    int index=a->button_count;
+#endif
+    register_button(a,r,action,enabled,hold);
+#ifdef MAINLINE_SHELL
+    if(a->button_count>index&&!a->locked&&a->screen!=FILE_PROMPT&&label){
+        size_t length=utf8_prefix(label,sizeof(a->accessible_labels[index])-1);
+        memcpy(a->accessible_labels[index],label,length);
+        a->accessible_labels[index][length]=0;
+    }
+#else
+    (void)label;
+#endif
 }
 static bool pressed(const App*a,int action){return a->pointer_down&&a->pressed_action==action;}
 /* A press eases in over 90 ms (2026-11-28: with the effects on); the maximum adds a rim of the accent. */
@@ -4133,7 +4207,7 @@ static void button(App*a,Rect r,const char*label,int action,bool enabled,bool pr
         if(text_width(label,font)<=r.w-16)centered(a,r,font,fg,label);
         else if(!button_two_lines(a,r,fg,label))ellipsis(a,r.x+10,r.y+(r.h-24)/2,r.w-20,0,fg,label);
     }
-    register_button(a,r,action,enabled,asked);
+    register_labeled_button(a,r,action,enabled,asked,tr(label));
 }
 /* The recovery clock (2026-11-09): a tz database zone keeps summer time through its POSIX rule
    (TZ is set when the zone is chosen or loaded); without one, the fixed offset as before. */
@@ -6006,6 +6080,15 @@ static unsigned int sel_total(const App*a){
 }
 static void sel_toggle(App*a,const char*name){
     int at=sel_index(a,name);
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){
+        if(at>=0)memmove(a->fs_sel_tokens[at],a->fs_sel_tokens+at+1,(a->fs_sel_count-at-1)*sizeof(*a->fs_sel_tokens));
+        else if(a->fs_sel_count<FS_SEL_MAX){
+            char *token=a->fs_sel_tokens[a->fs_sel_count];token[0]=0;
+            for(int i=0;i<a->file_count;i++)if(!strcmp(a->files[i].name,name)){copy(token,65,a->files[i].token);break;}
+        }
+    }
+#endif
     if(at>=0){for(unsigned int n=(unsigned int)at;n+1<a->fs_sel_count;n++)memcpy(a->fs_sel[n],a->fs_sel[n+1],sizeof(a->fs_sel[n]));a->fs_sel_count--;}
     else if(a->fs_sel_count<FS_SEL_MAX&&strlen(name)<sizeof(a->fs_sel[0]))copy(a->fs_sel[a->fs_sel_count++],sizeof(a->fs_sel[0]),name);
     if(!sel_total(a)){a->fs_select=a->fs_select_all=false;a->fs_sel_count=0;}
@@ -6090,8 +6173,13 @@ static void render_file_browser(App*a){
     else if(a->flash_pick)button(a,one,"Cancel selection",A_FLASH_CANCEL_PICK,ui_free(a),false,0);
     else if(a->theme_pick)button(a,one,"Cancel selection",A_THEME_CANCEL_PICK,ui_free(a),false,0);
     else if(selecting){char label[96],pack[96];snprintf(label,sizeof(label),T("Delete (%u)"),sel_total(a));snprintf(pack,sizeof(pack),T("Archive (%u)"),sel_total(a));raw_text(true);
-        button(a,left,pack,A_FS_SEL_ARCHIVE,ui_free(a)&&sel_total(a)>0&&next_writable_volume(a,-1)>=0,true,0);
-        button(a,right,label,A_FS_SEL_DELETE,ui_free(a)&&files_writable(a)&&sel_total(a)>0,false,0);raw_text(false);}
+        bool bulk_delete=true;
+#ifdef MAINLINE_SHELL
+        if(desktop_mode)bulk_delete=false;
+#endif
+        button(a,bulk_delete?left:one,pack,A_FS_SEL_ARCHIVE,ui_free(a)&&sel_total(a)>0&&next_writable_volume(a,-1)>=0,true,0);
+        if(bulk_delete)button(a,right,label,A_FS_SEL_DELETE,ui_free(a)&&files_writable(a)&&sel_total(a)>0,false,0);
+        raw_text(false);}
     else{button(a,left,"New text file",A_FS_NEW_FILE,ui_free(a)&&files_writable(a),true,0);
     button(a,right,"New folder",A_FS_MKDIR,ui_free(a)&&files_writable(a),false,0);}
     files_note(a,FILE_ACTIONS_ROW-44);
@@ -6217,6 +6305,9 @@ static void text_layout(App*a,bool prompt,int width){
     while(s[length]){hash^=(unsigned char)s[length++];hash*=UINT64_C(1099511628211);}
     if(a->text_row_count&&a->text_cache_prompt==prompt&&a->text_cache_width==width&&a->text_cache_length==length&&a->text_cache_hash==hash)return;
     a->text_cache_prompt=prompt;a->text_cache_width=width;a->text_cache_length=length;a->text_cache_hash=hash;a->text_row_count=0;
+#ifdef MAINLINE_SHELL
+    if(desktop_editor_prepare(a,s,width))return;
+#endif
     size_t row=0;
     while(a->text_row_count<TEXT_LIMIT+1){
         a->text_rows[a->text_row_count++]=(uint32_t)row;TextRow next=text_row(s,row,width);
@@ -6250,6 +6341,17 @@ static void text_viewport(App*a,Rect box,bool prompt,bool caret){
     }
     bool previous_clip=a->clip_active;Rect previous_rect=a->clip;a->clip_active=true;a->clip=content;
     unsigned int first=(unsigned int)(*scroll/TEXT_ROW_HEIGHT);
+#ifdef MAINLINE_SHELL
+    if(a->desktop_editor){
+        desktop_editor_paint(a,content,first,*scroll);
+        if(caret){
+            unsigned int index=text_cursor_row(a,cursor);
+            int x=desktop_editor_x(a,(int)cursor);
+            int y=content.y+(int)((int64_t)index*TEXT_ROW_HEIGHT-(int64_t)*scroll);
+            rectangle(a,(Rect){content.x+x,y,2,25},ORANGE);
+        }
+    }else
+#endif
     for(unsigned int index=first;index<a->text_row_count;index++){
         int y=content.y+(int)((int64_t)index*TEXT_ROW_HEIGHT-(int64_t)*scroll);if(y>=content.y+content.h)break;
         size_t row=a->text_rows[index];TextRow r=text_row(s,row,content.w);const char*p=s+row;int x=content.x;
@@ -6299,13 +6401,11 @@ static void key_bubble(App*a){
     rounded(a,disc,radius,ORANGE);
     char label[5];utf8_encode(cp,label);raw_text(true);centered(a,disc,3,ON_ORANGE,label);raw_text(false);
 }
+#include "keyboard_rows.h"
 static void render_keyboard(App*a){
     fx_flush(a);  /* the keyboard lies over the page: the glass of what is under it comes first */
     a->keyboard_count=0;a->kb_drawn=true;
-    const char*rows[4];rows[0]="1234567890";
-    if(a->kb_symbols){rows[1]=a->screen==TERMINAL?"[]{}<>_+-=~`":"[]{}<>_+-=";rows[2]="!@#$%^&*()";rows[3]="\\|/:;\"',.?";}
-    else if(a->kb_uk){rows[1]="йцукенгшщзхї";rows[2]="фівапролджє";rows[3]="ячсмитьбюґ";}
-    else{rows[1]="qwertyuiop";rows[2]="asdfghjkl";rows[3]="zxcvbnm";}
+    const char*rows[4];keyboard_layout_rows(rows,a->kb_symbols,a->kb_uk,a->screen==TERMINAL);
     /* kb_offset: a page may place the keyboard lower (the browser, at the navigation row) or slide it in. */
     const int o=a->kb_offset;
     keyboard_row(a,rows[0],930+o,28,664);keyboard_row(a,rows[1],1010+o,28,664);keyboard_row(a,rows[2],1090+o,28,664);
@@ -6504,14 +6604,18 @@ static void render_account_prompt(App*a){
     const char*kept_name=joining?a->wifi_edit_ssid:(wifi?a->systems_wifi_ssid:a->systems_username);
     const char*kept_secret=joining?a->wifi_edit_password:(wifi?a->systems_wifi_password:a->systems_password);
     const char*name=naming?a->fs_prompt:kept_name,*secret=naming?kept_secret:a->fs_prompt;
+    const char*join_hint="Recovery joins it now. Nothing is saved.";
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)join_hint="NetworkManager saves this connection for your account.";
+#endif
     heading(a,joining?"Join a network":(wifi?"Wi-Fi network":"New account"),
-            joining?"Recovery joins it now. Nothing is saved.":(wifi?"The new system joins it at the first start.":"For the new system."),true);
+            joining?join_hint:(wifi?"The new system joins it at the first start.":"For the new system."),true);
     account_field(a,236,wifi?"NETWORK NAME":"USER NAME",name,false,naming,joining?A_WIFI_FIELD_SSID:(wifi?A_SYS_FIELD_SSID:A_SYS_FIELD_USER));
     account_field(a,388,"PASSWORD",secret,true,!naming,joining?A_WIFI_FIELD_PASS:(wifi?A_SYS_FIELD_WIFI_PASS:A_SYS_FIELD_PASS));
     bool ready=a->fs_prompt[0]!=0;
     if(wifi){
-        bool long_name=strlen(name)>32,bad=!systems_wifi_password_ok(secret);
-        ready=naming?ready&&!long_name:!bad&&kept_name[0]&&strlen(kept_name)<=32;
+        bool long_name=!(joining&&a->wifi_edit_fixed)&&strlen(name)>32,bad=!systems_wifi_password_ok(secret);
+        ready=naming?ready&&!long_name:!bad&&kept_name[0]&&!long_name;
         wrapped(a,40,542,640,0,long_name||bad?RED:MUTED,long_name?"A network name has at most 32 bytes.":(bad?"A Wi-Fi password has 8 to 63 characters.":"Leave the password empty for an open network."),3);
     }else wrapped(a,40,542,640,0,MUTED,"The name uses lowercase letters, digits, - and _. The password signs in and confirms sudo.",3);
     render_keyboard(a);
@@ -6854,6 +6958,9 @@ static void render_nav(App*a){
     }
 }
 static void screen(App*,enum Screen);
+#ifdef MAINLINE_SHELL
+static void wifi_forget_edit(App*);
+#endif
 static void terminal_leave(App*a);
 static void render_player_outputs(App*a);
 #include "web_ui.h"
@@ -6889,6 +6996,20 @@ static void home_status_frame_end(App*a);
 static void home_status_changed(App*a);
 static bool home_foreground_can_redraw(const App*a);
 static bool home_foreground_redraw(App*a);
+#ifdef MAINLINE_SHELL
+static void desktop_focus_ring(App *a)
+{
+    if(a->focus<0||a->focus>=a->button_count||!a->buttons[a->focus].enabled)return;
+    Rect r=a->buttons[a->focus].r;
+    for(int inset=2;inset<=4;inset+=2){
+        int l=r.x+inset,t=r.y+inset,right=r.x+r.w-1-inset,bottom=r.y+r.h-1-inset;
+        if(l>=right||t>=bottom)break;
+        uint32_t color=inset==2?0x101010u:0xffffffu;
+        line(a,l,t,right,t,2,color);line(a,l,bottom,right,bottom,2,color);
+        line(a,l,t,l,bottom,2,color);line(a,right,t,right,bottom,2,color);
+    }
+}
+#endif
 static void render(App*a){
     a->clip_active=false;a->button_count=0;a->kb_drawn=false;fx_discard();glass_frame_begin();
     gg_mode=gg.ready&&(ui_effects==FX_MAX||gg_readable())&&!fx_aero();gg_count=0;gg_synced=false;glass_live_fine=gg_mode;
@@ -6907,7 +7028,11 @@ static void render(App*a){
        changes nothing drawn (2026-11-22: unread, the browser's had the shade drawn again at the panel's
        rate). The player keeps the size of its picture, so the video is back whole when the shade goes
        (the owner: "fix the shade during a video"). */
-    if(a->qs.visible&&a->qs.backdrop){a->web_frame_changed=false;render_shade(a);fx_flush(a);render_bt_pairing(a);fx_flush(a);render_toast(a);fx_flush(a);render_sound_overlay(a);fx_flush(a);a->dirty=false;return;}
+    if(a->qs.visible&&a->qs.backdrop){a->web_frame_changed=false;render_shade(a);fx_flush(a);render_bt_pairing(a);fx_flush(a);render_toast(a);fx_flush(a);render_sound_overlay(a);fx_flush(a);
+#ifdef MAINLINE_SHELL
+        desktop_focus_ring(a);
+#endif
+        a->dirty=false;return;}
     a->mu.frame_wanted=false;
     if(a->screen==POWER_MENU&&a->menu_backdrop)memcpy(a->pixels,a->menu_backdrop,(size_t)NW*NH*sizeof(uint32_t));
     else if(a->locked&&a->lock_backdrop&&a->screen!=SPLASH)memcpy(a->pixels,a->lock_backdrop,(size_t)NW*NH*sizeof(uint32_t));
@@ -6953,7 +7078,11 @@ static void render(App*a){
     media_frame_done(a);
     /* The moment a screenshot is taken: the page lights up and settles (the picture itself was composed before). */
     if(a->shot_flash&&a->now>=a->shot_flash&&a->now-a->shot_flash<SHOT_FLASH_MS)veil(a,(Rect){0,0,CW,CH},0,0xffffffu,(int)(96-96*(a->now-a->shot_flash)/SHOT_FLASH_MS));
+#ifdef MAINLINE_SHELL
+    desktop_focus_ring(a);
+#else
     if(a->focus>=0&&a->focus<a->button_count){Rect r=a->buttons[a->focus].r;line(a,r.x+10,r.y+5,r.x+r.w-10,r.y+5,2,ORANGE);line(a,r.x+10,r.y+r.h-5,r.x+r.w-10,r.y+r.h-5,2,ORANGE);}
+#endif
     mouse_draw(a);
     home_stats_frame_end(a);home_status_frame_end(a);
     a->dirty=false;
@@ -7042,6 +7171,10 @@ static void screen(App*a,enum Screen s){
     /* A read that ends for a page the user has left opens nothing: the data is kept, the page is not. */
     if(a->nav_hold){a->dirty=true;return;}
     if(a->locked&&s!=LOCKSCREEN&&s!=ACCESS_REQUEST&&s!=POWER_MENU&&!(s==FILE_PROMPT&&lock_kind(a->fs_prompt_kind))){if(s!=FILE_PROMPT)a->lock_return=s;a->dirty=true;return;}
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&a->screen==FILE_PROMPT&&s!=FILE_PROMPT&&
+       (a->fs_prompt_kind==J_WIFI_SSID||a->fs_prompt_kind==J_WIFI_PASS))wifi_forget_edit(a);
+#endif
     /* A result stands for the page it returns to: what opens from it comes after that page. */
     if(a->screen==RESULT&&s!=RESULT)nav_visit(a,a->result_return);
     /* Going back, the page that is left leaves the trail, wherever its handler goes. */
@@ -7199,7 +7332,7 @@ static bool launch_job(App*a,int kind,char*const*args){
     if(desktop_mode){
         bool files=args&&args[1]&&!strcmp(args[1],a->filesystem_helper)&&
             ((kind>=J_FS_INVENTORY&&kind<=J_FS_COPY_TREE)||
-             kind==J_FS_DELETE_MANY||kind==J_FS_DELETE_PREVIEW);
+             kind==J_ARCHIVE_PACK||kind==J_ARCHIVE_UNPACK);
         bool terminal=args&&args[1]&&!strcmp(args[1],a->terminal_helper)&&terminal_job(kind);
         bool theme=args&&args[1]&&!strcmp(args[1],"-B")&&args[2]&&desktop_theme_helper[0]&&!strcmp(args[2],desktop_theme_helper)&&
             (kind==J_THEME_IMPORT||kind==J_THEME_EDIT||kind==J_THEME_REMOVE);
@@ -7345,7 +7478,7 @@ static FileRequest file_request(App*a,int kind){
     copy(q.path,sizeof(q.path),kind==J_FS_READ?a->fs_file:(kind==J_FS_STAT||kind==J_FS_RESOLVE?a->fs_selected.path:a->fs_path));q.offset=a->file_offset;
     if(kind==J_FS_STAT||kind==J_FS_RESOLVE)copy(q.entry_token,sizeof(q.entry_token),a->fs_selected.token);
 #ifdef MAINLINE_SHELL
-    if(desktop_mode&&(kind==J_FS_RENAME||kind==J_FS_COPY||kind==J_FS_DELETE))
+    if(desktop_mode&&(kind==J_FS_RENAME||kind==J_FS_COPY||kind==J_FS_DELETE||kind==J_ARCHIVE_UNPACK))
         copy(q.entry_token,sizeof(q.entry_token),a->fs_selected.token);
 #endif
     return q;
@@ -7391,6 +7524,12 @@ static bool write_selection(App*a,FileRequest*q){
     if(!f){if(fd>=0)close(fd);files_problem(a,"SELECTION_STAGE_FAILED",strerror(errno),FILE_BROWSER);q->text_file[0]=0;return false;}
     bool ok=fprintf(f,"{\"all\":%s,\"names\":[",a->fs_select_all?"true":"false")>0;
     for(unsigned int n=0;ok&&n<a->fs_sel_count;n++){if(n)fputc(',',f);ok=json_string_out(f,a->fs_sel[n]);}
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){
+        ok=ok&&fprintf(f,"],\"revision\":")>0&&json_string_out(f,a->fs_all_revision)&&fprintf(f,",\"tokens\":[")>0;
+        for(unsigned n=0;ok&&n<a->fs_sel_count;n++){if(n)fputc(',',f);ok=json_string_out(f,a->fs_sel_tokens[n]);}
+    }
+#endif
     ok=ok&&fprintf(f,"]}")>0&&fflush(f)==0&&fsync(fileno(f))==0;
     if(fclose(f)!=0)ok=false;
     if(!ok){unlink(q->text_file);q->text_file[0]=0;files_problem(a,"SELECTION_STAGE_FAILED","Could not prepare the selection in RAM.",FILE_BROWSER);}
@@ -7447,7 +7586,7 @@ static bool start_files_request(App*a,const FileRequest*request){
     snprintf(offset,sizeof(offset),"%u",q.offset);snprintf(limit,sizeof(limit),"%d",FILE_BATCH);char*args[40];int n=0;
     args[n++]=a->python;args[n++]=q.kind==J_ARCHIVE_PACK||q.kind==J_ARCHIVE_UNPACK?archive_helper:a->filesystem_helper;
 #ifdef MAINLINE_SHELL
-    if(desktop_mode)args[n++]="--desktop";else
+    if(desktop_mode){args[1]=a->filesystem_helper;args[n++]="--desktop";}else
 #endif
     if(a->device)args[n++]="--device";else{args[n++]="--fixture";args[n++]=a->fixture;}
     args[n++]=(char*)filesystem_verb(q.kind);
@@ -7475,7 +7614,11 @@ static bool start_files_request(App*a,const FileRequest*request){
         if(archive_kinds_arg(a->fs_archive_kinds)){args[n++]="--kinds";args[n++]=(char*)archive_kinds_arg(a->fs_archive_kinds);}
         args[n++]="--destination-volume";args[n++]=q.destination_volume;args[n++]="--expected-destination-volume-token";args[n++]=q.destination_token;
         args[n++]="--destination";args[n++]=q.destination;args[n++]="--confirm";backup_password_args(a,args,&n,true);}
-    else if(q.kind==J_ARCHIVE_UNPACK){args[n++]="--path";args[n++]=q.path;args[n++]="--confirm";backup_password_args(a,args,&n,false);}
+    else if(q.kind==J_ARCHIVE_UNPACK){args[n++]="--path";args[n++]=q.path;args[n++]="--confirm";
+#ifdef MAINLINE_SHELL
+        if(desktop_mode){args[n++]="--expected-entry-token";args[n++]=q.entry_token;}else
+#endif
+        backup_password_args(a,args,&n,false);}
     else if(q.kind>=J_FS_LIST){
         args[n++]="--path";args[n++]=q.path;
         if(q.kind==J_FS_LIST){
@@ -7815,6 +7958,9 @@ static bool parse_file_list(App*a,const Json*j){
     uint64_t expected=offset<total?total-offset:0;if(expected>FILE_BATCH)expected=FILE_BATCH;
     if(!valid||(uint64_t)count!=expected){free(staged);return false;}
     memcpy(a->files,staged,(size_t)count*sizeof(*staged));free(staged);
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)jstring(j,0,"listing_revision",a->fs_list_revision,sizeof(a->fs_list_revision));
+#endif
     a->file_count=count;a->file_offset=(unsigned int)offset;a->file_total=(unsigned int)total;a->files_more=json_bool(j,json_get(j,0,"has_more"),0);
     FileVolume*v=current_volume(a);if(v)v->read_only=json_bool(j,json_get(j,0,"read_only"),1);
     copy(a->fs_path,sizeof(a->fs_path),path);browser_clamp(a);a->pressed_action=0;a->button_count=0;a->focus=-1;
@@ -8924,7 +9070,11 @@ static void begin_file_prompt(App*a,int kind){
         /* 2026-11-13: A22xArchives/FOLDER-DATE.tar.zst, on an SD card or a stick when one is writable. */
         const char*base=strrchr(a->fs_path,'/');base=base&&base[1]?base+1:(current_volume(a)?current_volume(a)->id:"files");
         time_t now=time(NULL);struct tm local;recovery_time(a,now,&local);char stamp[32];strftime(stamp,sizeof(stamp),"%Y%m%d-%H%M",&local);
-        if(snprintf(a->fs_prompt,sizeof(a->fs_prompt),"/A22xArchives/%.120s-%s.tar.zst",base,stamp)>=(int)sizeof(a->fs_prompt)){files_problem(a,"PATH_TOO_LONG","Choose a shorter destination path.",FILE_BROWSER);return;}
+        const char*folder="/A22xArchives";
+#ifdef MAINLINE_SHELL
+        if(desktop_mode)folder=files_writable(a)&&strcmp(a->fs_path,"/")?a->fs_path:"";
+#endif
+        if(snprintf(a->fs_prompt,sizeof(a->fs_prompt),"%s/%.120s-%s.tar.zst",folder,base,stamp)>=(int)sizeof(a->fs_prompt)){files_problem(a,"PATH_TOO_LONG","Choose a shorter destination path.",FILE_BROWSER);return;}
         int chosen=-1;for(int n=0;n<a->volume_count;n++){FileVolume*v=&a->volumes[n];if(v->mounted&&!v->read_only&&v->write_supported&&(!strncmp(v->id,"sdcard",6)||!strncmp(v->id,"usb",3))){chosen=n;break;}}
         a->fs_destination_index=chosen>=0?chosen:(files_writable(a)?a->volume_index:next_writable_volume(a,-1));
     }
@@ -9018,7 +9168,16 @@ static void insert_character(App*a,uint32_t cp){
 }
 static void erase_character(App*a){
     size_t*cursor=NULL,*scroll=NULL,capacity=0;char*s=editable_text(a,&cursor,&scroll,&capacity);(void)scroll;(void)capacity;if(!s||!*cursor)return;
-    size_t length=strlen(s),previous=utf8_previous(s,*cursor),removed=*cursor-previous;
+    size_t length=strlen(s),previous=utf8_previous(s,*cursor);
+#ifdef MAINLINE_SHELL
+    text_layout(a,a->screen==FILE_PROMPT,text_content(text_box(a)).w);
+    if(a->desktop_editor){
+        const PangoLogAttr *attrs=pango_layout_get_log_attrs_readonly(a->desktop_editor->layout,NULL);
+        glong offset=g_utf8_pointer_to_offset(s,s+previous);
+        while(offset>0&&!attrs[offset].is_cursor_position){previous=utf8_previous(s,previous);offset--;}
+    }
+#endif
+    size_t removed=*cursor-previous;
     memmove(s+previous,s+*cursor,length-*cursor+1);if(a->fs_prompt_kind==J_ANDROID_UNLOCK)memset(s+length-removed+1,0,removed);*cursor=previous;
     if(a->screen==FILE_EDIT){a->fs_length=length-removed;a->fs_dirty=true;a->fs_caret_follow=true;}else a->prompt_caret_follow=true;a->dirty=true;
 }
@@ -9030,6 +9189,21 @@ static size_t position_at_x(const char*s,size_t row,int x,int width){
 static void move_text_cursor(App*a,int action_id){
     size_t*cursor=NULL,*scroll=NULL,capacity=0;char*s=editable_text(a,&cursor,&scroll,&capacity);(void)scroll;(void)capacity;if(!s)return;
     size_t length=strlen(s);if(*cursor>length)*cursor=length;
+#ifdef MAINLINE_SHELL
+    text_layout(a,a->screen==FILE_PROMPT,text_content(text_box(a)).w);
+    if(a->desktop_editor){
+        unsigned int row=text_cursor_row(a,*cursor);
+        if(action_id==A_FS_LEFT||action_id==A_FS_RIGHT){
+            int index=0,trailing=0;
+            pango_layout_move_cursor_visually(a->desktop_editor->layout,TRUE,(int)*cursor,0,
+                                              action_id==A_FS_LEFT?-1:1,&index,&trailing);
+            if(index>=0&&index<= (int)length)*cursor=(size_t)(g_utf8_offset_to_pointer(s+index,trailing)-s);
+        }else{
+            int target=CLAMP((int)row+(action_id==A_FS_UP_LINE?-1:1),0,(int)a->text_row_count-1);
+            *cursor=desktop_editor_position(a,s,target,desktop_editor_x(a,(int)*cursor));
+        }
+    }else
+#endif
     if(action_id==A_FS_LEFT)*cursor=utf8_previous(s,*cursor);
     else if(action_id==A_FS_RIGHT){const char*p=s+*cursor;if(*p)(void)utf8_next(&p);*cursor=(size_t)(p-s);}
     else{
@@ -9048,6 +9222,10 @@ static void tap_text_cursor(App*a){
     Rect content=text_content(text_box(a));bool prompt=a->screen==FILE_PROMPT;text_layout(a,prompt,content.w);
     int64_t y=(int64_t)a->pointer_y-content.y+(int64_t)*scroll;if(y<0)y=0;
     unsigned int row=(unsigned int)(y/TEXT_ROW_HEIGHT);if(row>=a->text_row_count)row=a->text_row_count-1;
+#ifdef MAINLINE_SHELL
+    if(a->desktop_editor)*cursor=desktop_editor_position(a,s,(int)row,a->pointer_x-content.x);
+    else
+#endif
     *cursor=position_at_x(s,a->text_rows[row],a->pointer_x-content.x,content.w);
     if(prompt)a->prompt_caret_follow=false;else a->fs_caret_follow=false;
     if(a->profile_render)fprintf(stderr,"[recovery-ui:caret] surface=%s cursor_byte=%zu offset_px=%zu\n",prompt?"prompt":"text",*cursor,*scroll);
@@ -9126,7 +9304,11 @@ static bool files_action(App*a,int id){
     }
     if(a->screen==FILE_BROWSER&&a->fs_select&&!files_picking(a)){
         if(id>=A_FS_ENTRY&&id<A_FS_ENTRY+a->file_count){if(ui_free(a))sel_toggle(a,a->files[id-A_FS_ENTRY].name);return true;}
-        if(id==A_FS_SEL_ALL){if(ui_free(a)&&!browser_filtered(a)){bool everything=a->fs_select_all&&!a->fs_sel_count;a->fs_select_all=!everything;a->fs_sel_count=0;a->dirty=true;}return true;}
+        if(id==A_FS_SEL_ALL){if(ui_free(a)&&!browser_filtered(a)){bool everything=a->fs_select_all&&!a->fs_sel_count;a->fs_select_all=!everything;a->fs_sel_count=0;a->dirty=true;
+#ifdef MAINLINE_SHELL
+            if(desktop_mode)copy(a->fs_all_revision,sizeof(a->fs_all_revision),a->fs_list_revision);
+#endif
+        }return true;}
         if(id==A_FS_SEL_CANCEL||id==A_BACK){a->fs_select=a->fs_select_all=false;a->fs_sel_count=0;a->dirty=true;return true;}
         if(id==A_FS_SEL_ARCHIVE){if(ui_free(a)&&sel_total(a)){a->fs_archive_kinds=0;begin_file_prompt(a,J_ARCHIVE_PACK);}return true;}
         if(id==A_FS_SEL_DELETE){
@@ -10401,9 +10583,6 @@ static void hold_tick(App*a){
     int id=a->pressed_action;
     if(a->screen==FILE_BROWSER&&id>=A_FS_ENTRY&&id<A_FS_ENTRY+a->file_count&&!files_picking(a)&&!a->fs_select&&ui_free(a)&&a->now>=a->pressed_at+FS_LONG_MS){
         a->hold_felt_at=a->pressed_at;a->pressed_action=0;haptic(a,2);
-#ifdef MAINLINE_SHELL
-        if(desktop_mode){tap_action(a,A_FS_ENTRY_MENU+(id-A_FS_ENTRY));return;}
-#endif
         files_long_press(a,id-A_FS_ENTRY);return;
     }
     for(int n=0;n<a->button_count;n++)if(a->buttons[n].action==id&&a->buttons[n].enabled&&a->buttons[n].hold_ms&&a->now>=a->pressed_at+(uint64_t)a->buttons[n].hold_ms){

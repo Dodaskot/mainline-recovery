@@ -13,13 +13,16 @@ root=$(CDPATH= cd -- "$here/../.." && pwd)
 lib="$dest$prefix/lib/mainline-shell"
 share="$dest$prefix/share"
 install -Dm755 "$root/ui/mainline-shell" "$lib/mainline-shell"
+install -Dm755 "$root/ui/mainline-shell-keyboard" "$lib/mainline-shell-keyboard"
 install -Dm755 "$root/ui/mainline-shell-player" "$lib/mainline-shell-player"
+install -Dm755 "$root/ui/mainline-lock-keyboard.so" "$lib/lock-keyboard.so"
 install -Dm755 "$root/ui/mainline-shell-glass-gpu" "$lib/glass_gpu"
 for source in "$root"/shell/*.py; do
     [ -f "$source" ] || continue
     install -m644 "$source" "$lib/$(basename "$source")"
 done
 # This is the existing PTY implementation in explicit desktop mode, shared with recovery.
+install -m644 "$root/archive_members.py" "$root/file_types.py" "$lib/"
 install -m644 "$root/theme_codec.py" "$lib/theme_codec.py"
 install -m644 "$root/terminal.py" "$lib/terminal.py"
 install -m644 "$root/operation_lock.py" "$lib/operation_lock.py"

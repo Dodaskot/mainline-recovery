@@ -132,6 +132,31 @@ class OwnedSessionTest(unittest.TestCase):
         self.assertEqual(source.read_text(), 'from read-only view')
         self.assertFalse(any(p.name.startswith('.mainline-copy-') for p in self.home.iterdir()))
 
+    def test_copy_tree_publishes_files_links_and_refuses_recursive_destination(self):
+        root = self.home / 'directory'
+        folder = root / 'folder'
+        folder.mkdir(parents=True)
+        (folder / 'text').write_text('різні дані')
+        os.link(folder / 'text', root / 'hardlink')
+        (root / 'symlink').symlink_to('/a/link/target')
+        def clone(destination):
+            token = self.call('stat', path='/directory')['entry']['entry_token']
+            return self.call('copy-tree', path='/directory', expected_entry_token=token,
+                             destination_volume='home', destination=destination, confirm=True)
+        with self.assertRaisesRegex(common.ShellError, 'outside the source'):
+            clone('/directory/folder/child')
+        result = clone('/duplicate')
+        duplicate = self.home / 'duplicate'
+        self.assertTrue(result['published'])
+        self.assertEqual((duplicate / 'folder/text').read_text(), 'різні дані')
+        self.assertEqual((duplicate / 'hardlink').stat().st_ino, (duplicate / 'folder/text').stat().st_ino)
+        self.assertEqual(os.readlink(duplicate / 'symlink'), '/a/link/target')
+        with self.assertRaises(FileExistsError): clone('/duplicate')
+        with mock.patch.object(files, 'write_all', side_effect=OSError(errno.ENOSPC, 'full')):
+            with self.assertRaises(OSError): clone('/interrupted')
+        self.assertFalse((self.home / 'interrupted').exists())
+        self.assertFalse(any(p.name.startswith('.mainline-tree-') for p in self.home.iterdir()))
+
     def test_failed_edit_leaves_original_and_no_temporary_file(self):
         (self.home / 'file').write_text('original')
         digest = self.call('read', path='/file')['sha256']

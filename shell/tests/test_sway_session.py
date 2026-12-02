@@ -12,6 +12,7 @@ import signal
 import shutil
 import shlex
 import socket
+import sys
 import subprocess
 import tempfile
 import time
@@ -105,6 +106,64 @@ def verify_idle_lock(renderer_pid, command, window, pointer, visible, trace, ses
     assert visible() == "2: Apps", "the underlying Home affordance accepted input while locked"
 
 
+def verify_lock_key_input(artifacts, pointer, snap, palette):
+    from gi.repository import GdkPixbuf
+
+    def load(name):
+        image = GdkPixbuf.Pixbuf.new_from_file(str(artifacts / name))
+        data, stride, channels = image.get_pixels(), image.get_rowstride(), image.get_n_channels()
+        def pixel(x, y):
+            pos = y * stride + x * channels
+            return data[pos:pos + 3]
+        return pixel, image.get_width(), image.get_height()
+
+    def spans(pixel, width, y, color):
+        starts = []
+        begin = None
+        for x in range(width):
+            if pixel(x, y) == color:
+                if begin is None:
+                    begin = x
+            elif begin is not None:
+                if x - begin >= 10:
+                    starts.append((begin, x))
+                begin = None
+        return starts
+
+    panel, accent = palette[1].to_bytes(3, 'big'), palette[3].to_bytes(3, 'big')
+    pointer.click(254, 643)
+    time.sleep(.25)
+    snap("locked-keyboard.png")
+    pixel, width, height = load("locked-keyboard.png")
+    # Locate the first full row of the locker's themed keys and the outline
+    # of its entry, independent of the distributor's GTK font metrics.
+    for y in range(height // 2, height):
+        keys = spans(pixel, width, y, panel)
+        if len(keys) >= 8:
+            break
+    else:
+        raise AssertionError("The secure keyboard did not open on the locked output")
+    key_x = sum(keys[1]) // 2
+    for entry_y in range(height // 4, y):
+        edge = [start for start, end in spans(pixel, width, entry_y, accent) if end-start >= 100]
+        if edge:
+            break
+    else:
+        raise AssertionError("Could not locate the locker's password entry")
+
+    def bright_samples(pixel):
+        return sum(min(pixel(x, yy)) > 150 for yy in range(entry_y + 12, entry_y + 37)
+                   for x in range(edge[0], edge[0] + 52))
+    before = bright_samples(pixel)
+    for _ in range(3):
+        pointer.click(key_x, y + 5)
+        time.sleep(.10)
+    time.sleep(1.2)  # GTK themes may briefly reveal the last typed character.
+    snap("locked-keyboard-input.png")
+    after, _, _ = load("locked-keyboard-input.png")
+    assert bright_samples(after) > before + 25, "Tapping the locker's keys did not fill its masked entry"
+
+
 class VirtualPointer:
     def __init__(self, work, env):
         xml = ROOT / 'ui/wayland-protocols/wlr-virtual-pointer-unstable-v1.xml'
@@ -150,6 +209,8 @@ def exercise(artifacts, binary, portals=False, idle_lock=False):
         libdir = work / "lib"
         libdir.mkdir()
         (libdir / "mainline-shell").symlink_to(binary)
+        (libdir / "mainline-shell-keyboard").symlink_to(ROOT / "ui/mainline-shell-keyboard")
+        (libdir / "lock-keyboard.so").symlink_to(ROOT / "ui/mainline-lock-keyboard.so")
         for source in (ROOT / "shell").glob("*.py"):
             (libdir / source.name).symlink_to(source)
         for file in ("terminal.py", "operation_lock.py", "theme_codec.py"):
@@ -221,6 +282,10 @@ def exercise(artifacts, binary, portals=False, idle_lock=False):
                         return 0
                 pid = wait_for(renderer, "layer shell readiness", session)
                 env["WAYLAND_DISPLAY"] = next(p.name for p in runtime.glob("wayland-*") if p.is_socket())
+                if idle_lock and backend == "gtklock":
+                    subprocess.run([sys.executable, "-B", ROOT / "shell/tests/test_lock_keyboard.py",
+                                    libdir / "lock-keyboard.so"], env=env, check=True, stdout=log)
+                    checks.append("inside-locker GTK keypad edited synthetic Unicode text in a masked entry")
                 pointer = VirtualPointer(work, env)
                 assert visible() == "1: Home", visible()
                 checks.append("session entry created Home and started the layer shell")
@@ -297,6 +362,9 @@ def exercise(artifacts, binary, portals=False, idle_lock=False):
                     assert wallpaper.read_bytes().startswith(b"\x89PNG") and not wallpaper.stat().st_mode & 0o077
                     verify_idle_lock(renderer(), command, window, pointer, visible, trace, session)
                     snap("locked.png")
+                    if backend == "gtklock":
+                        verify_lock_key_input(artifacts, pointer, snap, settings["lock_palette"])
+                        checks.append("buttons on the compositor lock surface entered three synthetic masked characters")
                     checks.append("swayidle triggered " + backend + ", compositor acquired ext-session-lock and blocked Home input")
                 command(f'[con_id={window["id"]}] kill')
                 client.wait(timeout=5)

@@ -225,7 +225,7 @@ static void desktop_title(App*a,const char*title,const char*subtitle){
 static void desktop_tile(App*a,Rect box,const char*title,const char*note,int glyph,int id){
     surface(a,box,28,PANEL,id);icon_chip(a,(Rect){box.x+20,box.y+18,60,60},24,ICON_FILL);icon(a,glyph,box.x+32,box.y+30,36,ORANGE);
     raw_text(true);ellipsis(a,box.x+20,box.y+96,box.w-40,1,TEXT,title);if(note&&note[0])ellipsis(a,box.x+20,box.y+143,box.w-40,0,MUTED,note);raw_text(false);
-    register_button(a,box,id,true,0);button_glyph(a,id,glyph);
+    register_labeled_button(a,box,id,true,0,title);button_glyph(a,id,glyph);
 }
 static bool desktop_apps_visible(const App *a){
     return desktop_mode&&a->screen==HOME&&desktop_state.view==1&&!a->qs.visible;
@@ -252,7 +252,7 @@ static void desktop_app_list(App *a){
     ellipsis(a,104,255,search.w-96,1,desktop_state.query[0]?TEXT:MUTED,
              desktop_state.query[0]?desktop_state.query:"Search applications");
     raw_text(false);
-    register_button(a,search,D_SEARCH,true,0);
+    register_labeled_button(a,search,D_SEARCH,true,0,tr("Search applications"));
     if(desktop_state.query[0])button(a,(Rect){584,232,108,84},"Clear",D_CLEAR_SEARCH,true,false,0);
 
     for(int n=0;n<desktop_state.count;n++){
@@ -264,7 +264,7 @@ static void desktop_app_list(App *a){
             ellipsis(a,row.x+16,row.y+13,row.w-32,1,TEXT,app->name);
             ellipsis(a,row.x+16,row.y+57,row.w-32,0,MUTED,app->description);
             raw_text(false);
-            register_button(a,row,D_APP+n,true,0);
+            register_labeled_button(a,row,D_APP+n,true,0,app->name);
         }else{
             desktop_tile(a,(Rect){28+(n%2)*340,344+(n/2)*226,324,208},
                          app->name,app->description,A_OS,D_APP+n);
@@ -298,7 +298,7 @@ static void desktop_home(App*a){
         for(int n=0;n<DESKTOP_PAGE;n++){int index=desktop_state.page*DESKTOP_PAGE+n;if(index>=count)break;desktop_state.task_ids[n]=wayland_window_id(index);
             int y=270+n*124;Rect row={28,y,664,112};surface(a,row,24,PANEL,D_ACTIVATE+n);icon(a,A_OS,48,y+35,40,ORANGE);
             raw_text(true);ellipsis(a,108,y+22,468,1,TEXT,wayland_window_title(index));ellipsis(a,108,y+66,468,0,MUTED,wayland_window_app_id(index));raw_text(false);
-            register_button(a,(Rect){28,y,552,112},D_ACTIVATE+n,true,0);button(a,(Rect){592,y+16,82,80},"×",D_CLOSE+n,true,false,0);}
+            register_labeled_button(a,(Rect){28,y,552,112},D_ACTIVATE+n,true,0,wayland_window_title(index));button(a,(Rect){592,y+16,82,80},"×",D_CLOSE+n,true,false,0);}
         if(!count)centered(a,(Rect){28,430,664,96},1,MUTED,"No application windows");
         button(a,(Rect){28,1304,320,86},"Previous",D_PREVIOUS,desktop_state.page>0,false,0);button(a,(Rect){372,1304,320,86},"Next",D_NEXT,desktop_state.page+1<pages,false,0);return;
     }
@@ -310,7 +310,7 @@ static void desktop_home(App*a){
     desktop_tile(a,(Rect){368,510,324,216},"Running apps",tasks,ICON_OVERVIEW,D_TASKS);
     desktop_tile(a,(Rect){28,752,324,216},"Files","Home and mounted storage",A_FILES,A_FILES);
     desktop_tile(a,(Rect){368,752,324,216},"Terminal","Current user session",ICON_LINUX,A_TERMINAL);
-    desktop_tile(a,(Rect){28,994,324,216},"Browser","Default web browser",ICON_BROWSER,D_BROWSER);
+    desktop_tile(a,(Rect){28,994,324,216},"Browser","Web pages and tabs",ICON_BROWSER,D_BROWSER);
     desktop_tile(a,(Rect){368,994,324,216},"Settings","Appearance and system",ICON_TUNE,D_SETTINGS);
     button(a,(Rect){28,1250,324,100},"Player",D_MEDIA,true,false,0);
     button(a,(Rect){368,1250,324,100},"Themes and glass",A_THEME,true,false,0);
@@ -320,7 +320,7 @@ static void desktop_tools(App*a){
     const char*labels[]={"Theme","Glass","Animations","Language","Terminal colors","System settings"};
     const int actions[]={A_THEME,A_GLASS,A_ANIMATIONS,A_LANGUAGE,A_TERMINAL_THEME,D_SYSTEM_SETTINGS};
     const int glyphs[]={ICON_THEME,ICON_SUN,ICON_EXPAND,ICON_LANGUAGE,ICON_TERM_COLORS,ICON_TUNE};
-    for(int n=0;n<6;n++){int y=270+n*122;Rect row={28,y,664,106};surface(a,row,24,PANEL,actions[n]);icon(a,glyphs[n],50,y+30,44,ORANGE);text(a,116,y+37,1,TEXT,labels[n]);icon(a,ICON_CHEVRON,640,y+37,30,MUTED);register_button(a,row,actions[n],true,0);}
+    for(int n=0;n<6;n++){int y=270+n*122;Rect row={28,y,664,106};surface(a,row,24,PANEL,actions[n]);icon(a,glyphs[n],50,y+30,44,ORANGE);text(a,116,y+37,1,TEXT,labels[n]);icon(a,ICON_CHEVRON,640,y+37,30,MUTED);register_labeled_button(a,row,actions[n],true,0,tr(labels[n]));}
     text(a,30,1020,0,MUTED,"Navigation");const char*names[]={"Gestures","Buttons","Hidden"};
     for(int n=0;n<3;n++)button(a,(Rect){28+n*226,1060,212,80},names[n],A_NAV_MODE+n,true,a->nav_mode==(unsigned)n,0);
     button(a,(Rect){28,1170,320,92},"Network",D_NETWORK,true,false,0);button(a,(Rect){372,1170,320,92},"Bluetooth",D_BLUETOOTH,true,false,0);
@@ -336,11 +336,12 @@ static void desktop_show(App*a,int view){
     desktop_state.view=view;desktop_state.page=0;a->qs.visible=false;a->home_scroll=0;cancel_pointer(a);screen(a,HOME);a->shell.tab=view==1?TAB_SYSTEMS:TAB_OVERVIEW;a->dirty=true;
 }
 static bool desktop_action(App*a,int id){
+    if(id==D_SUSPEND){desktop_suspend(a);return true;}
     if(id==D_ROTATION){desktop_rotation_switch(a);return true;}
     if(id==D_COPY_TEXT||id==D_PASTE_TEXT){clipboard_start(a,id==D_PASTE_TEXT);return true;}
     if(id>=A_NAV_MODE&&id<A_NAV_MODE+3){a->nav_mode=(unsigned)(id-A_NAV_MODE);a->dirty=true;return true;}
     if(!desktop_mode)return false;
-    if(notices_action(a,id))return true;
+    if(notices_action(a,id)||desktop_radio_action(a,id))return true;
     if(id==A_TAB+TAB_OVERVIEW||id==A_NAV_HOME||id==D_HOME){desktop_show(a,0);return true;}
     if(id==D_APPS||id==A_TAB+TAB_SYSTEMS){desktop_show(a,1);return true;}
     if(id==D_TASKS||id==A_NAV_TERMINAL){desktop_show(a,2);return true;}
@@ -380,7 +381,15 @@ static bool desktop_action(App*a,int id){
     if(id==A_PL_OUTPUT){(void)desktop_spawn(a,"role","sound",NULL,NULL);return true;}
     if((id>=A_PL_TAB && id<=A_PL_CLOSE_PIP)||(id>=A_PL_ITEM && id<A_PL_ITEM+MEDIA_QUEUE_MAX)||
        (id>=A_PL_REMOVE && id<A_PL_REMOVE+MEDIA_QUEUE_MAX)||id==A_PH_TAB||id==A_FS_PLAY||id==A_FS_ENQUEUE)return false;
-    const char*role=id==D_BROWSER||id==A_QS_BROWSER||id==A_BROWSER?"browser":(id==A_QS_MEDIA_OPEN?"media":(id==D_NETWORK||id==A_WIFI||id==A_QS_WIFI?"network":(id==D_BLUETOOTH||id==A_BLUETOOTH||id==A_QS_BT?"bluetooth":(id==D_SOUND||id==A_QS_SOUND?"sound":(id==D_SYSTEM_SETTINGS?"settings":NULL)))));
+    if(id==D_BROWSER||id==A_BROWSER||id==A_QS_BROWSER||id==A_HOME_CATALOG){
+        a->qs.visible=false;a->page_scroll=0;screen(a,WEB_BROWSER);return true;
+    }
+    if(a->screen==WEB_BROWSER){
+        if(id==A_WEB_DOWNLOADS){a->web_menu=false;(void)desktop_spawn(a,"role","downloads",NULL,NULL);return true;}
+        if(id==A_WEB_CLEAR_DATA&&a->web_fd<0&&!web_open_page(a)){toast(a,"Web engine unavailable");return true;}
+        if(id!=A_WEB_CATALOG&&id!=A_WEB_SHORTCUT+4&&id!=A_WEB_FLOAT&&web_action(a,id))return true;
+    }
+    const char*role=id==A_QS_MEDIA_OPEN?"media":(id==D_SOUND||id==A_QS_SOUND?"sound":(id==D_SYSTEM_SETTINGS?"settings":NULL));
     if(role){a->qs.visible=false;(void)desktop_spawn(a,"role",role,NULL,NULL);return true;}
     if(id==D_LOCK){(void)desktop_spawn(a,"lock",NULL,NULL,NULL);return true;}
     if(id==A_FS_MOUNT_RO||id==A_FS_MOUNT_RW||id==A_FS_UNMOUNT){
@@ -394,6 +403,7 @@ static bool desktop_action(App*a,int id){
     if(id==A_GLASS_MOTION){toast(a,"Motion sensing is unavailable in this session");return true;}
     if(id==A_GLASS_RESET){for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,glass_ranges[k].initial);glass_style_set(GLASS_REAL);glass_mirror_wanted=true;a->dirty=true;return true;}
     if(id>=A_FS_ENTRY&&id<A_FS_ENTRY+a->file_count){
+        if(a->fs_select)return false;
         FileEntry*e=&a->files[id-A_FS_ENTRY];
         if(file_is_regular(e)&&picture_file_name(e->name)&&!picture_needs_player(e->name))return false;
         if(file_is_regular(e)&&picture_file_name(e->name)){FileVolume*v=current_volume(a);if(v)(void)desktop_spawn(a,"open-file",v->id,v->token,e->path);return true;}
@@ -416,6 +426,7 @@ static bool desktop_action(App*a,int id){
     case A_FS_SAVE:case A_FS_CANCEL_EDIT:case A_FS_DISCARD:case A_FS_DEST_NEXT:case A_FS_CONFIRM_PREV:case A_FS_CONFIRM_NEXT:
     case A_FS_CARET:case A_FS_LEFT:case A_FS_RIGHT:case A_FS_UP_LINE:case A_FS_DOWN_LINE:case A_FS_PAGE_UP:case A_FS_PAGE_DOWN:
     case A_FS_CHMOD:case A_FS_CHOWN:case A_FS_RESOLVE:case A_FS_FOLLOW:
+    case A_FS_SEL_CANCEL:case A_FS_SEL_ALL:case A_FS_SEL_ARCHIVE:case A_FS_EXTRACT:case A_FS_ARCHIVE_KINDS:
     case A_FS_QUERY:case A_FS_FILTER_TYPE:case A_FS_FILTER_DATE:case A_FS_FILTER_SORT:case A_FS_FILTER_RESET:
     case A_KB_SHIFT:case A_KB_LANG:case A_KB_SYMBOLS:case A_KB_BACKSPACE:case A_KB_SPACE:case A_KB_ENTER:
     case A_TERM_REFRESH:case A_TERM_START:case A_TERM_CLOSE:case A_TERM_LIVE:case A_TERM_TAB:case A_TERM_ESCAPE:case A_TERM_INTERRUPT:case A_TERM_EOF:case A_TERM_LEFT:case A_TERM_UP:case A_TERM_DOWN:case A_TERM_RIGHT:

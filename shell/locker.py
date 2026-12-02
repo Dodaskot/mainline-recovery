@@ -32,6 +32,10 @@ def gtk_lock(executable, runtime, wallpaper, colors):
     css = f"""
         window {{ background-color: #{bg}; color: #{text}; }}
         label, image {{ color: #{text}; }}
+        #lock-keys button {{ color: #{text}; background: #{panel}; border-radius: 6px;
+                              min-width: 20px; min-height: 32px; border: 0; padding: 2px; }}
+        #keyboard-toggle {{ color: #{text}; background: #{panel}; border-radius: 12px; }}
+        #unlock-button label {{ color: #{on_accent}; }}
         #clock-label {{ font-family: Inter, Sans; font-weight: 600; font-size: 64px; }}
         #date-label {{ font-size: 17px; }}
         #input-field {{ border-radius: 12px; border: 1px solid #{accent};
@@ -42,12 +46,19 @@ def gtk_lock(executable, runtime, wallpaper, colors):
     layout = Path(__file__).with_name("lock.ui")
     if not layout.is_file():
         layout = Path(__file__).with_name("session") / "lock.ui"
-    with tempfile.NamedTemporaryFile(mode="w", dir=runtime, suffix=".css") as style:
-        style.write(css)
-        style.flush()
-        command = [executable, "--daemonize", "--style", style.name,
-                   "--config", "/dev/null", "--layout", str(layout),
+    with tempfile.TemporaryDirectory(dir=runtime, prefix="lock-") as directory:
+        style = Path(directory) / "style.css"
+        config = Path(directory) / "config.ini"
+        style.write_text(css)
+        config.write_text("[main]\n")
+        command = [executable, "--daemonize", "--style", str(style),
+                   "--config", str(config), "--layout", str(layout),
                    "--time-format", "%H:%M", "--date-format", "%A, %d %B"]
+        module = Path(__file__).with_name("lock-keyboard.so")
+        if not module.is_file():
+            module = Path(__file__).resolve().parents[1] / "ui/mainline-lock-keyboard.so"
+        if module.is_file():
+            command.extend(["--modules", str(module)])
         if wallpaper.is_file():
             command.extend(["--background", str(wallpaper)])
         return subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL).returncode == 0

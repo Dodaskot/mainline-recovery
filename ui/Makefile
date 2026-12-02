@@ -7,7 +7,7 @@ CROSS_COMPILE ?= aarch64-linux-gnu-
 ARM64_TUNE ?= -O3 -mcpu=cortex-a76 -fno-semantic-interposition
 UI_HEADERS = shell_ui.h gpu/glass_gpu_proto.h glass_dma_ui.h motion_sample.h glass_trace.h web_ui.h sound_ui.h motion_ui.h aero_ui.h aero_media_ui.h $(wildcard font_w7.h) photo_ui.h stb_image.h android_tools_types.h android_tools_ui.h android_session_ui.h automount_ui.h android_format_ui.h android_data_backup_ui.h androidlog_ui.h updates_ui.h json_min.h font_data.h font_extra.h glass_font_data.h clock_font.h native_canvas.h i18n_data.h flash_ui.h theme.h theme_files.h theme_editor.h theme_assets.h kinetic_scroll.h terminal_model.h terminal_ui.h terminal_font.h systems_ui.h install_types.h install_ui.h wifi_ui.h installer_ui.h images_ui.h adb_ui.h packages_ui.h identity_ui.h android_plan_ui.h wipe_ui.h android_ui.h card_ui.h copies_ui.h source_ui.h screenshot_ui.h charger_ui.h shells_ui.h locale_ui.h zones_data.h app_icons_data.h tux_data.h linuxdata_ui.h \
 	qs_types.h shade_ui.h media_ui.h media_client.h player_ui.h bluetooth_ui.h file_install_ui.h recents_ui.h
-UI_HEADERS += battery_probe.h glass_scanout_ui.h glass_scanout_client.h gpu/glass_scanout_proto.h
+UI_HEADERS += keyboard_rows.h battery_probe.h glass_scanout_ui.h glass_scanout_client.h gpu/glass_scanout_proto.h
 
 all: a22x-recovery-ui
 
@@ -253,10 +253,20 @@ glass-scanout-integration-test: test_glass_scanout_integration.c recovery_ui.c j
 # default/static/arm64 targets keep their framebuffer/evdev startup unchanged.
 MS_WL = .wayland-shell
 MS_PROTOCOLS = $(MS_WL)/presentation-time-protocol.c $(MS_WL)/xdg-shell-protocol.c $(MS_WL)/wlr-layer-shell-protocol.c $(MS_WL)/wlr-foreign-toplevel-protocol.c
-MS_WL_CFLAGS = $(shell pkg-config --cflags wayland-client xkbcommon)
-MS_WL_LIBS = $(shell pkg-config --libs wayland-client xkbcommon)
+MS_WL_CFLAGS = $(shell pkg-config --cflags wayland-client xkbcommon pangocairo atk-bridge-2.0 atk)
+MS_WL_LIBS = $(shell pkg-config --libs wayland-client xkbcommon pangocairo atk-bridge-2.0 atk)
 .PHONY: wayland wayland-clean
-wayland: mainline-shell mainline-shell-glass-gpu mainline-shell-player
+wayland: mainline-shell mainline-shell-glass-gpu mainline-shell-player mainline-lock-keyboard.so mainline-shell-keyboard
+
+MS_KEYBOARD_LIBS = gtk-layer-shell-0 gdk-wayland-3.0 gtk+-3.0 wayland-client xkbcommon
+mainline-shell-keyboard: session_keyboard.c keyboard_rows.h wayland-protocols/virtual-keyboard-unstable-v1.xml
+	mkdir -p $(MS_WL)
+	wayland-scanner client-header wayland-protocols/virtual-keyboard-unstable-v1.xml $(MS_WL)/virtual-keyboard-client.h
+	wayland-scanner private-code wayland-protocols/virtual-keyboard-unstable-v1.xml $(MS_WL)/virtual-keyboard-protocol.c
+	$(CC) $(CFLAGS) -I$(MS_WL) $(shell pkg-config --cflags $(MS_KEYBOARD_LIBS)) session_keyboard.c $(MS_WL)/virtual-keyboard-protocol.c $(LDFLAGS) -o $@ $(shell pkg-config --libs $(MS_KEYBOARD_LIBS))
+
+mainline-lock-keyboard.so: lock_keyboard.c keyboard_rows.h
+	$(CC) $(CFLAGS) -fPIC -shared lock_keyboard.c $(LDFLAGS) -o $@ $(shell pkg-config --cflags --libs gtk+-3.0)
 
 $(MS_WL)/protocols.stamp: Makefile $(WAYLAND_PROTOCOLS)/stable/presentation-time/presentation-time.xml wayland-protocols/wlr-layer-shell-unstable-v1.xml wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml
 	mkdir -p $(MS_WL)
@@ -270,7 +280,7 @@ $(MS_WL)/protocols.stamp: Makefile $(WAYLAND_PROTOCOLS)/stable/presentation-time
 	wayland-scanner private-code wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml $(MS_WL)/wlr-foreign-toplevel-protocol.c
 	touch $@
 
-mainline-shell: recovery_ui.c json_min.c $(filter-out app_icons_data.h font_w7.h,$(UI_HEADERS)) desktop_ui.h desktop_controls.h desktop_notifications.h wayland_profile.h wayland_backend.h $(MS_WL)/protocols.stamp
+mainline-shell: recovery_ui.c json_min.c $(filter-out app_icons_data.h font_w7.h,$(UI_HEADERS)) desktop_ui.h desktop_text.h desktop_accessibility.h desktop_controls.h desktop_radios.h desktop_clipboard.h desktop_notifications.h wayland_layout.h wayland_profile.h wayland_backend.h $(MS_WL)/protocols.stamp
 	$(CC) $(CFLAGS) -std=c11 -DMAINLINE_SHELL -I$(MS_WL) $(MS_WL_CFLAGS) recovery_ui.c json_min.c $(MS_PROTOCOLS) $(LDFLAGS) -o $@ $(LDLIBS) $(MS_WL_LIBS) -pthread
 
 mainline-shell-glass-gpu: gpu/glass_gpu.c $(wildcard gpu/*.h)
@@ -281,10 +291,10 @@ mainline-shell-player: ../media/a22x_media.c
 	$(CC) $(CFLAGS) -std=gnu11 -DMAINLINE_SHELL $(shell pkg-config --cflags $(MS_MEDIA_LIBS)) $< $(LDFLAGS) -o $@ $(shell pkg-config --libs $(MS_MEDIA_LIBS)) -pthread
 
 wayland-clean:
-	rm -f mainline-shell mainline-shell-glass-gpu mainline-shell-player
+	rm -f mainline-shell mainline-shell-glass-gpu mainline-shell-player mainline-lock-keyboard.so mainline-shell-keyboard
 	rm -rf $(MS_WL)
 
 .PHONY: wayland-input-test
-wayland-input-test: recovery_ui.c json_min.c $(filter-out app_icons_data.h font_w7.h,$(UI_HEADERS)) desktop_ui.h desktop_controls.h desktop_notifications.h wayland_profile.h wayland_backend.h wayland_input_test.c $(MS_WL)/protocols.stamp
+wayland-input-test: recovery_ui.c json_min.c $(filter-out app_icons_data.h font_w7.h,$(UI_HEADERS)) desktop_ui.h desktop_text.h desktop_accessibility.h desktop_controls.h desktop_radios.h desktop_clipboard.h desktop_notifications.h wayland_layout.h wayland_profile.h wayland_backend.h wayland_input_test.c $(MS_WL)/protocols.stamp
 	$(CC) $(CFLAGS) -std=c11 -DMAINLINE_SHELL -I$(MS_WL) $(MS_WL_CFLAGS) wayland_input_test.c json_min.c $(MS_PROTOCOLS) $(LDFLAGS) -o $(MS_WL)/input-test $(LDLIBS) $(MS_WL_LIBS) -pthread
 	./$(MS_WL)/input-test

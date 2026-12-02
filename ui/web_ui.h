@@ -68,7 +68,12 @@ static void web_send_frames(App *a,int fd,const char *s){
 
 static bool web_start(App *a){
     if(a->web_fd>=0)return true;
-    if(!a->device||a->web_pid)return false;
+    if(a->web_pid)return false;
+#ifdef MAINLINE_SHELL
+    if(!a->device&&!desktop_mode)return false;
+#else
+    if(!a->device)return false;
+#endif
     int sockets[2],frames[2]={-1,-1},fd=memfd_create("browser-frame",MFD_CLOEXEC|MFD_ALLOW_SEALING);
     if(fd<0)return false;
     if(ftruncate(fd,WEB_BYTES*WEB_SLOTS)||fcntl(fd,F_ADD_SEALS,F_SEAL_SHRINK|F_SEAL_GROW|F_SEAL_SEAL)<0||
@@ -89,6 +94,13 @@ static bool web_start(App *a){
         if(frame<0||dup2(sockets[1],0)<0||dup2(frame,5)<0)_exit(126);
         if(direct>=0&&dup2(direct,6)<0)_exit(126);
         close(3);close(4);close_range(direct>=0?7:6,~0u,0);
+#ifdef MAINLINE_SHELL
+        if(desktop_mode){
+            close(6);
+            execl(a->python,a->python,"-B",desktop_browser_helper,(char*)NULL);
+            _exit(127);
+        }
+#endif
         execl(a->python,a->python,"-B","/opt/a22x-recovery/web_launch.py",(char*)NULL);
         _exit(127);
     }
@@ -634,6 +646,9 @@ static void render_web_ntp(App*a){
         if(web_caret_on(a))rectangle(a,(Rect){search.x+96,search.y+28,3,40},ORANGE);
     }
     int count=(int)(sizeof(web_shortcuts)/sizeof(web_shortcuts[0]));
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)count--;  /* The recovery system catalog belongs to its installer. */
+#endif
     for(int n=0;n<count;n++){
         int cx=40+64+n*(640-128)/(count-1),cy=640;Rect r={cx-64,cy-60,128,170};
         vector_circle(a,cx,cy,44,88,PANEL2);vector_circle(a,cx,cy,30,60,web_shortcuts[n].color);
@@ -702,10 +717,20 @@ static void render_web_menu(App*a){
     bool frosted=a->menu_backdrop&&a->web_menu_plain;
     if(frosted){a->button_count=0;memcpy(a->pixels,a->web_menu_plain,(size_t)NW*NH*sizeof(uint32_t));}
     else for(int n=0;n<a->button_count;n++)a->buttons[n].enabled=false;
-    static const struct {const char*label;int action;} items[]={
+    static const struct WebMenuItem {const char*label;int action;} recovery_items[]={
         {"New tab",A_WEB_NEW_TAB},{"Desktop site",A_WEB_DESKTOP},{"Dark sites",A_WEB_DARK},{"Keyboard",A_WEB_KEYBOARD},{"Downloads",A_WEB_DOWNLOADS},
         {"Browser settings",A_WEB_SETTINGS},{"Catalog",A_WEB_CATALOG},{"Close all tabs",A_WEB_CLOSE_TABS},{"Floating window",A_WEB_FLOAT},{"Quit browser",A_WEB_QUIT}};
-    int count=(int)(sizeof(items)/sizeof(items[0]));
+    const struct WebMenuItem *items=recovery_items;
+    int count=(int)(sizeof(recovery_items)/sizeof(recovery_items[0]));
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){
+        static const struct WebMenuItem desktop_items[]={
+            {"New tab",A_WEB_NEW_TAB},{"Desktop site",A_WEB_DESKTOP},{"Dark sites",A_WEB_DARK},
+            {"Keyboard",A_WEB_KEYBOARD},{"Downloads",A_WEB_DOWNLOADS},{"Browser settings",A_WEB_SETTINGS},
+            {"Close all tabs",A_WEB_CLOSE_TABS},{"Quit browser",A_WEB_QUIT}};
+        items=desktop_items;count=(int)(sizeof(desktop_items)/sizeof(desktop_items[0]));
+    }
+#endif
     Rect full={280,96,424,112+count*80+16};
     /* From the corner of the menu button: it grows to the left and down, its items revealed as it opens. */
     Rect panel={full.x+(int)((1.f-e)*(float)full.w*.35f),full.y,full.w-(int)((1.f-e)*(float)full.w*.35f),(int)((float)full.h*(.25f+.75f*e))};
@@ -890,6 +915,13 @@ static void render_web_downloads(App*a){
 
 static void render_web_settings(App*a){
     web_page_header(a,"Browser settings");
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){
+        button(a,(Rect){28,220,664,96},"Clear browsing data",A_WEB_CLEAR_DATA,true,false,0);
+        button(a,(Rect){28,340,664,96},"Open downloads",A_WEB_DOWNLOADS,true,false,0);
+        return;
+    }
+#endif
     a->clip_active=true;a->clip=page_viewport(a);
     int y=WEB_GRID_TOP-(int)a->page_scroll;
     rounded(a,(Rect){28,y,664,448},24,PANEL);text(a,52,y+20,1,TEXT,"Save downloads to");

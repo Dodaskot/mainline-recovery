@@ -6,6 +6,8 @@ on:
     tags: ['shell-v*']
     paths:
       - 'ui/**'
+      - 'media/a22x_media.c'
+      - 'theme_codec.py'
       - 'shell/**'
       - 'terminal.py'
       - 'operation_lock.py'
@@ -44,7 +46,7 @@ jobs:
       - name: Install build prerequisites in the ephemeral test runner
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libatk-bridge2.0-dev gir1.2-atspi-2.0 at-spi2-core libpango1.0-dev libgtk-3-dev libgtk-layer-shell-dev gir1.2-webkit2-4.1 python3-gi-cairo \
             libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev libasound2-dev ffmpeg \
             libwayland-dev libxkbcommon-dev libdrm-dev wayland-protocols \
             python3 python3-gi gir1.2-glib-2.0 gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
@@ -54,12 +56,13 @@ jobs:
           PYTHONNOUSERSITE: '1'
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
+          make -C ui wayland
           /usr/bin/python3 -B shell/tests/run_desktop_policy.py --clipboard --player
           /usr/bin/python3 -B shell/tests/test_controls.py
           dbus-run-session -- /usr/bin/python3 -B shell/tests/test_udisks.py
           dbus-run-session -- /usr/bin/python3 -B shell/tests/test_notifications.py
           dbus-run-session -- /usr/bin/python3 -B shell/tests/test_orientation.py
-          make -C ui wayland
+          /usr/bin/python3 -B shell/tests/test_adaptive.py --artifacts "$RUNNER_TEMP/mainline-shell-session/adaptive"
           /usr/bin/python3 -B shell/tests/test_sway_session.py --artifacts "$RUNNER_TEMP/mainline-shell-session"
           make -C ui wayland-input-test CFLAGS='-O0 -Wall -Wextra -Werror -Wno-format-truncation'
 

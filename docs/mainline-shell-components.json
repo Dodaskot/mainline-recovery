@@ -127,7 +127,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти розкладку та компоненти; додати програми поточної Linux-сесії замість recovery home actions.",
       "required_integration": "XDG applications, compositor, user settings",
-      "desktop_stage": "nested-wayland-tested"
+      "desktop_stage": "adaptive-pointer-and-atspi-tested"
     },
     {
       "screen": "SPLASH",
@@ -951,7 +951,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти списки й pairing UI; не стартувати паралельні wpa_supplicant/BlueZ у chroot.",
       "required_integration": "NetworkManager, system BlueZ",
-      "desktop_stage": "desktop-adapter-partial"
+      "desktop_stage": "native-ui-private-dbus-tested"
     },
     {
       "screen": "SYSTEMS_NEW",
@@ -1023,7 +1023,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Поточний код обирає пакети чужого rootfs; окремо адаптувати як frontend пакетів поточної системи, не називати готовим launcher.",
       "required_integration": "PackageKit/native package adapter, policy broker",
-      "desktop_stage": "desktop-adapter-partial"
+      "desktop_stage": "gio-search-atspi-tested"
     },
     {
       "screen": "IDENTITY",
@@ -1954,7 +1954,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти списки й pairing UI; не стартувати паралельні wpa_supplicant/BlueZ у chroot.",
       "required_integration": "NetworkManager, system BlueZ",
-      "desktop_stage": "desktop-adapter-partial"
+      "desktop_stage": "native-ui-private-dbus-tested"
     },
     {
       "screen": "PHOTO_VIEW",

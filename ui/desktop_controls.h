@@ -10,7 +10,7 @@ static struct {
     pid_t pid;
     unsigned requests;
     uint64_t read_at;
-    bool visible, wifi_hardware, muted, rotation_available, rotation_enabled;
+    bool visible, wifi_hardware, muted, rotation_available, rotation_enabled, suspend_available;
     char adapter[128], backlight[128];
     MediaCard remote;
     char media_token[65];
@@ -69,11 +69,16 @@ static void desktop_media_accept(App *a, const Json *j) {
     desktop_media_choose(a);
 }
 
+static void desktop_radio_accept(App*,const Json*);
+static void desktop_radio_tick(App*);
+static bool desktop_radio_visible(const App*);
+
 static void controls_accept(App *a, const Json *j) {
     int wifi = json_get(j, 0, "wifi"), bt = json_get(j, 0, "bluetooth");
     int battery = json_get(j, 0, "battery"), sound = json_get(j, 0, "sound");
     int light = json_get(j, 0, "light");
     int rotation=json_get(j,0,"rotation");
+    controls.suspend_available=control_object(j,json_get(j,0,"sleep"));
     controls.rotation_available=control_object(j,rotation);
     controls.rotation_enabled=json_bool(j,json_get(j,rotation,"enabled"),false);
     desktop_media_accept(a, j);
@@ -87,9 +92,10 @@ static void controls_accept(App *a, const Json *j) {
     a->bt.available = control_object(j, bt);
     a->bt.powered = json_bool(j, json_get(j, bt, "powered"), false);
     jstring(j, bt, "path", controls.adapter, sizeof(controls.adapter));
-    a->bt.count = 0;
+    bool keep_details=a->screen==BT_PAGE;
+    if(!keep_details)a->bt.count=0;
     int devices = json_get(j, bt, "devices");
-    if (devices >= 0 && j->tokens[devices].type == J_ARRAY) {
+    if (!keep_details && devices >= 0 && j->tokens[devices].type == J_ARRAY) {
         for (int i = devices+1; i < j->count && j->tokens[i].start < j->tokens[devices].end &&
              a->bt.count < BT_DEVICES_MAX; i = json_next(j, i)) {
             BtDevice *d = &a->bt.devices[a->bt.count++];
@@ -99,6 +105,7 @@ static void controls_accept(App *a, const Json *j) {
             jstring(j, i, "name", d->name, sizeof(d->name));
         }
     }
+    desktop_radio_accept(a,j);
     unsigned percent = json_uint(j, json_get(j, battery, "percent"), 101);
     a->battery[0] = 0;
     if (percent <= 100) {
@@ -156,8 +163,12 @@ static void desktop_media_control(App *a, int action) {
 }
 
 static void desktop_rotation_button(App*a){
-    button(a,(Rect){28,1380,664,78},controls.rotation_available?"Auto-rotate display":"Auto-rotate unavailable",
+    button(a,(Rect){28,1380,320,78},"Auto-rotate",
            D_ROTATION,controls.rotation_available,controls.rotation_enabled,0);
+    button(a,(Rect){372,1380,320,78},"Suspend",D_SUSPEND,controls.suspend_available,false,0);
+}
+static void desktop_suspend(App*a){
+    if(controls.suspend_available)controls_send(a,"sleep suspend");
 }
 static void desktop_rotation_switch(App*a){
     if(controls.rotation_available)controls_send(a,controls.rotation_enabled?"rotation off":"rotation on");
@@ -194,7 +205,7 @@ static void controls_start(App *a) {
 static void controls_tick(App *a) {
     if (controls.fd < 0) return;
     if (a->media.source == MEDIA_MPRIS) media_tick(a);
-    char data[16384];
+    char data[65536];
     ssize_t count = recv(controls.fd, data, sizeof(data)-1, MSG_DONTWAIT | MSG_TRUNC);
     if (count == 0 || (count < 0 && errno != EAGAIN && errno != EINTR)) {
         controls_stop();
@@ -206,13 +217,14 @@ static void controls_tick(App *a) {
     if (count > 0) {
         if (controls.requests) controls.requests--;
         if (count < (ssize_t)sizeof(data)) {
-            Json j; JsonToken tokens[384]; data[count] = 0;
-            if (json_parse(&j, data, tokens, 384) > 0) controls_accept(a, &j);
+            Json j; JsonToken tokens[2048]; data[count] = 0;
+            if (json_parse(&j, data, tokens, 2048) > 0) controls_accept(a, &j);
         }
     }
+    desktop_radio_tick(a);
     if (a->qs.visible && !controls.visible) controls.read_at = 0;
     controls.visible = a->qs.visible;
-    if (!controls.requests && (!controls.read_at || a->now - controls.read_at >= (controls.visible ? 5000u : 60000u))) {
+    if (!controls.requests && (!controls.read_at || a->now - controls.read_at >= (desktop_radio_visible(a) ? 2500u : controls.visible ? 5000u : 60000u))) {
         if (controls_send(a, "read")) controls.read_at = a->now;
     }
 }
@@ -259,4 +271,5 @@ static void desktop_shade_slide(App *a, unsigned percent, bool done) {
     if (done) controls_send(a, request);
     a->dirty = true;
 }
+#include "desktop_radios.h"
 #endif

@@ -81,6 +81,20 @@ static void photo_theme_test(App*a){
     assert(home>=0);
     tap_action(a,A_FS_VOLUME_ITEM+home);
     assert(await_job(a)&&a->screen==FILE_BROWSER);
+    int folder=-1;
+    for(int i=0;i<a->file_count;i++)if(!strcmp(a->files[i].name,"source-folder"))folder=i;
+    assert(folder>=0&&a->fs_copy_directories);
+    tap_action(a,A_FS_ENTRY_MENU+folder);
+    assert(await_job(a)&&a->screen==FILE_INFO);
+    tap_action(a,A_FS_COPY);
+    assert(a->screen==FILE_PROMPT&&a->fs_prompt_kind==J_FS_COPY_TREE);
+    copy(a->fs_prompt,sizeof(a->fs_prompt),"/copied-folder");a->prompt_cursor=strlen(a->fs_prompt);
+    tap_action(a,A_FS_PROMPT_NEXT);
+    assert(a->screen==FILE_CONFIRM&&test_press(a,A_FS_CONFIRM,2000)&&await_job(a));
+    assert(a->successful&&a->screen==FILE_BROWSER);
+    char copied[PATH_LEN];snprintf(copied,sizeof(copied),"%s/copied-folder/inside.txt",getenv("HOME"));
+    assert(access(copied,R_OK)==0);
+    puts("PASS Files menu -> copy folder -> review -> hold to confirm -> published tree");
     int picture=-1;
     for(int i=0;i<a->file_count;i++)if(!strcmp(a->files[i].name,"sample.ppm"))picture=i;
     assert(picture>=0&&a->files[picture].inode);
@@ -144,6 +158,17 @@ static void native_player_test(App *a) {
     assert(a->mu.local.duration_ms>=5000);
     assert(player_blit(a,0,0,96,64,(Rect){0,0,96,64}));
     assert(a->media.source==MEDIA_LOCAL);
+    const char *check=getenv("MAINLINE_SHELL_TEST_MPRIS_PROBE");
+    assert(check);
+    pid_t probe=fork();assert(probe>=0);
+    if(!probe){(void)close_range(3,~0u,0);execl(a->python,a->python,"-B",check,(char *)NULL);_exit(127);}
+    int status;
+    deadline=milliseconds()+12000;
+    while(waitpid(probe,&status,WNOHANG)==0){
+        assert(milliseconds()<deadline);
+        a->now=milliseconds();desktop_player_tick(a);(void)poll(NULL,0,10);
+    }
+    assert(WIFEXITED(status)&&WEXITSTATUS(status)==0);
     tap_action(a,A_PL_PLAY);
     deadline=milliseconds()+2000;
     while(a->mu.local.playing&&milliseconds()<deadline){a->now=milliseconds();desktop_player_tick(a);(void)poll(NULL,0,10);}
@@ -192,6 +217,49 @@ static void mpris_card_test(App *a){
     assert(!media_card_shown(a)&&!desktop_media_allowed(a,A_QS_MEDIA_PLAY));
     close(pair[0]);close(pair[1]);controls.fd=-1;controls.requests=0;
 }
+static void radio_wait(App*a,int expected){
+    uint64_t deadline=milliseconds()+10000;
+    for(;;){
+        a->now=milliseconds();controls_tick(a);
+        bool ready=false;
+        switch(expected){
+        case 1: ready=a->wifi_count&&a->wifi_nets[0].supported;break;
+        case 2: ready=a->wifi_count&&a->wifi_nets[0].connected;break;
+        case 3: ready=a->bt.count&&!strcmp(a->bt.devices[0].address,"09:02:03:04:05:06");break;
+        case 4: ready=a->bt.pairing_kind==1;break;
+        case 5: ready=a->bt.count&&a->bt.devices[0].paired;break;
+        case 6: ready=a->bt.count&&a->bt.devices[0].connected;break;
+        }
+        if(ready)return;
+        assert(milliseconds()<deadline);
+        if(!controls.requests)controls.read_at=0;
+        (void)poll(NULL,0,50);
+    }
+}
+static void radio_ui_test(App*a){
+    a->preview=false;
+    controls_start(a);assert(controls.fd>=0);
+    tap_action(a,D_NETWORK);assert(a->screen==WIFI);radio_wait(a,1);
+    assert(test_press(a,A_WIFI_NET,50)&&a->screen==FILE_PROMPT&&a->fs_prompt_kind==J_WIFI_PASS);
+    copy(a->fs_prompt,sizeof(a->fs_prompt),"discarded");
+    tap_action(a,A_NAV_HOME);
+    assert(a->screen==HOME&&!a->fs_prompt[0]&&!a->wifi_edit_password[0]);
+    controls_tick(a);
+    tap_action(a,D_NETWORK);radio_wait(a,1);
+    assert(test_press(a,A_WIFI_NET,50)&&a->screen==FILE_PROMPT);
+    copy(a->fs_prompt,sizeof(a->fs_prompt),"test-key-only");
+    tap_action(a,A_FS_PROMPT_NEXT);assert(a->screen==WIFI&&!a->wifi_edit_password[0]&&!a->wifi_password_file[0]);
+    radio_wait(a,2);
+    tap_action(a,D_BLUETOOTH);assert(a->screen==BT_PAGE);radio_wait(a,3);
+    assert(test_press(a,A_BT_DEVICE,50)&&a->mu.device_sheet);
+    assert(test_press(a,A_BT_CONNECT,50));radio_wait(a,4);
+    assert(!strcmp(a->bt.pairing_passkey,"348512"));
+    assert(test_press(a,A_BT_PAIR_YES,50));radio_wait(a,5);
+    assert(test_press(a,A_BT_DEVICE,50)&&test_press(a,A_BT_CONNECT,50));radio_wait(a,6);
+    assert(!a->job.pid&&!a->allow_power);
+    controls_stop();
+    puts("PASS shared C Wi-Fi and Bluetooth pages, Wi-Fi prompt, BlueZ comparison and connect via the private system bus");
+}
 static void clipboard_test(App*a,const char*operation){
     a->screen=FILE_EDIT;
     bool paste=strcmp(operation,"copy")!=0;
@@ -207,9 +275,59 @@ static void clipboard_test(App*a,const char*operation){
     if(!strcmp(operation,"paste"))assert(a->fs_dirty&&!strcmp(a->fs_text,"aІнший клієнт\nb"));
     if(!strcmp(operation,"leave")||!strcmp(operation,"oversize"))assert(!a->fs_dirty&&!strcmp(a->fs_text,"ab"));
 }
+static void desktop_typography_test(App *a)
+{
+    assert(!desktop_system_text("Програми • Applications"));
+    const char *arabic="مكتبة";
+    assert(desktop_system_text(arabic)&&desktop_system_text("Cafe\xcc\x81"));
+    DesktopText *item=desktop_single_line(arabic,1,-1);
+    assert(item->measured>0&&item->lines==1&&pango_layout_get_unknown_glyphs_count(item->layout)==0);
+    PangoLayoutLine *line=pango_layout_get_line_readonly(item->layout,0);
+    assert(line&&line->resolved_dir==PANGO_DIRECTION_RTL);
+    cairo_surface_t *before=item->mask;
+    assert(!before);
+    desktop_paint_layout(a,20,20,0xffffffu,item);
+    assert(item->mask&&cairo_surface_status(item->mask)==CAIRO_STATUS_SUCCESS);
+    unsigned ink=0;
+    for(int y=20;y<20+item->spacing;y++)
+        for(int x=20;x<20+item->measured;x++)if(a->pixels[(size_t)y*NW+x])ink++;
+    assert(ink>30);
+    assert(desktop_single_line(arabic,1,-1)==item);
+    const char *mixed="English العربية Café 中國 English العربية";
+    DesktopText *wrapped_text=desktop_layout(mixed,0,100,2,nx(28),false);
+    assert(wrapped_text->lines==2&&pango_layout_is_ellipsized(wrapped_text->layout));
+    a->screen=HOME;a->focus=-1;a->button_count=0;shell_wl.app=a;
+    register_button(a,(Rect){20,20,80,40},D_TASKS,false,0);
+    register_button(a,(Rect){140,20,80,40},D_SETTINGS,true,0);
+    register_button(a,(Rect){240,20,80,40},D_APPS,true,0);
+    shell_wl_key_text(KEY_TAB,true);assert(a->focus==1);
+    shell_wl_key_text(KEY_TAB,true);assert(a->focus==2);
+    a->hw_mods=HW_SHIFT;shell_wl_key_text(KEY_TAB,true);assert(a->focus==1);a->hw_mods=0;
+    desktop_focus_ring(a);
+    assert((a->pixels[(size_t)nx(24)*NW+nx(165)]&0xffffffu)==0xffffffu);
+    shell_wl_key_text(KEY_SPACE,true);shell_wl_key_text(KEY_SPACE,false);
+    assert(a->screen==TOOLS);
+    a->screen=FILE_EDIT;
+    copy(a->fs_text,sizeof(a->fs_text),"مرحبا بالعالم\nCafe\xcc\x81");
+    a->fs_length=a->fs_cursor=strlen(a->fs_text);
+    Rect box=text_box(a),content=text_content(box);
+    text_layout(a,false,content.w);
+    assert(a->desktop_editor&&a->text_row_count==2);
+    int caret=desktop_editor_x(a,0);
+    assert(caret>content.w/2&&desktop_editor_position(a,a->fs_text,0,caret)==0);
+    text_viewport(a,box,false,true);
+    erase_character(a);
+    assert(!strcmp(a->fs_text,"مرحبا بالعالم\nCaf")&&a->fs_cursor==strlen(a->fs_text));
+    copy(a->fs_text,sizeof(a->fs_text),"Latin");
+    text_layout(a,false,content.w);
+    assert(!a->desktop_editor);
+    puts("PASS system fonts, bidi, wrapped ellipsis, editor RTL hit testing, grapheme deletion, Tab and Space");
+}
 int main(int argc,char **argv){
     App *a=calloc(1,sizeof(*a));assert(a);initialize(a);desktop_mode=true;
     a->preview=true;a->device=false;a->allow_power=false;a->animate=false;
+    if(argc==2&&!strcmp(argv[1],"--typography")){desktop_typography_test(a);free(a->pixels);free(a);return 0;}
+    if(argc==2&&!strcmp(argv[1],"--radios")){radio_ui_test(a);free(a->pixels);free(a);return 0;}
     if(argc==3&&!strcmp(argv[1],"--clipboard")){clipboard_test(a,argv[2]);free(a->pixels);free(a);return 0;}
     if(argc==2&&!strcmp(argv[1],"--photo-theme")){photo_theme_test(a);free(a->ph.pixels);free(a->pixels);free(a);return 0;}
     if(argc==2&&!strcmp(argv[1],"--player")){
@@ -249,8 +367,10 @@ int main(int argc,char **argv){
     a->pointer_down=true;a->pressed_action=A_FS_ENTRY;a->pressed_at=1000;
     a->hold_felt_at=0;a->now=1001+FS_LONG_MS;a->scroll_moved=a->scroll_stop_tap=false;
     hold_tick(a);
-    assert(a->screen==FILE_INFO&&!a->fs_select&&!strcmp(a->fs_selected.path,"/not-on-disk.txt")&&!a->job.pid);
+    assert(a->screen==FILE_BROWSER&&a->fs_select&&sel_total(a)==1&&!a->job.pid);
     cancel_pointer(a);
+    tap_action(a,A_FS_SEL_CANCEL);tap_action(a,A_FS_ENTRY_MENU);
+    assert(a->screen==FILE_INFO&&!strcmp(a->fs_selected.path,"/not-on-disk.txt"));
     memset(a->fs_selected.token,'a',64);a->fs_selected.token[64]=0;
     const int entry_operations[]={J_FS_RENAME,J_FS_COPY,J_FS_DELETE};
     for(unsigned n=0;n<sizeof(entry_operations)/sizeof(*entry_operations);n++){

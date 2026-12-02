@@ -54,7 +54,7 @@ def main():
     if os.geteuid() == 0:
         raise SystemExit('Run the real desktop-service tests as an ordinary user')
     protocols = Path(subprocess.check_output(['pkg-config', '--variable=pkgdatadir', 'wayland-protocols'], text=True).strip())
-    flags = shlex.split(subprocess.check_output(['pkg-config', '--cflags', '--libs', 'wayland-client', 'xkbcommon'], text=True))
+    flags = shlex.split(subprocess.check_output(['pkg-config', '--cflags', '--libs', 'wayland-client', 'xkbcommon', 'pangocairo', 'atk-bridge-2.0', 'atk'], text=True))
     with tempfile.TemporaryDirectory(prefix='mainline-desktop-policy-') as name:
         build = Path(name)
         definitions = (
@@ -77,13 +77,19 @@ def main():
              '-Wno-format-truncation', '-DMAINLINE_SHELL', '-I' + str(build), '-I' + str(UI),
              UI / 'test_desktop_policy.c', UI / 'json_min.c', *sources, '-o', binary,
              '-lm', '-pthread', *flags])
+        run([binary, '--typography'])
+        if '--typography' in sys.argv:
+            return 0
         settings = build / 'config'
         settings.mkdir(mode=0o700)
         run([binary, settings])
+        run([sys.executable, "-B", ROOT / "shell/tests/test_radios.py", binary])
         home = build / 'home'
         runtime = build / 'runtime'
         home.mkdir(mode=0o700)
         runtime.mkdir(mode=0o700)
+        (home / 'source-folder').mkdir()
+        (home / 'source-folder/inside.txt').write_text('inside')
         (home / 'sample.ppm').write_bytes(b'P6\n2 1\n255\n' + bytes.fromhex('ff00000000ff'))
         (home / 'sample.a22xtheme').write_text(json.dumps({
             'format': 1, 'code': 'sample', 'name': 'Sample', 'colors': {
@@ -98,7 +104,9 @@ def main():
             run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=96x64:rate=15',
                  '-t', '12', '-c:v', 'ffv1', home / 'demo.mkv'])
             (home / 'replacement').write_bytes(b'changed path')
-            run(['dbus-run-session', '--', binary, '--player'], env=dict(isolated, MAINLINE_SHELL_PLAYER=str(UI / 'mainline-shell-player')))
+            run(['dbus-run-session', '--', binary, '--player'], env=dict(isolated,
+                MAINLINE_SHELL_TEST_MPRIS_PROBE=str(ROOT / 'shell/tests/check_local_player.py'),
+                MAINLINE_SHELL_PLAYER=str(UI / 'mainline-shell-player')))
         if '--clipboard' in sys.argv:
             clipboard_test(binary, build, isolated)
         environment = dict(os.environ, MAINLINE_SHELL_TEST_PARSER=str(binary))

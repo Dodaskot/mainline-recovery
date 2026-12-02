@@ -30,7 +30,12 @@ static void wifi_settings_row(App*a,int y,bool enabled){
 }
 
 static void render_wifi(App*a){
-    heading(a,"Wi-Fi","Visible networks. Recovery stays connected until it restarts.",true);
+    const char*subtitle="Visible networks. Recovery stays connected until it restarts.";
+    const char*unavailable="No Wi-Fi driver in this recovery";
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){subtitle="Networks available through NetworkManager";unavailable="No managed Wi-Fi adapter";}
+#endif
+    heading(a,"Wi-Fi",subtitle,true);
     bool busy=wifi_busy(a),free_ui=ui_free(a)&&!busy;
     rounded(a,(Rect){28,226,664,204},24,PANEL);
     wifi_bars(a,54,262,wifi_joined_bars(a),GREEN,PANEL2);
@@ -42,9 +47,13 @@ static void render_wifi(App*a){
     }else{
         const char*state=busy?wifi_busy_text(a):(!wifi_usable(a)?"Unavailable":(a->wifi_on?"Not connected":"Off"));
         ellipsis(a,136,282,532,1,busy?ORANGE:TEXT,state);
-        ellipsis(a,136,330,300,0,MUTED,!wifi_usable(a)?"No Wi-Fi driver in this recovery":"Choose a network below");
+        ellipsis(a,136,330,300,0,MUTED,!wifi_usable(a)?unavailable:"Choose a network below");
     }
-    button(a,(Rect){452,342,216,72},a->wifi_connected?"Disconnect":"Search",a->wifi_connected?A_WIFI_DISCONNECT:A_WIFI_SCAN,
+    const char*scan_label="Search";
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&!a->wifi_on)scan_label="Turn on";
+#endif
+    button(a,(Rect){452,342,216,72},a->wifi_connected?"Disconnect":scan_label,a->wifi_connected?A_WIFI_DISCONNECT:A_WIFI_SCAN,
            free_ui&&(a->wifi_connected||wifi_usable(a)),false,0);
     text(a,40,452,0,ORANGE,"VISIBLE NETWORKS");
     unsigned int pages=wifi_pages(a);if(a->wifi_page>=pages)a->wifi_page=pages-1;
@@ -102,6 +111,9 @@ static void wifi_prompt(App*a,const WifiNet*w){
 }
 
 static bool start_wifi_job(App*a,int kind){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)return desktop_wifi_request(a,kind);
+#endif
     if(a->job.pid||a->preview||!wifi_job(kind)||!a->wifi_helper[0])return false;
     static const char*const verbs[]={"status","scan","connect","disconnect","forget"};
     char*args[16];int n=0;args[n++]=a->python;args[n++]=a->wifi_helper;
@@ -146,11 +158,14 @@ static void wifi_read_state(App*a,const Json*j){
     jstring(j,0,"address",a->wifi_address,sizeof(a->wifi_address));
     if(!a->wifi_connected){a->wifi_ssid[0]=a->wifi_ssid_hex[0]=a->wifi_address[0]=0;memset(a->wifi_password,0,sizeof(a->wifi_password));}
 }
-static void wifi_read_networks(App*a,const Json*j){
-    int list=json_get(j,0,"networks");a->wifi_count=0;
+static void wifi_read_network_list(App*a,const Json*j,int list){
+    a->wifi_count=0;
     if(list<0)return;
     for(int i=list+1;i<json_next(j,list)&&a->wifi_count<WIFI_MAX;i=json_next(j,i)){
         WifiNet*w=&a->wifi_nets[a->wifi_count];memset(w,0,sizeof(*w));
+#ifdef MAINLINE_SHELL
+        if(desktop_mode)jstring(j,i,"target",w->target,sizeof(w->target));
+#endif
         jstring(j,i,"ssid",w->ssid,sizeof(w->ssid));jstring(j,i,"ssid_hex",w->hex,sizeof(w->hex));
         jstring(j,i,"security",w->security,sizeof(w->security));jstring(j,i,"band",w->band,sizeof(w->band));
         uint64_t bars=json_uint(j,json_get(j,i,"bars"),1);w->bars=bars>4?4u:(unsigned int)bars;
@@ -159,6 +174,7 @@ static void wifi_read_networks(App*a,const Json*j){
         if(w->ssid[0]&&w->hex[0])a->wifi_count++;
     }
 }
+static void wifi_read_networks(App*a,const Json*j){wifi_read_network_list(a,j,json_get(j,0,"networks"));}
 static int complete_wifi_job(App*a,Json*doc,int kind,bool ok){
     if(a->wifi_password_file[0]){unlink(a->wifi_password_file);a->wifi_password_file[0]=0;}
     int next=0;
@@ -217,7 +233,7 @@ static bool wifi_action(App*a,int id){
             if(a->fs_prompt_kind==J_WIFI_SSID){if(a->fs_prompt[0]&&strlen(a->fs_prompt)<=32)wifi_focus(a,J_WIFI_PASS);return true;}
             if(!systems_wifi_password_ok(a->fs_prompt))return true;
             wifi_focus(a,J_WIFI_PASS);
-            if(!a->wifi_edit_ssid[0]||strlen(a->wifi_edit_ssid)>32){wifi_focus(a,J_WIFI_SSID);return true;}
+            if(!a->wifi_edit_ssid[0]||(!a->wifi_edit_fixed&&strlen(a->wifi_edit_ssid)>32)){wifi_focus(a,J_WIFI_SSID);return true;}
             memset(a->fs_prompt,0,sizeof(a->fs_prompt));a->prompt_cursor=0;a->fs_prompt_kind=0;screen(a,WIFI);
             start_wifi_job(a,J_WIFI_CONNECT);return true;
         }

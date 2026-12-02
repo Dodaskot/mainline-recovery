@@ -2,6 +2,7 @@
 """Control the on-screen keyboard belonging to this Sway session."""
 import json
 import os
+from pathlib import Path
 import shutil
 import signal
 import subprocess
@@ -30,11 +31,16 @@ class Keyboard:
         self.owner = None
         self.fullscreen = None
         self.shown = False
-        self.fallback = shutil.which('wvkbd-mobintl')
+        libdir = Path(os.environ.get('MAINLINE_SHELL_LIBDIR') or Path(__file__).parent)
+        built_in = libdir / 'mainline-shell-keyboard'
+        force_builtin = os.environ.get('MAINLINE_SHELL_OSK') == 'builtin'
+        self.fallback = None if force_builtin else shutil.which('wvkbd-mobintl')
+        if not self.fallback and os.access(built_in, os.X_OK):
+            self.fallback = str(built_in)
         if os.environ.get('MAINLINE_SHELL_SESSION') != '1':
             self.fallback = None
             return
-        binary = shutil.which('squeekboard') or shutil.which('phosh-osk-stevia')
+        binary = None if force_builtin else shutil.which('squeekboard')
         if binary:
             self.proxy = Gio.DBusProxy.new_for_bus_sync(Gio.BusType.SESSION,
                 Gio.DBusProxyFlags.DO_NOT_AUTO_START, None, SERVICE, PATH, SERVICE, None)
@@ -90,6 +96,8 @@ class Keyboard:
             subprocess.run(['swaymsg', '-q', f'[con_id={ident}] fullscreen enable{suffix}'])
 
     def set_visible(self, visible):
+        if self.proxy and self.process.poll() is not None:
+            self.proxy = self.owner = None
         if self.owner:
             try:
                 self.proxy.get_connection().call_sync(self.owner, PATH, SERVICE, 'SetVisible',
@@ -101,7 +109,8 @@ class Keyboard:
             if visible:
                 if self.process is None or self.process.poll() is not None:
                     self.process = subprocess.Popen([self.fallback])
-                else:
+                    GLib.timeout_add(250, self.check_fallback, self.process)
+                elif os.path.basename(self.fallback) == 'wvkbd-mobintl':
                     self.process.send_signal(signal.SIGUSR2)
             elif self.process and self.process.poll() is None:
                 self.process.terminate()
@@ -109,6 +118,14 @@ class Keyboard:
         else:
             return
         self.reserve(visible)
+
+    def check_fallback(self, child):
+        if child is not self.process:
+            return False
+        if child.poll() is None:
+            return True
+        self.reserve(False)
+        return False
 
     def close(self):
         self.reserve(False)

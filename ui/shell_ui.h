@@ -108,7 +108,7 @@ static void render_tab_bar(App*a){
         int glass_theme=home_glass_theme();static const int aurora_dx[TAB_COUNT]={10,6,6,0};
         TextFonts label_fonts=text_fonts_use((TextFonts){glass_theme==3?GLASS_FONT_SMALL_30_STRONG:(glass_theme?GLASS_FONT_SMALL_30_MEDIUM:-1),-1,glass_theme&&glass_theme!=2?-1:0,0,glass_theme==2?aurora_dx[t]:(glass_theme==1?1:0),0});
         centered(a,(Rect){cell.x+4,cell.y+60+down+(own?own->label_dy:0),w-8,30},0,on?TEXT:MUTED,TAB_LABEL(t));text_fonts=label_fonts;
-        register_button(a,cell,A_TAB+t,true,0);button_glyph(a,A_TAB+t,tab_glyph[t]);
+        register_labeled_button(a,cell,A_TAB+t,true,0,tr(TAB_LABEL(t)));button_glyph(a,A_TAB+t,tab_glyph[t]);
     }
 }
 /* The trail of Back for a tab's page: Home, the tab's first page, then that page. */

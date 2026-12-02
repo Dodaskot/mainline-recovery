@@ -5,6 +5,7 @@ Summary:        Recovery UI adapted to Wayland (development preview)
 License:        MIT AND OFL-1.1 AND Apache-2.0 AND Bitstream-Vera
 URL:            https://github.com/Dodaskot/mainline-recovery
 Source0:        mainline-shell-%{version}.tar.xz
+BuildRequires:  pkgconfig(gtk-layer-shell-0) pkgconfig(gtk+-3.0) pkgconfig(pangocairo) pkgconfig(atk-bridge-2.0)
 BuildRequires:  gcc
 BuildRequires:  make
 BuildRequires:  pkgconfig(libavformat) pkgconfig(libavcodec) pkgconfig(libavutil) pkgconfig(libswscale) pkgconfig(libswresample) pkgconfig(alsa)
@@ -20,8 +21,11 @@ Requires:       /usr/bin/dbus-run-session
 Requires:       sway
 Requires:       swayidle
 Requires:       swaylock
-Requires:       stevia
+Requires:       zstd
 Requires:       wl-clipboard
+Requires:       webkit2gtk4.1
+Requires:       python3-gobject-base
+Requires:       python3-cairo
 Requires:       gtk3
 Requires:       gtk-layer-shell
 Requires:       libglvnd-egl

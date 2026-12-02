@@ -56,6 +56,8 @@ if command -v swayidle >/dev/null && { command -v swaylock >/dev/null || command
         DBUS_SYSTEM_BUS_ADDRESS=unix:path=/dev/null swayidle -w timeout 300 "$lock_command" &
     fi
     idle_pid=$!
+    MAINLINE_SHELL_IDLE_PID=$idle_pid
+    export MAINLINE_SHELL_IDLE_PID
 else
     echo 'Mainline Shell: install swayidle and swaylock for idle and pre-sleep locking.' >&2
 fi

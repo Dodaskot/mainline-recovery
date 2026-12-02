@@ -42,7 +42,7 @@ tracks the available desktop evidence. [Component register](../docs/mainline-she
   pacman. Installation adds a selectable session; it does not change the
   existing login choice.
 
-The dedicated session provides a system keyboard through Squeekboard or wvkbd.
+The dedicated session provides a system keyboard through Squeekboard, wvkbd or the bundled Wayland virtual-keyboard client.
 The shared editor exchanges UTF-8 through the Wayland clipboard. Existing internal
 recent-page cards and external toplevel windows are different data sources.
 
@@ -61,6 +61,7 @@ build dependencies, package names, session controls and release provenance.
 make -C ui wayland
 set -lx MAINLINE_SHELL_LIBDIR "$PWD/shell"
 set -lx MAINLINE_SHELL_HELPER "$PWD/shell/desktop.py"
+set -lx MAINLINE_SHELL_PLAYER "$PWD/ui/mainline-shell-player"
 ./ui/mainline-shell --wayland --terminal-helper "$PWD/terminal.py" --gpu "$PWD/ui/mainline-shell-glass-gpu"
 ```
 
@@ -71,30 +72,23 @@ The ordinary `make -C ui` recovery target retains its existing device mode.
 
 After installing a matching native package, `mainline-shell` opens the desktop
 preview. Select **Mainline Shell (Development)** at the login screen for the
-separate session. Touch navigation between Home and external applications is
-provided by the session's workspace bar while global mobile gestures are
-being integrated.
+separate session. The Home handle remains reachable over fullscreen applications.
+On a wide display Home uses two columns and the launcher shows four entries
+per row. On narrow displays both retain their portrait arrangement.
 
-## System integration still required
+## Desktop integration and hardware qualification
 
-NetworkManager, system BlueZ, PipeWire/WirePlumber/MPRIS, UPower/logind,
-UDisks2/Polkit, sensor-proxy and timedated need adapters that drive the existing
-widgets. Current network/Bluetooth/sound settings shortcuts open installed
-system tools. They are not a claim that the original recovery radio/audio
-backend is desktop-compatible.
+The dedicated session owns notifications and DND, an on-screen keyboard,
+desktop portals and a compositor session lock. Auto-rotation uses SensorProxy
+and Sway for a single active internal panel. Enable it from Settings. Panel
+power-off, disabling rotation or ending the session releases the sensor.
+The user-session adapters query the Linux services and display available
+capabilities for the current hardware.
 
-A complete mobile shell also needs notifications/history/DND, clipboard and
-selection, portals, a system input method/keyboard, secure custom lock-screen
-integration, application search/icons/thumbnails, global gestures, responsive
-landscape/fractional scaling and accessibility. Calls/SMS/camera/GPS depend on
-separate applications and hardware support. This UI port does not implement a
-modem driver or make a device's missing hardware features work.
-
-The first presentation path intentionally keeps the existing renderer intact.
-Removing SHM copies through EGL or DMA-BUF, compositor frame feedback,
-background-idle power policy and measurements on the A22x Linux session remain
-required before claiming mobile performance. The previous recovery shader
-optimization is not a measurement of this new Wayland session.
+The compositor supplies frame feedback through the presentation-time protocol.
+The renderer samples its strided GPU buffer directly into released Wayland
+SHM buffers. The readiness report distinguishes measured user-session behavior,
+native package tests and physical phone qualification. [Results and remaining hardware checks](../docs/mainline-shell-readiness.uk.md)
 
 ## Evidence and retained functionality
 

@@ -49,11 +49,23 @@ def exercise(work, env, pointer, ipc, command, snap, session, log, wait_for, nod
                 break
         else:
             raise RuntimeError(f'No printable letter from the on-screen keyboard: {output.read_bytes()!r}')
+        if env.get('MAINLINE_SHELL_OSK') == 'builtin':
+            # The bundled panel uses five equal rows above the 24-pixel handle.
+            # In the test's 540x960 output, click EN, then the first letter.
+            prefix = output.read_bytes()
+            pointer.click(135, 911)
+            time.sleep(.10)
+            pointer.click(22, 767)
+            wait_for(lambda: output.read_bytes() == prefix + 'й'.encode(), 'Ukrainian key in the PTY', session)
+            pointer.click(44, 911)
+            time.sleep(.10)
+            pointer.click(22, 767)
+            wait_for(lambda: output.read_bytes() == prefix + 'йЙ'.encode(), 'shifted Ukrainian key in the PTY', session)
         assert window()['focused']
         swipe(False)
         wait_for(lambda: window()['fullscreen_mode'] == 1, 'fullscreen restored after keyboard hides', session)
         snap('system-keyboard-hidden.png')
-        return output.read_bytes().decode('ascii')
+        return output.read_bytes().decode('utf-8')
     finally:
         client.terminate()
         client.wait(timeout=5)

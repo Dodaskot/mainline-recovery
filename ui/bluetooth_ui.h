@@ -70,7 +70,10 @@ static void render_bluetooth(App*a){
         for(unsigned int n=0;n<a->bt.count;n++){const BtDevice*d=&a->bt.devices[n];if(!d->paired&&!d->connected){y+=bt_row(a,y,d,(int)n,NULL);found++;}}
         if(!found){wrapped(a,52,y+8,616,0,MUTED,a->bt.scanning?"Looking for devices. Put a device into pairing mode.":"Tap Search, and put a device into pairing mode.",3);y+=110;}
     }else{wrapped(a,52,y+8,616,0,MUTED,"Turn Bluetooth on to use headphones, keyboards and mice.",3);y+=110;}
-    text(a,44,y+30,0,MUTED,"This device: Mainline Recovery");y+=90;
+#ifdef MAINLINE_SHELL
+    if(!desktop_mode)
+#endif
+    {text(a,44,y+30,0,MUTED,"This device: Mainline Recovery");y+=90;}
     a->page_content=y+(int)a->page_scroll-236;a->clip_active=false;
     if(a->page_scroll>page_max_scroll(a)){a->page_scroll=page_max_scroll(a);a->dirty=true;}
     if(a->mu.error[0]&&a->now<a->mu.error_until){text_tile(a,1370,0,ORANGE,a->mu.error,2);}
@@ -106,7 +109,7 @@ static void render_bt_pairing(App*a){
     gradient(a,(Rect){card.x+32,card.y+40,96,96},48,ORANGE_DARK,ORANGE_DARK);icon(a,keyboard?ICON_KEYBOARD_BT:ICON_BLUETOOTH,card.x+56,card.y+64,48,ORANGE);
     wrapped(a,card.x+152,card.y+40,card.w-180,2,TEXT,keyboard?"Connect the keyboard?":"Pair this device?",2);
     raw_text(true);ellipsis(a,card.x+152,card.y+150,card.w-180,1,MUTED,a->bt.pairing_name);raw_text(false);
-    wrapped(a,card.x+32,card.y+214,card.w-64,0,TEXT,keyboard?"Type this code on the keyboard and press Enter":"Check that the device shows the same code",2);
+    wrapped(a,card.x+32,card.y+214,card.w-64,0,TEXT,keyboard?"Type this code on the keyboard and press Enter":(a->bt.pairing_kind==3?"Allow this device to pair?":"Check that the device shows the same code"),2);
     Rect code={card.x+32,card.y+300,card.w-64,132};rounded(a,code,28,PANEL2);
     char shown[16];size_t len=strlen(a->bt.pairing_passkey);if(len==6)snprintf(shown,sizeof(shown),"%.3s %.3s",a->bt.pairing_passkey,a->bt.pairing_passkey+3);else copy(shown,sizeof(shown),a->bt.pairing_passkey);
     raw_text(true);centered(a,code,3,TEXT,shown);raw_text(false);
