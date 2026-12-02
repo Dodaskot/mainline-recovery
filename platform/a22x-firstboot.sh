@@ -355,9 +355,10 @@ greeter_extras() {
     text:*) echo "tuigreet greetd-tuigreet greetd-agreety console-setup-linux" ;;
     # Breeze: without a theme SDDM drew its built-in desktop screen, cut off at the phone's width,
     # with the restart button over the session list (Ubuntu 26.04, 2026-11-09).
-    sddm:apt) echo "qml6-module-qtquick-virtualkeyboard qt6-virtualkeyboard-plugin sddm-theme-breeze" ;;
-    sddm:dnf) echo "qt6-qtvirtualkeyboard sddm-breeze" ;;
-    sddm:*) echo qt6-virtualkeyboard ;;
+    sddm:apt) echo "qt6-wayland layer-shell-qt qml6-module-qtquick-virtualkeyboard qt6-virtualkeyboard-plugin sddm-theme-breeze" ;;
+    sddm:dnf) echo "qt6-qtwayland layer-shell-qt qt6-qtvirtualkeyboard sddm-breeze" ;;
+    sddm:pacman) echo "qt6-wayland layer-shell-qt qt6-virtualkeyboard" ;;
+    sddm:zypper) echo "qt6-wayland layer-shell-qt6 qt6-virtualkeyboard" ;;
     # LightDM's X11 login screen needs a keyboard on the screen: onboard, else xvkbd.
     lightdm:*) echo "onboard xvkbd" ;;
     esac
@@ -440,6 +441,11 @@ packages() {
     case " $SHELLS " in
     *" mainline-shell "*) /opt/a22x-conn/build/a22x-mainline-shell.sh "$family" || return 1 ;;
     esac
+    # Older Debian/Ubuntu images only ship a Qt 5 greeter.
+    if [ "$GREETER:$family" = sddm:apt ] && command -v sddm-greeter >/dev/null &&
+       ! command -v sddm-greeter-qt6 >/dev/null; then
+        extras="$extras qtwayland5"
+    fi
     for extra in $extras; do
         available "$family" "$extra" || { say "no $extra package"; continue; }
         for try in 1 2 3; do
@@ -1544,9 +1550,11 @@ sddm_greeter() {
     # the panel's width (Ubuntu 26.04, 2026-11-09; Breeze measured in test mode at 2.0, 2.43, 2.7).
     # At 2.43 a long date ("segunda-feira, 9 de novembro de 2026") and the last power button were
     # still cut at the edges (Mobian, 2026-11-10). Weston draws at 1.
-    compositor= scale=
+    compositor= scale= integration=xdg-shell
     if command -v kwin_wayland >/dev/null; then
         compositor='kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1' scale=0.8
+        # Qt tries shell integrations in order. Debian splits the KDE plugin from its interface library.
+        integration='layer-shell;xdg-shell'
     elif command -v weston >/dev/null; then
         compositor='weston --shell=kiosk' scale=2.2
     fi
@@ -1555,7 +1563,7 @@ sddm_greeter() {
         printf '[General]\n'
         if [ -n "$compositor" ]; then
             printf 'DisplayServer=wayland\nInputMethod=qtvirtualkeyboard\n'
-            printf 'GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell,QT_SCALE_FACTOR=%s,MESA_LOADER_DRIVER_OVERRIDE=%s\n' "$scale" "$(mesa_driver)"
+            printf 'GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=%s,QT_SCALE_FACTOR=%s,MESA_LOADER_DRIVER_OVERRIDE=%s\n' "$integration" "$scale" "$(mesa_driver)"
             printf '[Wayland]\nCompositorCommand=%s\n' "$compositor"
         else
             printf '[Wayland]\n'

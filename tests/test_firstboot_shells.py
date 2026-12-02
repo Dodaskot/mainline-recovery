@@ -423,6 +423,7 @@ class Shells(unittest.TestCase):
                          '[Last]\nUser=user\nSession=/usr/local/share/wayland-sessions/a22x-plasma.desktop\n')
         conf = self.read('etc/sddm.conf.d/10-a22x.conf')
         self.assertIn('CompositorCommand=kwin_wayland --drm', conf)
+        self.assertIn('QT_WAYLAND_SHELL_INTEGRATION=layer-shell;xdg-shell,', conf)
         self.assertIn('SessionDir=/usr/local/share/wayland-sessions', conf)
         # KWin scales the panel itself (2.7): Qt adds 0.8 for a 2.2 login screen.
         self.assertIn('QT_SCALE_FACTOR=0.8,', conf)
@@ -433,6 +434,40 @@ class Shells(unittest.TestCase):
         self.assertIn('systemctl disable greetd.service', self.calls())
         # A Wayland login screen and no X11 shell: Xorg is left as the distribution set it.
         self.assertFalse((self.root / 'etc/X11/xorg.conf.d/20-a22x-display.conf').exists())
+
+    def test_sddm_weston_kiosk_uses_native_xdg_shell(self):
+        self.write('usr/lib/systemd/system/sddm.service', '')
+        self.stub('weston')
+        self.session('phosh', 'sddm')
+        conf = self.read('etc/sddm.conf.d/10-a22x.conf')
+        self.assertIn('CompositorCommand=weston --shell=kiosk', conf)
+        self.assertIn('QT_WAYLAND_SHELL_INTEGRATION=xdg-shell,QT_SCALE_FACTOR=2.2,', conf)
+        self.assertIn('InputMethod=qtvirtualkeyboard', conf)
+
+    def test_sddm_installs_wayland_platform_and_layer_plugins(self):
+        packages = {'apt': ('qt6-wayland', 'layer-shell-qt'), 'dnf': ('qt6-qtwayland', 'layer-shell-qt'),
+                    'pacman': ('qt6-wayland', 'layer-shell-qt'), 'zypper': ('qt6-wayland', 'layer-shell-qt6')}
+        for manager, required in packages.items():
+            with self.subTest(manager=manager):
+                extra = self.run_sh(f'greeter_extras {manager}', 'SHELLS=plasma\nGREETER=sddm').split()
+                self.assertTrue(set(required).issubset(extra), extra)
+
+    def test_apt_sddm_with_only_the_older_qt5_greeter_gets_qtwayland5(self):
+        self.write('etc/os-release', 'ID=ubuntu\n')
+        for command in ('apt-get', 'kgx', 'sddm-greeter'):
+            self.stub(command)
+        script = ('manager() { echo apt; }\navailable() { return 0; }\n'
+                  'install_one() { echo "extra $2" >> /calls; }\npackages')
+        for qt6 in (False, True):
+            with self.subTest(qt6=qt6):
+                if qt6:
+                    self.stub('sddm-greeter-qt6')
+                self.run_sh(script, 'GREETER=sddm\nSHELLS=xfce')
+                calls = self.calls().splitlines()
+                self.assertIn('extra layer-shell-qt', calls)
+                self.assertIn('extra qt6-wayland', calls)
+                self.assertEqual('extra qtwayland5' in calls, not qt6)
+                (self.root / 'calls').unlink()
 
     def test_sddm_without_a_compositor_points_xorg_at_the_panel(self):
         self.write('usr/lib/systemd/system/sddm.service', '')
