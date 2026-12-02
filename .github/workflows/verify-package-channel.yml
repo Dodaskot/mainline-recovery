@@ -1,0 +1,86 @@
+name: Install from the public Mainline Shell channel
+
+on:
+  push:
+    branches: [mainline-shell-packages]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mainline-shell-public-channel
+  cancel-in-progress: false
+
+jobs:
+  targets:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.read.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "matrix=$(jq -c . .ci/targets.json)" >> "$GITHUB_OUTPUT"
+
+  consume:
+    needs: targets
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify and import the Arch Linux ARM root filesystem
+        if: matrix.rootfs == 'archlinuxarm'
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz
+          curl -fL --retry 4 -o rootfs.tar.gz "$base"
+          curl -fL --retry 4 -o rootfs.tar.gz.sig "$base.sig"
+          mkdir -m700 "$RUNNER_TEMP/gnupg"
+          gpg --batch --homedir "$RUNNER_TEMP/gnupg" --import .ci/archlinuxarm.asc
+          gpg --batch --homedir "$RUNNER_TEMP/gnupg" --verify rootfs.tar.gz.sig rootfs.tar.gz
+          docker import rootfs.tar.gz mainline-shell-build:latest
+          rm rootfs.tar.gz rootfs.tar.gz.sig
+
+      - name: Verify and import the Manjaro ARM root filesystem
+        if: matrix.rootfs == 'manjaro'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Immutable release and SHA256 from GitHub's release-asset digest, verified 2026-12-01.
+          base=https://github.com/manjaro-arm/rootfs/releases/download/20261102/Manjaro-ARM-aarch64-latest.tar.gz
+          curl -fL --retry 4 -o rootfs.tar.gz "$base"
+          echo '9840d044552f5af222d040fd444361fbbb6406d9a9bcbe9f7d08263875686b26  rootfs.tar.gz' | sha256sum -c -
+          docker import rootfs.tar.gz mainline-shell-build:latest
+          rm rootfs.tar.gz
+
+      - name: Install, update and remove the signed package by name
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          history=$(python3 .ci/previous.py "$TARGET")
+          PRIOR_COMMIT=$(jq -r '.previous.commit // empty' <<< "$history")
+          PRIOR_VERSION=$(jq -r '.previous.version // empty' <<< "$history")
+          EXPECTED_VERSION=$(jq -r '.current.version' <<< "$history")
+          export PRIOR_COMMIT PRIOR_VERSION EXPECTED_VERSION
+          mkdir -p "$RUNNER_TEMP/channel-evidence"
+          image=${IMAGE:-mainline-shell-build:latest}
+          docker run --rm -e MAINLINE_SHELL_CHANNEL_CI=1 -e PRIOR_COMMIT -e PRIOR_VERSION -e EXPECTED_VERSION \
+            -v "$PWD/.ci:/ci:ro" -v "$RUNNER_TEMP/channel-evidence:/out" "$image" \
+            sh /ci/consume.sh "$TARGET" 2>&1 | tee "$RUNNER_TEMP/channel-evidence/transcript.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-channel-${{ matrix.target }}
+          path: ${{ runner.temp }}/channel-evidence/
+          if-no-files-found: warn
