@@ -23,16 +23,35 @@ static ShellLayout layout_home(const App *a,int width,int height){
     bool home=a->screen==HOME;
     bool apps=home&&desktop_state.view==1&&!desktop_state.search_keyboard;
     bool tasks=home&&desktop_state.view==2;
+    bool history=home&&desktop_state.view==4;
     bool settings=a->screen==TOOLS,glass=a->screen==GLASS_SETTINGS,display=a->screen==DISPLAY_SETTINGS;
     bool volumes=a->screen==FILE_VOLUMES;
     bool files=volumes||a->screen==FILE_BROWSER;
-    if(!(home&&desktop_state.view==0)&&!apps&&!tasks&&!settings&&!glass&&!display&&!files)return layout;
+    if(!(home&&desktop_state.view==0)&&!apps&&!tasks&&!history&&!settings&&!glass&&!display&&!files)return layout;
     const int columns=1464;
     int list_top=volumes?VOLUME_LIST_TOP:FILE_LIST_TOP;
     int list_bottom=volumes?VOLUME_LIST_BOTTOM-volume_shift(a):file_list_bottom(a);
-    int total=apps?1000:settings?1080:glass?880:display?940:tasks?950:files?MAX(1040,list_bottom-list_top+38):938;
+    int total=history?980:apps?1000:settings?1080:glass?880:display?940:tasks?950:files?MAX(1040,list_bottom-list_top+38):938;
     double scale=fmin((double)(width-16)/columns,(double)(height-8)/total);
     int ox=(width-(int)lround(columns*scale))/2,oy=(height-(int)lround(total*scale))/2;
+    if(history){
+        if(notice_detail()){
+            /* Sender and subject on the left, message body on the right. */
+            layout_group(&layout,0,224,0,0,scale,ox,oy);
+            layout_group(&layout,260,280,0,224,scale,ox,oy);
+            layout_group(&layout,550,456,744,110,scale,ox,oy);
+            layout_group(&layout,1014,260,0,506,scale,ox,oy);
+            layout_group(&layout,1298,102,744,596,scale,ox,oy);
+        }else{
+            layout_group(&layout,0,224,0,0,scale,ox,oy);
+            layout_group(&layout,224,108,744,106,scale,ox,oy);
+            for(int i=0;i<NOTICE_PAGE_SIZE;i++)
+                layout_group(&layout,338+i*216,216,(i%2)*744,224+(i/2)*216,scale,ox,oy);
+            layout_group(&layout,1260,108,372,662,scale,ox,oy);
+        }
+        layout_group(&layout,1400,200,372,total-200,scale,ox,oy);
+        return layout;
+    }
     if(files){
         layout_group(&layout,0,list_top,0,0,scale,ox,oy);
         layout_group(&layout,list_top,list_bottom-list_top,744,18,scale,ox,oy);

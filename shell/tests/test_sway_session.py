@@ -210,7 +210,8 @@ def exercise(artifacts, binary, portals=False, idle_lock=False):
         libdir.mkdir()
         (libdir / "mainline-shell").symlink_to(binary)
         (libdir / "mainline-shell-keyboard").symlink_to(ROOT / "ui/mainline-shell-keyboard")
-        (libdir / "lock-keyboard.so").symlink_to(ROOT / "ui/mainline-lock-keyboard.so")
+        for module in ("lock-keyboard.so", "lock-keyboard-4.so"):
+            (libdir / module).symlink_to(ROOT / "ui" / ("mainline-" + module))
         for source in (ROOT / "shell").glob("*.py"):
             (libdir / source.name).symlink_to(source)
         for file in ("terminal.py", "operation_lock.py", "theme_codec.py"):
@@ -286,7 +287,7 @@ def exercise(artifacts, binary, portals=False, idle_lock=False):
                 env["WAYLAND_DISPLAY"] = next(p.name for p in runtime.glob("wayland-*") if p.is_socket())
                 if idle_lock and backend == "gtklock":
                     subprocess.run([sys.executable, "-B", ROOT / "shell/tests/test_lock_keyboard.py",
-                                    libdir / "lock-keyboard.so"], env=env, check=True, stdout=log)
+                                    libdir / "lock-keyboard.so", libdir / "lock-keyboard-4.so"], env=env, check=True, stdout=log)
                     checks.append("inside-locker GTK keypad edited synthetic Unicode text in a masked entry")
                 pointer = VirtualPointer(work, env)
                 assert visible() == "1: Home", visible()

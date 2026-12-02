@@ -48,9 +48,11 @@ class Controls:
             self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
         return self.bus
 
-    def call(self, service, path, interface, method, params=None, *, write=False):
+    def call(self, service, path, interface, method, params=None, *, write=False, activate=False):
         bus = self.system_bus()
-        flags = Gio.DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION if write else Gio.DBusCallFlags.NO_AUTO_START
+        flags = Gio.DBusCallFlags.NONE if activate else Gio.DBusCallFlags.NO_AUTO_START
+        if write:
+            flags = Gio.DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION
         return bus.call_sync(service, path, interface, method, params, None, flags,
                              120000 if method in ("Suspend", "Reboot", "PowerOff") else 8000 if write else 1200, None).unpack()
 
@@ -95,7 +97,8 @@ class Controls:
         return {"path": path, "powered": objects[path][BLUEZ + ".Adapter1"]["Powered"], "devices": devices[:24]}
 
     def battery(self):
-        path = self.call(POWER, "/org/freedesktop/UPower", POWER, "GetDisplayDevice")[0]
+        # UPower is usually D-Bus-activated and may have no owner at login.
+        path = self.call(POWER, "/org/freedesktop/UPower", POWER, "GetDisplayDevice", activate=True)[0]
         props = self.properties(POWER, path, POWER + ".Device")
         if not props.get("IsPresent") or props.get("Type") not in (2, 3):
             return None

@@ -256,7 +256,7 @@ MS_PROTOCOLS = $(MS_WL)/presentation-time-protocol.c $(MS_WL)/xdg-shell-protocol
 MS_WL_CFLAGS = $(shell pkg-config --cflags wayland-client xkbcommon pangocairo atk-bridge-2.0 atk)
 MS_WL_LIBS = $(shell pkg-config --libs wayland-client xkbcommon pangocairo atk-bridge-2.0 atk)
 .PHONY: wayland wayland-clean
-wayland: mainline-shell mainline-shell-glass-gpu mainline-shell-player mainline-lock-keyboard.so mainline-shell-keyboard mainline-shell-output-modes
+wayland: mainline-shell mainline-shell-glass-gpu mainline-shell-player mainline-lock-keyboard.so mainline-lock-keyboard-4.so mainline-shell-keyboard mainline-shell-output-modes
 
 mainline-shell-output-modes: output_modes.c wayland-protocols/wlr-output-management-unstable-v1.xml
 	mkdir -p $(MS_WL)
@@ -271,8 +271,10 @@ mainline-shell-keyboard: session_keyboard.c keyboard_rows.h wayland-protocols/vi
 	wayland-scanner private-code wayland-protocols/virtual-keyboard-unstable-v1.xml $(MS_WL)/virtual-keyboard-protocol.c
 	$(CC) $(CFLAGS) -I$(MS_WL) $(shell pkg-config --cflags $(MS_KEYBOARD_LIBS)) session_keyboard.c $(MS_WL)/virtual-keyboard-protocol.c $(LDFLAGS) -o $@ $(shell pkg-config --libs $(MS_KEYBOARD_LIBS))
 
-mainline-lock-keyboard.so: lock_keyboard.c keyboard_rows.h
-	$(CC) $(CFLAGS) -fPIC -shared lock_keyboard.c $(LDFLAGS) -o $@ $(shell pkg-config --cflags --libs gtk+-3.0)
+mainline-lock-keyboard.so: GTKLOCK_ABI_MAJOR = 5
+mainline-lock-keyboard-4.so: GTKLOCK_ABI_MAJOR = 4
+mainline-lock-keyboard.so mainline-lock-keyboard-4.so: lock_keyboard.c keyboard_rows.h
+	$(CC) $(CFLAGS) -DGTKLOCK_ABI_MAJOR=$(GTKLOCK_ABI_MAJOR) -fPIC -shared lock_keyboard.c $(LDFLAGS) -o $@ $(shell pkg-config --cflags --libs gtk+-3.0)
 
 $(MS_WL)/protocols.stamp: Makefile $(WAYLAND_PROTOCOLS)/stable/presentation-time/presentation-time.xml wayland-protocols/wlr-layer-shell-unstable-v1.xml wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml
 	mkdir -p $(MS_WL)
@@ -297,7 +299,7 @@ mainline-shell-player: ../media/a22x_media.c
 	$(CC) $(CFLAGS) -std=gnu11 -DMAINLINE_SHELL $(shell pkg-config --cflags $(MS_MEDIA_LIBS)) $< $(LDFLAGS) -o $@ $(shell pkg-config --libs $(MS_MEDIA_LIBS)) -pthread
 
 wayland-clean:
-	rm -f mainline-shell mainline-shell-glass-gpu mainline-shell-player mainline-lock-keyboard.so mainline-shell-keyboard mainline-shell-output-modes
+	rm -f mainline-shell mainline-shell-glass-gpu mainline-shell-player mainline-lock-keyboard.so mainline-lock-keyboard-4.so mainline-shell-keyboard mainline-shell-output-modes
 	rm -rf $(MS_WL)
 
 .PHONY: wayland-input-test

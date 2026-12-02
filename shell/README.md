@@ -84,7 +84,9 @@ desktop portals and a compositor session lock. Auto-rotation uses SensorProxy
 and Sway for a single active internal panel. Enable it from Settings. Panel
 power-off, disabling rotation or ending the session releases the sensor.
 The user-session adapters query the Linux services and display available
-capabilities for the current hardware.
+capabilities for the current hardware. On minimal installations, install
+UPower for battery status, iio-sensor-proxy for rotation and the BlueZ service
+for Bluetooth.
 
 In Settings → Glass, **Light follows the phone** uses the display accelerometer to
 move the reflection with the device. The native Linux session reads IIO axes

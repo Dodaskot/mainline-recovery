@@ -125,7 +125,7 @@ static void qs_small_tile(App*a,Rect r,int glyph,bool on,const char*label,int ac
     icon(a,glyph,r.x+(r.w-44)/2,r.y+22,44,on?ON_ORANGE:TEXT);
     glass_close_inlay(a,r,(Rect){r.x+(r.w-44)/2,r.y+22,44,44});
     int w=text_width(label,0);ellipsis(a,r.x+(w<r.w-24?(r.w-w)/2:12),r.y+r.h-50,r.w-24,0,on?ON_ORANGE:TEXT,label);
-    register_button(a,r,action,true,0);
+    register_labeled_button(a,r,action,true,0,tr(label));
 }
 static void qs_time(char*out,size_t size,uint32_t ms){unsigned int s=ms/1000u;if(s>=3600)snprintf(out,size,"%u:%02u:%02u",s/3600,s/60%60,s%60);else snprintf(out,size,"%u:%02u",s/60,s%60);}
 static void qs_media_transport(App*a,int x,int y,int glyph,int action,bool enabled){

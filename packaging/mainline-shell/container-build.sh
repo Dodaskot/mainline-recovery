@@ -114,6 +114,7 @@ test -r /usr/lib/mainline-shell/navigation.py
 test -r /usr/lib/mainline-shell/keyboard.py
 test -r /usr/lib/mainline-shell/lock.ui
 test -r /usr/lib/mainline-shell/lock-keyboard.so
+test -r /usr/lib/mainline-shell/lock-keyboard-4.so
 test -r /usr/share/xdg-desktop-portal/mainline-portals.conf
 command -v wl-copy
 command -v wl-paste

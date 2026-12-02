@@ -92,9 +92,9 @@ static void notices_render(App *a){
         ellipsis(a,32,280,656,1,ORANGE,row->app);
         wrapped(a,32,360,656,2,TEXT,row->summary,3);
         wrapped(a,32,560,656,1,TEXT,row->body,12);
-        raw_text(false);
         for(int i=0;i<row->action_count;i++)
             button(a,(Rect){28+(i%2)*344,1030+(i/2)*78,320,70},row->actions[i],NOTICE_INVOKE+i,true,false,0);
+        raw_text(false);
         button(a,(Rect){28,1310,320,84},"History",NOTICE_LIST,true,false,0);
         button(a,(Rect){372,1310,320,84},"Remove",NOTICE_REMOVE,true,false,0);
         return;

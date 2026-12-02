@@ -17,6 +17,7 @@ install -Dm755 "$root/ui/mainline-shell-keyboard" "$lib/mainline-shell-keyboard"
 install -Dm755 "$root/ui/mainline-shell-output-modes" "$lib/mainline-shell-output-modes"
 install -Dm755 "$root/ui/mainline-shell-player" "$lib/mainline-shell-player"
 install -Dm755 "$root/ui/mainline-lock-keyboard.so" "$lib/lock-keyboard.so"
+install -Dm755 "$root/ui/mainline-lock-keyboard-4.so" "$lib/lock-keyboard-4.so"
 install -Dm755 "$root/ui/mainline-shell-glass-gpu" "$lib/glass_gpu"
 for source in "$root"/shell/*.py; do
     [ -f "$source" ] || continue

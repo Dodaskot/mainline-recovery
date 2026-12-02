@@ -167,7 +167,7 @@ static void browser_fallback_test(App *a,const char *helper){
     copy(desktop_browser_helper,sizeof(desktop_browser_helper),helper);
     screen(a,WEB_BROWSER);
     assert(test_press(a,A_WEB_ADDRESS,50)&&a->web_mode==1);
-    const char *url="https://example.test/a?x=1&y=two";
+    const char *url="[fd00::7]:8443/a?x=1&y=two";
     copy(a->web_entry,sizeof(a->web_entry),url);
     render(a);a->now+=WEB_KB_MS+1;
     assert(test_press(a,A_KB_ENTER,50)&&a->web_pid);

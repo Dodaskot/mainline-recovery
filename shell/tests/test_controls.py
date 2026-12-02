@@ -19,6 +19,20 @@ class DeviceControls(unittest.TestCase):
     def setUp(self):
         self.backend = controls.Controls()
 
+    def test_battery_query_can_start_upower_at_login(self):
+        path = "/org/freedesktop/UPower/devices/DisplayDevice"
+        variant = controls.GLib.Variant
+        flags = controls.Gio.DBusCallFlags
+        properties = {"IsPresent": variant("b", True), "Type": variant("u", 2),
+                      "Percentage": variant("d", 75.0), "State": variant("u", 1)}
+        with patch.object(self.backend, "system_bus") as bus:
+            call = bus.return_value.call_sync
+            call.side_effect = [variant("(o)", (path,)), variant("(a{sv})", (properties,))]
+            self.assertEqual(self.backend.battery(), {"percent": 75, "charging": True})
+        query, read = (item.args for item in call.call_args_list)
+        self.assertEqual((query[0], query[3], query[6]), (controls.POWER, "GetDisplayDevice", flags.NONE))
+        self.assertEqual((read[0], read[1], read[6]), (controls.POWER, path, flags.NO_AUTO_START))
+
     def test_wireless_device_and_active_ap(self):
         properties = {
             controls.NM_PATH: {"Devices": ["/wire", "/wlan"], "WirelessEnabled": True, "WirelessHardwareEnabled": True},

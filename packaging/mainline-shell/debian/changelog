@@ -1,3 +1,12 @@
+mainline-shell (0.1.6-1) unstable; urgency=medium
+
+  * Support the touch keyboard in gtklock 4 as well as gtklock 5.
+  * Add adaptive notification history and expose its messages and actions to AT-SPI.
+  * Start UPower on the first battery query and declare optional hardware providers.
+  * Keep local IPv6 URLs in Browser and expose the desktop glass effect levels.
+
+ -- Dodaskot <86083703+Dodaskot@users.noreply.github.com>  Wed, 02 Dec 2026 14:31:00 +0100
+
 mainline-shell (0.1.5-1) unstable; urgency=medium
 
   * Add optional tilt-responsive glass for Wayland sessions with a readable accelerometer.

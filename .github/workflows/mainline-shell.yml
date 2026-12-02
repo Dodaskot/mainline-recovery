@@ -59,6 +59,7 @@ jobs:
           make -C ui wayland
           /usr/bin/python3 -B shell/tests/run_desktop_policy.py --clipboard --player
           /usr/bin/python3 -B shell/tests/test_controls.py
+          /usr/bin/python3 -B shell/tests/test_gtklock_version.py
           cc -std=c11 -O2 ui/test_desktop_motion.c -pthread -lm -ldl -o "$RUNNER_TEMP/test-desktop-motion"
           "$RUNNER_TEMP/test-desktop-motion"
           cc -std=c11 -O2 ui/test_desktop_motion_android.c -lm -o "$RUNNER_TEMP/test-gravity-transport"
@@ -68,6 +69,7 @@ jobs:
           /usr/bin/python3 -B shell/tests/test_browser_wayland.py --artifacts "$RUNNER_TEMP/mainline-shell-session/browser"
           /usr/bin/python3 -B shell/tests/test_udisks.py
           /usr/bin/python3 -B shell/tests/test_notifications.py
+          /usr/bin/python3 -B shell/tests/test_notification_history.py --artifacts "$RUNNER_TEMP/mainline-shell-session/notifications"
           /usr/bin/python3 -B shell/tests/test_orientation.py
           /usr/bin/python3 -B shell/tests/test_adaptive.py --artifacts "$RUNNER_TEMP/mainline-shell-session/adaptive"
           /usr/bin/python3 -B shell/tests/test_display_settings.py --artifacts "$RUNNER_TEMP/mainline-shell-session/display"

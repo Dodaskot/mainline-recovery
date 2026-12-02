@@ -41,6 +41,9 @@ def check_probe():
 def check_dispatch(root, binary):
     assert address('browser search') == 'https://www.google.com/search?q=browser+search'
     assert address('example.test/page') == 'https://example.test/page'
+    for local in ('[::1]', '[fd00::7]:8443/private?q=1#heading', '[fe80::1%25wlan0]/status'):
+        assert address(local) == 'https://' + local
+    assert address('[release notes]') == 'https://www.google.com/search?q=%5Brelease+notes%5D'
     for name in ('runtime', 'config', 'home', 'empty', 'cache'):
         (root/name).mkdir(mode=0o700)
     apps = root/'data/applications'
@@ -56,6 +59,9 @@ def check_dispatch(root, binary):
                               env=env, capture_output=True, text=True, timeout=8)
         return json.loads(proc.stdout)
     assert request('file:///etc/hosts')['error']['code'] == 'INVALID_ADDRESS'
+    for invalid in ('[::1', '[::1]extra', '[::1]:65536', 'http://[::1]:bad',
+                    'https://example.test:99999', 'https://bad host.example/'):
+        assert request(invalid)['error']['code'] == 'INVALID_ADDRESS', invalid
     assert request('https://user:secret@example.test/')['error']['code'] == 'INVALID_ADDRESS'
     assert request('https://example.test/')['error']['code'] == 'APP_UNAVAILABLE'
 
@@ -66,13 +72,14 @@ def check_dispatch(root, binary):
         f'[Desktop Entry]\nType=Application\nName=Test Browser\nExec={sys.executable} {receiver} {receipt} %u\n'
         'MimeType=x-scheme-handler/http;x-scheme-handler/https;\n')
     (root/'config/mimeapps.list').write_text('[Default Applications]\nx-scheme-handler/https=org.test.Browser.desktop;\n')
-    expected = 'https://example.test/a?x=1&y=two'
+    local = '[fd00::7]:8443/a?x=1&y=two'
+    expected = 'https://' + local
     if binary:
         blocked = root/'blocked.py'
         blocked.write_text('raise SystemExit(78)\n')
         subprocess.run([binary, '--browser-fallback', blocked], check=True, env=env, timeout=20)
     else:
-        response = request(expected)
+        response = request(local)
         assert response['ok'] and response['app_id'] == 'org.test.Browser.desktop', response
     deadline = time.monotonic()+5
     while not receipt.exists() and time.monotonic()<deadline:

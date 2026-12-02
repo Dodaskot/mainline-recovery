@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MIT
- * Gtklock v5 module. Keys edit the authenticated locker's own GtkEntry.
+ * Gtklock v4/v5 module. Keys edit the authenticated locker's own GtkEntry.
  */
 #include <gtk/gtk.h>
 #include "keyboard_rows.h"
 
-G_MODULE_EXPORT guint module_major_version = 5;
+G_MODULE_EXPORT guint module_major_version = GTKLOCK_ABI_MAJOR;
 G_MODULE_EXPORT guint module_minor_version = 0;
 
 typedef struct {

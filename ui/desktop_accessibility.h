@@ -40,6 +40,20 @@ static bool accessible_protected(const App *a)
         (a->screen == FILE_PROMPT && a->fs_prompt_kind != A_FS_SAVE_AS);
 }
 
+static const DesktopNotice *accessible_notice_row(const App *a, int action)
+{
+    if (a->screen != HOME || desktop_state.view != 4 || action < NOTICE_ROW || action >= NOTICE_ROW + notices.count)
+        return NULL;
+    return &notices.rows[action - NOTICE_ROW];
+}
+
+static void accessible_notice_description(AtkObject *object, const DesktopNotice *row)
+{
+    char details[sizeof(row->app) + sizeof(row->summary) + sizeof(row->body) + sizeof(row->time)];
+    g_snprintf(details, sizeof(details), "%s\n%s\n%s\n%s", row->app, row->time, row->summary, row->body);
+    if (g_strcmp0(atk_object_get_description(object), details)) atk_object_set_description(object, details);
+}
+
 static const char *accessible_label(App *a, int i)
 {
     if (a->accessible_labels[i][0]) return a->accessible_labels[i];
@@ -57,6 +71,8 @@ static const char *accessible_label(App *a, int i)
     case A_KB_SPACE: return tr("Space");
     case A_KB_ENTER: return tr("Enter");
     }
+    const DesktopNotice *row = accessible_notice_row(a, id);
+    if (row) return row->summary[0] ? row->summary : row->app;
     if (a->screen == WIFI && id >= A_WIFI_NET && id < A_WIFI_NET + (int)a->wifi_count)
         return a->wifi_nets[id - A_WIFI_NET].ssid;
     if (a->screen == BT_PAGE && id >= A_BT_DEVICE && id < A_BT_DEVICE + (int)a->bt.count)
@@ -72,6 +88,14 @@ static const char *accessible_label(App *a, int i)
 
 static const char *accessible_identity(const App *a, int id, char *key, size_t size)
 {
+    if (a->screen == HOME && desktop_state.view == 4) {
+        const DesktopNotice *row = accessible_notice_row(a, id);
+        if (id == NOTICE_REMOVE || (id >= NOTICE_INVOKE && id < NOTICE_INVOKE + NOTICE_ACTION_COUNT)) row = notice_detail();
+        if (row) {
+            g_snprintf(key, size, "%u/%u", row->id, row->revision);
+            return key;
+        }
+    }
     if (a->screen == WIFI && id >= A_WIFI_NET && id < A_WIFI_NET + (int)a->wifi_count)
         return a->wifi_nets[id - A_WIFI_NET].target;
     if (a->screen == BT_PAGE) {
@@ -324,7 +348,7 @@ static void accessible_sync(App *a)
     const char *page = protected ? "Protected input" : a->qs.visible ? "Quick settings" :
         a->screen == FILE_PROMPT && a->fs_prompt_kind == A_FS_SAVE_AS ? "Save as" :
         a->screen == HOME ? (desktop_state.view == 1 ? "Applications" : desktop_state.view == 2 ? "Running applications" :
-                            desktop_state.view == 4 ? "Notifications" : "Home") :
+                            desktop_state.view == 4 ? (notice_detail() ? "Notification" : "Notifications") : "Home") :
         a->screen == DISPLAY_SETTINGS ? "Display settings" : a->screen == SYSTEM ? "System information" : a->screen == POWER_CONFIRM ? "Power action" :
         a->screen == POWER || a->screen == POWER_MENU ? "Power" : a->screen == TOOLS ? "Settings" : a->screen == GLASS_SETTINGS ? "Glass" :
         a->screen == WIFI ? "Wi-Fi" : a->screen == BT_PAGE ? "Bluetooth" :
@@ -345,6 +369,8 @@ static void accessible_sync(App *a)
         }
         if (g_strcmp0(atk_object_get_description(accessible_page), details))
             atk_object_set_description(accessible_page, details);
+    } else if (!protected && !a->qs.visible && a->screen == HOME && desktop_state.view == 4 && notice_detail()) {
+        accessible_notice_description(accessible_page, notice_detail());
     } else if (!protected && !a->qs.visible && a->screen == DISPLAY_SETTINGS) {
         if (g_strcmp0(atk_object_get_description(accessible_page), desktop_display.description))
             atk_object_set_description(accessible_page, desktop_display.description);
@@ -371,6 +397,8 @@ static void accessible_sync(App *a)
             node->action = button->action;
             node->identity = g_strdup(identity);
             node->enabled = button->enabled;
+            const DesktopNotice *row = accessible_notice_row(a, button->action);
+            if (row) accessible_notice_description(ATK_OBJECT(node), row);
             accessible_add(accessible_page, ATK_OBJECT(node));
         }
         seen++;

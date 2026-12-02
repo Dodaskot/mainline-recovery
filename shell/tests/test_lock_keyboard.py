@@ -19,6 +19,9 @@ def run(module):
     entry.set_visibility(False)
     grid.attach(entry, 0, 0, 1, 1)
     plugin = ctypes.CDLL(str(module))
+    major = 4 if module.name.endswith("-4.so") else 5
+    assert ctypes.c_uint.in_dll(plugin, "module_major_version").value == major
+    assert ctypes.c_uint.in_dll(plugin, "module_minor_version").value == 0
     plugin.on_window_create(None, None)
     window.show_all()
 
@@ -52,4 +55,7 @@ def run(module):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]).resolve())
+    if len(sys.argv) < 2:
+        raise SystemExit("Pass at least one gtklock keyboard module")
+    for module in sys.argv[1:]:
+        run(Path(module).resolve())

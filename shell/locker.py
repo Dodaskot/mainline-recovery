@@ -28,11 +28,13 @@ def lock_palette():
 
 
 def gtk_lock(executable, runtime, wallpaper, colors):
-    # Before ext-session-lock support gtklock used a different protocol.
-    # Our compact GTK layout targets the v5 widget contract.
+    # Both releases support ext-session-lock and our GTK layout. The loader
+    # requires the module's exported major ABI to match the executable.
     version = subprocess.run([executable, "--version"], capture_output=True, text=True, timeout=2)
-    if not re.search(r"\bv5\.", version.stdout):
+    major = re.search(r"\bv([45])\.", version.stdout)
+    if version.returncode or not major:
         return False
+    module_name = "lock-keyboard-4.so" if major[1] == "4" else "lock-keyboard.so"
     bg, panel, text, accent, on_accent = colors
     css = f"""
         window {{ background-color: #{bg}; color: #{text}; }}
@@ -59,9 +61,9 @@ def gtk_lock(executable, runtime, wallpaper, colors):
         command = [executable, "--daemonize", "--style", str(style),
                    "--config", str(config), "--layout", str(layout),
                    "--time-format", "%H:%M", "--date-format", "%A, %d %B"]
-        module = Path(__file__).with_name("lock-keyboard.so")
+        module = Path(__file__).with_name(module_name)
         if not module.is_file():
-            module = Path(__file__).resolve().parents[1] / "ui/mainline-lock-keyboard.so"
+            module = Path(__file__).resolve().parents[1] / "ui" / ("mainline-" + module_name)
         if module.is_file():
             command.extend(["--modules", str(module)])
         if wallpaper.is_file():

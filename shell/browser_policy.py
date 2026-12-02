@@ -11,11 +11,20 @@ def address(text):
     text = text.strip()
     if not text or len(text) > 2048 or any(ord(c) < 32 for c in text):
         raise ValueError('Enter an address or search')
+    # A bracketed IPv6 destination without a scheme belongs in the address
+    # handler too. Sending a local address and its path to a search leaks both.
+    if (re.match(r'^\[[0-9a-fA-F.]*:', text) or
+            re.fullmatch(r'(?:localhost|[\w-]+(?:\.[\w-]+)+)(?::\d+)?(?:[/?#][^\s]*)?', text)):
+        text = 'https://' + text
     parts = urlsplit(text)
-    if parts.scheme in ('http', 'https') and parts.hostname and not (parts.username or parts.password):
+    if parts.scheme in ('http', 'https'):
+        authority = parts.netloc
+        if (not parts.hostname or parts.username is not None or any(c.isspace() for c in authority) or
+                (authority.startswith('[') and not re.fullmatch(r'\[[^\]]+\](?::[0-9]+)?', authority))):
+            raise ValueError('Enter an HTTP or HTTPS address')
+        # urlsplit defers validation of nonnumeric and out-of-range ports.
+        _ = parts.port
         return text
-    if re.fullmatch(r'(?:localhost|[\w-]+(?:\.[\w-]+)+)(?::\d+)?(?:[/?#][^\s]*)?', text):
-        return 'https://' + text
     if parts.scheme:
         raise ValueError('Enter an HTTP or HTTPS address')
     return 'https://www.google.com/search?q=' + quote_plus(text)

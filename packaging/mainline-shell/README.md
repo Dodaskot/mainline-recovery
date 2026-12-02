@@ -18,6 +18,10 @@ it, change automatic login, or replace your current desktop.
 The built-in browser uses the WebKitGTK sandbox. If the system denies sandbox
 setup, **Open in system browser** sends the current address or search to your
 default HTTP or HTTPS handler. You can also choose it from the browser menu.
+On Ubuntu 24.04, the distribution ships an AppArmor profile for Epiphany. When
+Epiphany is the default handler, this route opens a WebKit-sandboxed system browser.
+The embedded worker runs under the system Python interpreter and inherits the
+normal Ubuntu user-namespace restrictions.
 The Downloads page saves attachments to your XDG Downloads folder and can reveal a completed file in Files.
 
 External applications open on the Apps workspace. Tap the bottom handle to go Home. Swipe up from the lower edge to open the application launcher, including above fullscreen applications. Swipe right on
