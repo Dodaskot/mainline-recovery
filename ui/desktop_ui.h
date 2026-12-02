@@ -317,14 +317,15 @@ static void desktop_home(App*a){
 }
 static void desktop_tools(App*a){
     a->tools_scroll=0;desktop_title(a,"Settings","Mainline Shell");
+    button(a,(Rect){552,110,140,80},"Power",A_POWER,true,false,0);
     const char*labels[]={"Theme","Glass","Animations","Language","Terminal colors","System settings"};
     const int actions[]={A_THEME,A_GLASS,A_ANIMATIONS,A_LANGUAGE,A_TERMINAL_THEME,D_SYSTEM_SETTINGS};
     const int glyphs[]={ICON_THEME,ICON_SUN,ICON_EXPAND,ICON_LANGUAGE,ICON_TERM_COLORS,ICON_TUNE};
     for(int n=0;n<6;n++){int y=270+n*122;Rect row={28,y,664,106};surface(a,row,24,PANEL,actions[n]);icon(a,glyphs[n],50,y+30,44,ORANGE);text(a,116,y+37,1,TEXT,labels[n]);icon(a,ICON_CHEVRON,640,y+37,30,MUTED);register_labeled_button(a,row,actions[n],true,0,tr(labels[n]));}
     text(a,30,1020,0,MUTED,"Navigation");const char*names[]={"Gestures","Buttons","Hidden"};
     for(int n=0;n<3;n++)button(a,(Rect){28+n*226,1060,212,80},names[n],A_NAV_MODE+n,true,a->nav_mode==(unsigned)n,0);
-    button(a,(Rect){28,1170,320,92},"Network",D_NETWORK,true,false,0);button(a,(Rect){372,1170,320,92},"Bluetooth",D_BLUETOOTH,true,false,0);
-    button(a,(Rect){28,1280,320,92},"Sound",D_SOUND,true,false,0);button(a,(Rect){372,1280,320,92},"Lock session",D_LOCK,desktop_state.locker,false,0);
+    button(a,(Rect){28,1152,320,78},"Network",D_NETWORK,true,false,0);button(a,(Rect){372,1152,320,78},"Bluetooth",D_BLUETOOTH,true,false,0);
+    button(a,(Rect){28,1242,320,78},"Sound",D_SOUND,true,false,0);button(a,(Rect){372,1242,320,78},"Lock session",D_LOCK,desktop_state.locker,false,0);
     desktop_rotation_button(a);
 }
 static void desktop_show(App*a,int view){
@@ -349,7 +350,7 @@ static bool desktop_action(App*a,int id){
     if(id==D_COPY_TEXT||id==D_PASTE_TEXT){clipboard_start(a,id==D_PASTE_TEXT);return true;}
     if(id>=A_NAV_MODE&&id<A_NAV_MODE+3){a->nav_mode=(unsigned)(id-A_NAV_MODE);a->dirty=true;return true;}
     if(!desktop_mode)return false;
-    if(notices_action(a,id)||desktop_radio_action(a,id))return true;
+    if(notices_action(a,id)||desktop_radio_action(a,id)||desktop_power_action(a,id)||desktop_system_action(a,id))return true;
     if(id==A_TAB+TAB_OVERVIEW||id==A_NAV_HOME||id==D_HOME){desktop_show(a,0);return true;}
     if(id==D_APPS||id==A_TAB+TAB_SYSTEMS){desktop_show(a,1);return true;}
     if(id==D_TASKS||id==A_NAV_TERMINAL){desktop_show(a,2);return true;}
@@ -399,7 +400,9 @@ static bool desktop_action(App*a,int id){
             else (void)desktop_spawn(a,"open-browser","--",a->web_url,NULL);
             return true;
         }
-        if(id==A_WEB_DOWNLOADS){a->web_menu=false;(void)desktop_spawn(a,"role","downloads",NULL,NULL);return true;}
+        if(id==A_WEB_OPEN_FILES||id==A_WEB_FILE_SHOW)return desktop_download_open(a,NULL);
+        if(id==A_WEB_FILE_OPEN&&a->web_file_sheet>=0&&a->web_file_sheet<a->web_file_count)
+            return desktop_download_open(a,a->web_files[a->web_file_sheet].name);
         if(id==A_WEB_CLEAR_DATA&&a->web_fd<0&&!web_open_page(a)){toast(a,"Web engine unavailable");return true;}
         if(id!=A_WEB_CATALOG&&id!=A_WEB_SHORTCUT+4&&id!=A_WEB_FLOAT&&web_action(a,id))return true;
     }
@@ -420,10 +423,9 @@ static bool desktop_action(App*a,int id){
         if(a->fs_select)return false;
         FileEntry*e=&a->files[id-A_FS_ENTRY];
         if(!strcmp(e->type,"symlink")){tap_action(a,A_FS_ENTRY_MENU+id-A_FS_ENTRY);return true;}
-        if(file_is_regular(e)&&picture_file_name(e->name)&&!picture_needs_player(e->name))return false;
-        if(file_is_regular(e)&&picture_file_name(e->name)){FileVolume*v=current_volume(a);if(v)(void)desktop_spawn(a,"open-file",v->id,v->token,e->path);return true;}
         return false;
     }
+    if((id>=A_PH_ITEM&&id<A_PH_ITEM+PHOTO_ITEMS)||(id>=A_PH_REMOVE&&id<A_PH_REMOVE+PHOTO_ITEMS))return false;
     if((id>=A_FS_VOLUME_ITEM&&id<A_FS_VOLUME_ITEM+MAX_VOLUMES)||(id>=A_FS_ENTRY_MENU&&id<A_FS_ENTRY_MENU+FILE_BATCH)||(id>=A_KB_KEY&&id<A_KB_KEY+128))return false;
     if((id>=A_THEME_REMOVE&&id<A_THEME_REMOVE+THEME_FILE_MAX)||(id>=A_TE_COLOR&&id<A_TE_COLOR+EDITOR_ROLES)||(id>=A_THEME_ITEM&&id<A_THEME_ITEM+THEME_COUNT+THEME_FILE_MAX)||(id>=A_LANGUAGE_ITEM&&id<A_LANGUAGE_ITEM+LANGUAGE_COUNT)||
        (id>=A_TERMINAL_THEME_ITEM&&id<A_TERMINAL_THEME_ITEM+TERMINAL_SCHEME_COUNT+THEME_FILE_MAX)||(id>=A_ANIMATION_ITEM&&id<A_ANIMATION_ITEM+ANIMATION_COUNT)||
@@ -434,7 +436,7 @@ static bool desktop_action(App*a,int id){
     case A_THEME_EDIT:case A_THEME_ADD:case A_TERMINAL_ADD:case A_THEME_USE:case A_THEME_CANCEL_PICK:
     case A_THEME_PHOTO:case A_TE_NAME:case A_TE_COLORS_TAB:case A_TE_TILES_TAB:case A_TE_LAYOUT:case A_TE_PAGE:case A_TE_SAVE:
     case A_PH_TAP:case A_PH_BACK:case A_PH_PREV:case A_PH_NEXT:case A_PH_ROTATE:case A_PH_INFO:
-    case A_PH_ZOOM:case A_PH_SLIDE:case A_PH_VIEW:case A_PH_BACKGROUND:
+    case A_PH_QUEUE:case A_PH_FULL:case A_PH_ZOOM:case A_PH_SLIDE:case A_PH_VIEW:case A_PH_BACKGROUND:
     case A_THEME:case A_HOME_THEME:case A_GLASS:case A_GLASS_MIRROR:case A_ANIMATIONS:case A_LANGUAGE:case A_TERMINAL_THEME:
     case A_FS_PREV:case A_FS_NEXT:case A_FS_OPEN:case A_FS_UP:case A_FS_VOLUME:case A_FS_REFRESH:
     case A_FS_READ:case A_FS_EDIT:case A_FS_NEW_FILE:case A_FS_MKDIR:case A_FS_RENAME:case A_FS_COPY:case A_FS_DELETE:case A_FS_PROMPT_NEXT:case A_FS_CONFIRM:

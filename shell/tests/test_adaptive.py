@@ -3,10 +3,12 @@
 """Open a real XDG entry through reflowed Home and app grids on headless Sway."""
 import argparse
 import hashlib
+import signal
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -17,6 +19,11 @@ def point(width,height,apps,x,y):
     height_units=1000 if apps else 938
     scale=min((width-16)/1464,(height-8)/height_units)
     return (round((width-1464*scale)/2+x*scale),round((height-height_units*scale)/2+y*scale))
+
+
+def portrait_point(width,height,x,y):
+    scale=min(width/720,height/1600)
+    return round((width-720*scale)/2+x*scale),round((height-1600*scale)/2+y*scale)
 
 
 def sample(pid):
@@ -55,13 +62,16 @@ def run(artifacts,gpu):
         apps=work/'data/applications';apps.mkdir(parents=True)
         for i in range(8):
             (apps/f'app{i}.desktop').write_text(f'[Desktop Entry]\nType=Application\nName=Application {i}\nExec=/usr/bin/touch {work}/launched{i}\n')
+        folder=work/'000 Adaptive fixture';folder.mkdir()
+        (folder/'inside.txt').write_text('inside')
         empty=work/'empty';empty.mkdir()
-        config=work/'sway.conf';config.write_text('output * mode 1280x720\nseat seat0 fallback true\n')
+        config=work/'sway.conf';config.write_text('output * mode 1280x720\nseat seat0 fallback true\n'
+            'for_window [app_id="^adaptive-"] move to workspace number 2\n')
         env=dict(os.environ,XDG_RUNTIME_DIR=str(runtime),XDG_CONFIG_HOME=str(conf),HOME=str(work),
                  XDG_DATA_HOME=str(work/'data'),XDG_DATA_DIRS=str(empty),MAINLINE_SHELL_LIBDIR=str(ROOT/'shell'),
                  WLR_BACKENDS='headless',WLR_RENDERER='pixman',WLR_LIBINPUT_NO_DEVICES='1',
                  GIO_USE_VFS='local',MAINLINE_SHELL_PROFILE='1')
-        for key in ('WAYLAND_DISPLAY','DISPLAY','SWAYSOCK','DBUS_SESSION_BUS_ADDRESS'):env.pop(key,None)
+        for key in ('WAYLAND_DISPLAY','DISPLAY','SWAYSOCK','AT_SPI_BUS_ADDRESS','NO_AT_BRIDGE'):env.pop(key,None)
         shell=None;pointer=None
         with (artifacts/'compositor.log').open('w') as log,(artifacts/'renderer.log').open('w') as frames:
             sway=subprocess.Popen(['sway','-c',config],env=env,stderr=log)
@@ -74,8 +84,17 @@ def run(artifacts,gpu):
                                         '--effects','max' if gpu else 'balanced'],env=env,stderr=frames)
                 wait_for(lambda:'presented frame=' in (artifacts/'renderer.log').read_text(),'first frame',shell)
                 pointer=VirtualPointer(work,env)
-                for label,width,height in [('desktop',1280,720),('tablet',820,900),('landscape-phone',680,360)]:
-                    subprocess.run(['swaymsg','-q','output','HEADLESS-1','mode',f'{width}x{height}'],env=env,check=True)
+                from adaptive_pages import verify_pages
+                for label,width,height,scale in [('desktop',1280,720,1),('tablet',820,900,1),
+                                                  ('landscape-phone',680,360,1),('portrait-phone',540,960,2)]:
+                    mode=f'{width*scale}x{height*scale}'
+                    subprocess.run(['swaymsg','-q','output','HEADLESS-1','mode',mode,'scale',str(scale)],
+                                   env=env,check=True)
+                    def configured():
+                        outputs=json.loads(subprocess.check_output(['swaymsg','-rt','get_outputs'],env=env))
+                        return any(o['rect']['width']==width and o['rect']['height']==height and o['scale']==scale for o in outputs)
+                    wait_for(configured,mode,shell)
+                    wide=width>=600 and width*5>=height*4
                     def click(x,y):
                         pointer.send(f'move {x} {y} {width} {height}');pointer.send('press');pointer.send('release')
                     def shot(page):
@@ -84,24 +103,25 @@ def run(artifacts,gpu):
                         return hashlib.sha256(path.read_bytes()).hexdigest()
                     time.sleep(.65)
                     home=shot('home')
-                    click(*point(width,height,False,744+170,20+115))
+                    click(*(point(width,height,False,744+170,20+115) if wide else portrait_point(width,height,180,618)))
                     time.sleep(.85)
                     catalog=shot('apps')
                     assert home!=catalog
-                    click(*point(width,height,True,744+165,336+110))
+                    click(*(point(width,height,True,744+165,336+110) if wide else portrait_point(width,height,180,680)))
                     marker=work/'launched2'
-                    wait_for(marker.exists,'third app launched from second column',shell)
+                    wait_for(marker.exists,'third desktop entry launched',shell)
                     marker.unlink()
-                    records.append({'case':label,'size':[width,height],'home_png':home,'apps_png':catalog,
+                    records.append({'case':label,'size':[width,height],'scale':scale,'home_png':home,'apps_png':catalog,
                                     'action':'GIO launched third desktop entry'})
                     # Dedicated Home request returns to the first view.
-                    shell.send_signal(__import__('signal').SIGUSR2)
+                    shell.send_signal(signal.SIGUSR2)
                     time.sleep(.35)
+                    records[-1]['workspace_actions'] = verify_pages(shell,env,(width,height),click,shot)
                 # Reach quiet state after interaction before sampling.
                 time.sleep(2);before=sample(shell.pid);start=time.monotonic()
                 time.sleep(5);after=sample(shell.pid);elapsed=time.monotonic()-start
                 usage=(after['cpu_ticks']-before['cpu_ticks'])/os.sysconf('SC_CLK_TCK')/elapsed*100
-                report={'cases':records,'shell_sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),
+                report={'cases':records,'shell_sha256':hashlib.sha256((Path('/proc')/str(shell.pid)/'exe').read_bytes()).hexdigest(),
                         'gpu_requested':gpu,'idle_sample_seconds':elapsed,'one_core_percent':round(usage,2),
                         'before':before,'after':after,'physical_power_w':None}
                 (artifacts/'receipt.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -113,5 +133,12 @@ def run(artifacts,gpu):
 
 
 if __name__=='__main__':
+    if '--private-bus' not in sys.argv:
+        context = dict(os.environ, GIO_USE_VFS='local', GSETTINGS_BACKEND='memory', LC_ALL='C.UTF-8')
+        for key in ('AT_SPI_BUS_ADDRESS','NO_AT_BRIDGE','DBUS_SESSION_BUS_ADDRESS'):
+            context.pop(key,None)
+        raise SystemExit(subprocess.call(['dbus-run-session','--',sys.executable,'-B',__file__,
+                                         '--private-bus',*sys.argv[1:]], env=context))
+    sys.argv.remove('--private-bus')
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--artifacts',type=Path,required=True)
     parser.add_argument('--gpu',action='store_true');args=parser.parse_args();run(args.artifacts,args.gpu)

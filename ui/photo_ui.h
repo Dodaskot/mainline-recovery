@@ -224,7 +224,10 @@ static bool photo_open_file(App*a,const PhotoItem*it,int*fd,long long*bytes){
 static void photo_ask_player(App*a){
     const PhotoItem*it=photo_item(a);if(!it)return;
 #ifdef MAINLINE_SHELL
-    if(desktop_mode){copy(a->ph.error,sizeof(a->ph.error),tr("This image format cannot be decoded"));a->dirty=true;return;}
+    if(desktop_mode&&a->mu.player_fd<0){
+        if(!desktop_player_pid)desktop_player_start(a);
+        if(a->mu.player_fd<0){photo_fail(a,tr("Native media player unavailable"));return;}
+    }
 #endif
     if(a->mu.player_fd<0){
         a->ph.wait_player=true;media_link(a,true);
@@ -232,6 +235,7 @@ static void photo_ask_player(App*a){
         return;
     }
     int fd;long long bytes;if(!photo_open_file(a,it,&fd,&bytes)){a->ph.loading[0]=0;a->dirty=true;return;}
+    if(bytes>(long long)PHOTO_MAX_BYTES){close(fd);photo_fail(a,tr("The picture is too large to show"));return;}
     char line[64];snprintf(line,sizeof(line),"picture %u %d %d\n",++a->ph.asked_seq,PHOTO_SIDE,PHOTO_SIDE);
     char cmsg[CMSG_SPACE(sizeof(int))];memset(cmsg,0,sizeof(cmsg));struct iovec io={line,strlen(line)};
     struct msghdr msg={.msg_iov=&io,.msg_iovlen=1,.msg_control=cmsg,.msg_controllen=sizeof(cmsg)};
@@ -425,9 +429,6 @@ static void photo_open_folder(App*a,int tapped){
     a->ph.count=0;a->ph.at=0;a->ph.from_queue=false;
     for(int n=0;n<a->file_count&&a->ph.count<PHOTO_ITEMS;n++){
         const FileEntry*e=&a->files[n];if(!file_is_regular(e)||!picture_file_name(e->name))continue;
-#ifdef MAINLINE_SHELL
-        if(desktop_mode&&picture_needs_player(e->name))continue;
-#endif
         if(n==tapped)a->ph.at=a->ph.count;
         PhotoItem*it=&a->ph.items[a->ph.count++];it->inode=e->inode;it->device_number=e->device_number;media_copy(it->name,sizeof(it->name),e->name);media_copy(it->volume,sizeof(it->volume),v->id);media_copy(it->path,sizeof(it->path),e->path);
     }
@@ -442,10 +443,11 @@ static void photo_use_queue(App*a){
     memcpy(a->ph.items,a->ph.queue,sizeof(PhotoItem)*(size_t)a->ph.queue_count);a->ph.count=a->ph.queue_count;
     a->ph.at=a->ph.queue_at<a->ph.count?a->ph.queue_at:0;a->ph.from_queue=true;
 }
-static void photo_enqueue(App*a,const char*volume,const char*path,const char*name){
+static void photo_enqueue(App*a,const char*volume,const char*path,const char*name,uint64_t device,uint64_t inode){
     for(int n=0;n<a->ph.queue_count;n++)if(!strcmp(a->ph.queue[n].path,path)&&!strcmp(a->ph.queue[n].volume,volume)){toast(a,tr("Already among the player's photos"));return;}
     if(a->ph.queue_count>=PHOTO_ITEMS){memmove(&a->ph.queue[0],&a->ph.queue[1],sizeof(PhotoItem)*(PHOTO_ITEMS-1));a->ph.queue_count--;if(a->ph.queue_at>0)a->ph.queue_at--;}
     PhotoItem*it=&a->ph.queue[a->ph.queue_count++];memset(it,0,sizeof(*it));
+    it->device_number=device;it->inode=inode;
     media_copy(it->name,sizeof(it->name),name);media_copy(it->volume,sizeof(it->volume),volume);media_copy(it->path,sizeof(it->path),path);
     if(a->ph.from_queue){a->ph.items[a->ph.count<PHOTO_ITEMS?a->ph.count:PHOTO_ITEMS-1]=*it;a->ph.count=a->ph.queue_count;}
     toast(a,tr("Added to the player's photos"));a->toast_icon=ICON_IMAGE;
@@ -489,9 +491,6 @@ static void render_photo_view(App*a){
     static const int acts[5]={A_PH_PREV,A_PH_ROTATE,A_PH_SLIDE,A_PH_ZOOM,A_PH_NEXT};
     int glyphs[5]={ICON_PREV,ICON_ROTATE,a->ph.slideshow?ICON_PAUSE:ICON_PLAY,ICON_ZOOM,ICON_NEXT};
     bool show_queue=!a->ph.from_queue;
-#ifdef MAINLINE_SHELL
-    if(desktop_mode)show_queue=false;
-#endif
     int slots=show_queue?6:5,slot_w=bottom.w/slots;
     for(int k=0;k<5;k++){
         Rect r={bottom.x+k*slot_w,bottom.y,slot_w,bottom.h};int cx=r.x+r.w/2,cy=r.y+r.h/2;
@@ -626,7 +625,7 @@ static bool photo_action(App*a,int id){
     if(id==A_PH_ZOOM){if(a->ph.zoom>1.01f)a->ph.zoom=1.f;else a->ph.zoom=2.5f;a->dirty=true;return true;}
     if(id==A_PH_INFO){a->ph.info=!a->ph.info;a->dirty=true;return true;}
     if(id==A_PH_SLIDE){a->ph.slideshow=!a->ph.slideshow;a->ph.next_at=a->now+PHOTO_SLIDE_MS;a->dirty=true;return true;}
-    if(id==A_PH_QUEUE&&a->screen==FILE_INFO){const FileVolume*v=current_volume(a);if(v&&v->mounted)photo_enqueue(a,v->id,a->fs_selected.path,a->fs_selected.name);return true;}
+    if(id==A_PH_QUEUE&&a->screen==FILE_INFO){const FileVolume*v=current_volume(a);if(v&&v->mounted)photo_enqueue(a,v->id,a->fs_selected.path,a->fs_selected.name,a->fs_selected.device_number,a->fs_selected.inode);return true;}
     if(id==A_PH_VIEW&&a->screen==FILE_INFO){
         int index=-1;for(int n=0;n<a->file_count;n++)if(!strcmp(a->files[n].path,a->fs_selected.path))index=n;
         if(index>=0)photo_open_folder(a,index);
@@ -635,7 +634,7 @@ static bool photo_action(App*a,int id){
             a->ph.back=a->screen;a->ph.bars=true;a->ph.info=a->ph.slideshow=false;photo_view_reset(a);a->ph.shown[0]=0;photo_load(a);screen(a,PHOTO_VIEW);}
         return true;
     }
-    if(id==A_PH_QUEUE){const PhotoItem*it=photo_item(a);if(it)photo_enqueue(a,it->volume,it->path,it->name);return true;}
+    if(id==A_PH_QUEUE){const PhotoItem*it=photo_item(a);if(it)photo_enqueue(a,it->volume,it->path,it->name,it->device_number,it->inode);return true;}
     if(id==A_PH_TAB){a->mu.tab=2;a->page_scroll=0;photo_use_queue(a);photo_load(a);a->dirty=true;return true;}
     if(id==A_PH_FULL){if(a->ph.queue_count){photo_use_queue(a);a->ph.back=PLAYER;a->ph.bars=true;photo_load(a);screen(a,PHOTO_VIEW);}return true;}
     if(id>=A_PH_ITEM&&id<A_PH_ITEM+PHOTO_ITEMS){int n=id-A_PH_ITEM;if(n<a->ph.queue_count){a->ph.queue_at=n;a->ph.from_queue=false;photo_use_queue(a);a->ph.at=n;photo_load(a);a->dirty=true;}return true;}

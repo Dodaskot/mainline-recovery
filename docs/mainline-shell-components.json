@@ -279,7 +279,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти вигляд; замінити recovery auth на PAM і compositor session lock.",
       "required_integration": "PAM, ext-session-lock-v1 or compositor-native lock",
-      "desktop_stage": "compositor-lock-headless-tested"
+      "desktop_stage": "seat-pam-s3-resume-tested"
     },
     {
       "screen": "ACCESS_REQUEST",
@@ -459,7 +459,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
       "required_integration": "user filesystem, UDisks2, XDG user dirs",
-      "desktop_stage": "pending-individual-acceptance"
+      "desktop_stage": "shared-files-volume-navigation-tested"
     },
     {
       "screen": "SYSTEM",
@@ -476,7 +476,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Читати стан поточної системи; diagnostics експортують лише дозволені користувачеві журнали.",
       "required_integration": "procfs/sysfs read, journal access",
-      "desktop_stage": "pending-individual-acceptance"
+      "desktop_stage": "kernel-distro-memory-atspi-tested"
     },
     {
       "screen": "POWER",
@@ -492,7 +492,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти форми й підтвердження; замінити supervisor exit codes і прямий DRM/sysfs control.",
       "required_integration": "logind, compositor output management, UPower/backlight",
-      "desktop_stage": "pending-individual-acceptance"
+      "desktop_stage": "logout-cancel-and-confirm-tested"
     },
     {
       "screen": "POWER_CONFIRM",
@@ -508,7 +508,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти форми й підтвердження; замінити supervisor exit codes і прямий DRM/sysfs control.",
       "required_integration": "logind, compositor output management, UPower/backlight",
-      "desktop_stage": "pending-individual-acceptance"
+      "desktop_stage": "logout-cancel-and-confirm-tested"
     },
     {
       "screen": "POWER_MENU",
@@ -540,7 +540,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти розкладку та компоненти; додати програми поточної Linux-сесії замість recovery home actions.",
       "required_integration": "XDG applications, compositor, user settings",
-      "desktop_stage": "desktop-adapter-partial"
+      "desktop_stage": "settings-wide-pointer-tested"
     },
     {
       "screen": "TOOLS_EXPORT",
@@ -765,7 +765,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
       "required_integration": "user filesystem, UDisks2, XDG user dirs",
-      "desktop_stage": "host-ui-service-tested"
+      "desktop_stage": "udisks-seat-removable-media-tested"
     },
     {
       "screen": "FILE_VOLUME",
@@ -782,7 +782,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
       "required_integration": "user filesystem, UDisks2, XDG user dirs",
-      "desktop_stage": "host-ui-service-tested"
+      "desktop_stage": "udisks-seat-removable-media-tested"
     },
     {
       "screen": "FILE_BROWSER",
@@ -951,7 +951,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти списки й pairing UI; не стартувати паралельні wpa_supplicant/BlueZ у chroot.",
       "required_integration": "NetworkManager, system BlueZ",
-      "desktop_stage": "native-ui-private-dbus-tested"
+      "desktop_stage": "networkmanager-seat-wpa2-dhcp-tested"
     },
     {
       "screen": "SYSTEMS_NEW",
@@ -1803,7 +1803,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти browser chrome; runtime та input/presentation adapter мають працювати як користувач.",
       "required_integration": "native browser runtime, Wayland or existing controlled browser bridge",
-      "desktop_stage": "native-webkit-wayland-tested"
+      "desktop_stage": "webkit-downloads-and-seat-system-browser-tested"
     },
     {
       "screen": "THEME_EDITOR",
@@ -1917,7 +1917,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти картки й жести; поточні 8 внутрішніх Screen не є зовнішніми task windows.",
       "required_integration": "compositor toplevel enumeration/activation/close",
-      "desktop_stage": "nested-wayland-tested"
+      "desktop_stage": "adaptive-window-focus-close-tested"
     },
     {
       "screen": "PLAYER",
@@ -1954,7 +1954,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти списки й pairing UI; не стартувати паралельні wpa_supplicant/BlueZ у chroot.",
       "required_integration": "NetworkManager, system BlueZ",
-      "desktop_stage": "native-ui-private-dbus-tested"
+      "desktop_stage": "kvm-bluez-vhci-bond-encrypted-gatt-and-forget-tested"
     },
     {
       "screen": "PHOTO_VIEW",
@@ -1973,7 +1973,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти player/gallery UI й decoder logic; прибрати припущення root/chroot/private audio daemons.",
       "required_integration": "native FFmpeg, PipeWire/PulseAudio, MPRIS, user decoder sandbox",
-      "desktop_stage": "host-ui-service-tested"
+      "desktop_stage": "native-stb-and-ffmpeg-checked-pixels"
     },
     {
       "screen": "GLASS_SETTINGS",

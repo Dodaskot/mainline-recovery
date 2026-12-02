@@ -11,13 +11,19 @@ static struct {
     unsigned requests;
     uint64_t read_at;
     bool visible, wifi_hardware, muted, rotation_available, rotation_enabled, suspend_available;
-    char adapter[128], backlight[128];
+    bool logout_available, restart_available, poweroff_available;
+    char adapter[128], backlight[128], drag_backlight[128], light_model[128];
     MediaCard remote;
     char media_token[65];
     bool media_previous, media_next, media_play, media_pause, media_seek, media_raise;
 } controls = {.fd = -1};
 
 static bool desktop_sound_muted(void) { return controls.muted; }
+
+static const char *desktop_light_model(void){return controls.light_model;}
+static void desktop_light_grab(void){
+    copy(controls.drag_backlight,sizeof(controls.drag_backlight),controls.backlight);
+}
 
 static bool control_object(const Json *j, int index) {
     return index >= 0 && j->tokens[index].type == J_OBJECT;
@@ -78,6 +84,10 @@ static void controls_accept(App *a, const Json *j) {
     int battery = json_get(j, 0, "battery"), sound = json_get(j, 0, "sound");
     int light = json_get(j, 0, "light");
     int rotation=json_get(j,0,"rotation");
+    int power=json_get(j,0,"power");
+    controls.logout_available=json_bool(j,json_get(j,power,"logout"),false);
+    controls.restart_available=json_bool(j,json_get(j,power,"restart"),false);
+    controls.poweroff_available=json_bool(j,json_get(j,power,"off"),false);
     controls.suspend_available=control_object(j,json_get(j,0,"sleep"));
     controls.rotation_available=control_object(j,rotation);
     controls.rotation_enabled=json_bool(j,json_get(j,rotation,"enabled"),false);
@@ -121,6 +131,7 @@ static void controls_accept(App *a, const Json *j) {
     a->display_light_known = a->display_brightness_supported = control_object(j, light);
     a->display_percent = json_uint(j, json_get(j, light, "percent"), 0);
     jstring(j, light, "device", controls.backlight, sizeof(controls.backlight));
+    jstring(j, light, "model", controls.light_model, sizeof(controls.light_model));
     char error[256];
     jstring(j, 0, "error", error, sizeof(error));
     if (error[0]) toast(a, error);
@@ -163,15 +174,69 @@ static void desktop_media_control(App *a, int action) {
 }
 
 static void desktop_rotation_button(App*a){
-    button(a,(Rect){28,1380,320,78},"Auto-rotate",
+    button(a,(Rect){28,1332,320,72},"Auto-rotate",
            D_ROTATION,controls.rotation_available,controls.rotation_enabled,0);
-    button(a,(Rect){372,1380,320,78},"Suspend",D_SUSPEND,controls.suspend_available,false,0);
+    button(a,(Rect){372,1332,320,72},"Suspend",D_SUSPEND,controls.suspend_available,false,0);
 }
 static void desktop_suspend(App*a){
     if(controls.suspend_available)controls_send(a,"sleep suspend");
 }
 static void desktop_rotation_switch(App*a){
     if(controls.rotation_available)controls_send(a,controls.rotation_enabled?"rotation off":"rotation on");
+}
+
+static bool desktop_power_available(int id){
+    if(id==D_LOGOUT)return controls.logout_available;
+    if(id==A_REBOOT)return controls.restart_available;
+    return id==A_SHUTDOWN&&controls.poweroff_available;
+}
+
+static void desktop_power_render(App *a){
+    if(a->screen==POWER_CONFIRM){
+        const char *question=a->power_intent==D_LOGOUT?"Log out of this session?":
+                             a->power_intent==A_REBOOT?"Restart this computer?":"Power off this computer?";
+        heading(a,"Power action",NULL,true);
+        wrapped(a,40,354,640,2,TEXT,question,3);
+        wrapped(a,40,584,640,1,MUTED,"Save your work in open applications before continuing.",4);
+        button(a,(Rect){28,1100,664,96},"Cancel",A_BACK,true,false,0);
+        button(a,(Rect){28,1240,664,104},"Confirm",A_POWER_CONFIRM,
+               desktop_power_available(a->power_intent),true,0);
+        return;
+    }
+    heading(a,"Power",NULL,true);
+    button(a,(Rect){28,290,664,102},"Lock session",D_LOCK,desktop_state.locker,false,0);
+    button(a,(Rect){28,416,664,102},"Suspend",D_SUSPEND,controls.suspend_available,false,0);
+    button(a,(Rect){28,542,664,102},"Log out",D_LOGOUT,controls.logout_available,false,0);
+    button(a,(Rect){28,668,664,102},"Restart",A_REBOOT,controls.restart_available,false,0);
+    button(a,(Rect){28,794,664,102},"Power off",A_SHUTDOWN,controls.poweroff_available,false,0);
+    button(a,(Rect){28,930,664,102},"System information",A_SYSTEM,true,false,0);
+}
+
+static bool desktop_power_action(App *a,int id){
+    if(id==A_POWER){
+        a->qs.visible=false;
+        screen(a,POWER);
+        return true;
+    }
+    if(a->screen!=POWER&&a->screen!=POWER_MENU&&a->screen!=POWER_CONFIRM)return false;
+    if(id==A_BACK||id==A_MENU_CLOSE){
+        screen(a,a->screen==POWER_CONFIRM?POWER:TOOLS);
+        return true;
+    }
+    if(a->screen!=POWER_CONFIRM&&desktop_power_available(id)){
+        a->power_intent=id;
+        screen(a,POWER_CONFIRM);
+        return true;
+    }
+    if(a->screen==POWER_CONFIRM&&id==A_POWER_CONFIRM){
+        if(desktop_power_available(a->power_intent)){
+            const char *request=a->power_intent==D_LOGOUT?"power logout":
+                                a->power_intent==A_REBOOT?"power restart":"power off";
+            if(controls_send(a,request)){a->power_intent=0;screen(a,POWER);}
+        }
+        return true;
+    }
+    return false;
 }
 
 static void controls_stop(void) {
@@ -182,7 +247,7 @@ static void controls_stop(void) {
     controls.requests = 0;
 }
 
-static void controls_start(App *a) {
+static void controls_start(App *a,bool session_surface) {
     const char *directory = getenv("MAINLINE_SHELL_LIBDIR");
     char path[PATH_LEN];
     if (!directory) directory = "/usr/lib/mainline-shell";
@@ -191,6 +256,7 @@ static void controls_start(App *a) {
     if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, pair) < 0) return;
     pid_t pid = fork();
     if (pid == 0) {
+        if(!session_surface)unsetenv("MAINLINE_SHELL_SESSION");
         if (dup2(pair[1], STDIN_FILENO) < 0) _exit(126);
         (void)close_range(3, ~0u, 0);
         execl(a->python, a->python, "-B", path, "--socket", (char *)NULL);
@@ -264,9 +330,9 @@ static void desktop_shade_slide(App *a, unsigned percent, bool done) {
     if (a->qs.slider == QS_SLIDER_VOLUME && a->sound_available) {
         a->sound_volume = (int)percent;
         snprintf(request, sizeof(request), "volume %u", percent);
-    } else if (a->qs.slider == QS_SLIDER_BRIGHTNESS && controls.backlight[0]) {
+    } else if (a->qs.slider == QS_SLIDER_BRIGHTNESS && controls.drag_backlight[0]) {
         a->display_preview_percent = percent ? percent : 1;
-        snprintf(request, sizeof(request), "brightness %u %s", a->display_preview_percent, controls.backlight);
+        snprintf(request, sizeof(request), "brightness %u %s", a->display_preview_percent, controls.drag_backlight);
     } else return;
     if (done) controls_send(a, request);
     a->dirty = true;

@@ -203,6 +203,24 @@ static void native_player_test(App *a) {
     assert(home>=0);
     tap_action(a,A_FS_VOLUME_ITEM+home);
     assert(await_job(a)&&a->screen==FILE_BROWSER);
+    const char *photos[]={"sample.webp","sample.tiff"};
+    for(size_t n=0;n<sizeof(photos)/sizeof(photos[0]);n++){
+        int index=0;
+        while(index<a->file_count&&strcmp(a->files[index].name,photos[n]))index++;
+        assert(index<a->file_count&&a->files[index].inode);
+        tap_action(a,A_FS_ENTRY+index);
+        assert(a->screen==PHOTO_VIEW&&desktop_player_pid>0);
+        uint64_t until=milliseconds()+8000;
+        while(!a->ph.shown[0]&&!a->ph.error[0]&&milliseconds()<until){
+            a->now=milliseconds();desktop_player_tick(a);photo_pump(a);poll(NULL,0,10);
+        }
+        assert(!a->ph.error[0]&&a->ph.shown[0]&&a->ph.pixels&&a->ph.w==2&&a->ph.h==1);
+        assert(a->ph.pixels[0]==0xff0000u&&a->ph.pixels[1]==0x0000ffu);
+        tap_action(a,A_PH_QUEUE);
+        assert(a->ph.queue_count==(int)n+1&&a->ph.queue[n].inode==a->files[index].inode);
+        tap_action(a,A_PH_BACK);assert(a->screen==FILE_BROWSER);
+    }
+    puts("PASS Files -> checked WebP and TIFF descriptors -> native FFmpeg -> exact red and blue pixels -> photo queue");
     int movie=-1;
     for(int i=0;i<a->file_count;i++)if(!strcmp(a->files[i].name,"demo.mkv"))movie=i;
     assert(movie>=0&&a->files[movie].inode);
@@ -298,7 +316,7 @@ static void radio_wait(App*a,int expected){
 }
 static void radio_ui_test(App*a){
     a->preview=false;
-    controls_start(a);assert(controls.fd>=0);
+    controls_start(a,false);assert(controls.fd>=0);
     tap_action(a,D_NETWORK);assert(a->screen==WIFI);radio_wait(a,1);
     assert(test_press(a,A_WIFI_NET,50)&&a->screen==FILE_PROMPT&&a->fs_prompt_kind==J_WIFI_PASS);
     copy(a->fs_prompt,sizeof(a->fs_prompt),"discarded");

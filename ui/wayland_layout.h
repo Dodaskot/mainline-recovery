@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: MIT
- * Reflow groups of existing Home widgets. Each group uses the same sampling
+ * Reflow groups of existing desktop widgets. Each group uses the same sampling
  * rectangle for display and inverse hit testing, including scaled outputs.
  */
 #ifndef MAINLINE_WAYLAND_LAYOUT_H
 #define MAINLINE_WAYLAND_LAYOUT_H
 typedef struct { Rect source, destination; } ShellGroup;
-typedef struct { ShellGroup groups[7]; unsigned count; } ShellLayout;
+typedef struct { ShellGroup groups[12]; unsigned count; } ShellLayout;
 
 static void layout_group(ShellLayout *layout,int y,int height,int x,int top,
                          double scale,int ox,int oy){
@@ -17,13 +17,48 @@ static void layout_group(ShellLayout *layout,int y,int height,int x,int top,
 
 static ShellLayout layout_home(const App *a,int width,int height){
     ShellLayout layout={0};
-    if(width<600 || (int64_t)width*5<(int64_t)height*4 || a->screen!=HOME ||
-       a->qs.visible || a->tr.active || a->tr.armed || a->locked || desktop_state.search_keyboard ||
-       a->toast_until>a->now || (desktop_state.view!=0 && desktop_state.view!=1))return layout;
-    bool apps=desktop_state.view==1;
-    const int columns=1464, total=apps?1000:938;
+    if(width<600 || (int64_t)width*5<(int64_t)height*4 || a->qs.visible || a->tr.active ||
+       a->tr.armed || a->locked || a->toast_until>a->now || a->bt.pairing_kind || a->mu.output_sheet ||
+       a->mu.device_sheet||task_shown(a))return layout;
+    bool home=a->screen==HOME;
+    bool apps=home&&desktop_state.view==1&&!desktop_state.search_keyboard;
+    bool tasks=home&&desktop_state.view==2;
+    bool settings=a->screen==TOOLS;
+    bool volumes=a->screen==FILE_VOLUMES;
+    bool files=volumes||a->screen==FILE_BROWSER;
+    if(!(home&&desktop_state.view==0)&&!apps&&!tasks&&!settings&&!files)return layout;
+    const int columns=1464;
+    int list_top=volumes?VOLUME_LIST_TOP:FILE_LIST_TOP;
+    int list_bottom=volumes?VOLUME_LIST_BOTTOM-volume_shift(a):file_list_bottom(a);
+    int total=apps?1000:settings?1080:tasks?950:files?MAX(1040,list_bottom-list_top+38):938;
     double scale=fmin((double)(width-16)/columns,(double)(height-8)/total);
     int ox=(width-(int)lround(columns*scale))/2,oy=(height-(int)lround(total*scale))/2;
+    if(files){
+        layout_group(&layout,0,list_top,0,0,scale,ox,oy);
+        layout_group(&layout,list_top,list_bottom-list_top,744,18,scale,ox,oy);
+        layout_group(&layout,list_bottom,CH-list_bottom,0,total-(CH-list_bottom)-20,scale,ox,oy);
+        return layout;
+    }
+    if(settings){
+        layout_group(&layout,0,252,0,0,scale,ox,oy);
+        for(int row=0;row<6;row++)
+            layout_group(&layout,262+122*row,122,(row%2)*744,258+(row/2)*122,scale,ox,oy);
+        layout_group(&layout,998,146,0,636,scale,ox,oy);     /* navigation modes */
+        layout_group(&layout,1144,180,744,636,scale,ox,oy); /* network, sound and lock */
+        layout_group(&layout,1324,86,0,800,scale,ox,oy);    /* rotation and suspend */
+        layout_group(&layout,1410,190,372,890,scale,ox,oy);
+        return layout;
+    }
+    if(tasks){
+        layout_group(&layout,0,250,0,0,scale,ox,oy);
+        layout_group(&layout,1296,104,744,128,scale,ox,oy);
+        if(desktop_state.task_count>0){
+            for(int row=0;row<8;row++)
+                layout_group(&layout,264+row*124,124,(row%2)*744,260+(row/2)*124,scale,ox,oy);
+        }else layout_group(&layout,410,142,372,368,scale,ox,oy);
+        layout_group(&layout,1400,200,372,750,scale,ox,oy);
+        return layout;
+    }
     if(apps){
         layout_group(&layout,0,324,0,0,scale,ox,oy);          /* heading, search */
         layout_group(&layout,1280,120,744,204,scale,ox,oy);  /* pagination */
@@ -48,6 +83,21 @@ static bool layout_position(const ShellLayout *layout,double x,double y,int *sx,
         return true;
     }
     *sx=*sy=0;
+    return false;
+}
+
+/* Translate a canvas control to the same compositor-local rectangle used by
+ * presentation and pointer hit testing, including truncated scroll rows. */
+static bool layout_control(const ShellLayout *layout,Rect control,Rect *out){
+    for(unsigned i=0;i<layout->count;i++){
+        ShellGroup g=layout->groups[i];Rect s=g.source,d=g.destination;
+        int left=MAX(control.x,s.x),top=MAX(control.y,s.y);
+        int right=MIN(control.x+control.w,s.x+s.w),bottom=MIN(control.y+control.h,s.y+s.h);
+        if(left>=right||top>=bottom)continue;
+        *out=(Rect){d.x+(left-s.x)*d.w/s.w,d.y+(top-s.y)*d.h/s.h,
+                    MAX(1,(right-left)*d.w/s.w),MAX(1,(bottom-top)*d.h/s.h)};
+        return true;
+    }
     return false;
 }
 

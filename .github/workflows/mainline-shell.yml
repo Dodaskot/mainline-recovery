@@ -23,7 +23,7 @@ on:
       release_tag:
         description: New immutable prerelease tag
         type: string
-        default: shell-v0.1.1-preview1
+        default: ""
 
 permissions:
   contents: read

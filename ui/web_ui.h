@@ -35,6 +35,9 @@ static void tap_action(App*a,int id);static void media_choose(App*a);static enum
 static bool page_sheet_open(const App*a);
 static bool web_page_shown(const App*a);
 static bool web_float_visible(const App*a);
+#ifdef MAINLINE_SHELL
+#include "desktop_downloads.h"
+#endif
 static void web_close(App *a){
     if(a->web_fd>=0){close(a->web_fd);a->web_fd=-1;}
     if(a->web_frames_fd>=0){close(a->web_frames_fd);a->web_frames_fd=-1;}
@@ -452,7 +455,11 @@ static void web_tick(App*a){
     if(a->web_menu&&a->web_menu_out_at&&a->now>=a->web_menu_out_at+WEB_MENU_OUT_MS){a->web_menu=false;a->web_menu_out_at=0;a->dirty=true;}
     static bool caret;if(a->screen==WEB_BROWSER&&web_caret_on(a)!=caret){caret=!caret;a->dirty=true;}
     static uint64_t scanned;
-    if(a->screen==WEB_BROWSER&&a->web_page==1&&a->web_file_sheet<0&&a->now-scanned>1500u){scanned=a->now;web_scan_downloads(a);a->dirty=true;}
+    if(a->screen==WEB_BROWSER&&a->web_page==1&&a->web_file_sheet<0&&a->now-scanned>1500u){scanned=a->now;
+#ifdef MAINLINE_SHELL
+        if(desktop_mode){if(desktop_download_scan(a))a->dirty=true;return;}
+#endif
+        web_scan_downloads(a);a->dirty=true;}
 }
 
 static void web_tabs_init(App*a){
@@ -807,6 +814,9 @@ static int web_file_newer(const void*x,const void*y){
 }
 /* The Download folders of the mounted cards and drives, newest first (only read; nothing changes). */
 static void web_scan_downloads(App*a){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){(void)desktop_download_scan(a);return;}
+#endif
     a->web_file_count=0;
     if(!a->device)return;
     DIR*volumes=opendir("/mnt/volumes");if(!volumes)return;
@@ -866,6 +876,9 @@ static void render_web_file_sheet(App*a){
     rounded(a,(Rect){sheet.x,sheet.y,sheet.w,sheet.h+40},36,BG);rounded(a,(Rect){sheet.x,sheet.y,sheet.w,sheet.h+40},36,PANEL);
     raw_text(true);ellipsis(a,40,sheet.y+40,640,2,TEXT,f->name);raw_text(false);
     char size[24],meta[160];human_bytes(f->size,size,sizeof(size));snprintf(meta,sizeof(meta),"%s  ·  %s  ·  Download/",size,T(web_place(f->where)));
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)snprintf(meta,sizeof(meta),"%s  ·  Downloads",size);
+#endif
     ellipsis(a,40,sheet.y+104,640,0,MUTED,meta);
     bool on_card=strcmp(f->where,"ram")!=0;
     /* Its own page in Files: install, flash or run it from there (2026-11-21, the owner). */
@@ -907,6 +920,14 @@ static void render_web_downloads(App*a){
     button(a,(Rect){452,100,252,64},"Open in Files",A_WEB_OPEN_FILES,true,false,0);
     a->clip_active=true;a->clip=page_viewport(a);
     int y=WEB_GRID_TOP-(int)a->page_scroll;
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){
+        if(a->web_download>=0){char progress[64];snprintf(progress,sizeof(progress),"Downloading %d%%",a->web_download);text(a,40,y,1,TEXT,progress);y+=56;}
+        else if(a->web_download==-1){text(a,40,y,1,TEXT,"Downloading…");y+=56;}
+        if(!a->web_file_count)text(a,40,y+40,1,MUTED,"No downloads yet");
+    }else
+#endif
+    {
     struct statvfs fs;
     for(int n=0;n<2;n++){
         const char*where=n?"usb-sda1":"sdcard-p1";char path[64];snprintf(path,sizeof(path),"/mnt/volumes/%s/Download",where);
@@ -918,6 +939,7 @@ static void render_web_downloads(App*a){
     static const char*const where_names[4]={"SD card, then a USB drive","SD card","USB drive","RAM only (lost at restart)"};
     char saving[160];snprintf(saving,sizeof(saving),T("New downloads: %s"),T(where_names[a->web_downloads&3]));text(a,40,y,0,MUTED,saving);y+=56;
     if(!a->web_file_count){wrapped(a,40,y+40,640,1,MUTED,"No downloads yet. Finished downloads are moved to Download/ on the card or drive.",4);}
+    }
     char last_day[32]="";
     for(int n=0;n<a->web_file_count;n++){
         time_t when=(time_t)(a->web_files[n].mtime+(int64_t)recovery_offset_now(a)*60);struct tm tm;gmtime_r(&when,&tm);

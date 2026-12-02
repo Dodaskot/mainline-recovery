@@ -110,7 +110,7 @@ static void desktop_player_start(App *a){
     if (snprintf(path,sizeof(path),"%s/mainline-shell-player",directory)>=(int)sizeof(path))return;
     if (!override) override=path;
     int pair[2];
-    if (access(override,X_OK)||socketpair(AF_UNIX,SOCK_STREAM|SOCK_CLOEXEC,0,pair)<0){
+    if (access(override,X_OK)||socketpair(AF_UNIX,SOCK_SEQPACKET|SOCK_CLOEXEC,0,pair)<0){
         media_tell(a,"Native media player unavailable");a->mu.pending_play=false;return;
     }
     pid_t pid=fork();
@@ -474,6 +474,7 @@ static void desktop_player_tick(App *a) {
     if(desktop_player_pid && a->mu.player_fd<0){
         desktop_player_stop(a);a->mu.pending_play=false;a->mu.ended=true;
         media_tell(a,"Native media player disconnected");
+        if(a->ph.asked_player||a->ph.wait_player)photo_fail(a,tr("Native media player disconnected"));
     }
     if(a->mu.local.playing)media_tick(a);
 }

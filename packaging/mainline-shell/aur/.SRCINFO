@@ -1,6 +1,6 @@
 pkgbase = mainline-shell-git
 	pkgdesc = Recovery UI adapted to Wayland; development preview with a Sway session
-	pkgver = 0.1.1.r7.g1a0a99b
+	pkgver = 0.1.2
 	pkgrel = 1
 	url = https://github.com/Dodaskot/mainline-recovery
 	arch = x86_64
@@ -41,6 +41,8 @@ pkgbase = mainline-shell-git
 	optdepends = squeekboard: optional input method and automatic keyboard
 	optdepends = foot: external terminal shortcut
 	optdepends = networkmanager: network controls
+	optdepends = ddcutil-service: external monitor brightness over DDC/CI
+	optdepends = pipewire-alsa: route the native player through the session audio server
 	optdepends = bluez-utils: Bluetooth tools
 	optdepends = wireplumber: audio controls
 	optdepends = udisks2: removable filesystem mount and unmount

@@ -594,7 +594,7 @@ typedef struct {
     char root_app[16];  /* the app root_app_offer queues: magisk or kernelsu-next */  /* root_app_offer: Root's result offers its app; first_boot_ready: a prepared new system offers its start */char apk_helper[PATH_LEN],aq_sha[72],aq_reason[384],aq_name[208],aq_label[64],aq_version[64],aq_framework[32],aq_app[16];
     unsigned long long aq_size,aq_waiting;char aq_volume[128],aq_token[256],aq_path[PATH_LEN];enum Screen aq_back;
     char web_show_where[40];  /* Show in Files before the volumes were read: the volume to open once they are */  /* Files opened by the browser's Show in Files: Back at its folder returns to Downloads */
-    char fs_open_root[16];  /* the folder Files was opened at (Internal storage: /media/0); Back there leaves the volume */
+    char fs_open_root[PATH_LEN];  /* the folder Files was opened at (Internal storage: /media/0); Back there leaves the volume */
     /* Mounting at start (automount_ui.h): the choices as settings.py keeps them, 0 off, 1 ro, 2 rw. */
     unsigned int mount_cards,mount_data,mount_others;char mount_list[1024];
     int sound_volume,sound_fixture_volume;bool sound_available,sound_headphones,sound_fixture_headphones,sound_drag,sound_swallow,sound_bar_drag,touch_seen,tap_wake,torch_bar_drag;Rect sound_bar_rect,torch_bar_rect;int sound_drag_x,torch_drag_x;unsigned int sound_key_held;int sound_key_from;uint64_t sound_key_next,sound_shown_at;uint64_t sound_checked_at,sound_shown_until;
@@ -663,10 +663,14 @@ typedef struct {
 #ifdef MAINLINE_SHELL
 /* Display/session adapters live outside the recovery startup path. */
 static bool desktop_mode;
-enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION, D_SUSPEND, D_TRASH_RESTORE, D_SYSTEM_BROWSER };
+enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION, D_SUSPEND, D_TRASH_RESTORE, D_SYSTEM_BROWSER, D_LOGOUT };
 static void desktop_rotation_button(App*a);
 static void desktop_rotation_switch(App*a);
 static void desktop_suspend(App*a);
+static void desktop_power_render(App *a);
+static bool desktop_power_action(App *a,int id);
+static void desktop_system_render(App *a);
+static bool desktop_system_action(App *a,int id);
 static void clipboard_start(App *a,bool paste);
 static void clipboard_leave_editor(void);
 static void notices_tick(App *a);
@@ -677,6 +681,8 @@ static char desktop_helper_path[PATH_LEN],desktop_theme_helper[PATH_LEN],desktop
 static void desktop_shade_tap(App*a,int id);
 static void desktop_shade_slide(App*a,unsigned percent,bool done);
 static bool desktop_sound_muted(void);
+static const char *desktop_light_model(void);
+static void desktop_light_grab(void);
 static bool desktop_media_allowed(const App *a,int action);
 static void desktop_media_choose(App *a);
 static void desktop_stop_child(pid_t pid);
@@ -719,8 +725,8 @@ static void copy(char *dst,size_t n,const char *src){if(n)snprintf(dst,n,"%s",sr
 static bool inside(Rect r,int x,int y){return x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h;}
 static bool start_display_control(App*a,enum DisplayCommand command,unsigned int percent);
 static bool media_name(const char*name,bool*video);static void media_frame_done(App*a);
-static bool picture_file_name(const char*name);static void photo_from_player(App*a,const char*args,bool failed);static void photo_open_folder(App*a,int tapped);
-static void photo_enqueue(App*a,const char*volume,const char*path,const char*name);static void render_player_photos(App*a,int y);
+static void photo_fail(App*a,const char*why);static bool picture_file_name(const char*name);static void photo_from_player(App*a,const char*args,bool failed);static void photo_open_folder(App*a,int tapped);
+static void photo_enqueue(App*a,const char*volume,const char*path,const char*name,uint64_t device,uint64_t inode);static void render_player_photos(App*a,int y);
 static void poll_display_control(App*a);
 static Rect display_slider_rect(void){return(Rect){52,1010,616,108};}
 static unsigned int display_slider_percent(int x){if(x<=76)return 1;if(x>=644)return 100;return 1u+(unsigned int)((x-76)*99+284)/568u;}
@@ -5174,6 +5180,9 @@ static void system_row(App*a,int y,const SysRow*row){
 }
 static void w7_render_system(App*a);
 static void render_system(App*a){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){desktop_system_render(a);return;}
+#endif
     if(w7_on()){w7_render_system(a);return;}  /* Windows 7's look: its System page (aero_ui.h) */
     heading(a,"About phone","Read from this phone each time.",true);
     a->page_scroll=(int64_t)scroll_clamp((double)a->page_scroll,(double)page_max_scroll(a));int y=242-(int)a->page_scroll;
@@ -7066,6 +7075,10 @@ static void render(App*a){
     if(a->screen==POWER_MENU&&a->menu_backdrop)memcpy(a->pixels,a->menu_backdrop,(size_t)NW*NH*sizeof(uint32_t));
     else if(a->locked&&a->lock_backdrop&&a->screen!=SPLASH)memcpy(a->pixels,a->lock_backdrop,(size_t)NW*NH*sizeof(uint32_t));
     else if(ui_theme->backdrop&&a->backdrop)memcpy(a->pixels,a->backdrop,(size_t)NW*NH*sizeof(uint32_t));else rectangle(a,(Rect){0,0,CW,CH},BG);
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&(a->screen==POWER||a->screen==POWER_MENU||a->screen==POWER_CONFIRM))desktop_power_render(a);
+    else
+#endif
     if(w7_desktop_shown(a))w7_desktop(a);  /* Windows 7's desktop: no window shown */
     else switch(a->screen){
     case ANIMATIONS:render_animations(a);break;case LOCKSCREEN:render_lockscreen(a);break;case ACCESS_REQUEST:render_access(a);break;
@@ -8160,6 +8173,9 @@ static int complete_files_job(App*a,const Json*j,int kind){
         if(a->android_cancel_from_inventory){a->android_cancel_from_inventory=false;FileVolume*v=current_volume(a);if(v&&!strcmp(v->decrypt_state,"awaiting_credential")&&valid_sha256(v->token)){copy(a->android_pending_token,sizeof(a->android_pending_token),v->token);a->android_pending=true;android_cancel_schedule(a);}}
         if(a->android_refresh_pending){a->android_refresh_pending=false;a->successful=false;a->dirty=true;return J_NONE;}
         if(a->source_sheet){a->source_known=true;a->dirty=true;return J_NONE;}
+#ifdef MAINLINE_SHELL
+        if(desktop_mode&&!strcmp(a->web_show_where,"xdg-download"))return desktop_download_inventory(a);
+#endif
         if(a->web_show_where[0]&&a->web_show_file[0]){
             char where[40];copy(where,sizeof(where),a->web_show_where);a->web_show_where[0]=0;
             for(int i=0;i<a->volume_count;i++)if(!strcmp(a->volumes[i].id,where)&&a->volumes[i].mounted){

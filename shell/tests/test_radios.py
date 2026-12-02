@@ -43,6 +43,7 @@ def service():
                               "Icon": V("s", "input-mouse"), "Paired": V("b", False), "Connected": V("b", False)}}}
     profile = {}
     agent = ""
+    discovery_owner = ""
     calls = []
 
     def joined(on):
@@ -50,10 +51,28 @@ def service():
         props[WLAN, WIRELESS]["ActiveAccessPoint"] = V("o", BSS if on else "/")
 
     def method(_bus, sender, path, interface, name, params, invocation):
-        nonlocal profile, agent
+        nonlocal profile, agent, discovery_owner
         args = params.unpack()
         calls.append(name)
+        # Two identically named entries can occupy the same result slot after a scan.
+        if os.environ.get("MAINLINE_TEST_REPLACE_RADIOS") and name == "RequestScan":
+            props[BSS, AP]["HwAddress"] = V("s", "00:02:03:04:05:07")
+        if os.environ.get("MAINLINE_TEST_REPLACE_RADIOS") and name == "StartDiscovery":
+            bt[MOUSE][BT_DEVICE]["Address"] = V("s", "09:02:03:04:05:07")
+        if name == "StartDiscovery":
+            discovery_owner = sender
+        elif name == "StopDiscovery":
+            if discovery_owner != sender:
+                invocation.return_dbus_error(BLUEZ + ".Error.Failed", "No discovery session owned by this sender")
+                return
+            discovery_owner = ""
         if name == "GetManagedObjects":
+            discovering = False
+            if discovery_owner:
+                discovering, = bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                                             "NameHasOwner", V("(s)", (discovery_owner,)), None,
+                                             Gio.DBusCallFlags.NONE, 1500, None).unpack()
+            bt[HCI][ADAPTER]["Discovering"] = V("b", discovering)
             return invocation.return_value(V("(a{oa{sa{sv}}})", (bt,)))
         if name == "GetSettings":
             return invocation.return_value(V("(a{sa{sv}})", (profile,)))
@@ -170,6 +189,11 @@ def exercise(ui_binary=None):
             def blue(verb, *args, error=False):
                 return request(" ".join(["bluez", verb, HCI, *args]), error)
             assert blue("scan")["scanning"]
+            assert request("read")["scanning"]
+            observer = Gio.bus_get_sync(Gio.BusType.SESSION)
+            visible, = observer.call_sync(BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects",
+                                          None, None, Gio.DBusCallFlags.NONE, 1500, None).unpack()
+            assert visible[HCI][ADAPTER]["Discovering"], "BlueZ lost the caller's discovery session"
             blue("connect", "AA:00:00:00:00:00", error=True)
             blue("pair", address)
             def until(check):

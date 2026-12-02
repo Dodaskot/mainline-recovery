@@ -25,7 +25,7 @@ def selected(name: str) -> bool:
             'VERSION', 'README.md', 'THIRD_PARTY.md', 'stage.sh', 'source-archive.py',
             'build-package.sh', 'container-build.sh', 'repository.py', 'collect-release.py', 'targets.json', 'PKGBUILD.in', 'mainline-shell.spec',
             'channel/verify.yml', 'channel/consume.sh', 'channel/previous.py', 'channel/stage.sh',
-            'aur/PKGBUILD', 'aur/.SRCINFO', 'debian/control', 'debian/rules',
+            'aur/PKGBUILD', 'aur/.SRCINFO', 'aur-kit.py', 'debian/control', 'debian/rules',
             'debian/changelog', 'debian/copyright', 'debian/source/format',
         }
     if name.startswith('shell/'):

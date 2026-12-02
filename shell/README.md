@@ -17,7 +17,7 @@ tracks the available desktop evidence. [Component register](../docs/mainline-she
   pointer, touch, wheel, xkbcommon keyboard layout/compose/repeat and clean exit.
 - The existing renderer and public Graphite, Daylight, Aurora and AMOLED themes.
   The existing surfaceless EGL/GLES helper runs without recovery DRM or module
-  setup. GPU output currently reaches Wayland through a CPU-visible SHM copy.
+  setup. The renderer composites directly from the GPU helper buffer into a released Wayland SHM buffer, with a CPU fallback.
 - A searchable, paginated XDG application launcher using GIO. Desktop `Exec=` is not parsed
   as shell code by this project.
 - Real external-window listing, activation and closing on compositors that
@@ -36,8 +36,7 @@ tracks the available desktop evidence. [Component register](../docs/mainline-she
 - Quick Settings reads NetworkManager, BlueZ, UPower and WirePlumber state and
   sends supported control changes to the corresponding service. The file
   browser uses UDisks2 for removable volumes.
-- Optional session locking through the installed compositor-aware `swaylock`.
-  The recovery password screen is not presented as a secure desktop lock.
+- Session locking through gtklock or swaylock with compositor enforcement and PAM.
 - An isolated Sway session entry and native package recipes for DEB, RPM and
   pacman. Installation adds a selectable session; it does not change the
   existing login choice.
@@ -48,7 +47,7 @@ recent-page cards and external toplevel windows are different data sources.
 
 ## Native packages
 
-The 0.1.0 preview is available through signed APT, DNF and pacman channels.
+The signed APT, DNF and pacman channels provide the preview by name. Version 0.1.1 passed install, upgrade from 0.1.0 and removal on all eleven targets.
 The readiness matrix identifies the tested targets and the capabilities added
 after that release. [Installation instructions](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages) · [Verification matrix](../docs/mainline-shell-readiness.uk.md)
 
@@ -74,7 +73,7 @@ After installing a matching native package, `mainline-shell` opens the desktop
 preview. Select **Mainline Shell (Development)** at the login screen for the
 separate session. The Home handle remains reachable over fullscreen applications.
 On a wide display Home uses two columns and the launcher shows four entries
-per row. On narrow displays both retain their portrait arrangement.
+per row. Settings, Files and the window overview also use two columns when space permits. On narrow displays they retain their portrait layouts.
 
 ## Desktop integration and hardware qualification
 

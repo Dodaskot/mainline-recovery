@@ -44,6 +44,10 @@ static const char *accessible_label(App *a, int i)
     if (a->accessible_labels[i][0]) return a->accessible_labels[i];
     int id = a->buttons[i].action;
     switch (id) {
+    case A_BT_TOGGLE: return tr("Bluetooth");
+    case A_WEB_MENU: return tr("Browser menu");
+    case A_WEB_HISTORY: return tr("Back");
+    case A_WEB_PAGE_BACK: return tr("Back");
     case A_BACK: case A_NAV_BACK: return tr("Back");
     case A_NAV_HOME: return tr("Home");
     case A_NAV_TERMINAL: return tr("Running applications");
@@ -52,12 +56,36 @@ static const char *accessible_label(App *a, int i)
     case A_KB_SPACE: return tr("Space");
     case A_KB_ENTER: return tr("Enter");
     }
+    if (a->screen == WIFI && id >= A_WIFI_NET && id < A_WIFI_NET + (int)a->wifi_count)
+        return a->wifi_nets[id - A_WIFI_NET].ssid;
+    if (a->screen == BT_PAGE && id >= A_BT_DEVICE && id < A_BT_DEVICE + (int)a->bt.count)
+        return a->bt.devices[id - A_BT_DEVICE].name;
+    if (a->screen == WEB_BROWSER && id >= A_WEB_FILE && id < A_WEB_FILE + a->web_file_count) return a->web_files[id-A_WEB_FILE].name;
+    if (a->screen == FILE_VOLUMES && id >= A_FS_VOLUME_ITEM && id < A_FS_VOLUME_ITEM + a->volume_count) {
+        FileVolume *v = &a->volumes[id - A_FS_VOLUME_ITEM];
+        return v->label[0] ? v->label : v->id;
+    }
     if (id >= A_FS_ENTRY && id < A_FS_ENTRY + a->file_count) return a->files[id-A_FS_ENTRY].name;
     return NULL;
 }
 
-static const char *accessible_identity(int id)
+static const char *accessible_identity(const App *a, int id, char *key, size_t size)
 {
+    if (a->screen == WIFI && id >= A_WIFI_NET && id < A_WIFI_NET + (int)a->wifi_count)
+        return a->wifi_nets[id - A_WIFI_NET].target;
+    if (a->screen == BT_PAGE) {
+        int selected = -1;
+        if (id >= A_BT_DEVICE && id < A_BT_DEVICE + (int)a->bt.count)
+            selected = id - A_BT_DEVICE;
+        else if (id >= A_BT_DISCONNECT && id < A_BT_DISCONNECT + (int)a->bt.count)
+            selected = id - A_BT_DISCONNECT;
+        else if (a->mu.device_sheet && (id == A_BT_CONNECT || id == A_BT_FORGET))
+            selected = a->mu.device_index;
+        if (selected >= 0 && selected < (int)a->bt.count) {
+            g_snprintf(key, size, "%s/%s", desktop_radios.bt_adapter, a->bt.devices[selected].address);
+            return key;
+        }
+    }
     if (id >= D_APP && id < D_APP + desktop_state.count) return desktop_state.apps[id-D_APP].id;
     return "";
 }
@@ -68,9 +96,10 @@ static gboolean accessible_current(MainlineAccessible *node)
     int i = node->index;
     if (!a || accessible_protected(a) || !atk_object_get_parent(ATK_OBJECT(node)) ||
         i < 0 || i >= a->button_count || a->buttons[i].action != node->action) return FALSE;
+    char key[160];
     const char *label = accessible_label(a, i);
     return label && !g_strcmp0(label, atk_object_get_name(ATK_OBJECT(node))) &&
-           !g_strcmp0(node->identity, accessible_identity(node->action));
+           !g_strcmp0(node->identity, accessible_identity(a, node->action, key, sizeof(key)));
 }
 
 static int accessible_count(AtkObject *object) { return (int)((MainlineAccessible *)object)->children->len; }
@@ -157,10 +186,15 @@ static void accessible_extents(AtkComponent *component, gint *x, gint *y, gint *
     Rect r = {0, 0, CW, CH};
     if (node->index >= 0 && accessible_current(node)) r = accessible_app->buttons[node->index].r;
     int w = shell_wl.vw, h = shell_wl.vh;
-    if (x) *x = shell_wl.vx + r.x * w / CW;
-    if (y) *y = shell_wl.vy + r.y * h / CH;
-    if (width) *width = r.w * w / CW;
-    if (height) *height = r.h * h / CH;
+    Rect box = {shell_wl.vx + r.x * w / CW, shell_wl.vy + r.y * h / CH, r.w * w / CW, r.h * h / CH};
+    if (shell_wl.layout.count) {
+        box = (Rect){0, 0, shell_wl.width, shell_wl.height};
+        if (node->index >= 0 && !layout_control(&shell_wl.layout, r, &box)) box = (Rect){0};
+    }
+    if (x) *x = box.x;
+    if (y) *y = box.y;
+    if (width) *width = box.w;
+    if (height) *height = box.h;
     if (coord == ATK_XY_SCREEN && !shell_wl.layer_surface) {
         /* xdg-shell does not disclose global coordinates. */
         if (x) *x = G_MININT;
@@ -285,11 +319,28 @@ static void accessible_sync(App *a)
     const char *page = protected ? "Protected input" : a->qs.visible ? "Quick settings" :
         a->screen == HOME ? (desktop_state.view == 1 ? "Applications" : desktop_state.view == 2 ? "Running applications" :
                             desktop_state.view == 4 ? "Notifications" : "Home") :
-        a->screen == TOOLS ? "Settings" : a->screen == FILE_BROWSER ? "Files" : a->screen == TERMINAL ? "Terminal" :
-        a->screen == PLAYER ? "Media player" : a->screen == WEB_BROWSER ? "Web browser" : "Mainline Shell";
+        a->screen == SYSTEM ? "System information" : a->screen == POWER_CONFIRM ? "Power action" :
+        a->screen == POWER || a->screen == POWER_MENU ? "Power" : a->screen == TOOLS ? "Settings" : a->screen == GLASS_SETTINGS ? "Glass" :
+        a->screen == WIFI ? "Wi-Fi" : a->screen == BT_PAGE ? "Bluetooth" :
+        a->screen == FILE_VOLUMES ? "Storage volumes" : a->screen == FILE_BROWSER ? "Files" : a->screen == TERMINAL ? "Terminal" :
+        a->screen == PLAYER ? "Media player" : a->screen == WEB_BROWSER ? (a->web_page == 1 ? "Downloads" : "Web browser") : "Mainline Shell";
     if (g_strcmp0(atk_object_get_name(accessible_page), tr(page))) {
         accessible_trim(accessible_page, 0);
         atk_object_set_name(accessible_page, tr(page));
+    }
+    if (!protected && !a->qs.visible && a->screen == SYSTEM) {
+        char details[2048] = "";
+        for (unsigned n = 0; n < a->sys_row_count; n++) {
+            const SysRow *row = &a->sys_rows[n];
+            if (n) append(details, sizeof(details), "\n");
+            append(details, sizeof(details), tr(row->label));
+            append(details, sizeof(details), "  ");
+            append(details, sizeof(details), row->value);
+        }
+        if (g_strcmp0(atk_object_get_description(accessible_page), details))
+            atk_object_set_description(accessible_page, details);
+    } else if (atk_object_get_description(accessible_page) && *atk_object_get_description(accessible_page)) {
+        atk_object_set_description(accessible_page, "");
     }
     unsigned seen = 0;
     GPtrArray *children = ((MainlineAccessible *)accessible_page)->children;
@@ -299,7 +350,8 @@ static void accessible_sync(App *a)
         Button *button = &a->buttons[i];
         bool entry = button->action == D_SEARCH && desktop_apps_visible(a);
         MainlineAccessible *node = seen < children->len ? children->pdata[seen] : NULL;
-        const char *identity = accessible_identity(button->action);
+        char key[160];
+        const char *identity = accessible_identity(a, button->action, key, sizeof(key));
         if (!node || node->action != button->action || g_strcmp0(node->identity, identity) ||
             g_strcmp0(atk_object_get_name(ATK_OBJECT(node)), label)) {
             accessible_trim(accessible_page, seen);

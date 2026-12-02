@@ -14,6 +14,7 @@ from gi.repository import Gio, GLib
 from bluez import Bluetooth
 from wireless import Wireless, ssid_label
 import orientation
+import monitor_light
 from mpris import Mpris
 
 NM = "org.freedesktop.NetworkManager"
@@ -28,6 +29,7 @@ UNAVAILABLE = (GLib.Error, OSError, ValueError, subprocess.SubprocessError)
 
 class Controls:
     def __init__(self):
+        self.bus = None
         self.players = Mpris()
         self.wlan = Wireless(self)
         self.bluez = Bluetooth(self)
@@ -36,11 +38,17 @@ class Controls:
     def media(self):
         return self.players.snapshot()
 
+    def system_bus(self):
+        # BlueZ owns discovery and pairing registrations by D-Bus sender.
+        if self.bus is None or self.bus.is_closed():
+            self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        return self.bus
+
     def call(self, service, path, interface, method, params=None, *, write=False):
-        bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        bus = self.system_bus()
         flags = Gio.DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION if write else Gio.DBusCallFlags.NO_AUTO_START
         return bus.call_sync(service, path, interface, method, params, None, flags,
-                             120000 if method == "Suspend" else 8000 if write else 1200, None).unpack()
+                             120000 if method in ("Suspend", "Reboot", "PowerOff") else 8000 if write else 1200, None).unpack()
 
     def properties(self, service, path, interface):
         return self.call(service, path, PROPS, "GetAll", GLib.Variant("(s)", (interface,)))[0]
@@ -107,17 +115,47 @@ class Controls:
         permission, = self.call(LOGIN, path, LOGIN + ".Manager", "CanSuspend")
         return {"authorization": permission} if permission in ("yes", "challenge") else None
 
+    def power(self):
+        compositor = os.environ.get("SWAYSOCK")
+        if (os.environ.get("MAINLINE_SHELL_SESSION") != "1" or not compositor
+                or not Path(compositor).is_socket()):
+            return None
+        available = {"logout": True}
+        if os.environ.get("MAINLINE_SHELL_NESTED") != "0":
+            return available
+        path = "/org/freedesktop/login1"
+        try:
+            session = self.properties(LOGIN, path + "/session/auto", LOGIN + ".Session")
+            if session.get("Active") and not session.get("Remote") and session.get("Seat", ("",))[0]:
+                for action, method in (("restart", "CanReboot"), ("off", "CanPowerOff")):
+                    permission, = self.call(LOGIN, path, LOGIN + ".Manager", method)
+                    available[action] = permission in ("yes", "challenge")
+        except UNAVAILABLE:
+            pass  # Logging out of this compositor also works without logind.
+        return available
+
+    def change_power(self, action):
+        if not (self.power() or {}).get(action):
+            raise ValueError("This session action is unavailable")
+        if action == "logout":
+            subprocess.run(["swaymsg", "-q", "exit"], check=True, timeout=5)
+        else:
+            method = {"restart": "Reboot", "off": "PowerOff"}[action]
+            self.call(LOGIN, "/org/freedesktop/login1", LOGIN + ".Manager", method,
+                      GLib.Variant("(b)", (True,)), write=True)
+
     def light(self):
         root = Path("/sys/class/backlight")
         paths = sorted(root.iterdir())
-        # A seat with multiple panels needs explicit panel-to-output mapping.
-        if len(paths) != 1:
-            return None
-        path = paths[0]
         session = "/org/freedesktop/login1/session/auto"
         props = self.properties(LOGIN, session, LOGIN + ".Session")
         if props.get("Remote") or not props.get("Active") or not props.get("Seat", ("",))[0]:
             return None
+        if not paths:
+            return monitor_light.read()
+        if len(paths) != 1:
+            return None
+        path = paths[0]
         maximum = int((path / "max_brightness").read_text())
         if maximum < 1:
             return None
@@ -140,7 +178,7 @@ class Controls:
 
     def snapshot(self):
         state = {}
-        for read in (self.wifi, self.bluetooth, self.battery, self.light, self.sound, self.media, self.rotation, self.sleep):
+        for read in (self.wifi, self.bluetooth, self.battery, self.light, self.sound, self.media, self.rotation, self.sleep, self.power):
             try:
                 state[read.__name__] = read()
             except UNAVAILABLE:
@@ -171,6 +209,8 @@ class Controls:
             if not self.rotation():
                 raise ValueError("No accelerometer and active built-in display")
             orientation.atomic_json(orientation.config_file(), {"enabled": value == "on"})
+        elif key == "power" and value in ("logout", "restart", "off") and not target:
+            self.change_power(value)
         elif words == ["sleep", "suspend"]:
             if not self.sleep():
                 raise ValueError("Suspend requires an active local session with pre-sleep locking")
@@ -197,8 +237,11 @@ class Controls:
             if not state or state["device"] != target[0]:
                 raise ValueError("Backlight changed")
             raw = max(1, (state["maximum"] * int(value) + 50) // 100)
-            self.call(LOGIN, "/org/freedesktop/login1/session/auto", LOGIN + ".Session", "SetBrightness",
-                      GLib.Variant("(ssu)", ("backlight", target[0], raw)), write=True)
+            if state.get("provider") == "ddc":
+                monitor_light.write(state["device"], raw)
+            else:
+                self.call(LOGIN, "/org/freedesktop/login1/session/auto", LOGIN + ".Session", "SetBrightness",
+                          GLib.Variant("(ssu)", ("backlight", target[0], raw)), write=True)
         else:
             raise ValueError("Unknown control or invalid value")
 

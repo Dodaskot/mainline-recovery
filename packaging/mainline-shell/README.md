@@ -18,6 +18,7 @@ it, change automatic login, or replace your current desktop.
 The built-in browser uses the WebKitGTK sandbox. If the system denies sandbox
 setup, **Open in system browser** sends the current address or search to your
 default HTTP or HTTPS handler. You can also choose it from the browser menu.
+The Downloads page saves attachments to your XDG Downloads folder and can reveal a completed file in Files.
 
 External applications open on the Apps workspace. Tap the bottom Home handle
 or drag upward from it to return from a fullscreen application. Swipe right on
@@ -29,6 +30,14 @@ applications. **Super+H** goes Home, **Super+A** opens Apps, **Super+Tab** and
 **Super+Shift+Tab** cycle applications, and **Super+F** toggles fullscreen.
 **Super+L** locks the session. A dedicated login also starts the five-minute
 idle lock. Settings offers Suspend when logind permits it and the session’s swayidle process holds the pre-sleep delay inhibitor. The compositor locks before sleep and the PAM locker handles unlock after resume.
+
+Settings → Power offers logout on the dedicated compositor and queries logind for restart and power-off on an active local seat. System information shows the current Linux system and links to the Files volume list.
+
+The brightness slider uses logind for a kernel backlight. For an external
+DDC/CI monitor in Sway it can use the optional ddcutil-service 1.0.14 or
+later on the session bus. The label shows the monitor model. The shell
+matches the focused output by EDID and rechecks the target when the slider
+is released.
 
 ## Package formats and installation
 
@@ -48,9 +57,12 @@ For installation by package name, configure the signed repository for the
 exact target distribution and architecture. The package channel lists the signing
 fingerprint, repository URLs and consumer configuration. [Signed package channel](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages)
 
-The AUR recipe for
-`mainline-shell-git` is in `aur/`. AUR publication and installation through
-`yay` have their own verification step.
+The AUR recipe for `mainline-shell-git` is in `aur/`. After publishing a
+source update, run `python3 packaging/mainline-shell/aur-kit.py PUBLIC_COMMIT OUTPUT_DIRECTORY`
+as an unprivileged Arch user. The generator verifies the public branch tip,
+runs the recipe’s VCS version function, and regenerates `.SRCINFO` with
+`makepkg`. The output contains both AUR submission files. AUR publication
+and installation by name through `yay` have their own verification step.
 
 ## Build and stage
 

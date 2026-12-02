@@ -24,7 +24,8 @@ class Bluetooth:
     def __init__(self, controls):
         self.controls = controls
         self.discovery = None
-        self.agent_id = None
+        self.agent_bus = None
+        self.loop = None
         self.owner = ""
         self.pairing = None
         self.prompt = None
@@ -62,7 +63,7 @@ class Bluetooth:
         rows.sort(key=lambda d: (not d["connected"], not d["paired"], d["name"] or "", d["address"]))
         with self.mutex:
             error, self.error = self.error, ""
-            return {"adapter": adapter, "alias": props.get("Alias", ""), "scanning": self.discovery == adapter,
+            return {"adapter": adapter, "alias": props.get("Alias", ""), "scanning": self.discovery == adapter and props.get("Discovering", True),
                     "rows": rows[:24], "prompt": self.prompt, "error": error}
 
     def stop_discovery(self):
@@ -77,13 +78,13 @@ class Bluetooth:
         if len(words) < 2:
             raise ValueError("Incomplete Bluetooth action")
         verb, expected, *args = words
-        adapter, _, devices = self.inventory()
+        adapter, props, devices = self.inventory()
         if adapter != expected:
             raise ValueError("Bluetooth controller changed")
         if verb in ("scan", "stop") and not args:
             if verb == "stop":
                 self.stop_discovery()
-            elif self.discovery != adapter:
+            elif self.discovery != adapter or not props.get("Discovering", True):
                 self.stop_discovery()
                 self.call(adapter, ADAPTER, "StartDiscovery")
                 self.discovery = adapter
@@ -106,14 +107,17 @@ class Bluetooth:
             raise ValueError("Invalid Bluetooth action")
 
     def ensure_agent(self):
-        bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        bus = self.controls.system_bus()
         owner, = self.controls.call("org.freedesktop.DBus", "/org/freedesktop/DBus",
                                     "org.freedesktop.DBus", "GetNameOwner", GLib.Variant("(s)", (SERVICE,)))
-        if not self.agent_id:
-            self.agent_id = bus.register_object(AGENT_PATH, AGENT.interfaces[0], self.handle, None, None)
+        if self.agent_bus != bus:
+            bus.register_object(AGENT_PATH, AGENT.interfaces[0], self.handle, None, None)
+            self.agent_bus = bus
+            self.owner = ""
+        if self.loop is None:
             # Agent callbacks must run while the worker is waiting for UI requests.
-            loop = GLib.MainLoop()
-            threading.Thread(target=loop.run, daemon=True).start()
+            self.loop = GLib.MainLoop()
+            threading.Thread(target=self.loop.run, daemon=True).start()
         if self.owner != owner:
             self.call("/org/bluez", AGENT_MANAGER, "RegisterAgent",
                       GLib.Variant("(os)", (AGENT_PATH, "DisplayYesNo")))

@@ -346,6 +346,7 @@ static const struct wl_touch_listener shell_wl_touch_listener={
     .down=shell_wl_touch_down,.up=shell_wl_touch_up,.motion=shell_wl_touch_motion,.frame=shell_wl_touch_frame,.cancel=shell_wl_touch_cancel
 };
 
+#include "desktop_system.h"
 #include "desktop_accessibility.h"
 
 /* Wayland virtual keyboards can assign any XKB symbol to an arbitrary keycode.
@@ -595,13 +596,42 @@ static bool shell_wl_wait(int timeout){
     while(wl_display_prepare_read(w->display)!=0)if(wl_display_dispatch_pending(w->display)<0)return false;
     int flushed=wl_display_flush(w->display);
     if(flushed<0&&errno!=EAGAIN){wl_display_cancel_read(w->display);return false;}
-    struct pollfd fds[4]={{wl_display_get_fd(w->display),POLLIN|(flushed<0?POLLOUT:0),0},{w->app->job.pid?w->app->job.fdout:-1,POLLIN,0},{w->app->job.pid?w->app->job.fderr:-1,POLLIN,0},{w->app->web_fd,POLLIN,0}};
-    int rc=poll(fds,4,timeout);
-    if(rc>0&&(fds[0].revents&POLLIN)){if(wl_display_read_events(w->display)<0)return false;}
+    /* The AT-SPI bridge receives requests on GLib's main context. Include
+     * those descriptors in the same wait as Wayland so an idle screen can
+     * answer assistive clients immediately, without periodic busy polling. */
+    enum { shell_fds=4, local_capacity=16 };
+    GPollFD local[shell_fds+local_capacity],*fds=local;
+    GMainContext *context=g_main_context_default();
+    bool acquired=g_main_context_acquire(context);
+    int priority=0,count=0;
+    if(acquired){
+        bool ready=g_main_context_prepare(context,&priority);
+        int due=-1,capacity=local_capacity;
+        while((count=g_main_context_query(context,priority,&due,fds+shell_fds,capacity))>capacity){
+            if(fds!=local)g_free(fds);
+            capacity=count;
+            fds=g_new(GPollFD,(size_t)capacity+shell_fds);
+        }
+        if(ready)timeout=0;
+        else if(due>=0)timeout=MIN(timeout,due);
+    }
+    fds[0]=(GPollFD){wl_display_get_fd(w->display),G_IO_IN|(flushed<0?G_IO_OUT:0),0};
+    fds[1]=(GPollFD){w->app->job.pid?w->app->job.fdout:-1,G_IO_IN,0};
+    fds[2]=(GPollFD){w->app->job.pid?w->app->job.fderr:-1,G_IO_IN,0};
+    fds[3]=(GPollFD){w->app->web_fd,G_IO_IN,0};
+    int rc=g_poll(fds,(guint)count+shell_fds,timeout);
+    bool ok=rc>=0||errno==EINTR;
+    if(rc>0&&(fds[0].revents&G_IO_IN))ok=wl_display_read_events(w->display)>=0;
     else wl_display_cancel_read(w->display);
-    if(rc<0&&errno!=EINTR)return false;
-    if(fds[0].revents&(POLLERR|POLLHUP|POLLNVAL))return false;
-    return wl_display_dispatch_pending(w->display)>=0;
+    if(fds[0].revents&(G_IO_ERR|G_IO_HUP|G_IO_NVAL))ok=false;
+    /* Dispatch callbacks only after completing the prepared Wayland read. */
+    if(acquired){
+        if(rc>=0&&ok&&g_main_context_check(context,priority,fds+shell_fds,count))
+            g_main_context_dispatch(context);
+        g_main_context_release(context);
+    }
+    if(fds!=local)g_free(fds);
+    return ok&&wl_display_dispatch_pending(w->display)>=0;
 }
 static bool shell_wl_present(App*a){
     ShellWayland*w=&shell_wl;
@@ -710,10 +740,14 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
     a->screen=HOME;a->dirty=true;a->now=milliseconds();a->last_activity=a->now;
     a->tr.from=malloc((size_t)NW*NH*sizeof(uint32_t));a->tr.to=malloc((size_t)NW*NH*sizeof(uint32_t));a->animate=a->animation!=ANIM_OFF&&a->tr.from&&a->tr.to;
     notices.session=layer&&getenv("MAINLINE_SHELL_NOTIFICATIONS_SOCKET");
-    controls_start(a);
+    controls_start(a,layer);
     accessible_start(a);
     uint64_t began=a->now;int rc=0;
     while(a->running&&!w->closed&&!stop_signal){
+        /* Discard input which finished without scheduling a repaint, such
+         * as releasing Tab after its focus change was already submitted.
+         * It must not be attributed to the next gesture or timer frame. */
+        if(!a->dirty)shell_profile.input_ns=0;
         a->now=milliseconds();
         for(int events=0;events<16&&g_main_context_iteration(NULL,FALSE);events++){}
         if(smoke_frames&&a->now-began>20000u){fprintf(stderr,"mainline-shell: smoke timeout, submitted=%u callbacks=%u\n",w->submitted,w->callbacks);rc=1;break;}

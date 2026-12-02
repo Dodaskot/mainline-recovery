@@ -369,12 +369,27 @@ def exercise(artifacts, binary, portals=False, idle_lock=False):
                 command(f'[con_id={window["id"]}] kill')
                 client.wait(timeout=5)
                 checks.append("compositor closed the external client")
+                if idle_lock:
+                    subprocess.run(["swaymsg", "-s", env["SWAYSOCK"], "exit"], env=env,
+                                   stdout=log, stderr=log, timeout=3)
+                else:
+                    # The restarted renderer is on Home. Exercise the visible
+                    # logout and its cancellation before closing this compositor.
+                    command('workspace "1: Home"')
+                    for x, y, image in ((372,650,"settings"), (427,90,"power"),
+                                         (270,356,"logout-confirm"), (270,690,"logout-cancel")):
+                        pointer.click(x,y)
+                        time.sleep(.45)
+                        snap(image+".png")
+                    assert session.poll() is None
+                    pointer.click(270,356)
+                    time.sleep(.45)
+                    pointer.click(270,776)
+                assert session.wait(timeout=12) == 0
+                checks.append("locked compositor closed through IPC" if idle_lock else
+                              "Settings > Power > Log out canceled once and confirmed from the C interface")
                 pointer.close()
                 pointer = None
-                subprocess.run(["swaymsg", "-s", env["SWAYSOCK"], "exit"], env=env,
-                               stdout=log, stderr=log, timeout=3)
-                assert session.wait(timeout=10) == 0
-                checks.append("session exited through compositor IPC")
             finally:
                 if pointer:
                     pointer.close()

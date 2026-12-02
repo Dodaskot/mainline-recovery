@@ -271,17 +271,22 @@ static int desktop_io_open(AVFormatContext *fmt, AVIOContext **io, const char *u
 }
 #endif
 
+static int open_input(AVFormatContext **fmt, const char *path)
+{
+#ifdef MAINLINE_SHELL
+	*fmt = avformat_alloc_context();
+	if (!*fmt)
+		return AVERROR(ENOMEM);
+	(*fmt)->io_open = desktop_io_open;
+	(*fmt)->opaque = (void *)path;
+#endif
+	return avformat_open_input(fmt, path, NULL, NULL);
+}
+
 static bool play_open(struct play *p, const char *path)
 {
 	play_close(p);
-#ifdef MAINLINE_SHELL
-	p->fmt = avformat_alloc_context();
-	if (!p->fmt)
-		return false;
-	p->fmt->io_open = desktop_io_open;
-	p->fmt->opaque = (void *)path;
-#endif
-	int err = avformat_open_input(&p->fmt, path, NULL, NULL);
+	int err = open_input(&p->fmt, path);
 	if (err >= 0)
 		err = avformat_find_stream_info(p->fmt, NULL);
 	if (err < 0) {
@@ -805,7 +810,7 @@ static void *picture_thread(void *arg)
 	AVFrame *frame = NULL;
 	int turn = 0;
 	const char *why = "This picture cannot be shown";
-	if (avformat_open_input(&fmt, path, NULL, NULL) < 0) {
+	if (open_input(&fmt, path) < 0) {
 		why = "This picture's format is not known";
 		goto done;
 	}

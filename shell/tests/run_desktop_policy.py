@@ -107,6 +107,10 @@ def main():
         run([binary, '--photo-theme'], env=isolated)
         if '--player' in sys.argv:
             run(['make', '-C', UI, 'mainline-shell-player'])
+            from PIL import Image
+            with Image.open(home / 'sample.ppm') as image:
+                image.save(home / 'sample.webp', lossless=True)
+                image.save(home / 'sample.tiff')
             run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=96x64:rate=15',
                  '-t', '12', '-c:v', 'ffv1', home / 'demo.mkv'])
             (home / 'replacement').write_bytes(b'changed path')

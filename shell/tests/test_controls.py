@@ -67,6 +67,24 @@ class DeviceControls(unittest.TestCase):
                         self.backend.change(["brightness", value, device])
                 call.assert_called_once()
 
+    def test_external_brightness_follows_focused_edid_and_rejects_replaced_target(self):
+        monitor = controls.monitor_light
+        row = (1, 0, 0, "Test", "Desktop monitor", "", 0, "edid-one", 0)
+        values = []
+        def call(method, params):
+            if method == "ListDetected": return 1, [row]
+            if method == "GetVcp": return 23, 80, ""
+            values.append(params.unpack())
+            return ()
+        with patch.object(monitor, "focused_edid", return_value="edid-one"), patch.object(monitor, "call", side_effect=call):
+            light = monitor.read()
+            self.assertEqual((light["model"], light["percent"]), ("Desktop monitor", 29))
+            with patch.object(self.backend, "light", return_value=light):
+                self.backend.change(["brightness", "41", light["device"]])
+                with patch.object(monitor, "focused_edid", return_value="edid-two"):
+                    with self.assertRaises(ValueError): self.backend.change(["brightness", "42", light["device"]])
+        self.assertEqual(values, [(-1, "edid-one", 16, 33, 0)])
+
     def test_suspend_rechecks_active_seat_and_our_pre_sleep_inhibitor(self):
         uid = os.getuid()
         slot = {"Active": True, "Seat": ("seat0", "/seat"), "Remote": False}
@@ -94,6 +112,32 @@ class DeviceControls(unittest.TestCase):
             holds[0] = ("sleep", "other", "lock", "delay", uid, 122)
             with self.assertRaises(ValueError): self.backend.change(["sleep", "suspend"])
         self.assertEqual(writes, [("Suspend", (True,))])
+
+    def test_system_power_rechecks_seat_and_interactive_authorization(self):
+        session = {"Seat": ("seat0", "/seat"), "Active": True, "Remote": False}
+        writes = []
+        def call(service, path, interface, method, params=None, *, write=False):
+            if method == "CanReboot": return ("challenge",)
+            if method == "CanPowerOff": return ("no",)
+            writes.append((method, params.unpack(), write))
+        with socket.socket(socket.AF_UNIX) as compositor:
+            import tempfile
+            with tempfile.TemporaryDirectory() as work:
+                name = str(Path(work) / "sway.sock")
+                compositor.bind(name)
+                env = {"MAINLINE_SHELL_SESSION": "1", "MAINLINE_SHELL_NESTED": "0", "SWAYSOCK": name}
+                with patch.dict(os.environ, env), patch.object(self.backend, "properties", return_value=session), \
+                     patch.object(self.backend, "call", side_effect=call):
+                    self.assertEqual(self.backend.power(), {"logout": True, "restart": True, "off": False})
+                    self.backend.change(["power", "restart"])
+                    with self.assertRaises(ValueError): self.backend.change(["power", "off"])
+                    session["Remote"] = True
+                    with self.assertRaises(ValueError): self.backend.change(["power", "restart"])
+                    with patch.dict(os.environ, {"MAINLINE_SHELL_NESTED":"1"}):
+                        self.assertEqual(self.backend.power(), {"logout": True})
+                    with patch.dict(os.environ, {"MAINLINE_SHELL_SESSION":"0"}):
+                        with self.assertRaises(ValueError): self.backend.change(["power", "logout"])
+        self.assertEqual(writes, [("Reboot", (True,), True)])
 
     def test_worker_session_read_and_bad_request(self):
         parent, child = socket.socketpair(type=socket.SOCK_SEQPACKET)

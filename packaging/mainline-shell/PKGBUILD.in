@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 pkgname=mainline-shell
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='Recovery UI adapted to Wayland; development preview with a Sway session'
 arch=('x86_64' 'aarch64')
@@ -10,6 +10,8 @@ depends=('at-spi2-core' 'zstd' 'pango' 'ffmpeg' 'alsa-lib' 'glibc' 'wayland' 'li
 makedepends=('gtk3' 'gcc' 'make' 'pkgconf' 'wayland-protocols' 'libdrm')
 optdepends=('squeekboard: optional input method and automatic keyboard'
             'foot: external terminal shortcut' 'networkmanager: network controls'
+            'ddcutil-service: external monitor brightness over DDC/CI'
+            'pipewire-alsa: route the native player through the session audio server'
             'bluez-utils: Bluetooth tools' 'wireplumber: audio controls'
             'udisks2: removable filesystem mount and unmount' 'polkit-kde-agent: graphical authorization prompts'
             'gtklock>=5: themed session lock'

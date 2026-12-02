@@ -214,7 +214,14 @@ static void render_shade(App*a){
     /* the Terminal where Settings stood: the gear above already opens them (#20, 2026-11-29) */
     qs_small_tile(a,(Rect){538,y,154,128},ICON_LINUX,terminal_session_open(a),"Terminal",A_QS_TERMINAL);
     y=qs_row_brightness();
-    {Rect card={28,y,664,132};rounded(a,card,28,PANEL);icon(a,ICON_SUN,50,y+18,42,TEXT);text(a,108,y+22,1,TEXT,"Brightness");
+    {Rect card={28,y,664,132};rounded(a,card,28,PANEL);icon(a,ICON_SUN,50,y+18,42,TEXT);
+#ifdef MAINLINE_SHELL
+     if(desktop_mode&&*desktop_light_model()){
+         char label[200];snprintf(label,sizeof(label),"%s · %s",tr("Brightness"),desktop_light_model());
+         raw_text(true);ellipsis(a,108,y+22,454,1,TEXT,label);raw_text(false);
+     }else
+#endif
+     text(a,108,y+22,1,TEXT,"Brightness");
      /* The brightness is the panel's own: it answers while any work runs (its helper is not the job's). */
      bool usable=display_slider_ready(a);unsigned int percent=display_shown_percent(a);
      char p[16];if(usable)snprintf(p,sizeof(p),"%u%%",percent);else copy(p,sizeof(p),"—");text(a,668-text_width(p,1),y+22,1,TEXT,p);
@@ -332,7 +339,11 @@ static bool shade_pointer(App*a,bool down,int x,int y){
         a->pointer_down=true;s->down_x=x;s->down_y=y;s->down_at=a->now;s->down_height=s->height;s->moved=false;s->held=false;
         s->last_y=y;s->last_at=a->now;s->velocity=0;s->slider=QS_SLIDER_NONE;s->settle_at=0;s->target=s->height;
         s->press=y<s->height?qs_button_at(a,x,y):0;a->pressed_action=s->press;
-        if(s->press==A_QS_BRIGHTNESS&&display_slider_ready(a)){s->slider=QS_SLIDER_BRIGHTNESS;a->display_brightness_drag=true;a->display_drag_x=x;}
+        if(s->press==A_QS_BRIGHTNESS&&display_slider_ready(a)){
+#ifdef MAINLINE_SHELL
+            if(desktop_mode)desktop_light_grab();
+#endif
+            s->slider=QS_SLIDER_BRIGHTNESS;a->display_brightness_drag=true;a->display_drag_x=x;}
         else if(s->press==A_QS_TORCH_BAR)s->slider=QS_SLIDER_TORCH;
         else if(s->press==A_QS_VOLUME)s->slider=QS_SLIDER_VOLUME;
         else if(s->press==A_QS_MEDIA_SEEK)s->slider=QS_SLIDER_SEEK;

@@ -8,6 +8,7 @@ import socket
 import sys
 from urllib.parse import urlsplit
 
+from browser_downloads import Downloads
 from browser_policy import address, sandbox_permission_denied
 
 import cairo
@@ -48,7 +49,8 @@ class Browser:
         self.context = Web.WebContext.new_with_website_data_manager(self.data)
         self.context.set_sandbox_enabled(True)
         self.context.get_cookie_manager().set_persistent_storage(str(self.profile/'cookies.sqlite'), Web.CookiePersistentStorage.SQLITE)
-        self.context.connect('download-started', self.download)
+        self.downloads = Downloads(self.send)
+        self.context.connect('download-started', self.downloads.start)
         self.window = Gtk.OffscreenWindow()
         self.window.set_default_size(WIDTH, HEIGHT)
         self.stack = Gtk.Stack()
@@ -150,24 +152,6 @@ class Browser:
             decision.download()
             return True
         return False
-
-    def download(self, _ctx, item):
-        def destination(item, suggested):
-            folder = Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or Path.home()/'Downloads')
-            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-            basename = Path(suggested).name.strip('.')[:140] or 'download'
-            dest = folder/basename
-            for n in range(1,1000):
-                if not dest.exists() and not dest.is_symlink():
-                    break
-                dest = folder/(Path(basename).stem + f' ({n})' + Path(basename).suffix)
-            item.set_allow_overwrite(False)
-            item.set_destination(dest.as_uri())
-            return True
-        item.connect('decide-destination', destination)
-        item.connect('created-destination', lambda *_: self.send('P-'))
-        item.connect('failed', lambda *_: (self.send('P'), self.send('SDownload failed')))
-        item.connect('finished', lambda *_: self.send('P'))
 
     def pointer(self, event_type, x, y, delta=0):
         v = self.current
@@ -278,4 +262,7 @@ if __name__ == '__main__':
         # The renderer uses this exit status even when WebKit cannot start a child.
         sys.exit(78)
     browser = Browser()
-    Gtk.main()
+    try:
+        Gtk.main()
+    finally:
+        browser.downloads.close()

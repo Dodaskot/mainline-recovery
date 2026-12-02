@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # AUR recipe prepared here; publishing this file on GitHub does not publish to AUR.
 pkgname=mainline-shell-git
-pkgver=0.1.1.r7.g1a0a99b
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='Recovery UI adapted to Wayland; development preview with a Sway session'
 arch=('x86_64' 'aarch64')
@@ -12,6 +12,8 @@ depends=('at-spi2-core' 'zstd' 'pango' 'ffmpeg' 'alsa-lib' 'glibc' 'wayland' 'li
 makedepends=('gtk3' 'git' 'gcc' 'make' 'pkgconf' 'wayland-protocols' 'libdrm')
 optdepends=('squeekboard: optional input method and automatic keyboard'
             'foot: external terminal shortcut' 'networkmanager: network controls'
+            'ddcutil-service: external monitor brightness over DDC/CI'
+            'pipewire-alsa: route the native player through the session audio server'
             'bluez-utils: Bluetooth tools' 'wireplumber: audio controls'
             'udisks2: removable filesystem mount and unmount' 'polkit-kde-agent: graphical authorization prompts'
             'gtklock>=5: themed session lock'
@@ -24,7 +26,7 @@ options=('!debug')
 
 pkgver() {
     cd "$srcdir/mainline-shell"
-    printf '%s.r%s.g%s' "$(cat packaging/mainline-shell/VERSION)" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    printf '%s.r%s.g%s' "$(cat packaging/mainline-shell/VERSION)" "$(git rev-list --count HEAD)" "$(git rev-parse --short=12 HEAD)"
 }
 build() {
     cd "$srcdir/mainline-shell"

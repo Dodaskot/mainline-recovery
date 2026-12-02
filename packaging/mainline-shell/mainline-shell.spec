@@ -1,5 +1,5 @@
 Name:           mainline-shell
-Version:        0.1.1
+Version:        0.1.2
 Release:        1%{?dist}
 Summary:        Recovery UI adapted to Wayland (development preview)
 License:        MIT AND OFL-1.1 AND Apache-2.0 AND Bitstream-Vera
@@ -40,6 +40,7 @@ Recommends:     foot
 Suggests:       gtklock >= 5
 Suggests:       NetworkManager-wifi
 Suggests:       bluez
+Suggests:       pipewire-alsa
 Suggests:       wireplumber
 
 %description
@@ -73,6 +74,9 @@ sh packaging/mainline-shell/stage.sh "%{buildroot}" /usr
 %license %{_datadir}/licenses/mainline-shell/
 
 %changelog
+* Wed Dec 02 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.2-1
+- Add native downloads, desktop power actions, display information and adaptive pages.
+
 * Wed Dec 02 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.1-1
 - Add session navigation, idle locking and desktop controls.
 

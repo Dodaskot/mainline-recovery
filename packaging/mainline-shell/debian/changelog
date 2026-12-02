@@ -1,3 +1,10 @@
+mainline-shell (0.1.2-1) unstable; urgency=medium
+
+  * Add native downloads, desktop power actions and display information.
+  * Adapt Settings, Files and the running applications view to wider displays.
+
+ -- Dodaskot <86083703+Dodaskot@users.noreply.github.com>  Wed, 02 Dec 2026 07:04:00 +0100
+
 mainline-shell (0.1.1-1) unstable; urgency=medium
 
   * Add session navigation, idle locking and desktop controls.
