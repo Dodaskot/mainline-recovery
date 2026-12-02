@@ -749,6 +749,23 @@ class Shells(unittest.TestCase):
         self.assertEqual(self.run_sh('shell_extras mainline-shell zypper'), '')
         self.assertNotIn('iio-sensor-proxy', self.run_sh('shell_extras phosh apt'))
 
+    def test_mainline_apt_locker_uses_only_a_supported_candidate(self):
+        self.write('etc/os-release', 'ID=debian\n')
+        self.stub('kgx')
+        self.stub('apt-get')
+        self.stub('apt-cache', '#!/bin/sh\ntest "$*" = "policy gtklock" || exit 1\n'
+                               'printf "  Installed: (none)\\n  Candidate: %s\\n" "$CANDIDATE"\n')
+        self.write('opt/a22x-conn/build/a22x-mainline-shell.sh', STUB % 'signed-shell', 0o755)
+        for version, supported in [('4.0.0-1', True), ('1:5.0.1-2', True), ('3.0.0-1', False),
+                                   ('6.0.0-1', False), ('(none)', False)]:
+            with self.subTest(candidate=version):
+                self.run_sh('manager() { echo apt; }\navailable() { return 0; }\n'
+                            'install_one() { echo "extra $2" >> /calls; }\npackages',
+                            f'GREETER=auto\nSHELLS="phosh mainline-shell"\nCANDIDATE="{version}"\nexport CANDIDATE')
+                self.assertEqual([line for line in self.calls().splitlines() if 'gtklock' in line],
+                                 ['extra gtklock=' + version] if supported else [])
+                (self.root / 'calls').unlink()
+
     def test_mainline_device_provider_activation(self):
         for unit in ('bluetooth', 'upower', 'iio-sensor-proxy'):
             self.write(f'usr/lib/systemd/system/{unit}.service', '[Service]\n')

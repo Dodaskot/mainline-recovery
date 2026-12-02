@@ -468,7 +468,16 @@ packages() {
         ;;
     esac
     case " $SHELLS " in
-    *" mainline-shell "*) /opt/a22x-conn/build/a22x-mainline-shell.sh "$family" || return 1 ;;
+    *" mainline-shell "*)
+        /opt/a22x-conn/build/a22x-mainline-shell.sh "$family" || return 1
+        if [ "$family" = apt ]; then
+            # APT was refreshed above. The touch keypad supports gtklock 4/5;
+            # keep the stock swaylock fallback when the distro has another ABI.
+            gtklock_version=$(LC_ALL=C apt-cache policy gtklock | awk '$1 == "Candidate:" {print $2; exit}')
+            case ${gtklock_version#*:} in
+            [45]|[45][.-]*) extras="$extras gtklock=$gtklock_version" ;;
+            esac
+        fi ;;
     esac
     # Older Debian/Ubuntu images only ship a Qt 5 greeter.
     if [ "$GREETER:$family" = sddm:apt ] && command -v sddm-greeter >/dev/null &&
