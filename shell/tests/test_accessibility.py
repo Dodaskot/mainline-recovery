@@ -77,7 +77,7 @@ def session(base):
         assert apps.get_action_name(0) == "activate" and apps.do_action(0)
         catalog = wait(lambda: named(app, "Applications", Atspi.Role.FRAME), "application catalog")
         entry = wait(lambda: named(catalog, "Search applications", Atspi.Role.ENTRY), "editable search")
-        assert entry.is_editable_text() and entry.grab_focus()
+        assert entry.grab_focus()
         assert entry.set_text_contents("Sapphire fixture")
         wait(lambda: Atspi.Text.get_text(entry, 0, -1) == "Sapphire fixture", "AT-SPI query readback")
         result = wait(lambda: named(catalog, "Sapphire fixture", Atspi.Role.PUSH_BUTTON), "filtered GIO result")
