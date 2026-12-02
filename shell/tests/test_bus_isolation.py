@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import shlex
+import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -34,10 +36,12 @@ def bus_state():
 def child(output, outer_runtime):
     assert os.environ["XDG_RUNTIME_DIR"] != outer_runtime
     assert "AT_SPI_BUS_ADDRESS" not in os.environ
-    output.write_text(json.dumps(bus_state()))
+    state = bus_state()
     if os.environ.get("SWAYSOCK"):
-        # Some Sway versions close the IPC connection before replying to exit.
-        subprocess.run(["swaymsg", "-q", "exit"], stderr=subprocess.DEVNULL)
+        outputs = json.loads(subprocess.check_output(["swaymsg", "-rt", "get_outputs"]))
+        state["output"] = next(output["name"] for output in outputs if output["active"])
+        assert state["output"].startswith("WL-"), outputs
+    output.write_text(json.dumps(state))
 
 
 def exercise():
@@ -63,7 +67,27 @@ def exercise():
                 config.write_text("seat seat0 fallback true\nexec " + shlex.join(child_args) + "\n")
                 env.update(WAYLAND_DISPLAY=display, WLR_BACKENDS="wayland", MAINLINE_SHELL_SESSION_CONFIG=str(config),
                            AT_SPI_BUS_ADDRESS=original["address"])
-                subprocess.run([ROOT / "shell/session/mainline-shell-session"], env=env, check=True, timeout=30)
+                session = subprocess.Popen([ROOT / "shell/session/mainline-shell-session"], env=env,
+                                           start_new_session=True)
+                try:
+                    # wlroots 0.17 queues its initial xdg-surface commit and
+                    # waits in the local event loop. Connecting a Wayland client
+                    # wakes this loop on a quiet headless seat.
+                    def nested_display():
+                        sockets = Path(outer_runtime).glob("ml-sway.*/wayland-*")
+                        return next((p for p in sockets if p.is_socket()), None)
+                    endpoint = wait_for(nested_display, "nested Wayland socket", session)
+                    with socket.socket(socket.AF_UNIX) as client:
+                        client.connect(str(endpoint))
+                    wait_for((work / "child.json").is_file, "nested AT-SPI probe", session)
+                    ipc = next(endpoint.parent.glob("sway-ipc*.sock"))
+                    # Sway may close its IPC connection before replying to exit.
+                    subprocess.run(["swaymsg", "-s", ipc, "-q", "exit"], stderr=subprocess.DEVNULL, timeout=3)
+                    assert session.wait(timeout=10) == 0
+                finally:
+                    if session.poll() is None:
+                        os.killpg(session.pid, signal.SIGKILL)
+                        session.wait()
                 nested = json.loads((work / "child.json").read_text())
             finally:
                 outer.terminate()
