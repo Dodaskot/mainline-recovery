@@ -401,8 +401,15 @@ def exercise(artifacts, binary, portals=False, idle_lock=False):
                     # The restarted renderer is on Home. Exercise the visible
                     # logout and its cancellation before closing this compositor.
                     command('workspace "1: Home"')
-                    for x, y, image in ((372,650,"settings"), (427,90,"power"),
-                                         (270,356,"logout-confirm"), (270,690,"logout-cancel")):
+                    wait_for(lambda: heading("restarted-home.png") == home_title,
+                             "first visible Home frame from the replacement renderer", session)
+                    def open_settings():
+                        pointer.click(372,650)
+                        time.sleep(.6)
+                        return heading("settings.png") != home_title
+                    wait_for(open_settings, "Settings after returning to Home", session)
+                    for x, y, image in ((427,90,"power"), (270,356,"logout-confirm"),
+                                         (270,690,"logout-cancel")):
                         pointer.click(x,y)
                         time.sleep(.45)
                         snap(image+".png")

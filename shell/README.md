@@ -75,6 +75,8 @@ separate session. The Home handle remains reachable over fullscreen applications
 On a wide display Home uses two columns and the launcher shows four entries
 per row. Settings, Files and the window overview also use two columns when space permits. On narrow displays they retain their portrait layouts.
 
+On a system with a graphical login, choose your Linux account and desktop session at sign-in. **Settings → Power → Switch user** locks the current session and opens the greeter on supported seats, keeping applications running. [Login and touch keyboard setup](../docs/mainline-shell-login.uk.md)
+
 ## Desktop integration and hardware qualification
 
 The dedicated session owns notifications and DND, an on-screen keyboard,

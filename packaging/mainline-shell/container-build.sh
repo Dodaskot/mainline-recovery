@@ -43,7 +43,7 @@ arch|archarm|manjaro|manjaro-arm)
       *--disable-sandbox*) sandbox=--disable-sandbox ;;
     esac
     pacman -Syu --noconfirm --needed $sandbox base-devel git python python-gobject dbus wayland libxkbcommon \
-        wayland-protocols libdrm ffmpeg alsa-lib sway swaylock swayidle squeekboard wl-clipboard webkit2gtk-4.1 python-cairo at-spi2-core pango gtk3 gtk-layer-shell mesa libglvnd glib2 desktop-file-utils
+        wayland-protocols libdrm ffmpeg alsa-lib sway wlr-randr swaylock swayidle squeekboard wl-clipboard webkit2gtk-4.1 python-cairo at-spi2-core pango gtk3 gtk-layer-shell mesa libglvnd glib2 desktop-file-utils
     ;;
 *) echo "Unsupported build distribution: $ID" >&2; exit 1 ;;
 esac
