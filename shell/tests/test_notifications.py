@@ -108,4 +108,6 @@ def run():
 
 
 if __name__ == '__main__':
+    from private_bus import start_private_test
+    start_private_test()
     run()

@@ -124,6 +124,9 @@ def exercise():
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] != ["--service"]:
+        from private_bus import start_private_test
+        start_private_test()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--service', type=Path)
     opts = parser.parse_args()

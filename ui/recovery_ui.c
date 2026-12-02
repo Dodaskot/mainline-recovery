@@ -5885,6 +5885,8 @@ static enum VolumeKind volume_kind(const FileVolume*v){
     if(!strcmp(v->fs_type,"raw")||!v->fs_type[0])return V_RAW;
     if(!strncmp(v->id,"sdcard",6))return V_SD;
     if(!strcmp(v->fs_type,"erofs")||!strcmp(v->fs_type,"squashfs"))return V_IMAGE;
+    /* Home and the Linux root are already accessible directory trees. */
+    if(v->mounted&&!strcmp(v->fs_type,"directory"))return V_FILESYSTEM;
     return v->mountable?V_FILESYSTEM:V_UNSUPPORTED;
 }
 static bool android_volume_needs_password(const FileVolume*v){

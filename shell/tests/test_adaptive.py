@@ -172,12 +172,7 @@ def run(artifacts,gpu):
 
 
 if __name__=='__main__':
-    if '--private-bus' not in sys.argv:
-        context = dict(os.environ, GIO_USE_VFS='local', GSETTINGS_BACKEND='memory', LC_ALL='C.UTF-8')
-        for key in ('AT_SPI_BUS_ADDRESS','NO_AT_BRIDGE','DBUS_SESSION_BUS_ADDRESS'):
-            context.pop(key,None)
-        raise SystemExit(subprocess.call(['dbus-run-session','--',sys.executable,'-B',__file__,
-                                         '--private-bus',*sys.argv[1:]], env=context))
-    sys.argv.remove('--private-bus')
+    from private_bus import start_private_test
+    start_private_test(LC_ALL='C.UTF-8')
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--artifacts',type=Path,required=True)
     parser.add_argument('--gpu',action='store_true');args=parser.parse_args();run(args.artifacts,args.gpu)

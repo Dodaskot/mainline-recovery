@@ -260,8 +260,10 @@ def exercise(artifacts, binary, portals=False, idle_lock=False):
             session = subprocess.Popen([str(ROOT / "shell/session/mainline-shell-session")],
                                        env=env, stdout=log, stderr=log, start_new_session=True)
             try:
-                env["SWAYSOCK"] = str(wait_for(lambda: next(runtime.glob("sway-ipc*.sock"), None),
+                env["SWAYSOCK"] = str(wait_for(lambda: next(runtime.glob("ml-sway.*/sway-ipc*.sock"), None),
                                                "private IPC socket", session))
+                runtime = Path(env["SWAYSOCK"]).parent
+                env["XDG_RUNTIME_DIR"] = str(runtime)
                 def ipc(kind, command=None):
                     args = ["swaymsg", "-s", env["SWAYSOCK"], "-r", "-t", kind]
                     if command:

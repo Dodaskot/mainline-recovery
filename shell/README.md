@@ -47,7 +47,7 @@ recent-page cards and external toplevel windows are different data sources.
 
 ## Native packages
 
-Preview 0.1.3 ships through signed APT, DNF and pacman channels. All eleven targets installed 0.1.2 by name, upgraded to 0.1.3, verified the executable and Wayland session entry, and removed the package. The release includes 21 files with verified SHA-256 digests. Both x86_64 and ARM64 passed the Sway session tests. [Release](https://github.com/Dodaskot/mainline-recovery/releases/tag/shell-v0.1.3-preview-895d21e8) · [Installation](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages) · [Upgrade CI](https://github.com/Dodaskot/mainline-recovery/actions/runs/46844991542)
+Preview 0.1.4 ships through signed APT, DNF and pacman channels. All eleven targets installed 0.1.3 by name, upgraded to 0.1.4, verified the executable and Wayland session entry, and removed the package. The release includes 21 files with verified SHA-256 digests. Both x86_64 and ARM64 passed the Sway session tests. [Release](https://github.com/Dodaskot/mainline-recovery/releases/tag/shell-v0.1.4-preview-e1482a57) · [Installation](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages) · [Upgrade CI](https://github.com/Dodaskot/mainline-recovery/actions/runs/46852325641)
 
 On Arch x86_64, `yay -Bi .` built and installed `mainline-shell-git 0.1.3.r15.g895d21e86299-1` from a local `PKGBUILD` and `.SRCINFO` using the public GitHub source. The AUR lookup for `mainline-shell-git` returned zero matches. Installation by name with `yay -S mainline-shell-git` awaits AUR publication. [Recipe and kit generation](../packaging/mainline-shell/README.md)
 
@@ -88,7 +88,7 @@ capabilities for the current hardware.
 
 On an Ubuntu 24.04 KVM seat, a locally built 0.1.2 DEB drove Restart and Power off through the shell's confirmation dialogs. QEMU recorded a guest reset, a return to greetd with a new boot ID and a guest shutdown. A separate Bluetooth test on the 0.1.1 package with the corrected workers used BlueZ and two virtual HCI controllers for discovery, numeric pairing, reconnection, a 28-byte encrypted GATT read and bond removal.
 
-On a OnePlus 15, APT upgraded the rootless Debian ARM64 preview to 0.1.3-1. The native Android EGL helper rendered Home and Applications on the Adreno 840. A bottom-edge drag in the outer Termux:X11 window opened the launcher at 1272×2772. [Hardware and test conditions](../docs/mainline-shell-readiness.uk.md)
+On a physical OnePlus 15, signed APT upgraded the rootless Debian ARM64 preview from 0.1.3-1 to 0.1.4-1. The native Android EGL helper used Adreno 840. Frames from the outer Termux:X11 display at 1272×2772 show Home, Files volume and folder tiles, and Quick Settings. Navigation was exercised with a synthetic pointer in Sway. [Qualification matrix](../docs/mainline-shell-readiness.uk.md)
 
 The compositor supplies frame feedback through the presentation-time protocol.
 The renderer samples its strided GPU buffer directly into released Wayland

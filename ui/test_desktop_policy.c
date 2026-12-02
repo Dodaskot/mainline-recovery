@@ -79,7 +79,11 @@ static void save_as_test(App *a){
         if(!strcmp(a->volumes[i].id,"root"))root=i;
         if(!strcmp(a->volumes[i].id,"home"))home=i;
     }
-    assert(root>=0&&home>=0&&test_press(a,A_FS_VOLUME_ITEM+home,50)&&await_job(a));
+    assert(root>=0&&home>=0);
+    assert(!strcmp(volume_type_label(&a->volumes[root]),"Filesystem"));
+    assert(!strcmp(volume_type_label(&a->volumes[home]),"Filesystem"));
+    assert(!a->volumes[root].mountable&&!a->volumes[home].mountable);
+    assert(test_press(a,A_FS_VOLUME_ITEM+home,50)&&await_job(a));
     int row=workflow_find_entry(a,"source.txt");
     assert(row>=0&&test_press(a,A_FS_ENTRY+row,50)&&await_job(a)&&a->screen==FILE_TEXT);
     const char *edited="Копія з редактора\n";

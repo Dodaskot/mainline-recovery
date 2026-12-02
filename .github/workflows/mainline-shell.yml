@@ -59,11 +59,12 @@ jobs:
           make -C ui wayland
           /usr/bin/python3 -B shell/tests/run_desktop_policy.py --clipboard --player
           /usr/bin/python3 -B shell/tests/test_controls.py
+          /usr/bin/python3 -B shell/tests/test_bus_isolation.py
           /usr/bin/python3 -B shell/tests/test_accessibility.py
-          dbus-run-session -- /usr/bin/python3 -B shell/tests/test_browser_wayland.py --artifacts "$RUNNER_TEMP/mainline-shell-session/browser"
-          dbus-run-session -- /usr/bin/python3 -B shell/tests/test_udisks.py
-          dbus-run-session -- /usr/bin/python3 -B shell/tests/test_notifications.py
-          dbus-run-session -- /usr/bin/python3 -B shell/tests/test_orientation.py
+          /usr/bin/python3 -B shell/tests/test_browser_wayland.py --artifacts "$RUNNER_TEMP/mainline-shell-session/browser"
+          /usr/bin/python3 -B shell/tests/test_udisks.py
+          /usr/bin/python3 -B shell/tests/test_notifications.py
+          /usr/bin/python3 -B shell/tests/test_orientation.py
           /usr/bin/python3 -B shell/tests/test_adaptive.py --artifacts "$RUNNER_TEMP/mainline-shell-session/adaptive"
           /usr/bin/python3 -B shell/tests/test_display_settings.py --artifacts "$RUNNER_TEMP/mainline-shell-session/display"
           /usr/bin/python3 -B shell/tests/test_sway_session.py --artifacts "$RUNNER_TEMP/mainline-shell-session"

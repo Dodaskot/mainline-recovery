@@ -21,7 +21,41 @@ XDG_SESSION_DESKTOP=mainline-shell
 XDG_SESSION_TYPE=wayland
 MAINLINE_SHELL_SESSION=1
 export MAINLINE_SHELL_NESTED XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE MAINLINE_SHELL_SESSION
-if [ "$MAINLINE_SHELL_NESTED" -eq 1 ] || [ -z "${DBUS_SESSION_BUS_ADDRESS-}" ]; then
+if [ "$MAINLINE_SHELL_NESTED" -eq 1 ]; then
+    # D-Bus-activated services (in particular AT-SPI) publish sockets in the
+    # daemon's runtime directory. Give this compositor and its bus one of their own.
+    outer_runtime=${XDG_RUNTIME_DIR:?A user runtime directory is required}
+    nested_runtime=$(mktemp -d "$outer_runtime/ml-sway.XXXXXXXX")
+    cleanup_runtime() {
+        # The document portal can outlive the session bus briefly. Its mounted
+        # filesystem must never be traversed when deleting the private runtime.
+        n=0
+        while [ -d "$nested_runtime" ]; do
+            find "$nested_runtime" -xdev -depth -delete 2>/dev/null && break
+            n=$((n + 1))
+            if [ "$n" -ge 5 ]; then
+                echo "Mainline Shell: could not remove private runtime $nested_runtime" >&2
+                break
+            fi
+            sleep 1
+        done
+    }
+    trap cleanup_runtime EXIT
+    set -- sway --config "$config" "$@"
+    case ${WAYLAND_DISPLAY-} in
+        /*) set -- env "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" "$@" ;;
+        ?*) set -- env "WAYLAND_DISPLAY=$outer_runtime/$WAYLAND_DISPLAY" "$@" ;;
+    esac
+    if [ -n "${DISPLAY-}" ]; then set -- env "DISPLAY=$DISPLAY" "$@"; fi
+    # Sway needs its parent display. Activated clients get the new display from
+    # session-start after Sway has created it. Audio still belongs to the login.
+    unset WAYLAND_DISPLAY DISPLAY AT_SPI_BUS_ADDRESS DBUS_SESSION_BUS_ADDRESS SWAYSOCK I3SOCK
+    export XDG_RUNTIME_DIR="$nested_runtime" PIPEWIRE_RUNTIME_DIR="${PIPEWIRE_RUNTIME_DIR:-$outer_runtime}"
+    export PULSE_RUNTIME_PATH="${PULSE_RUNTIME_PATH:-$outer_runtime/pulse}"
+    dbus-run-session -- "$@"
+    exit $?
+fi
+if [ -z "${DBUS_SESSION_BUS_ADDRESS-}" ]; then
     exec dbus-run-session -- sway --config "$config" "$@"
 fi
 exec sway --config "$config" "$@"

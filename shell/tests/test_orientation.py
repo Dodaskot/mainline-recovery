@@ -84,5 +84,9 @@ def exercise():
 
 
 if __name__=='__main__':
-    if len(sys.argv)>1: sensor(Path(sys.argv[2]))
-    else: exercise()
+    if sys.argv[1:2] == ['--sensor']:
+        sensor(Path(sys.argv[2]))
+    else:
+        from private_bus import start_private_test
+        start_private_test()
+        exercise()

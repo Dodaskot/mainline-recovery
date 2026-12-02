@@ -229,4 +229,5 @@ if __name__ == "__main__":
     elif sys.argv[1:2] == ["private"]:
         exercise(*sys.argv[2:])
     else:
-        subprocess.run(["dbus-run-session", "--", sys.executable, "-B", __file__, "private", *sys.argv[1:]], check=True)
+        from private_bus import private_bus
+        raise SystemExit(private_bus([sys.executable, "-B", __file__, "private", *sys.argv[1:]]))

@@ -127,7 +127,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти розкладку та компоненти; додати програми поточної Linux-сесії замість recovery home actions.",
       "required_integration": "XDG applications, compositor, user settings",
-      "desktop_stage": "adaptive-pointer-and-atspi-tested"
+      "desktop_stage": "Sway on x86_64, Ukrainian launcher with AT-SPI, rootless OnePlus 15 graphics and Linux KVM wl_touch navigation"
     },
     {
       "screen": "SPLASH",
@@ -765,7 +765,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
       "required_integration": "user filesystem, UDisks2, XDG user dirs",
-      "desktop_stage": "udisks-seat-removable-media-tested"
+      "desktop_stage": "UDisks2 removable media and individually rendered volume controls on Radeon"
     },
     {
       "screen": "FILE_VOLUME",
@@ -799,7 +799,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
       "required_integration": "user filesystem, UDisks2, XDG user dirs",
-      "desktop_stage": "host-ui-service-tested"
+      "desktop_stage": "Wayland folder navigation in four layouts, GPU glass and file operations"
     },
     {
       "screen": "FILE_INFO",
@@ -850,7 +850,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Ті самі file widgets над HOME та mounted user volumes; privileged mount/format через окремий брокер.",
       "required_integration": "user filesystem, UDisks2, XDG user dirs",
-      "desktop_stage": "host-ui-service-tested"
+      "desktop_stage": "Save as with destination selection and original/copy SHA-256 verified in Wayland"
     },
     {
       "screen": "FILE_PROMPT",
@@ -865,7 +865,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти UTF-8 prompt, hold confirmation і захист незбереженого редактора.",
       "required_integration": "user filesystem operation results",
-      "desktop_stage": "host-ui-service-tested"
+      "desktop_stage": "Accessible Save as dialog, conflict handling and cancellation with draft retention"
     },
     {
       "screen": "FILE_CONFIRM",
@@ -2088,6 +2088,6 @@
   "desktop_stage_reference": {
     "date": "2026-12-02",
     "report": "mainline-shell-readiness.uk.md",
-    "scope": "Strongest available evidence for some behavior of each page. Host acceptance uses isolated user directories. No physical shell session qualified."
+    "scope": "The linked report distinguishes isolated Sway, dedicated KVM seats, the physical Arch GPU and rootless Android preview. The Samsung native Wayland session awaits Linux installation."
   }
 }

@@ -97,7 +97,7 @@ guest-stop)
     [ -r "$record" ] || exit 0
     IFS= read -r run < "$record"
     case "$run" in /tmp/ms-wayland.*) ;; *) exit 1 ;; esac
-    for ipc in "$run"/sway-ipc.*.sock; do
+    for ipc in "$run"/ml-sway.*/sway-ipc.*.sock "$run"/sway-ipc.*.sock; do
         [ -S "$ipc" ] || continue
         swaymsg -s "$ipc" -q exit || [ ! -S "$ipc" ]
     done
