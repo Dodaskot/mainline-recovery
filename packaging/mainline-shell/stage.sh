@@ -19,11 +19,13 @@ for source in "$root"/shell/*.py; do
     install -m644 "$source" "$lib/$(basename "$source")"
 done
 # This is the existing PTY implementation in explicit desktop mode, shared with recovery.
+install -m644 "$root/theme_codec.py" "$lib/theme_codec.py"
 install -m644 "$root/terminal.py" "$lib/terminal.py"
 install -m644 "$root/operation_lock.py" "$lib/operation_lock.py"
 for source in mainline-shell mainline-shell-session; do
     install -Dm755 "$root/shell/session/$source" "$dest$prefix/bin/$source"
 done
+install -m644 "$root/shell/session/navigation.py" "$lib/navigation.py"
 install -m755 "$root/shell/session/session-start" "$lib/session-start"
 install -Dm644 "$root/shell/session/sway.conf" "$share/mainline-shell/sway.conf"
 install -Dm644 "$root/shell/session/mainline-shell.desktop" "$share/applications/org.dodaskot.MainlineShell.desktop"
@@ -43,6 +45,7 @@ for source in "$root"/ui/wayland-protocols/*.xml; do
 done
 protocols=$(pkg-config --variable=pkgdatadir wayland-protocols)
 install -m644 "$protocols/stable/xdg-shell/xdg-shell.xml" "$licenses/wayland-protocols/xdg-shell.xml"
+install -m644 "$protocols/stable/presentation-time/presentation-time.xml" "$licenses/wayland-protocols/presentation-time.xml"
 install -Dm644 "$here/README.md" "$share/doc/mainline-shell/README.md"
 for source in "$root"/docs/mainline-shell*.md "$root"/docs/mainline-shell*.json; do
     [ -f "$source" ] || continue

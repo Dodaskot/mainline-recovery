@@ -26,9 +26,107 @@ static int terminal_response(App *a,int argc,char **argv){
     if(ok)puts("{\"ok\":true,\"c_ui_terminal_contract\":true}");
     return ok?0:1;
 }
+static void await_catalog(App *a){
+    uint64_t deadline=milliseconds()+10000;
+    do{
+        a->now=milliseconds();
+        desktop_tick(a);
+        assert(a->now<deadline);
+        if(desktop_state.catalog_pending||desktop_state.pid)(void)poll(NULL,0,10);
+    }while(desktop_state.catalog_pending||desktop_state.pid);
+    assert(!desktop_state.catalog_failed);
+}
+static void launcher_test(App *a,const char *runtime,const char *helper){
+    copy(a->workdir,sizeof(a->workdir),runtime);
+    copy(desktop_helper_path,sizeof(desktop_helper_path),helper);
+    shell_wl.app=a;
+    shell_wl.xkb=xkb_context_new(XKB_CONTEXT_NO_FLAGS);assert(shell_wl.xkb);
+    struct xkb_rule_names rules={.layout="us"};
+    shell_wl.keymap=xkb_keymap_new_from_names(shell_wl.xkb,&rules,XKB_KEYMAP_COMPILE_NO_FLAGS);
+    assert(shell_wl.keymap);
+    shell_wl.keys=xkb_state_new(shell_wl.keymap);assert(shell_wl.keys);
+    desktop_show(a,1);
+    desktop_request_catalog(a,0,0);
+    await_catalog(a);
+    assert(desktop_state.total==523&&desktop_state.count==8);
+    shell_wl_key_text(KEY_X,true);
+    await_catalog(a);
+    assert(!desktop_state.count&&!strcmp(desktop_state.query,"x"));
+    shell_wl_key_text(KEY_BACKSPACE,true);
+    desktop_start_catalog(a); /* The unfiltered reply races the next input. */
+    shell_wl_key_text(KEY_N,true);
+    assert(test_press(a,D_SEARCH,50)&&desktop_state.search_keyboard);
+    render(a);
+    int letter=0;
+    for(int i=0;i<a->keyboard_count;i++)if(a->keyboard_keys[i]=='o')letter=A_KB_KEY+i;
+    assert(letter&&test_press(a,letter,50)&&!strcmp(desktop_state.query,"no"));
+    await_catalog(a);
+    assert(desktop_state.matched==11&&desktop_state.count==8);
+    assert(test_press(a,D_NEXT,50));
+    await_catalog(a);
+    assert(desktop_state.app_page==1&&desktop_state.count==3);
+    assert(!strcmp(desktop_state.apps[0].id,"org.test.Note08.desktop"));
+    assert(test_press(a,D_APP,50)&&desktop_state.pid);
+    await_catalog(a);
+    xkb_state_unref(shell_wl.keys);xkb_keymap_unref(shell_wl.keymap);xkb_context_unref(shell_wl.xkb);
+}
+static void photo_theme_test(App*a){
+    a->preview=false;
+    assert(shell_wl_paths(a)&&desktop_initialize(a));
+    await_catalog(a);
+    tap_action(a,A_FILES);
+    assert(await_job(a)&&a->screen==FILE_VOLUMES);
+    int home=-1;
+    for(int i=0;i<a->volume_count;i++)if(!strcmp(a->volumes[i].id,"home"))home=i;
+    assert(home>=0);
+    tap_action(a,A_FS_VOLUME_ITEM+home);
+    assert(await_job(a)&&a->screen==FILE_BROWSER);
+    int picture=-1;
+    for(int i=0;i<a->file_count;i++)if(!strcmp(a->files[i].name,"sample.ppm"))picture=i;
+    assert(picture>=0&&a->files[picture].inode);
+    tap_action(a,A_FS_ENTRY+picture);
+    assert(a->screen==PHOTO_VIEW);
+    test_photo_wait(a);
+    assert(!a->ph.error[0]&&a->ph.pixels&&a->ph.w==2&&a->ph.h==1);
+    assert((a->ph.pixels[0]&0xffffffu)==0xff0000u&&(a->ph.pixels[1]&0xffffffu)==0x0000ffu);
+    tap_action(a,A_PH_ROTATE);tap_action(a,A_PH_ZOOM);
+    assert(a->ph.rot==1&&a->ph.zoom>1.f);
+    tap_action(a,A_PH_BACKGROUND);
+    assert(a->job.pid&&await_job(a));
+    assert(a->screen==HOME&&!strcmp(ui_theme->code,"custom-1"));
+    desktop_prefs_save(a);
+    theme_apply(a,0);theme_reload(a);desktop_prefs_load(a);
+    assert(!strcmp(ui_theme->code,"custom-1"));
+    tap_action(a,A_THEME);tap_action(a,A_THEME_ADD);
+    assert(await_job(a)&&a->screen==FILE_VOLUMES);
+    tap_action(a,A_FS_VOLUME_ITEM+home);
+    assert(await_job(a)&&a->screen==FILE_BROWSER);
+    int theme=-1;
+    for(int i=0;i<a->file_count;i++)if(!strcmp(a->files[i].name,"sample.a22xtheme"))theme=i;
+    assert(theme>=0);
+    tap_action(a,A_FS_ENTRY+theme);
+    assert(a->job.pid&&await_job(a)&&a->screen==THEME&&!strcmp(ui_theme->code,"sample"));
+    tap_action(a,A_THEME_EDIT);
+    assert(a->screen==THEME_EDITOR);
+    bool bento=ui_theme->bento;
+    tap_action(a,A_TE_LAYOUT);tap_action(a,A_TE_SAVE);
+    assert(a->job.pid&&await_job(a)&&a->screen==THEME&&ui_theme->bento!=bento);
+    int file=-1;
+    for(unsigned i=0;i<theme_file_count;i++)if(!strcmp(theme_files[i].header.code,"sample"))file=(int)i;
+    assert(file>=0);
+    tap_action(a,A_THEME_REMOVE+file);tap_action(a,A_THEME_REMOVE+file);
+    assert(a->job.pid&&await_job(a)&&!theme_select(a,"sample")&&theme_select(a,"custom-1"));
+    puts("PASS import -> edit -> save -> remove through the shared theme UI");
+    puts("PASS Files -> pinned PPM -> decoded pixels -> rotate/zoom -> wallpaper -> XDG reload");
+}
+
 int main(int argc,char **argv){
     App *a=calloc(1,sizeof(*a));assert(a);initialize(a);desktop_mode=true;
     a->preview=true;a->device=false;a->allow_power=false;a->animate=false;
+    if(argc==2&&!strcmp(argv[1],"--photo-theme")){photo_theme_test(a);free(a->ph.pixels);free(a->pixels);free(a);return 0;}
+    if(argc==4&&!strcmp(argv[1],"--launcher")){
+        launcher_test(a,argv[2],argv[3]);free(a->pixels);free(a);return 0;
+    }
     if(argc>1&&!strcmp(argv[1],"--terminal")){
         int result=terminal_response(a,argc,argv);free(a->pixels);free(a);return result;
     }

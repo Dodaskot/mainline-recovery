@@ -15,6 +15,10 @@
 #ifndef A22X_PHOTO_UI_H
 #define A22X_PHOTO_UI_H
 #include <grp.h>
+#ifdef MAINLINE_SHELL
+#include <linux/openat2.h>
+#include <sys/syscall.h>
+#endif
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wsign-compare"
@@ -193,13 +197,30 @@ static void photo_stop_decoder(App*a){
     a->ph.asked_player=a->ph.wait_player=false;
 }
 static void photo_view_reset(App*a){a->ph.zoom=1.f;a->ph.cx=a->ph.cy=-1.f;a->ph.view_key=0;a->ph.swipe_dx=0;}
-static void photo_fail(App*a,const char*why){photo_stop_decoder(a);copy(a->ph.error,sizeof(a->ph.error),why);a->dirty=true;
+static void photo_fail(App*a,const char*why){
+    photo_stop_decoder(a);
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&photo_item(a))photo_key(photo_item(a),a->ph.loading,sizeof(a->ph.loading));
+#endif
+    copy(a->ph.error,sizeof(a->ph.error),why);a->dirty=true;
     fprintf(stderr,"[recovery-ui:photo] %s\n",why);}
 static bool photo_open_file(App*a,const PhotoItem*it,int*fd,long long*bytes){
     const FileVolume*v=media_volume(a,it->volume);
     if(!v){copy(a->ph.error,sizeof(a->ph.error),tr("The card of this file is not mounted"));return false;}
     if(a->job.pid&&!ui_free(a)&&!storage_readable(a)){copy(a->ph.error,sizeof(a->ph.error),tr("The operation holds storage alone: open this picture when it ends."));return false;}
     char full[PATH_LEN*2];snprintf(full,sizeof(full),"%s%s",v->mountpoint,it->path);
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){
+        int root=open(v->mountpoint,O_PATH|O_CLOEXEC|O_DIRECTORY|O_NOFOLLOW);
+        const struct open_how how={.flags=O_RDONLY|O_CLOEXEC|O_NONBLOCK,.resolve=RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS};
+        *fd=(root>=0&&it->path[0]=='/')?(int)syscall(SYS_openat2,root,it->path+1,&how,sizeof(how)):-1;
+        if(root>=0)close(root);
+        struct stat opened;
+        if(*fd>=0&&(!it->inode||fstat(*fd,&opened)||opened.st_dev!=it->device_number||opened.st_ino!=it->inode)){
+            close(*fd);*fd=-1;
+        }
+    }else
+#endif
     *fd=open(full,O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK);
     struct stat st;
     if(*fd<0||fstat(*fd,&st)||!S_ISREG(st.st_mode)){if(*fd>=0)close(*fd);*fd=-1;copy(a->ph.error,sizeof(a->ph.error),tr("This file cannot be opened"));return false;}
@@ -209,6 +230,9 @@ static bool photo_open_file(App*a,const PhotoItem*it,int*fd,long long*bytes){
    descriptor goes with «picture SEQ W H»; the answer comes in a memory file of its own (photo_from_player). */
 static void photo_ask_player(App*a){
     const PhotoItem*it=photo_item(a);if(!it)return;
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){copy(a->ph.error,sizeof(a->ph.error),tr("This image format cannot be decoded"));a->dirty=true;return;}
+#endif
     if(a->mu.player_fd<0){
         a->ph.wait_player=true;media_link(a,true);
         if(a->mu.known&&!a->mu.available)photo_fail(a,tr("WebP, HEIC and AVIF pictures open with the player's parts: connect to Wi-Fi"));
@@ -227,6 +251,9 @@ static void photo_ask_player(App*a){
 static void photo_load(App*a){
     const PhotoItem*it=photo_item(a);if(!it)return;
     char key[sizeof(a->ph.shown)];photo_key(it,key,sizeof(key));
+#ifdef MAINLINE_SHELL
+    if(desktop_mode && !strcmp(key,a->ph.loading) && a->ph.error[0])return;
+#endif
     if(!strcmp(key,a->ph.shown)&&a->ph.pixels)return;
     if(!strcmp(key,a->ph.loading)&&(a->ph.pid>0||a->ph.asked_player||a->ph.wait_player))return;
     photo_stop_decoder(a);a->ph.error[0]=0;copy(a->ph.loading,sizeof(a->ph.loading),key);a->dirty=true;a->ph.started=milliseconds();
@@ -243,7 +270,7 @@ static void photo_load(App*a){
         copy(a->ph.shown,sizeof(a->ph.shown),key);a->ph.loading[0]=0;a->ph.bytes=3456789;photo_view_reset(a);return;
     }
     if(picture_needs_player(it->name)){photo_ask_player(a);return;}
-    int fd;long long bytes;if(!photo_open_file(a,it,&fd,&bytes)){a->ph.loading[0]=0;return;}
+    int fd;long long bytes;if(!photo_open_file(a,it,&fd,&bytes)){return;}
     if(bytes>(long long)PHOTO_MAX_BYTES){close(fd);photo_fail(a,tr("The picture is too large to show"));return;}
     size_t cap=16u+(size_t)PHOTO_SIDE*(size_t)PHOTO_SIDE*4u;
     uint8_t*shared=mmap(NULL,cap,PROT_READ|PROT_WRITE,MAP_SHARED|MAP_ANONYMOUS,-1,0);
@@ -405,10 +432,14 @@ static void photo_open_folder(App*a,int tapped){
     a->ph.count=0;a->ph.at=0;a->ph.from_queue=false;
     for(int n=0;n<a->file_count&&a->ph.count<PHOTO_ITEMS;n++){
         const FileEntry*e=&a->files[n];if(!file_is_regular(e)||!picture_file_name(e->name))continue;
+#ifdef MAINLINE_SHELL
+        if(desktop_mode&&picture_needs_player(e->name))continue;
+#endif
         if(n==tapped)a->ph.at=a->ph.count;
-        PhotoItem*it=&a->ph.items[a->ph.count++];media_copy(it->name,sizeof(it->name),e->name);media_copy(it->volume,sizeof(it->volume),v->id);media_copy(it->path,sizeof(it->path),e->path);
+        PhotoItem*it=&a->ph.items[a->ph.count++];it->inode=e->inode;it->device_number=e->device_number;media_copy(it->name,sizeof(it->name),e->name);media_copy(it->volume,sizeof(it->volume),v->id);media_copy(it->path,sizeof(it->path),e->path);
     }
     if(!a->ph.count)return;
+    a->ph.loading[0]=0;
     if(a->screen!=PHOTO_VIEW)a->ph.back=a->screen;
     a->ph.bars=true;a->ph.info=false;a->ph.slideshow=false;photo_view_reset(a);a->ph.shown[0]=0;photo_load(a);screen(a,PHOTO_VIEW);
 }
@@ -464,7 +495,11 @@ static void render_photo_view(App*a){
     Rect bottom={16,CH-PHOTO_BAR_H-44,CW-32,PHOTO_BAR_H};if(seven)w7_photo_strip(a,bottom);else rounded(a,bottom,52,PANEL);
     static const int acts[5]={A_PH_PREV,A_PH_ROTATE,A_PH_SLIDE,A_PH_ZOOM,A_PH_NEXT};
     int glyphs[5]={ICON_PREV,ICON_ROTATE,a->ph.slideshow?ICON_PAUSE:ICON_PLAY,ICON_ZOOM,ICON_NEXT};
-    int slots=a->ph.from_queue?5:6,slot_w=bottom.w/slots;
+    bool show_queue=!a->ph.from_queue;
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)show_queue=false;
+#endif
+    int slots=show_queue?6:5,slot_w=bottom.w/slots;
     for(int k=0;k<5;k++){
         Rect r={bottom.x+k*slot_w,bottom.y,slot_w,bottom.h};int cx=r.x+r.w/2,cy=r.y+r.h/2;
         bool enabled=acts[k]==A_PH_PREV||acts[k]==A_PH_NEXT||acts[k]==A_PH_SLIDE?a->ph.count>1:shown;
@@ -477,7 +512,7 @@ static void render_photo_view(App*a){
             icon(a,glyphs[k],cx-20,cy-20,40,!enabled?MUTED:on?ON_ORANGE:TEXT);}
         register_button(a,r,acts[k],enabled,0);
     }
-    if(!a->ph.from_queue){Rect r={bottom.x+5*slot_w,bottom.y,slot_w,bottom.h};int cx=r.x+r.w/2,cy=r.y+r.h/2;
+    if(show_queue){Rect r={bottom.x+5*slot_w,bottom.y,slot_w,bottom.h};int cx=r.x+r.w/2,cy=r.y+r.h/2;
         if(pressed(a,A_PH_QUEUE)){if(seven)w7_button_face(a,(Rect){cx-42,cy-34,84,68},false,true,true);else veil(a,(Rect){cx-38,cy-38,76,76},38,TEXT,40);}
         icon(a,ICON_QUEUE,cx-20,cy-20,40,it?(seven?0x1e395bu:TEXT):MUTED);register_button(a,r,A_PH_QUEUE,it!=NULL,0);}
     /* the details: a tap on the size */
@@ -500,7 +535,7 @@ static void render_photo_view(App*a){
    of it, deeper over the top, where the status row and the titles lie. */
 static uint8_t*photo_backdrop(const App*a,uint32_t veil){
     int w,h;photo_turned(a,&w,&h);
-    if(!a->ph.pixels||w<2||h<2)return NULL;
+    if(!a->ph.pixels||w<1||h<1)return NULL;
     const int W=(int)THEME_IMAGE_W,H=(int)THEME_IMAGE_H;
     uint8_t*out=malloc((size_t)W*(size_t)H*3u);if(!out)return NULL;
     float s=fmaxf((float)W/(float)w,(float)H/(float)h),ox=((float)w-(float)W/s)*.5f,oy=((float)h-(float)H/s)*.5f;
@@ -602,7 +637,7 @@ static bool photo_action(App*a,int id){
     if(id==A_PH_VIEW&&a->screen==FILE_INFO){
         int index=-1;for(int n=0;n<a->file_count;n++)if(!strcmp(a->files[n].path,a->fs_selected.path))index=n;
         if(index>=0)photo_open_folder(a,index);
-        else{const FileVolume*v=current_volume(a);if(!v)return true;a->ph.count=1;a->ph.at=0;a->ph.from_queue=false;PhotoItem*it=&a->ph.items[0];
+        else{const FileVolume*v=current_volume(a);if(!v)return true;a->ph.count=1;a->ph.at=0;a->ph.from_queue=false;PhotoItem*it=&a->ph.items[0];it->inode=a->fs_selected.inode;it->device_number=a->fs_selected.device_number;
             media_copy(it->name,sizeof(it->name),a->fs_selected.name);media_copy(it->volume,sizeof(it->volume),v->id);media_copy(it->path,sizeof(it->path),a->fs_selected.path);
             a->ph.back=a->screen;a->ph.bars=true;a->ph.info=a->ph.slideshow=false;photo_view_reset(a);a->ph.shown[0]=0;photo_load(a);screen(a,PHOTO_VIEW);}
         return true;

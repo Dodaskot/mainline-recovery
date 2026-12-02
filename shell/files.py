@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: MIT
 """User filesystem adapter for the existing Recovery file browser/editor.
 
-Existing mounted directories are exposed as volumes. No block device is opened
-and no filesystem is mounted, repaired, formatted, or remounted by this helper.
+User directories and removable UDisks2 filesystems share the volume model.
 All path traversal uses directory descriptors and O_NOFOLLOW. Symlinks may be
 inspected; following one is an explicit separate resolve operation.
 """
@@ -32,7 +31,7 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
-def volumes():
+def directory_volumes():
     home = Path.home().resolve()
     choices = [("home", "Home", home, True), ("root", "Linux filesystem", Path("/"), False)]
     user = __import__("pwd").getpwuid(os.getuid()).pw_name
@@ -61,12 +60,35 @@ def volumes():
     return result
 
 
-def volume(args, destination=False):
+def volume_inventory():
+    directories = directory_volumes()
+    try:
+        from udisks import UDisks
+        removable = UDisks().rows()
+    except (ImportError, ShellError) as error:
+        return directories, {"available": False, "reason": str(error)}
+    mounts = {v['mountpoint'] for v in removable if v['mounted']}
+    rows = [v for v in directories if v['id'] in ('home', 'root') or v['mountpoint'] not in mounts]
+    return rows + removable, {"available": True, "removable_filesystems": len(removable)}
+
+
+def volumes():
+    return volume_inventory()[0]
+
+
+def volume(args, destination=False, service=None):
     identifier = args.destination_volume if destination else args.volume
     expected = args.expected_destination_volume_token if destination else args.expected_volume_token
-    selected = next((v for v in volumes() if v["id"] == identifier), None)
+    if identifier.startswith('udisks-'):
+        from udisks import UDisks
+        rows = (service or UDisks()).rows()
+    else:
+        rows = directory_volumes()
+    selected = next((v for v in rows if v["id"] == identifier), None)
     require(selected is not None, "VOLUME_UNAVAILABLE", "Refresh the directory list")
     require(expected == selected["volume_token"], "VOLUME_CHANGED", "The directory identity changed; refresh it")
+    if service is None:
+        require(selected['mounted'], 'NOT_MOUNTED', 'Mount this volume before browsing files')
     return selected
 
 
@@ -83,6 +105,10 @@ def parent_fd(vol, path):
     parts = path_parts(path)
     fd = os.open(vol["mountpoint"], DIRECTORY)
     try:
+        if vol.get('mount_owner') == 'udisks2':
+            info = os.fstat(fd)
+            require([info.st_dev, info.st_ino] == vol['mount_identity'], 'VOLUME_CHANGED',
+                    'The mount changed before opening the directory')
         for part in parts[:-1]:
             child = os.open(part, DIRECTORY, dir_fd=fd)
             os.close(fd); fd = child
@@ -115,7 +141,7 @@ def entry(vol, path):
                 and info.st_uid == os.getuid() and (kind == "directory" or info.st_nlink == 1))
         return {"name": PurePosixPath(path).name or "/", "path": path, "type": kind,
                 "size": info.st_size, "mode": stat.S_IMODE(info.st_mode), "uid": info.st_uid,
-                "gid": info.st_gid, "nlink": info.st_nlink, "mtime_ns": info.st_mtime_ns,
+                "gid": info.st_gid, "device_number": info.st_dev, "inode": info.st_ino, "nlink": info.st_nlink, "mtime_ns": info.st_mtime_ns,
                 "entry_token": entry_identity(info),
                 "metadata_supported": meta, "metadata_reason": "" if meta else "Metadata changes are unavailable",
                 "link_target": os.readlink(name, dir_fd=parent) if kind == "symlink" else ""}
@@ -161,8 +187,17 @@ def write_all(fd, data):
 def execute(args):
     runtime_directory()
     if args.operation == "inventory":
-        return {"ok": True, "mode": "desktop", "operation": "inventory", "volumes": volumes(),
-                "capabilities": {"copy_directories": False, "mount": False, "format": False, "archives": False}}
+        rows, udisks = volume_inventory()
+        return {"ok": True, "mode": "desktop", "operation": "inventory", "volumes": rows,
+                "capabilities": {"copy_directories": False, "udisks2": udisks, "mount": any(v["mountable"] for v in rows), "format": False, "archives": False}}
+    if args.operation in ('mount', 'unmount'):
+        require(args.volume.startswith('udisks-'), 'MOUNT_UNAVAILABLE', 'Choose a removable UDisks2 filesystem')
+        from udisks import UDisks
+        service = UDisks()
+        selected = volume(args, service=service)
+        changed = service.change(selected, args.operation == 'mount', args.mode, args.confirm)
+        return {"ok": True, "mode": "desktop", "operation": args.operation, "volume": changed,
+                "volume_id": changed["id"], "volume_token": changed["volume_token"]}
     vol = volume(args)
     common = {"ok": True, "mode": "desktop", "operation": args.operation,
               "volume": vol, "volume_id": vol["id"], "volume_token": vol["volume_token"],
@@ -333,7 +368,7 @@ def main(argv=None):
     parser.add_argument("--desktop", action="store_true")
     # Compatibility with the existing UI's old prefix, not fixture behavior.
     parser.add_argument("--fixture", help=argparse.SUPPRESS)
-    parser.add_argument("operation", choices=("inventory", "list", "stat", "read", "write", "mkdir", "rename", "copy", "delete", "chmod", "chown", "resolve"))
+    parser.add_argument("operation", choices=("inventory", "mount", "unmount", "list", "stat", "read", "write", "mkdir", "rename", "copy", "delete", "chmod", "chown", "resolve"))
     for name in ("volume", "expected-volume-token", "destination-volume", "expected-destination-volume-token",
                  "expected-entry-token", "expected-sha256", "destination", "text-file", "uid", "gid"):
         parser.add_argument("--" + name, default="")

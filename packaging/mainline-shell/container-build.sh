@@ -15,12 +15,12 @@ debian|ubuntu|mobian)
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
     apt-get install -y --no-install-recommends build-essential pkg-config libwayland-dev libxkbcommon-dev libdrm-dev \
-        wayland-protocols python3 debhelper dpkg-dev git ca-certificates xz-utils \
+        wayland-protocols python3 debhelper dpkg-dev apt-utils gnupg git ca-certificates xz-utils \
         libegl1 libgles2 libglib2.0-bin sway desktop-file-utils
     ;;
 fedora)
     dnf -y install gcc make pkgconf-pkg-config wayland-devel libxkbcommon-devel libdrm-devel \
-        wayland-protocols-devel python3 rpm-build git tar xz findutils glib2 sway \
+        wayland-protocols-devel python3 rpm-build rpm-sign createrepo_c gnupg2 git tar xz findutils glib2 sway \
         libglvnd-egl libglvnd-gles desktop-file-utils
     ;;
 arch|archarm|manjaro|manjaro-arm)
@@ -39,7 +39,7 @@ arch|archarm|manjaro|manjaro-arm)
       *--disable-sandbox*) sandbox=--disable-sandbox ;;
     esac
     pacman -Syu --noconfirm --needed $sandbox base-devel git python python-gobject dbus wayland libxkbcommon \
-        wayland-protocols libdrm sway mesa libglvnd glib2 desktop-file-utils
+        wayland-protocols libdrm sway swaylock swayidle gtk3 gtk-layer-shell mesa libglvnd glib2 desktop-file-utils
     ;;
 *) echo "Unsupported build distribution: $ID" >&2; exit 1 ;;
 esac
@@ -58,15 +58,67 @@ fi
 # Validate desktop syntax and basic ELF loading using the installed distro tools.
 desktop-file-validate shell/session/mainline-shell.desktop shell/session/mainline-shell-session.desktop
 
-# Install into this disposable target system to resolve the actual runtime
-# dependencies. This validates package metadata, rather than only its archive shape.
+# Validate discovery through signed metadata using a throwaway CI key. Only
+# the public key is installed in this disposable target's consumer keyring.
+export GNUPGHOME
+GNUPGHOME=$(mktemp -d)
+gpg --batch --passphrase '' --quick-generate-key 'Mainline Shell CI repository' rsa3072 sign 1d
+fingerprint=$(gpg --batch --with-colons --list-keys | awk -F: '$1=="fpr"{print $10; exit}')
+repository=/build/ci-local-repository
+python3 packaging/mainline-shell/repository.py "/out/$target/packages.json" "$repository" "$fingerprint"
 case "$ID" in
-  debian|ubuntu|mobian) apt-get install -y --no-install-recommends /out/"$target"/*.deb ;;
-  fedora) dnf -y install /out/"$target"/*.rpm ;;
-  *) pacman -U --noconfirm /out/"$target"/*.pkg.tar.* ;;
+  debian|ubuntu|mobian)
+    install -m644 "$repository/mainline-shell.asc" /etc/apt/keyrings/mainline-shell-ci.asc
+    echo "deb [signed-by=/etc/apt/keyrings/mainline-shell-ci.asc] file://$repository ./" > /etc/apt/sources.list.d/mainline-shell-ci.list
+    apt-get update -qq
+    apt-get install -y --no-install-recommends mainline-shell
+    ;;
+  fedora)
+    rpm --import "$repository/mainline-shell.asc"
+    cat > /etc/yum.repos.d/mainline-shell-ci.repo <<EOF
+[mainline-shell-ci]
+name=Mainline Shell CI
+baseurl=file://$repository
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=file://$repository/mainline-shell.asc
+EOF
+    dnf -y install mainline-shell
+    ;;
+  *)
+    pacman-key --add "$repository/mainline-shell.asc"
+    pacman-key --lsign-key "$fingerprint"
+    cp /etc/pacman.conf /tmp/mainline-shell-ci-pacman.conf
+    cat >> /tmp/mainline-shell-ci-pacman.conf <<EOF
+
+[mainline-shell]
+SigLevel = Required DatabaseRequired
+Server = file://$repository
+EOF
+    pacman --config /tmp/mainline-shell-ci-pacman.conf -Sy --noconfirm $sandbox mainline-shell/mainline-shell
+    ;;
 esac
 /usr/bin/mainline-shell --help
-python3 -c 'from gi.repository import Gio; assert Gio.AppInfo is not None'
+python3 -c 'import gi; gi.require_version("GtkLayerShell", "0.1"); from gi.repository import Gio, GtkLayerShell; assert Gio.AppInfo and GtkLayerShell'
 python3 -B /usr/lib/mainline-shell/desktop.py --help
 python3 -B /usr/lib/mainline-shell/files.py --help
 python3 -B /usr/lib/mainline-shell/terminal.py --help
+test -r /usr/lib/mainline-shell/navigation.py
+desktop-file-validate /usr/share/wayland-sessions/mainline-shell.desktop
+case "$ID" in
+  debian|ubuntu|mobian) apt-get purge -y mainline-shell ;;
+  fedora) dnf -y remove --setopt=clean_requirements_on_remove=False mainline-shell ;;
+  *) pacman -R --noconfirm mainline-shell ;;
+esac
+test ! -e /usr/bin/mainline-shell
+test ! -e /usr/lib/mainline-shell/session-start
+test ! -e /usr/share/wayland-sessions/mainline-shell.desktop
+python3 - "$target" "$fingerprint" <<'PYRECEIPT'
+import json, pathlib, sys
+target, fingerprint = sys.argv[1:]
+receipt = {"target": target, "signing_key": fingerprint, "transport": "file",
+           "named_install": True, "signed_repository": True, "loaded_binary": True,
+           "session_entry_valid": True, "removed": True}
+(pathlib.Path('/out') / target / 'repository-test.json').write_text(json.dumps(receipt, indent=2) + '\n')
+PYRECEIPT

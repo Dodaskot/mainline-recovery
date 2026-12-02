@@ -9,6 +9,7 @@
 #include <xkbcommon/xkbcommon.h>
 #include <xkbcommon/xkbcommon-compose.h>
 #include <locale.h>
+#include "wayland_profile.h"
 #include "xdg-shell-client-protocol.h"
 #include "wlr-layer-shell-client-protocol.h"
 #include "wlr-foreign-toplevel-client-protocol.h"
@@ -69,7 +70,7 @@ typedef struct {
     int pid_fd;
 } ShellWayland;
 static ShellWayland shell_wl={.touch_id=-1,.pid_fd=-1};
-static volatile sig_atomic_t shell_wl_toggle;
+static volatile sig_atomic_t shell_wl_toggle, shell_wl_home;
 
 static bool shell_wl_is_ours(const ShellWlWindow *w){
     return !strcmp(w->app_id,"org.dodaskot.MainlineShell");
@@ -278,9 +279,11 @@ static void shell_wl_pointer_leave(void*data,struct wl_pointer*p,uint32_t serial
     w->pointer_inside=w->pointer_pressed=false;w->app->mouse_down=false;w->app->mouse_shown=false;cancel_pointer(w->app);w->app->pointer_requires_release=false;
 }
 static void shell_wl_pointer_motion(void*data,struct wl_pointer*p,uint32_t time,wl_fixed_t x,wl_fixed_t y){
+    profile_input();
     (void)data;(void)p;(void)time;shell_wl_pointer_location(wl_fixed_to_double(x),wl_fixed_to_double(y));
 }
 static void shell_wl_pointer_button(void*data,struct wl_pointer*p,uint32_t serial,uint32_t time,uint32_t button,uint32_t state){
+    profile_input();
     (void)data;(void)p;(void)serial;(void)time;ShellWayland*w=&shell_wl;App*a=w->app;a->now=milliseconds();
     int x,y;bool inside=shell_wl_position(w->pointer_x,w->pointer_y,&x,&y);
     if(button==BTN_LEFT){
@@ -292,6 +295,7 @@ static void shell_wl_pointer_button(void*data,struct wl_pointer*p,uint32_t seria
     }else if((button==BTN_RIGHT||button==BTN_SIDE)&&state==WL_POINTER_BUTTON_STATE_PRESSED&&inside)tap_action(a,A_NAV_BACK);
 }
 static void shell_wl_pointer_axis(void*data,struct wl_pointer*p,uint32_t time,uint32_t axis,wl_fixed_t value){
+    profile_input();
     (void)data;(void)p;(void)time;if(axis!=WL_POINTER_AXIS_VERTICAL_SCROLL)return;
     shell_wl.axis+=wl_fixed_to_double(value)/10.;
     int notches=(int)shell_wl.axis;if(notches){shell_wl.axis-=notches;mouse_wheel(shell_wl.app,-notches);}
@@ -301,6 +305,7 @@ static const struct wl_pointer_listener shell_wl_pointer_listener={
     .button=shell_wl_pointer_button,.axis=shell_wl_pointer_axis
 };
 static void shell_wl_touch_down(void*data,struct wl_touch*t,uint32_t serial,uint32_t time,struct wl_surface*surface,int32_t id,wl_fixed_t x,wl_fixed_t y){
+    profile_input();
     (void)data;(void)t;(void)serial;(void)time;(void)surface;ShellWayland*w=&shell_wl;App*a=w->app;
     w->touch_count++;
     if(w->touch_count>1||a->mouse_down){
@@ -310,6 +315,7 @@ static void shell_wl_touch_down(void*data,struct wl_touch*t,uint32_t serial,uint
     w->touch_id=id;w->touch_x=px;w->touch_y=py;a->now=milliseconds();a->touch_seen=true;a->mouse_shown=false;pointer(a,true,px,py,a->now);
 }
 static void shell_wl_touch_up(void*data,struct wl_touch*t,uint32_t serial,uint32_t time,int32_t id){
+    profile_input();
     (void)data;(void)t;(void)serial;(void)time;ShellWayland*w=&shell_wl;App*a=w->app;
     if(w->touch_count)w->touch_count--;
     if(w->touch_id==id&&!w->touch_blocked){
@@ -318,6 +324,7 @@ static void shell_wl_touch_up(void*data,struct wl_touch*t,uint32_t serial,uint32
     if(!w->touch_count){w->touch_blocked=false;w->touch_id=-1;a->pointer_requires_release=false;}
 }
 static void shell_wl_touch_motion(void*data,struct wl_touch*t,uint32_t time,int32_t id,wl_fixed_t x,wl_fixed_t y){
+    profile_input();
     (void)data;(void)t;(void)time;ShellWayland*w=&shell_wl;if(w->touch_id!=id||w->touch_blocked)return;
     shell_wl_position(wl_fixed_to_double(x),wl_fixed_to_double(y),&w->touch_x,&w->touch_y);
     w->app->now=milliseconds();pointer(w->app,true,w->touch_x,w->touch_y,w->app->now);
@@ -333,6 +340,13 @@ static const struct wl_touch_listener shell_wl_touch_listener={
 
 static void shell_wl_key_text(uint32_t key,bool pressed){
     ShellWayland*w=&shell_wl;App*a=w->app;a->now=milliseconds();a->last_activity=a->now;
+    if(desktop_apps_visible(a)){
+        if(key==KEY_BACKSPACE){if(pressed)action(a,A_KB_BACKSPACE);return;}
+        if((key==KEY_ENTER||key==KEY_KPENTER)&&desktop_state.query[0]&&a->focus<0){
+            if(pressed&&desktop_state.count&&!desktop_state.pid)action(a,D_APP);
+            return;
+        }
+    }
     if(!pressed){if(!hw_modifier(key))key_event(a,key,0);return;}
     if(hw_modifier(key)||key==KEY_CAPSLOCK)return;
     if(key==KEY_F12){tap_action(a,A_NAV_HOME);return;}
@@ -358,6 +372,11 @@ static void shell_wl_key_text(uint32_t key,bool pressed){
         if(alt)terminal_queue(a,"\033",1);
         terminal_queue(a,bytes,(size_t)n);a->dirty=true;return;
     }
+    if(!ctrl&&!alt&&desktop_apps_visible(a)&&n>0&&n<(int)sizeof(bytes)){
+        const char *part=bytes;
+        while(*part)desktop_search_append(a,utf8_next(&part));
+        return;
+    }
     if(!ctrl&&!alt&&cp>=32&&(a->kb_drawn||(a->screen==WEB_BROWSER&&a->web_mode))){
         hw_type_character(a,cp);a->dirty=true;return;
     }
@@ -381,6 +400,7 @@ static void shell_wl_keyboard_leave(void*data,struct wl_keyboard*k,uint32_t seri
     (void)data;(void)k;(void)serial;(void)s;shell_wl.repeat_at=0;shell_wl.app->hw_mods=0;if(shell_wl.compose)xkb_compose_state_reset(shell_wl.compose);
 }
 static void shell_wl_keyboard_key(void*data,struct wl_keyboard*k,uint32_t serial,uint32_t time,uint32_t key,uint32_t state){
+    profile_input();
     (void)data;(void)k;(void)serial;(void)time;ShellWayland*w=&shell_wl;bool pressed=state==WL_KEYBOARD_KEY_STATE_PRESSED;
     shell_wl_key_text(key,pressed);
     if(pressed&&w->keymap&&w->repeat_rate>0&&xkb_keymap_key_repeats(w->keymap,key+8)){w->repeat_key=key;w->repeat_at=milliseconds()+(unsigned)w->repeat_delay;}
@@ -416,6 +436,10 @@ static const struct xdg_wm_base_listener shell_wl_wm_listener={.ping=shell_wl_wm
 static void shell_wl_global(void*data,struct wl_registry*r,uint32_t name,const char*interface,uint32_t version){
     (void)data;ShellWayland*w=&shell_wl;
     if(!strcmp(interface,wl_compositor_interface.name)&&!w->compositor){w->compositor_name=name;w->compositor_version=version<4?version:4;w->compositor=wl_registry_bind(r,name,&wl_compositor_interface,w->compositor_version);}
+    else if(shell_profile.enabled&&!strcmp(interface,wp_presentation_interface.name)&&!shell_profile.presentation){
+        shell_profile.presentation=wl_registry_bind(r,name,&wp_presentation_interface,1);
+        wp_presentation_add_listener(shell_profile.presentation,&profile_listener,NULL);
+    }
     else if(!strcmp(interface,wl_shm_interface.name)&&!w->shm){w->shm_name=name;w->shm=wl_registry_bind(r,name,&wl_shm_interface,1);}
     else if(!strcmp(interface,wl_output_interface.name)){
         for(int n=0;n<MS_WL_OUTPUTS;n++)if(!w->outputs[n].handle){
@@ -474,6 +498,7 @@ static const struct zwlr_layer_surface_v1_listener shell_wl_layer_listener={.con
 
 static bool shell_wl_open(App*a,bool layer){
     ShellWayland*w=&shell_wl;w->app=a;w->width=540;w->height=1200;w->scale=1;w->repeat_rate=25;w->repeat_delay=500;w->touch_id=-1;w->pid_fd=-1;
+    const char*profile=getenv("MAINLINE_SHELL_PROFILE");shell_profile.enabled=profile&&!strcmp(profile,"1");
     const char*size=getenv("MAINLINE_SHELL_SIZE");int sw,sh;
     if(size&&sscanf(size,"%dx%d",&sw,&sh)==2&&!shell_wl_size(sw,sh))return false;
     if(!shell_wl_size(w->width,w->height))return false;
@@ -521,15 +546,22 @@ static bool shell_wl_present(App*a){
     ShellWayland*w=&shell_wl;
     if(!w->configured||!w->ready||w->frame)return true;
     ShellWlBuffer*b=shell_wl_buffer();if(!b){a->dirty=true;return errno==EAGAIN;}
-    const uint32_t*pixels=a->pixels;
+    uint64_t start_ns=shell_profile.enabled?profile_now(CLOCK_MONOTONIC):0,read_ns=start_ns,copy_ns=start_ns;
+    const uint32_t*pixels=a->pixels;size_t stride=NW;
     if(gg_mode&&gg.ready){
         if(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT)){
-            if(!gg.dense)gg.dense=malloc((size_t)NW*NH*sizeof(uint32_t));
-            if(gg.dense){for(int y=0;y<NH;y++)memcpy(gg.dense+(size_t)y*NW,gg.out+(size_t)y*GG_STRIDE,(size_t)NW*sizeof(uint32_t));pixels=gg.dense;gg_synced=true;}
-            else{gg_client_stop(true);render(a);pixels=a->pixels;}
+            if(start_ns)read_ns=profile_now(CLOCK_MONOTONIC);
+            pixels=gg.out;stride=GG_STRIDE;gg_synced=true;
         }else{fprintf(stderr,"mainline-shell: GPU helper failed; CPU material fallback\n");render(a);pixels=a->pixels;}
     }
-    if(!compose_native_from(pixels,b->pixels,b->width,b->height,w->vx*w->scale,w->vy*w->scale,w->vw*w->scale,w->vh*w->scale))return false;
+    if(start_ns)copy_ns=profile_now(CLOCK_MONOTONIC);
+    if(!compose_native_stride(pixels,stride,b->pixels,b->width,b->height,w->vx*w->scale,w->vy*w->scale,w->vw*w->scale,w->vh*w->scale))return false;
+    if(start_ns){
+        uint64_t composed=profile_now(CLOCK_MONOTONIC);
+        fprintf(stderr,"shell-profile submit frame=%u draw_us=%" PRIu64 " helper_us=%" PRIu64 " copy_us=%" PRIu64 " compose_us=%" PRIu64 "\n",
+            w->submitted+1,(start_ns-shell_profile.draw_ns)/1000,(read_ns-start_ns)/1000,(copy_ns-read_ns)/1000,(composed-copy_ns)/1000);
+        profile_commit(w->surface,w->submitted+1);
+    }
     w->frame=wl_surface_frame(w->surface);wl_callback_add_listener(w->frame,&shell_wl_frame_listener,w);
     if(w->compositor_version>=3)wl_surface_set_buffer_scale(w->surface,w->scale);
     wl_surface_attach(w->surface,b->buffer,0,0);
@@ -538,7 +570,10 @@ static bool shell_wl_present(App*a){
     b->busy=true;w->ready=false;wl_surface_commit(w->surface);w->submitted++;
     int rc=wl_display_flush(w->display);return rc>=0||errno==EAGAIN;
 }
-static void shell_wl_signal(int sig){(void)sig;shell_wl_toggle=1;}
+static void shell_wl_signal(int sig){
+    if(sig==SIGUSR2)shell_wl_home=1;
+    else shell_wl_toggle=1;
+}
 static bool shell_wl_paths(App*a){
     const char*runtime=getenv("XDG_RUNTIME_DIR");struct stat st;
     if(!runtime||runtime[0]!='/'||lstat(runtime,&st)<0||!S_ISDIR(st.st_mode)||st.st_uid!=geteuid()||(st.st_mode&0077)){
@@ -549,6 +584,7 @@ static bool shell_wl_paths(App*a){
     if(lib[0]!='/'){fprintf(stderr,"mainline-shell: MAINLINE_SHELL_LIBDIR must be absolute\n");return false;}
     if(!strcmp(a->filesystem_helper,"/opt/a22x-recovery/filesystem.py"))snprintf(a->filesystem_helper,sizeof(a->filesystem_helper),"%s/files.py",lib);
     if(!strcmp(a->terminal_helper,"/opt/a22x-recovery/terminal.py"))snprintf(a->terminal_helper,sizeof(a->terminal_helper),"%s/terminal.py",lib);
+    if(snprintf(desktop_theme_helper,sizeof(desktop_theme_helper),"%s/theme_store.py",lib)>=(int)sizeof(desktop_theme_helper))return false;
     if(!desktop_helper_path[0]){const char*helper=getenv("MAINLINE_SHELL_HELPER");if(helper&&*helper)copy(desktop_helper_path,sizeof(desktop_helper_path),helper);else snprintf(desktop_helper_path,sizeof(desktop_helper_path),"%s/desktop.py",lib);}
     if(desktop_helper_path[0]!='/'){fprintf(stderr,"mainline-shell: desktop helper path must be absolute\n");return false;}
     /* Runtime helpers only receive the unprivileged desktop adapters. */
@@ -572,6 +608,7 @@ static void shell_wl_close(void){
     if(w->layer_shell){if(w->layer_version>=3)zwlr_layer_shell_v1_destroy(w->layer_shell);else wl_proxy_destroy((struct wl_proxy*)w->layer_shell);}
     if(w->wm)xdg_wm_base_destroy(w->wm);
     if(w->shm)wl_shm_destroy(w->shm);
+    profile_close();
     if(w->compositor)wl_compositor_destroy(w->compositor);
     for(int n=0;n<MS_WL_OUTPUTS;n++)if(w->outputs[n].handle)wl_output_destroy(w->outputs[n].handle);
     if(w->registry)wl_registry_destroy(w->registry);
@@ -590,6 +627,7 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
     if(!shell_wl_open(a,layer)){desktop_shutdown(a);shell_wl_close();return 1;}
     ShellWayland*w=&shell_wl;
     if(layer){
+        signal(SIGUSR2,shell_wl_signal);
         snprintf(w->pid_path,sizeof(w->pid_path),"%s/shell.pid",a->workdir);
         w->pid_fd=open(w->pid_path,O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600);
         struct stat st;
@@ -606,11 +644,16 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
     }else fprintf(stderr,"mainline-shell: CPU material (GPU helper disabled or unavailable)\n");
     signal(SIGINT,on_signal);signal(SIGTERM,on_signal);signal(SIGUSR1,shell_wl_signal);
     a->screen=HOME;a->dirty=true;a->now=milliseconds();a->last_activity=a->now;
-    a->tr.from=malloc((size_t)NW*NH*sizeof(uint32_t));a->tr.to=malloc((size_t)NW*NH*sizeof(uint32_t));a->animate=a->tr.from&&a->tr.to;
+    a->tr.from=malloc((size_t)NW*NH*sizeof(uint32_t));a->tr.to=malloc((size_t)NW*NH*sizeof(uint32_t));a->animate=a->animation!=ANIM_OFF&&a->tr.from&&a->tr.to;
+    notices.session=layer&&getenv("MAINLINE_SHELL_NOTIFICATIONS_SOCKET");
+    controls_start(a);
     uint64_t began=a->now;int rc=0;
     while(a->running&&!w->closed&&!stop_signal){
         a->now=milliseconds();
         if(smoke_frames&&a->now-began>20000u){fprintf(stderr,"mainline-shell: smoke timeout, submitted=%u callbacks=%u\n",w->submitted,w->callbacks);rc=1;break;}
+        if(shell_wl_home){
+            shell_wl_home=0;wayland_home_hide();tap_action(a,A_NAV_HOME);a->dirty=true;
+        }
         if(shell_wl_toggle){
             shell_wl_toggle=0;
             if(w->layer_surface&&w->layer_version>=2){
@@ -619,7 +662,7 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
             }
             tap_action(a,A_NAV_HOME);a->dirty=true;
         }
-        desktop_tick(a);poll_job(a);terminal_pump(a);tick_inertia(a,a->now);
+        notices_tick(a);controls_tick(a);desktop_tick(a);poll_job(a);photo_pump(a);terminal_pump(a);tick_inertia(a,a->now);
         if(w->repeat_at&&a->now>=w->repeat_at){shell_wl_key_text(w->repeat_key,true);w->repeat_at=a->now+(unsigned)(1000/(w->repeat_rate?w->repeat_rate:25));}
         if(a->nav_settle_end){if(a->now>=a->nav_settle_end)a->nav_settle_end=0;a->dirty=true;}
         if(a->kb_bubble_until){if(a->now>=a->kb_bubble_until){a->kb_bubble_until=0;a->kb_bubble_cp=0;}a->dirty=true;}
@@ -630,6 +673,7 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
         {int minute=(int)(time(NULL)/60);if(minute!=a->clock_minute){a->clock_minute=minute;a->dirty=true;}}
         if(smoke_frames&&w->submitted<smoke_frames)a->dirty=true;
         if(w->configured&&w->ready&&!w->frame&&a->dirty){
+            if(shell_profile.enabled)shell_profile.draw_ns=profile_now(CLOCK_MONOTONIC);
             if(a->tr.armed)transition_start(a);
             if(!a->tr.active||!transition_frame(a,a->now))render(a);
             if(!shell_wl_present(a)){rc=1;break;}
@@ -641,7 +685,7 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
     }
     if(smoke_frames)printf("{\"ok\":%s,\"backend\":\"%s\",\"submitted\":%u,\"frame_callbacks\":%u,\"buffer_releases\":%u,\"buffer_scale\":%d,\"windows\":%d,\"gpu\":%s}\n",
         !rc&&w->callbacks>=smoke_frames?"true":"false",w->layer_surface?"layer-shell":"xdg-shell",w->submitted,w->callbacks,w->released,w->scale,wayland_window_count(),gg.ready?"true":"false");
-    gg_client_stop(false);desktop_shutdown(a);shell_wl_close();
+    notices_disconnect();photo_stop_decoder(a);controls_stop();gg_client_stop(false);desktop_shutdown(a);shell_wl_close();
     free(a->tr.from);free(a->tr.to);a->tr.from=a->tr.to=NULL;
     return rc;
 }

@@ -47,7 +47,7 @@ typedef struct {
 _Static_assert(sizeof(ThemeFileHeader)==420,"the layout is shared with HEADER in themes.py");
 
 typedef struct {
-    ThemeFileHeader header;Theme theme;TerminalScheme scheme;uint8_t *thumb;char path[192];
+    ThemeFileHeader header;Theme theme;TerminalScheme scheme;uint8_t *thumb;char path[4096];
     size_t pictures;  /* the size of its pictures block (THEME_FLAG_PICTURES), 0 without */
 } ThemeFile;
 static ThemeFile theme_files[THEME_FILE_MAX];
@@ -113,9 +113,10 @@ static void theme_files_scan(void){
     for(unsigned int n=0;n<theme_file_count;n++)free(theme_files[n].thumb);
     memset(theme_files,0,sizeof(theme_files));theme_file_count=0;theme_files_hidden=false;theme_files_generation++;
     for(unsigned int folder=0;folder<2;folder++){
+        if(!theme_folders[folder])continue;
         struct dirent**names=NULL;int count=scandir(theme_folders[folder],&names,NULL,theme_file_order);
         for(int n=0;n<count;n++){
-            const char*name=names[n]->d_name;char path[192],note[192];
+            const char*name=names[n]->d_name;char path[4096],note[4096];
             if(theme_file_suffix(name,".hidden"))theme_files_hidden=true;
             if(theme_file_suffix(name,".theme")&&snprintf(path,sizeof(path),"%s/%s",theme_folders[folder],name)<(int)sizeof(path)){
                 /* A theme of the image that was removed stays away until it is asked back. */

@@ -5,14 +5,11 @@ file browser/editor and PTY model from Mainline Recovery. It is a new user
 session target in the same source tree. The recovery image remains a separate
 build target.
 
-This first port is **not a complete Plasma Mobile replacement**. The baseline
-inventory contains 101 screens. All remain tracked in the source and in the
-[component register](../docs/mainline-shell-components.json): 13 visual pages
-can be reused, 28 need desktop adapters, and 60 belong to recovery/maintenance
-workflows. These are migration categories, not a count of fully qualified
-end-user features.
+The migration register covers 101 screens. It identifies 13 reusable pages,
+28 pages that need desktop adapters and 60 maintenance screens. Each entry
+tracks the available desktop evidence. [Component register](../docs/mainline-shell-components.json)
 
-## What the first port implements
+## Desktop features in the working tree
 
 - A real `xdg-shell` client for testing inside an existing Wayland desktop and a
   `wlr-layer-shell` desktop surface for the separate session.
@@ -21,7 +18,7 @@ end-user features.
 - The existing renderer and public Graphite, Daylight, Aurora and AMOLED themes.
   The existing surfaceless EGL/GLES helper runs without recovery DRM or module
   setup. GPU output currently reaches Wayland through a CPU-visible SHM copy.
-- A paginated XDG application launcher using GIO. Desktop `Exec=` is not parsed
+- A searchable, paginated XDG application launcher using GIO. Desktop `Exec=` is not parsed
   as shell code by this project.
 - Real external-window listing, activation and closing on compositors that
   implement `wlr-foreign-toplevel-management`, with stable window IDs.
@@ -32,9 +29,13 @@ end-user features.
 - The existing terminal UI and supervisor, now with `--mode desktop`: current
   user shell, private IPC, bounded output ring, PTY resize and descendant
   cleanup, without a recovery storage lease.
-- Existing images/videos can open in the host's default applications. The
-  embedded recovery media engine and browser are retained in source; their
-  native desktop backends are separate pending work.
+- The shared photo viewer decodes files from the selected directory, supports
+  zoom and rotation and saves an image as wallpaper. The theme editor and
+  importer use the current user's XDG configuration. Other media formats use
+  the host's default applications.
+- Quick Settings reads NetworkManager, BlueZ, UPower and WirePlumber state and
+  sends supported control changes to the corresponding service. The file
+  browser uses UDisks2 for removable volumes.
 - Optional session locking through the installed compositor-aware `swaylock`.
   The recovery password screen is not presented as a secure desktop lock.
 - An isolated Sway session entry and native package recipes for DEB, RPM and
@@ -44,6 +45,12 @@ end-user features.
 The inherited internal keyboard works in the shell's own editor/terminal. It
 is not yet a system keyboard for other GTK/Qt programs. Existing internal
 recent-page cards and external toplevel windows are different data sources.
+
+## Native packages
+
+The 0.1.0 preview is available through signed APT, DNF and pacman channels.
+The readiness matrix identifies the tested targets and the capabilities added
+after that release. [Installation instructions](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages) · [Verification matrix](../docs/mainline-shell-readiness.uk.md)
 
 ## Build and run
 

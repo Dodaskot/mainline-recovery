@@ -16,12 +16,13 @@ The **Mainline Shell (Development)** entry in your login screen starts the
 separate session. Installing the package adds that entry; it does not select
 it, change automatic login, or replace your current desktop.
 
-The development session has a bottom workspace bar: **Home** shows the shell,
-and **Apps** shows external applications. Keyboard shortcuts are **Super+H**
-(Home), **Super+A** (Apps), **Super+Tab** (next application),
-**Super+Shift+Tab** (previous), **Super+F** (fullscreen), and **Super+Return**
-(an external Foot terminal, if installed). A fullscreen application can hide
-the bar; **Super+F** returns it to the normal layout.
+External applications open on the Apps workspace. Tap the bottom Home handle
+or drag upward from it to return from a fullscreen application. On a
+touchpad, swipe up with three fingers for Home or sideways to switch
+applications. **Super+H** goes Home, **Super+A** opens Apps, **Super+Tab** and
+**Super+Shift+Tab** cycle applications, and **Super+F** toggles fullscreen.
+**Super+L** locks the session. A dedicated login also starts the five-minute
+idle lock and requests a lock before sleep through swayidle and swaylock.
 
 ## Package formats and installation
 
@@ -37,12 +38,13 @@ These show the native package-manager syntax. Use the actual file name of a
 release asset for your distribution and architecture. A file built on
 Arch is not a Debian or Fedora binary merely because it was rewrapped.
 
-There is currently no Mainline Shell APT/DNF/pacman repository configured by
-this project and no claim that `apt install mainline-shell` or
-`pacman -S mainline-shell` works from default distribution repositories.
-The AUR recipe in `aur/` is prepared for `mainline-shell-git`; it is not
-published to AUR by being present on GitHub, so `yay -S mainline-shell-git`
-must not be advertised as available until the AUR publication is verified.
+For installation by package name, configure the signed repository for the
+exact target distribution and architecture. The package channel lists the signing
+fingerprint, repository URLs and consumer configuration. [Signed package channel](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages)
+
+The AUR recipe for
+`mainline-shell-git` is in `aur/`. AUR publication and installation through
+`yay` have their own verification step.
 
 ## Build and stage
 
@@ -104,18 +106,36 @@ do not establish an openSUSE qualification for Mainline Shell.
 
 ## Package repositories and updates
 
-A future named-package repository requires hosted metadata and signing:
-APT Packages/Release/InRelease, pacman repository databases and package
-signatures, or DNF repodata and RPM signatures. GitHub source publication
-alone provides none of these. CI publishes a clearly marked prerelease with
-native package files only after
-all required native builds and the separate desktop-policy/input regression
-job succeed. The regression job exercises the real user PTY, staged file
-transactions and Wayland input callbacks without connecting to a compositor
-or opening devices. The initial publication of the feature branch
-is a release request. Later branch commits publish only when their commit
-message contains `[shell-release]`; ordinary changes run build checks. Explicit
-`shell-v*` tags and manual dispatch with `publish=true` can also request a
-prerelease. Branch release tags include the source version and commit prefix,
-for example `shell-v0.1.0-preview-1234abcd`. Existing release assets are never
-replaced. Package-manager repositories and AUR remain separate publication work.
+The native build produces a per-target `packages.json` with package sizes and
+SHA-256 hashes. Build one repository snapshot per target using the full
+fingerprint of your OpenPGP signing key and a new output directory.
+
+```sh
+python3 packaging/mainline-shell/repository.py /path/to/target/packages.json /path/to/new/repository "$SIGNING_FINGERPRINT"
+```
+
+The generator verifies the original package hashes. For APT it produces a
+flat repository with Packages, Packages.gz, Release, Release.gpg and InRelease.
+For DNF it signs the RPMs and repomd.xml. For pacman it creates signed
+packages and a signed mainline-shell database. Publish all files together,
+preserving the pacman database aliases. Distribute the signing fingerprint
+through an independently trusted channel.
+
+CI uses a temporary key per build to install `mainline-shell` by name from the
+signed repository inside the target container. It loads the binary, checks the
+installed desktop session entry and navigation libraries, removes the package,
+and records the result in `repository-test.json`. The regression job exercises
+the user PTY, staged files, desktop controls and headless Sway session.
+
+Every release contains the scoped source archive, native packages,
+`packages.json` and SHA256SUMS. The collector checks the complete target
+matrix, file digests and the contents of every target's source archive against
+the source commit. A `shell-v*` tag, explicit manual dispatch, initial branch
+publication, or commit containing `[shell-release]` requests a prerelease after
+the required checks pass.
+
+To stage the public consumer workflow on a package-channel checkout, run
+`sh packaging/mainline-shell/channel/stage.sh /path/to/channel-checkout`.
+Each target installs by name over anonymous HTTPS and validates the package.
+On a version change the previous release installs from its immutable channel
+commit, then upgrades through the current public repository.

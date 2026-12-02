@@ -1,0 +1,59 @@
+{
+  "include": [
+    {
+      "target": "debian-13-amd64",
+      "runner": "ubuntu-24.04",
+      "image": "debian:trixie"
+    },
+    {
+      "target": "debian-13-arm64",
+      "runner": "ubuntu-24.04-arm",
+      "image": "debian:trixie"
+    },
+    {
+      "target": "mobian-13-arm64",
+      "runner": "ubuntu-24.04-arm",
+      "image": "debian:trixie"
+    },
+    {
+      "target": "ubuntu-24.04-amd64",
+      "runner": "ubuntu-24.04",
+      "image": "ubuntu:24.04"
+    },
+    {
+      "target": "ubuntu-24.04-arm64",
+      "runner": "ubuntu-24.04-arm",
+      "image": "ubuntu:24.04"
+    },
+    {
+      "target": "ubuntu-26.04-arm64",
+      "runner": "ubuntu-24.04-arm",
+      "image": "ubuntu:26.04"
+    },
+    {
+      "target": "fedora-45-amd64",
+      "runner": "ubuntu-24.04",
+      "image": "registry.fedoraproject.org/fedora:45"
+    },
+    {
+      "target": "fedora-45-arm64",
+      "runner": "ubuntu-24.04-arm",
+      "image": "registry.fedoraproject.org/fedora:45"
+    },
+    {
+      "target": "archlinux-amd64",
+      "runner": "ubuntu-24.04",
+      "image": "archlinux:base-devel"
+    },
+    {
+      "target": "archlinuxarm-arm64",
+      "runner": "ubuntu-24.04-arm",
+      "rootfs": "archlinuxarm"
+    },
+    {
+      "target": "manjaro-arm64",
+      "runner": "ubuntu-24.04-arm",
+      "rootfs": "manjaro"
+    }
+  ]
+}

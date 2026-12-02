@@ -91,7 +91,7 @@ static void qs_status_line(App*a){
     /* Windows 7's look: its tray, as over every page (2026-11-29, the owner: no recovery's name at the top); only
        drawn here, the panel's own buttons answer */
     if(w7_on()){int buttons=a->button_count;w7_tray(a);a->button_count=buttons;return;}
-    icon(a,A_OS,30,28,30,ORANGE);text(a,70,32,0,MUTED,"Mainline Recovery");bt_status(a,70+text_width("Mainline Recovery",0));
+    icon(a,A_OS,30,28,30,ORANGE);text(a,70,32,0,MUTED,status_brand_name());bt_status(a,70+text_width(status_brand_name(),0));
     char now[16],date[96];clock_text(a,now,sizeof(now),date,sizeof(date));int clock_w=text_width(now,1);text(a,CW-32-clock_w,27,1,TEXT,now);
     (void)wifi_status(a,battery_status(a,CW-32-clock_w-20));
 }
@@ -179,13 +179,24 @@ static void render_shade(App*a){
     surface(a,(Rect){CW-98,96,66,66},33,PANEL,A_QS_GEAR);icon(a,ICON_GEAR,CW-86,108,42,TEXT);register_button(a,(Rect){CW-104,90,78,78},A_QS_GEAR,true,0);
     char status[96];
     const char*wifi=!a->wifi_known?"Wi-Fi":(a->wifi_connected&&a->wifi_ssid[0]?a->wifi_ssid:(a->wifi_on?tr("Not connected"):tr("Off")));
+#ifdef MAINLINE_SHELL
+    if(desktop_mode && !a->wifi_available)wifi=tr("Unavailable");
+#endif
     qs_big_tile(a,(Rect){28,QS_TOP,324,132},ICON_WIFI,a->wifi_connected?2:(a->wifi_known&&a->wifi_on?1:0),"Wi-Fi",wifi,A_QS_WIFI);
     bt_tile_status(a,status,sizeof(status));
     qs_big_tile(a,(Rect){368,QS_TOP,324,132},ICON_BLUETOOTH,bt_tile_level(a),"Bluetooth",status,A_QS_BT);
     int y=QS_TOP+148;
     /* Four in the row: the browser joined them (2026-11-22, the owner), lit while its engine runs. */
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)qs_small_tile(a,(Rect){28,y,154,128},ICON_CLOCK,false,"History",D_NOTIFICATIONS);
+    else
+#endif
     qs_small_tile(a,(Rect){28,y,154,128},ICON_TORCH,a->torch_on,"Flashlight",A_QS_TORCH);
-    qs_small_tile(a,(Rect){198,y,154,128},a->sound_available&&a->sound_volume==0?ICON_MUTE:ICON_SPEAKER,false,"Sound",A_QS_SOUND);
+    bool muted=a->sound_available&&a->sound_volume==0;
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)muted=desktop_sound_muted();
+#endif
+    qs_small_tile(a,(Rect){198,y,154,128},muted?ICON_MUTE:ICON_SPEAKER,false,"Sound",A_QS_SOUND);
     qs_small_tile(a,(Rect){368,y,154,128},ICON_BROWSER,a->web_fd>=0,"Browser",A_QS_BROWSER);
     /* the Terminal where Settings stood: the gear above already opens them (#20, 2026-11-29) */
     qs_small_tile(a,(Rect){538,y,154,128},ICON_LINUX,terminal_session_open(a),"Terminal",A_QS_TERMINAL);
@@ -229,6 +240,9 @@ static int qs_button_at(const App*a,int x,int y){
 static unsigned int qs_slider_percent(int x){if(x<=76)return 0;if(x>=644)return 100;return (unsigned int)((x-76)*100+284)/568u;}
 static void qs_slide(App*a,int x,bool done){
     unsigned int p=qs_slider_percent(x);
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){desktop_shade_slide(a,p,done);return;}
+#endif
     switch(a->qs.slider){
     case QS_SLIDER_BRIGHTNESS:{unsigned int percent=p<1?1:p;a->display_preview_percent=percent;
         /* the light follows the finger, a value written once (#21: the same one again and again while it rested) */
@@ -242,6 +256,9 @@ static void qs_slide(App*a,int x,bool done){
     a->dirty=true;
 }
 static void qs_tap(App*a,int id){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){desktop_shade_tap(a,id);return;}
+#endif
     switch(id){
     case A_QS_WIFI:qs_close(a);if(nav_page(a)!=WIFI)tap_action(a,A_WIFI);break;
     case A_QS_BT:bt_tile_toggle(a);break;

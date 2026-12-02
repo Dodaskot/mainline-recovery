@@ -49,6 +49,10 @@ class OwnedSessionTest(unittest.TestCase):
         self.env.start()
         self.home_patch = mock.patch.object(files.Path, 'home', return_value=self.home)
         self.home_patch.start()
+        # These tests cover ordinary directories; the UDisks suite starts its own bus.
+        disks_patch = mock.patch('udisks.UDisks', side_effect=common.ShellError('UDISKS_UNAVAILABLE', 'test'))
+        disks_patch.start()
+        self.addCleanup(disks_patch.stop)
         self.addCleanup(self.temporary.cleanup)
         self.addCleanup(self.env.stop)
         self.addCleanup(self.home_patch.stop)
@@ -302,6 +306,38 @@ class OwnedSessionTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertFalse(value['ok'])
         self.assertEqual(value['error']['code'], 'GIO_UNAVAILABLE')
+
+    def test_launcher_search_and_launch_with_real_gio(self):
+        parser = os.environ.get('MAINLINE_SHELL_TEST_PARSER')
+        if not parser:
+            self.skipTest('run via run_desktop_policy.py for the C UI and Wayland adapter')
+        entries = self.base / 'share' / 'applications'
+        entries.mkdir(parents=True)
+        def entry(identifier, name, extra=''):
+            path = entries / (identifier + '.desktop')
+            marker = self.base / (identifier + '.launched')
+            path.write_text(f'[Desktop Entry]\nType=Application\nName={name}\n'
+                            f'Exec=/usr/bin/touch {marker}\n{extra}', encoding='utf-8')
+        for i in range(512):
+            entry(f'org.test.Tool{i:03}', f'Application {i:03}')
+        for i in range(11):
+            entry(f'org.test.Note{i:02}', f'Zeta {i:02}', 'Keywords=Notes;Straße;Музика;\n')
+        entry('org.test.Hidden', 'Notes hidden', 'NoDisplay=true\n')
+        env = dict(os.environ, XDG_DATA_HOME=str(entries.parent), XDG_DATA_DIRS=str(self.base / 'empty'),
+                   XDG_CACHE_HOME=str(self.base / 'cache'), XDG_CURRENT_DESKTOP='Mainline',
+                   HOME=str(self.home), MAINLINE_SHELL_SESSION='0', DBUS_SESSION_BUS_ADDRESS='disabled:')
+        helper = str(ROOT / 'shell' / 'desktop.py')
+        command = [sys.executable, '-B', helper, 'catalog', '--query=STRASSE МУЗИКА', '--page=100', '--limit=8']
+        page = json.loads(subprocess.check_output(command, env=env, text=True))
+        self.assertEqual((page['total'], page['matched'], page['page']), (523, 11, 1))
+        self.assertEqual(len(page['apps']), 3)
+        subprocess.run([parser, '--launcher', str(self.runtime), helper], env=env, check=True, timeout=40)
+        marker = self.base / 'org.test.Note08.launched'
+        for _ in range(100):
+            if marker.exists():
+                break
+            time.sleep(.02)
+        self.assertEqual(list(self.base.glob('*.launched')), [marker])
 
     def desktop_terminal_cli(self, operation, *arguments):
         # Never CLI start: the existing supervisor already runs our isolated /bin/sh.

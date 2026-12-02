@@ -1,5 +1,5 @@
 Name:           mainline-shell
-Version:        0.1.0
+Version:        0.1.1
 Release:        1%{?dist}
 Summary:        Recovery UI adapted to Wayland (development preview)
 License:        MIT AND OFL-1.1 AND Apache-2.0 AND Bitstream-Vera
@@ -17,9 +17,14 @@ Requires:       python3-gobject
 Requires:       /usr/bin/gio
 Requires:       /usr/bin/dbus-run-session
 Requires:       sway
+Requires:       swayidle
+Requires:       swaylock
+Requires:       gtk3
+Requires:       gtk-layer-shell
 Requires:       libglvnd-egl
 Requires:       libglvnd-gles
 Recommends:     mesa-dri-drivers
+Recommends:     udisks2
 Recommends:     foot
 Suggests:       NetworkManager-wifi
 Suggests:       bluez
@@ -55,5 +60,8 @@ sh packaging/mainline-shell/stage.sh "%{buildroot}" /usr
 %license %{_datadir}/licenses/mainline-shell/
 
 %changelog
+* Wed Dec 02 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.1-1
+- Add session navigation, idle locking and desktop controls.
+
 * Tue Dec 01 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.0-1
 - Initial development preview.

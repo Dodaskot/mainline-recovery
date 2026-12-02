@@ -9,7 +9,26 @@ static void test_touch_button(App*a){
     a->button_count=1;a->buttons[0]=(Button){.r={120,500,240,100},.action=A_LANGUAGE,.enabled=true};
     shell_wl.touch_id=-1;shell_wl.touch_count=0;shell_wl.touch_blocked=false;
 }
+static void test_padded_composition(void){
+    const size_t stride=NW+11;
+    uint32_t *padded=malloc(stride*NH*sizeof(*padded)), *dense=malloc((size_t)NW*NH*sizeof(*dense));
+    assert(padded&&dense);
+    for(int y=0;y<NH;y++)for(size_t x=0;x<stride;x++){
+        padded[y*stride+x] = x<NW ? (uint32_t)(y*NW+x) : 0xbaadbaad;
+        if(x<NW)dense[(size_t)y*NW+x]=padded[y*stride+x];
+    }
+    const int sizes[][6]={{NW,NH,0,0,NW,NH},{540,1200,0,0,540,1200},{1280,720,478,0,324,720},{800,820,170,10,360,800}};
+    for(size_t n=0;n<sizeof(sizes)/sizeof(sizes[0]);n++){
+        const int *d=sizes[n];size_t bytes=(size_t)d[0]*d[1]*sizeof(uint32_t);
+        uint32_t *expected=malloc(bytes),*out=malloc(bytes);assert(expected&&out);
+        assert(compose_native_from(dense,expected,d[0],d[1],d[2],d[3],d[4],d[5]));
+        assert(compose_native_stride(padded,stride,out,d[0],d[1],d[2],d[3],d[4],d[5]));
+        assert(!memcmp(expected,out,bytes));free(expected);free(out);
+    }
+    free(padded);free(dense);
+}
 int main(void){
+    test_padded_composition();
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);desktop_mode=true;
     shell_wl.app=a;shell_wl.width=540;shell_wl.height=1200;
     assert(shell_wl_size(540,1200));int x,y;

@@ -1,9 +1,63 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-set -eu
-if [ "${MAINLINE_SHELL_NESTED:-0}" -eq 0 ]; then
+set -u
+libdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+idle_pid=
+navigation_pid=
+notifications_pid=
+ui_pid=
+cleanup() {
+    for pid in "$navigation_pid" "$idle_pid" "$notifications_pid" "$ui_pid"; do
+        if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || :; fi
+    done
+    wait
+}
+trap cleanup EXIT
+trap 'exit 0' HUP TERM INT
+
+if [ "${MAINLINE_SHELL_NESTED:-0}" = 0 ]; then
     if command -v dbus-update-activation-environment >/dev/null 2>&1; then
-        dbus-update-activation-environment --systemd WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE || true
+        dbus-update-activation-environment --systemd WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE || :
+    fi
+    if command -v swayidle >/dev/null && command -v swaylock >/dev/null; then
+        # --daemonize returns only when the compositor has acquired the lock.
+        lock_command='swaylock --daemonize --color 101525'
+        swayidle -w timeout 300 "$lock_command" lock "$lock_command" before-sleep "$lock_command" &
+        idle_pid=$!
+    else
+        echo 'Mainline Shell: install swayidle and swaylock for idle and pre-sleep locking.' >&2
     fi
 fi
-exec mainline-shell --shell
+
+# This supervisor belongs to the dedicated compositor. Nested sessions have
+# their own dbus-run-session, including an independent notification owner.
+MAINLINE_SHELL_NOTIFICATIONS_SOCKET="$XDG_RUNTIME_DIR/mainline-shell/notifications-$$.sock"
+export MAINLINE_SHELL_NOTIFICATIONS_SOCKET
+python3 -B "$libdir/notifications.py" &
+notifications_pid=$!
+
+failures=0
+while :; do
+    started=$(date +%s)
+    mainline-shell --shell &
+    ui_pid=$!
+    python3 -B "$libdir/navigation.py" "$ui_pid" &
+    navigation_pid=$!
+    wait "$ui_pid"
+    status=$?
+    ui_pid=
+    kill "$navigation_pid" 2>/dev/null || :
+    wait "$navigation_pid" 2>/dev/null || :
+    navigation_pid=
+    # Logging out tears down Wayland and IPC. Keep already-open applications
+    # alive across a renderer crash while the owning compositor is running.
+    swaymsg -q -t get_version >/dev/null 2>&1 || exit "$status"
+    if [ "$(( $(date +%s) - started ))" -ge 60 ]; then failures=0; fi
+    failures=$((failures+1))
+    if [ "$failures" -ge 3 ]; then
+        swaynag -t error -m 'Mainline Shell stopped repeatedly.' \
+            -b 'Restart shell' "\"$libdir/session-start\"" -b 'Log out' 'swaymsg exit' &
+        exit 1
+    fi
+    sleep "$failures"
+done

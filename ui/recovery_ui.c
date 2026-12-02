@@ -287,7 +287,7 @@ typedef struct {
     char credential_type[24],decrypt_state[32],unlock_reason[384],physical_token[256],format_auth_state[40];
     uint64_t bytes;
 } FileVolume;
-typedef struct { char name[256],path[PATH_LEN],type[32],mode[16],token[256],link_target[PATH_LEN],metadata_reason[256]; uint64_t size,uid,gid,nlink;int64_t mtime;bool metadata_supported,mtime_known; } FileEntry;
+typedef struct { char name[256],path[PATH_LEN],type[32],mode[16],token[256],link_target[PATH_LEN],metadata_reason[256]; uint64_t size,uid,gid,nlink,device_number,inode;int64_t mtime;bool metadata_supported,mtime_known; } FileEntry;
 typedef struct {char id[128],label[160],mountpoint[PATH_LEN],volume_token[256],mount_token[256];bool writable;} UsbCandidate;
 typedef struct {char id[80],name[400];bool active,boot_tested;} SystemSlot;
 typedef struct {char id[64],label[100];uint64_t free;} LdDest;
@@ -647,7 +647,14 @@ typedef struct {
 #ifdef MAINLINE_SHELL
 /* Display/session adapters live outside the recovery startup path. */
 static bool desktop_mode;
-static char desktop_helper_path[PATH_LEN];
+enum { D_NOTIFICATIONS=52500 };
+static void notices_tick(App *a);
+static void notices_render(App *a);
+static bool notices_action(App *a,int id);
+static char desktop_helper_path[PATH_LEN],desktop_theme_helper[PATH_LEN],desktop_theme_dir[PATH_LEN];
+static void desktop_shade_tap(App*a,int id);
+static void desktop_shade_slide(App*a,unsigned percent,bool done);
+static bool desktop_sound_muted(void);
 static void desktop_home(App*a);
 static void desktop_tools(App*a);
 static bool desktop_action(App*a,int action);
@@ -690,7 +697,11 @@ static void poll_display_control(App*a);
 static Rect display_slider_rect(void){return(Rect){52,1010,616,108};}
 static unsigned int display_slider_percent(int x){if(x<=76)return 1;if(x>=644)return 100;return 1u+(unsigned int)((x-76)*99+284)/568u;}
 /* A running brightness change must not disable or move the slider. */
-static bool display_slider_ready(const App*a){return a->display_light_known&&a->display_brightness_supported&&a->display_blank_known&&!a->display_blanked&&!a->display_input_blocked;}
+static bool display_slider_ready(const App*a){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)return a->display_light_known&&a->display_brightness_supported;
+#endif
+    return a->display_light_known&&a->display_brightness_supported&&a->display_blank_known&&!a->display_blanked&&!a->display_input_blocked;}
 /* The brightness a slider shows (2026-11-29, #21): the finger's while it drags, then the one asked for until the
    display helper has confirmed it. Quick Settings showed the last confirmed one meanwhile, and its slider jumped back
    to the old value and forward again at every release. */
@@ -4057,6 +4068,9 @@ static void button(App*a,Rect r,const char*label,int action,bool enabled,bool pr
 static bool recovery_zone(const App*a){return a->recovery_tz>=0&&(unsigned int)a->recovery_tz<TZ_ZONES;}
 static void apply_recovery_tz(const App*a){setenv("TZ",recovery_zone(a)?tz_zones[a->recovery_tz].posix:"UTC0",1);tzset();}
 static void recovery_time(const App*a,time_t when,struct tm*t){
+    #ifdef MAINLINE_SHELL
+    if(desktop_mode){localtime_r(&when,t);return;}
+#endif
     if(recovery_zone(a)){localtime_r(&when,t);return;}
     time_t value=when+(time_t)a->utc_offset*60;gmtime_r(&value,t);
 }
@@ -5833,8 +5847,16 @@ static void render_file_volume(App*a){
             button(a,(Rect){28,1000+d,320,90},"Open files",A_FS_OPEN,open_ok,false,0);
             button(a,(Rect){372,1000+d,320,90},"Internal storage",A_FS_OPEN_MEDIA,open_ok,true,0);
         }else button(a,(Rect){28,1000+d,664,90},"Open files",A_FS_OPEN,open_ok,true,0);
+#ifdef MAINLINE_SHELL
+        if(desktop_mode){
+            if(!strcmp(v->mount_owner,"udisks2"))
+                button(a,(Rect){28,1120+d,664,86},"Unmount",A_FS_UNMOUNT,open_ok,false,0);
+        }else
+#endif
+        {
         button(a,(Rect){28,1120+d,320,86},android_open?(v->session_reusable?T("Unmount to change mode"):T("Mode after restart")):(v->read_only?"Enable writes":"Read-only"),v->read_only?A_FS_MOUNT_RW:A_FS_MOUNT_RO,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&!android_open&&(!v->read_only||can_rw),false,0);
         button(a,(Rect){372,1120+d,320,86},"Unmount",A_FS_UNMOUNT,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested),false,0);
+        }
     }else{
         bool internal=!strcmp(v->id,"userdata")||!strcmp(v->id,"cache");
         bool admitted=!a->flash_pick&&!a->theme_pick&&(internal||!strncmp(v->id,"sdcard",6)||!strncmp(v->id,"usb-",4));
@@ -7090,10 +7112,12 @@ static bool launch_job(App*a,int kind,char*const*args){
 #ifdef MAINLINE_SHELL
     if(desktop_mode){
         bool files=args&&args[1]&&!strcmp(args[1],a->filesystem_helper)&&
-            ((kind>=J_FS_INVENTORY&&kind<=J_FS_COPY_TREE&&kind!=J_FS_MOUNT&&kind!=J_FS_UNMOUNT)||
+            ((kind>=J_FS_INVENTORY&&kind<=J_FS_COPY_TREE)||
              kind==J_FS_DELETE_MANY||kind==J_FS_DELETE_PREVIEW);
         bool terminal=args&&args[1]&&!strcmp(args[1],a->terminal_helper)&&terminal_job(kind);
-        if(!files&&!terminal){problem(a,"SHELL_CAPABILITY_UNAVAILABLE","This recovery operation is not available in the Linux desktop session.");return false;}
+        bool theme=args&&args[1]&&!strcmp(args[1],"-B")&&args[2]&&desktop_theme_helper[0]&&!strcmp(args[2],desktop_theme_helper)&&
+            (kind==J_THEME_IMPORT||kind==J_THEME_EDIT||kind==J_THEME_REMOVE);
+        if(!files&&!terminal&&!theme){problem(a,"SHELL_CAPABILITY_UNAVAILABLE","This recovery operation is not available in the Linux desktop session.");return false;}
     }
 #endif
     screenshot_wait(a);
@@ -7664,6 +7688,7 @@ static bool parse_file_entry(const Json*j,int object,FileEntry*e){
     memset(e,0,sizeof(*e));if(object<0||j->tokens[object].type!=J_OBJECT)return false;
     jstring(j,object,"name",e->name,sizeof(e->name));jstring(j,object,"path",e->path,sizeof(e->path));jstring(j,object,"type",e->type,sizeof(e->type));
     e->size=json_uint(j,json_get(j,object,"size"),json_uint(j,json_get(j,object,"size_bytes"),0));
+    e->device_number=json_uint(j,json_get(j,object,"device_number"),0);e->inode=json_uint(j,json_get(j,object,"inode"),0);
     e->uid=json_uint(j,json_get(j,object,"uid"),0);e->gid=json_uint(j,json_get(j,object,"gid"),0);e->nlink=json_uint(j,json_get(j,object,"nlink"),0);
     uint64_t mode=json_uint(j,json_get(j,object,"mode"),UINT64_MAX);if(mode<=07777)snprintf(e->mode,sizeof(e->mode),"%04o",(unsigned int)mode);
     jstring(j,object,"entry_token",e->token,sizeof(e->token));jstring(j,object,"link_target",e->link_target,sizeof(e->link_target));
@@ -8257,6 +8282,10 @@ static void photo_close(App*a);
 static bool start_theme_job(App*a,int kind){
     if(a->job.pid||a->preview)return false;
     char*args[16];int n=0;args[n++]=a->python;args[n++]="-B";args[n++]=(char*)themes_helper;
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)args[n-1]=desktop_theme_helper;
+    else
+#endif
     if(a->device)args[n++]="--device";else{args[n++]="--fixture";args[n++]=a->fixture;}
     if(kind==J_THEME_EDIT){
         args[n++]="save-editor";args[n++]=a->editor_file;
@@ -8267,6 +8296,9 @@ static bool start_theme_job(App*a,int kind){
     else{
         FileVolume*v=current_volume(a);if(!v){files_problem(a,"VOLUME_IDENTITY_MISSING","Refresh the volume list before continuing.",a->theme_return);return false;}
         args[n++]="import";args[n++]="--volume";args[n++]=v->id;args[n++]="--expected-volume-token";args[n++]=v->token;args[n++]="--path";args[n++]=a->fs_selected.path;
+#ifdef MAINLINE_SHELL
+        if(desktop_mode){args[n++]="--expected-entry-token";args[n++]=a->fs_selected.token;}
+#endif
     }
     args[n]=NULL;return launch_job(a,kind,args);
 }
@@ -10506,15 +10538,18 @@ static bool open_display(Display*d,const char*path){
     return true;
 bad:close(d->fd);d->fd=-1;errno=ENOTSUP;return false;
 }
-static bool compose_native_from(const uint32_t*pixels,uint32_t*frame,int width,int height,int vx,int vy,int vw,int vh){
-    if(!pixels||!frame||width<1||height<1||width>8192||height>8192||(uint64_t)width*height>16u*1024u*1024u||vw<1||vh<1)return false;
+static bool compose_native_stride(const uint32_t*pixels,size_t stride,uint32_t*frame,int width,int height,int vx,int vy,int vw,int vh){
+    if(stride<NW||!pixels||!frame||width<1||height<1||width>8192||height>8192||(uint64_t)width*height>16u*1024u*1024u||vw<1||vh<1)return false;
     int xmap[8192];for(int x=0;x<width;x++)xmap[x]=x>=vx&&x<vx+vw?(x-vx)*NW/vw:-1;
     for(int y=0;y<height;y++){
         int source=y>=vy&&y<vy+vh?(y-vy)*NH/vh:-1;uint32_t*row=frame+(size_t)y*width;
-        if(source>=0&&vw==NW&&width==NW&&!vx)memcpy(row,pixels+(size_t)source*NW,(size_t)NW*sizeof(*row));
-        else for(int x=0;x<width;x++)row[x]=source>=0&&xmap[x]>=0?pixels[(size_t)source*NW+(size_t)xmap[x]]:BG;
+        if(source>=0&&vw==NW&&width==NW&&!vx)memcpy(row,pixels+(size_t)source*stride,(size_t)NW*sizeof(*row));
+        else for(int x=0;x<width;x++)row[x]=source>=0&&xmap[x]>=0?pixels[(size_t)source*stride+(size_t)xmap[x]]:BG;
     }
     return true;
+}
+static bool compose_native_from(const uint32_t*pixels,uint32_t*frame,int width,int height,int vx,int vy,int vw,int vh){
+    return compose_native_stride(pixels,NW,frame,width,height,vx,vy,vw,vh);
 }
 static bool compose_native(const App*a,uint32_t*frame,int width,int height,int vx,int vy,int vw,int vh){
     return compose_native_from(a->pixels,frame,width,height,vx,vy,vw,vh);
@@ -11602,7 +11637,10 @@ static void initialize(App*a){
     if(themes_tool&&*themes_tool)themes_helper=themes_tool;
     if(bundled&&*bundled)theme_folders[0]=bundled;
     if(imported&&*imported)theme_folders[1]=imported;
-    a->sysinfo_root=getenv("A22X_SYSINFO_ROOT");theme_files_scan();
+    a->sysinfo_root=getenv("A22X_SYSINFO_ROOT");
+#ifndef MAINLINE_SHELL
+    theme_files_scan();
+#endif
     const char*terminal_helper=getenv("A22X_RECOVERY_TERMINAL_HELPER");copy(a->terminal_helper,sizeof(a->terminal_helper),terminal_helper&&*terminal_helper?terminal_helper:"/opt/a22x-recovery/terminal.py");a->terminal_follow=true;
     const char*distro_helper=getenv("A22X_RECOVERY_DISTRO_HELPER");copy(a->distro_helper,sizeof(a->distro_helper),distro_helper&&*distro_helper?distro_helper:"/opt/a22x-recovery/distro.py");
     {const char*helper=getenv("A22X_RECOVERY_ANDROID_COMPAT_HELPER");copy(a->compat_helper,sizeof(a->compat_helper),helper&&*helper?helper:"/opt/a22x-recovery/android_compat.py");}
@@ -15185,6 +15223,8 @@ static void usage(FILE*f){
         "  --light AZIMUTH[,HEIGHT[,POWER]] (with --preview: where the glass's light stands, degrees; as the phone's turn would put it)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n",f);}
 #ifdef MAINLINE_SHELL
 #include "desktop_ui.h"
+#include "desktop_controls.h"
+#include "desktop_notifications.h"
 #include "wayland_backend.h"
 #endif
 int main(int argc,char**argv){

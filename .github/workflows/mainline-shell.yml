@@ -21,7 +21,7 @@ on:
       release_tag:
         description: New immutable prerelease tag
         type: string
-        default: shell-v0.1.0-preview1
+        default: shell-v0.1.1-preview1
 
 permissions:
   contents: read
@@ -42,34 +42,45 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends build-essential pkg-config \
             libwayland-dev libxkbcommon-dev libdrm-dev wayland-protocols \
-            python3 python3-gi gir1.2-glib-2.0
+            python3 python3-gi gir1.2-glib-2.0 gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
+            sway swayidle swaylock dbus-daemon weston grim
       - name: Check desktop policy, file transactions, user PTY and Wayland input
         env:
           PYTHONNOUSERSITE: '1'
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           /usr/bin/python3 -B shell/tests/run_desktop_policy.py
+          /usr/bin/python3 -B shell/tests/test_controls.py
+          dbus-run-session -- /usr/bin/python3 -B shell/tests/test_udisks.py
+          dbus-run-session -- /usr/bin/python3 -B shell/tests/test_notifications.py
+          make -C ui wayland
+          /usr/bin/python3 -B shell/tests/test_sway_session.py --artifacts "$RUNNER_TEMP/mainline-shell-session"
           make -C ui wayland-input-test CFLAGS='-O0 -Wall -Wextra -Werror -Wno-format-truncation'
 
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: headless-session-evidence
+          path: ${{ runner.temp }}/mainline-shell-session
+          if-no-files-found: warn
+
+  targets:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.read.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "matrix=$(jq -c . packaging/mainline-shell/targets.json)" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: targets
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { target: debian-13-amd64, runner: ubuntu-24.04, image: 'debian:trixie' }
-          - { target: debian-13-arm64, runner: ubuntu-24.04-arm, image: 'debian:trixie' }
-          - { target: mobian-13-arm64, runner: ubuntu-24.04-arm, image: 'debian:trixie' }
-          - { target: ubuntu-24.04-amd64, runner: ubuntu-24.04, image: 'ubuntu:24.04' }
-          - { target: ubuntu-24.04-arm64, runner: ubuntu-24.04-arm, image: 'ubuntu:24.04' }
-          - { target: ubuntu-26.04-arm64, runner: ubuntu-24.04-arm, image: 'ubuntu:26.04' }
-          - { target: fedora-45-amd64, runner: ubuntu-24.04, image: 'registry.fedoraproject.org/fedora:45' }
-          - { target: fedora-45-arm64, runner: ubuntu-24.04-arm, image: 'registry.fedoraproject.org/fedora:45' }
-          - { target: archlinux-amd64, runner: ubuntu-24.04, image: 'archlinux:base-devel' }
-          - { target: archlinuxarm-arm64, runner: ubuntu-24.04-arm, rootfs: archlinuxarm }
-          - { target: manjaro-arm64, runner: ubuntu-24.04-arm, rootfs: manjaro }
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,49 +141,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: mainline-shell-*
           path: artifacts
       - name: Collect immutable release assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir release
-          python3 - <<'PY'
-          import hashlib, json, pathlib, shutil, tarfile
-          output = pathlib.Path('release')
-          entries = []
-          versions = set()
-          source_hash = None
-          for manifest in sorted(pathlib.Path('artifacts').rglob('packages.json')):
-              data = json.loads(manifest.read_text())
-              versions.add(data['version'])
-              for package in data['packages']:
-                  path = manifest.parent / package['file']
-                  digest = hashlib.sha256(path.read_bytes()).hexdigest()
-                  if digest != package['sha256']:
-                      raise SystemExit('Artifact digest mismatch: ' + str(path))
-                  name = data['target'] + '_' + path.name
-                  shutil.copyfile(path, output / name)
-                  entries.append(dict(package, file=name, target=data['target'], architecture=data['architecture']))
-          if not entries or len(versions) != 1:
-              raise SystemExit('Missing packages or inconsistent versions')
-          for path in sorted(pathlib.Path('artifacts').rglob('mainline-shell-*.tar.xz')):
-              with tarfile.open(path, 'r:xz') as source:
-                  info = source.extractfile(path.name.removesuffix('.tar.xz') + '/SOURCE_MANIFEST.json').read()
-              digest = hashlib.sha256(info).hexdigest()
-              if source_hash is not None and digest != source_hash:
-                  raise SystemExit('Target jobs used different source content')
-              if source_hash is None:
-                  shutil.copyfile(path, output / path.name)
-              source_hash = digest
-          (output / 'packages.json').write_text(json.dumps({'schema':'mainline-shell.release.v1','version':versions.pop(),'packages':entries}, indent=2) + '\n')
-          with (output / 'SHA256SUMS').open('w') as stream:
-              for path in sorted(output.iterdir()):
-                  if path.name != 'SHA256SUMS':
-                      stream.write(hashlib.sha256(path.read_bytes()).hexdigest() + '  ' + path.name + '\n')
-          PY
+        run: python3 packaging/mainline-shell/collect-release.py artifacts release --commit "$GITHUB_SHA"
       - name: Publish explicitly marked development preview
         shell: bash
         env:

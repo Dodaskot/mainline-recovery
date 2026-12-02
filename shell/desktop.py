@@ -16,6 +16,7 @@ import pwd
 import shutil
 import subprocess
 import sys
+import unicodedata
 
 from common import ShellError, atomic_json, require, result_error, runtime_directory
 
@@ -43,10 +44,29 @@ def applications():
     return result
 
 
-def catalog():
+def search_text(text):
+    return unicodedata.normalize("NFC", text.casefold())
+
+
+def catalog(query="", page=0, limit=512):
+    require(page >= 0 and 1 <= limit <= 512, "INVALID_PAGE", "Choose a valid application page")
     apps = applications()
+    terms = search_text(query).split()
+    matches = []
+    for identifier, app in apps.items():
+        if terms:
+            fields = [identifier, app.get_display_name(), app.get_description() or ""]
+            if hasattr(app, "get_keywords"):
+                fields.extend(app.get_keywords() or [])
+            searchable = search_text(" ".join(fields))
+            if not all(term in searchable for term in terms):
+                continue
+        matches.append((identifier, app))
+    matches.sort(key=lambda item: (search_text(item[1].get_display_name()), item[0]))
+    page = min(page, max(0, (len(matches) - 1) // limit))
+    offset = page * limit
     items = []
-    for identifier, app in sorted(apps.items(), key=lambda item: (item[1].get_display_name().casefold(), item[0])):
+    for identifier, app in matches[offset:offset + limit]:
         icon = app.get_icon()
         items.append({"id": identifier, "name": app.get_display_name(),
                       "description": app.get_description() or "", "icon": icon.to_string() if icon else ""})
@@ -57,7 +77,8 @@ def catalog():
     except (OSError, AttributeError):
         pass
     return {"ok": True, "mode": "desktop", "schema": "mainline.shell.catalog.v1",
-            "apps": items[:512], "total": len(items), "truncated": len(items) > 512,
+            "apps": items, "total": len(apps), "matched": len(matches), "page": page,
+            "truncated": len(matches) > len(items),
             "user": pwd.getpwuid(os.getuid()).pw_name, "os": os_name,
             "capabilities": {"applications": True, "user_files": True, "user_terminal": True,
                              "external_locker": bool(shutil.which("swaylock")),
@@ -68,7 +89,7 @@ def application_workspace():
     # This is session policy, not arbitrary command construction. Other
     # compositors simply use their normal activation policy.
     if os.environ.get("MAINLINE_SHELL_SESSION") == "1" and os.environ.get("SWAYSOCK") and shutil.which("swaymsg"):
-        run = subprocess.run(["swaymsg", "-t", "command", "workspace number 2"],
+        run = subprocess.run(["swaymsg", "-t", "command", 'workspace "2: Apps"'],
                              stdin=subprocess.DEVNULL, capture_output=True, timeout=3, check=False)
         require(run.returncode == 0, "WORKSPACE_FAILED", "The compositor could not show the applications workspace")
 
@@ -133,7 +154,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
     commands = parser.add_subparsers(dest="operation", required=True)
-    commands.add_parser("catalog")
+    command = commands.add_parser("catalog")
+    command.add_argument("--query", default="")
+    command.add_argument("--page", type=int, default=0)
+    command.add_argument("--limit", type=int, default=512)
     command = commands.add_parser("launch"); command.add_argument("app_id")
     command = commands.add_parser("role"); command.add_argument("name")
     commands.add_parser("lock")
@@ -142,7 +166,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         runtime_directory()
-        if args.operation == "catalog": value = catalog()
+        if args.operation == "catalog": value = catalog(args.query, args.page, args.limit)
         elif args.operation == "launch": value = launch(args.app_id)
         elif args.operation == "role": value = role(args.name)
         elif args.operation == "open-file": value = open_file(args.volume_id, args.expected_token, args.path)

@@ -252,14 +252,16 @@ glass-scanout-integration-test: test_glass_scanout_integration.c recovery_ui.c j
 # The desktop target reuses the renderer and all screen widgets. Recovery's
 # default/static/arm64 targets keep their framebuffer/evdev startup unchanged.
 MS_WL = .wayland-shell
-MS_PROTOCOLS = $(MS_WL)/xdg-shell-protocol.c $(MS_WL)/wlr-layer-shell-protocol.c $(MS_WL)/wlr-foreign-toplevel-protocol.c
+MS_PROTOCOLS = $(MS_WL)/presentation-time-protocol.c $(MS_WL)/xdg-shell-protocol.c $(MS_WL)/wlr-layer-shell-protocol.c $(MS_WL)/wlr-foreign-toplevel-protocol.c
 MS_WL_CFLAGS = $(shell pkg-config --cflags wayland-client xkbcommon)
 MS_WL_LIBS = $(shell pkg-config --libs wayland-client xkbcommon)
 .PHONY: wayland wayland-clean
 wayland: mainline-shell mainline-shell-glass-gpu
 
-$(MS_WL)/protocols.stamp: wayland-protocols/wlr-layer-shell-unstable-v1.xml wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml
+$(MS_WL)/protocols.stamp: Makefile $(WAYLAND_PROTOCOLS)/stable/presentation-time/presentation-time.xml wayland-protocols/wlr-layer-shell-unstable-v1.xml wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml
 	mkdir -p $(MS_WL)
+	wayland-scanner client-header $(WAYLAND_PROTOCOLS)/stable/presentation-time/presentation-time.xml $(MS_WL)/presentation-time-client-protocol.h
+	wayland-scanner private-code $(WAYLAND_PROTOCOLS)/stable/presentation-time/presentation-time.xml $(MS_WL)/presentation-time-protocol.c
 	wayland-scanner client-header $(WAYLAND_PROTOCOLS)/stable/xdg-shell/xdg-shell.xml $(MS_WL)/xdg-shell-client-protocol.h
 	wayland-scanner private-code $(WAYLAND_PROTOCOLS)/stable/xdg-shell/xdg-shell.xml $(MS_WL)/xdg-shell-protocol.c
 	wayland-scanner client-header wayland-protocols/wlr-layer-shell-unstable-v1.xml $(MS_WL)/wlr-layer-shell-client-protocol.h
@@ -268,7 +270,7 @@ $(MS_WL)/protocols.stamp: wayland-protocols/wlr-layer-shell-unstable-v1.xml wayl
 	wayland-scanner private-code wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml $(MS_WL)/wlr-foreign-toplevel-protocol.c
 	touch $@
 
-mainline-shell: recovery_ui.c json_min.c $(filter-out app_icons_data.h font_w7.h,$(UI_HEADERS)) desktop_ui.h wayland_backend.h $(MS_WL)/protocols.stamp
+mainline-shell: recovery_ui.c json_min.c $(filter-out app_icons_data.h font_w7.h,$(UI_HEADERS)) desktop_ui.h desktop_controls.h desktop_notifications.h wayland_profile.h wayland_backend.h $(MS_WL)/protocols.stamp
 	$(CC) $(CFLAGS) -std=c11 -DMAINLINE_SHELL -I$(MS_WL) $(MS_WL_CFLAGS) recovery_ui.c json_min.c $(MS_PROTOCOLS) $(LDFLAGS) -o $@ $(LDLIBS) $(MS_WL_LIBS) -pthread
 
 mainline-shell-glass-gpu: gpu/glass_gpu.c $(wildcard gpu/*.h)
@@ -279,6 +281,6 @@ wayland-clean:
 	rm -rf $(MS_WL)
 
 .PHONY: wayland-input-test
-wayland-input-test: recovery_ui.c json_min.c $(filter-out app_icons_data.h font_w7.h,$(UI_HEADERS)) desktop_ui.h wayland_backend.h wayland_input_test.c $(MS_WL)/protocols.stamp
+wayland-input-test: recovery_ui.c json_min.c $(filter-out app_icons_data.h font_w7.h,$(UI_HEADERS)) desktop_ui.h desktop_controls.h desktop_notifications.h wayland_profile.h wayland_backend.h wayland_input_test.c $(MS_WL)/protocols.stamp
 	$(CC) $(CFLAGS) -std=c11 -DMAINLINE_SHELL -I$(MS_WL) $(MS_WL_CFLAGS) wayland_input_test.c json_min.c $(MS_PROTOCOLS) $(LDFLAGS) -o $(MS_WL)/input-test $(LDLIBS) $(MS_WL_LIBS) -pthread
 	./$(MS_WL)/input-test

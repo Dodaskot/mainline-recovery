@@ -7,6 +7,7 @@ Never connects to a compositor, opens a device, launches a login shell, or write
 into the source/build directories. All test files and processes are isolated.
 """
 from __future__ import annotations
+import json
 import os
 from pathlib import Path
 import shlex
@@ -30,6 +31,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='mainline-desktop-policy-') as name:
         build = Path(name)
         definitions = (
+            ('presentation-time', protocols / 'stable/presentation-time/presentation-time.xml'),
             ('xdg-shell', protocols / 'stable/xdg-shell/xdg-shell.xml'),
             ('wlr-layer-shell', UI / 'wayland-protocols/wlr-layer-shell-unstable-v1.xml'),
             ('wlr-foreign-toplevel', UI / 'wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml'),
@@ -51,6 +53,19 @@ def main():
         settings = build / 'config'
         settings.mkdir(mode=0o700)
         run([binary, settings])
+        home = build / 'home'
+        runtime = build / 'runtime'
+        home.mkdir(mode=0o700)
+        runtime.mkdir(mode=0o700)
+        (home / 'sample.ppm').write_bytes(b'P6\n2 1\n255\n' + bytes.fromhex('ff00000000ff'))
+        (home / 'sample.a22xtheme').write_text(json.dumps({
+            'format': 1, 'code': 'sample', 'name': 'Sample', 'colors': {
+                'bg': '#101214', 'panel': '#1c1f24', 'text': '#f5f5f5', 'muted': '#b0b6c0',
+                'accent': '#ffaa44', 'on_accent': '#201000'}}))
+        isolated = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(settings),
+                        XDG_RUNTIME_DIR=str(runtime), MAINLINE_SHELL_LIBDIR=str(ROOT / 'shell'),
+                        DBUS_SYSTEM_BUS_ADDRESS='unix:path=' + str(runtime / 'absent'))
+        run([binary, '--photo-theme'], env=isolated)
         environment = dict(os.environ, MAINLINE_SHELL_TEST_PARSER=str(binary))
         run([sys.executable, '-B', ROOT / 'shell/tests/test_services.py'], env=environment)
     return 0

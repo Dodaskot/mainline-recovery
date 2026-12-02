@@ -100,7 +100,7 @@ typedef struct {
 
 /* Pictures (photo_ui.h, 2026-11-28, the owner): the viewer of Files and the player's Photos. */
 #define PHOTO_ITEMS 96
-typedef struct { char name[192], volume[64], path[1024]; } PhotoItem;
+typedef struct { char name[192], volume[64], path[1024]; uint64_t device_number, inode; } PhotoItem;
 typedef struct {
     PhotoItem items[PHOTO_ITEMS]; int count, at;   /* what the viewer walks through: a folder's pictures, or the player's */
     PhotoItem queue[PHOTO_ITEMS]; int queue_count, queue_at;  /* the player's photos */
