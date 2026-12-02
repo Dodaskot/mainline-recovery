@@ -22,6 +22,7 @@
 #define PATH_LEN 1024
 #define FX_MAX 2
 static int ui_effects=FX_MAX;
+static bool gg_readable(void){return ui_effects==1;}
 typedef struct {bool device,preview,glass_motion,display_blank_known,display_blanked,soft_blanked,dirty;uint64_t now,glass_light_at;}App;
 static struct{bool ready;}gg;
 static bool gg_mode,gg_synced,gg_light_dirty;
@@ -94,8 +95,10 @@ static void deterministic_tests(void){
     for(uint64_t k=0;k<1000;k++){raw_tilt(0,0,r);feed(&f,k,r,k<100?0:200000);float p=motion_power(f.lux);assert(p>=old_power-.00001f&&p<=1.25001f);old_power=p;}
     assert(old_power>1.2f);
     /* The applied stamp names the exact sample passed through motion_light, not the next IMU sample. */
+    motion.apply_trace=tmpfile();assert(motion.apply_trace);
     App a={.glass_motion=true,.now=123};memcpy(motion.up,f.told_up,sizeof(motion.up));motion.lux=f.lux;motion.sample=f.told_sample;motion_take(&a);
     MotionSampleStamp applied=motion_frame_source();assert(applied.seq==f.told_sample.seq&&applied.sample_ns==f.told_sample.sample_ns&&applied.apply_ns>0);
+    fclose(motion.apply_trace);motion.apply_trace=NULL;
     printf("{\"deterministic\":\"pass\",\"rest_publications\":%u,\"moving_publications\":%u,\"max_step_deg\":%.6f,\"max_wrap_step_deg\":%.6f,\"return_difference_deg\":%.6f,\"iio_replay_filter_equal\":true}\n",changes,moving,(double)max_step,(double)max_wrap,(double)motion_angle(settle[0],settle[1]));
 }
 static void make_csv(const char*path,unsigned int count){

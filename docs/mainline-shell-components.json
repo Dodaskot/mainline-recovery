@@ -279,7 +279,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти вигляд; замінити recovery auth на PAM і compositor session lock.",
       "required_integration": "PAM, ext-session-lock-v1 or compositor-native lock",
-      "desktop_stage": "external-application"
+      "desktop_stage": "compositor-lock-headless-tested"
     },
     {
       "screen": "ACCESS_REQUEST",
@@ -1006,7 +1006,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Поточний код обирає пакети чужого rootfs; окремо адаптувати як frontend пакетів поточної системи, не називати готовим launcher.",
       "required_integration": "PackageKit/native package adapter, policy broker",
-      "desktop_stage": "desktop-adapter-partial"
+      "desktop_stage": "nested-wayland-tested"
     },
     {
       "screen": "SYSTEMS_SEARCH",
@@ -1822,7 +1822,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти renderer, мови, кольори, контролери й формати тем; приватні Windows assets не включати.",
       "required_integration": "XDG config/data, Wayland presentation",
-      "desktop_stage": "desktop-adapter-partial"
+      "desktop_stage": "host-ui-service-tested"
     },
     {
       "screen": "ANDROID_APP_BACKUP_PICK",
@@ -1917,7 +1917,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти картки й жести; поточні 8 внутрішніх Screen не є зовнішніми task windows.",
       "required_integration": "compositor toplevel enumeration/activation/close",
-      "desktop_stage": "desktop-adapter-partial"
+      "desktop_stage": "nested-wayland-tested"
     },
     {
       "screen": "PLAYER",
@@ -1936,7 +1936,7 @@
       "audit_evidence": "Static source inspection at source_commit; not an individual runtime acceptance result.",
       "intended_shell_action_uk": "Зберегти player/gallery UI й decoder logic; прибрати припущення root/chroot/private audio daemons.",
       "required_integration": "native FFmpeg, PipeWire/PulseAudio, MPRIS, user decoder sandbox",
-      "desktop_stage": "external-application"
+      "desktop_stage": "native-backend-host-tested"
     },
     {
       "screen": "BT_PAGE",

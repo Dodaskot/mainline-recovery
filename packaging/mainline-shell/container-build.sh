@@ -14,12 +14,12 @@ case "$ID" in
 debian|ubuntu|mobian)
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
-    apt-get install -y --no-install-recommends build-essential pkg-config libwayland-dev libxkbcommon-dev libdrm-dev \
+    apt-get install -y --no-install-recommends build-essential pkg-config libavformat-dev libavcodec-dev libavutil-dev libswresample-dev libswscale-dev libasound2-dev libwayland-dev libxkbcommon-dev libdrm-dev \
         wayland-protocols python3 debhelper dpkg-dev apt-utils gnupg git ca-certificates xz-utils \
         libegl1 libgles2 libglib2.0-bin sway desktop-file-utils
     ;;
 fedora)
-    dnf -y install gcc make pkgconf-pkg-config wayland-devel libxkbcommon-devel libdrm-devel \
+    dnf -y install "pkgconfig(libavformat)" "pkgconfig(libavcodec)" "pkgconfig(libavutil)" "pkgconfig(libswscale)" "pkgconfig(libswresample)" "pkgconfig(alsa)" gcc make pkgconf-pkg-config wayland-devel libxkbcommon-devel libdrm-devel \
         wayland-protocols-devel python3 rpm-build rpm-sign createrepo_c gnupg2 git tar xz findutils glib2 sway \
         libglvnd-egl libglvnd-gles desktop-file-utils
     ;;
@@ -39,7 +39,7 @@ arch|archarm|manjaro|manjaro-arm)
       *--disable-sandbox*) sandbox=--disable-sandbox ;;
     esac
     pacman -Syu --noconfirm --needed $sandbox base-devel git python python-gobject dbus wayland libxkbcommon \
-        wayland-protocols libdrm sway swaylock swayidle gtk3 gtk-layer-shell mesa libglvnd glib2 desktop-file-utils
+        wayland-protocols libdrm ffmpeg alsa-lib sway swaylock swayidle gtk3 gtk-layer-shell mesa libglvnd glib2 desktop-file-utils
     ;;
 *) echo "Unsupported build distribution: $ID" >&2; exit 1 ;;
 esac
@@ -105,6 +105,12 @@ python3 -B /usr/lib/mainline-shell/desktop.py --help
 python3 -B /usr/lib/mainline-shell/files.py --help
 python3 -B /usr/lib/mainline-shell/terminal.py --help
 test -r /usr/lib/mainline-shell/navigation.py
+test -r /usr/lib/mainline-shell/keyboard.py
+test -r /usr/lib/mainline-shell/lock.ui
+test -r /usr/share/xdg-desktop-portal/mainline-portals.conf
+command -v wl-copy
+command -v wl-paste
+command -v squeekboard || command -v wvkbd-mobintl
 desktop-file-validate /usr/share/wayland-sessions/mainline-shell.desktop
 case "$ID" in
   debian|ubuntu|mobian) apt-get purge -y mainline-shell ;;

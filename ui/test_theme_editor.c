@@ -11,6 +11,30 @@ static void wait_save(App*a){
 static void drag_test(App*a,int x1,int y,int x2){
     uint64_t t=milliseconds();pointer(a,true,x1,y,t);pointer(a,true,x2,y,t+20);pointer(a,false,x2,y,t+40);
 }
+/* Start at the decoded-photo boundary and follow the real editor, helper,
+   storage and theme reload path for each palette. */
+static void photo_materials(App*a){
+    a->ph.w=64;a->ph.h=96;a->ph.count=1;a->ph.at=0;
+    free(a->ph.pixels);a->ph.pixels=calloc(64*96,sizeof(*a->ph.pixels));assert(a->ph.pixels);
+    for(unsigned i=1;i<THEME_COUNT;i++){
+        theme_apply(a,i);ui_effects=i==2?FX_OFF:FX_MAX;
+        char code[24]="";
+        for(unsigned pass=0;pass<2;pass++){
+            for(int y=0;y<96;y++)for(int x=0;x<64;x++)
+                a->ph.pixels[y*64+x]=i==1?0xffeeddu-pass*0x181818u:i==2?0x162436u+pass*0x141414u:((x/8+y/12+(int)pass)%2?0xebf2feu:0x151524u);
+            copy(a->ph.shown,sizeof(a->ph.shown),"fixture-photo");assert(photo_set_background(a));wait_save(a);
+            assert(a->screen==HOME&&ui_theme->material==themes[i].material&&ui_theme->backdrop);
+            if(!pass)copy(code,sizeof(code),ui_theme->code);
+            assert(!strncmp(code,"custom-",7)&&!strcmp(code,ui_theme->code));
+            theme_reload(a);assert(!strcmp(ui_theme->code,code)&&ui_theme->material==themes[i].material);
+            assert(ui_effects==(i==2?FX_OFF:FX_MAX));
+        }
+        ThemeFileHeader old={0};copy(old.code,sizeof(old.code),"custom-legacy");
+        memcpy(old.tile_fill,themes[i].tile_fill,sizeof(old.tile_fill));old.tile_fill[0]^=0xffffffu;
+        assert(theme_file_material(&old)==themes[i].material);
+        old.flags=THEME_FLAG_AERO;assert(theme_file_material(&old)==MATERIAL_GENERIC);
+    }
+}
 int main(int argc,char**argv){
     assert(argc==2&&getenv("A22X_THEMES_RAM")&&getenv("A22X_RECOVERY_THEMES_HELPER"));
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);
@@ -50,6 +74,7 @@ int main(int argc,char**argv){
     assert(a->screen==THEME&&!strcmp(ui_theme->code,"custom-1"));
     assert(!strcmp(ui_theme->name,"Моя аврора")&&theme_file_count==1);
     theme_reload(a);
+    assert(ui_theme->material==MATERIAL_AURORA);
     assert(ui_theme->blur==100&&ui_theme->surface_alpha==opacity&&ui_theme->edge_alpha==edge&&ui_theme->shadow_strength==shadow);
     assert(ui_theme->text==0xffffff&&ui_theme->icon_fill==picked&&!ui_theme->bento);
     assert(ui_theme->backdrop&&!memcmp(ui_theme->backdrop,backdrop_aurora,sizeof(backdrop_aurora)));
@@ -70,6 +95,8 @@ int main(int argc,char**argv){
     assert(theme_select(a,"custom-1")&&ui_theme->text==0&&ui_theme->blur==100);
     assert(test_press(a,A_THEME_EDIT,50));drag_test(a,300,919,600);
     assert(test_press(a,A_BACK,50)&&!strcmp(ui_theme->code,"custom-1"));
+    photo_materials(a);
+    puts("PASS photo replacement, material inheritance, legacy inference and effects preservation");
     puts("PASS named save, stable update, inline contrast warning and confirmation, tile geometry, blur, cancel");
     return 0;
 }

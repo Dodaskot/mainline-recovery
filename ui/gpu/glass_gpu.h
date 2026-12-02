@@ -151,7 +151,7 @@ typedef struct{float w,h,r,b;int x,y,cw,ch;}GgGeometryEntry;
 typedef struct{
     void*egl_lib,*gl_lib;GgEGLDisplay display;GgEGLContext context;bool started,dmabuf;
     int variant;                  /* which variant of a shader is being compiled: GG_PLAIN, GG_ROOT_V (a root pane's rim), GG_INTERIOR (a pane's flat middle) */
-    bool shared;int shared_fd[5];GgEGLImage shared_image[5];GgGLuint under2;int under_cur;   /* FRAME, UNDER and the OUTs are the interface's own memory, imported: no upload, no read back */
+    bool shared;int shared_fd[GG_SLOTS];GgEGLImage shared_image[GG_SLOTS];GgGLuint under2,room;int under_cur;   /* FRAME, UNDER and the OUTs are the interface's own memory, imported: no upload, no read back */
     GgGLuint out_tex[2],out_fbo[2];int out;                    /* the two OUTs as what is drawn into, and which this frame goes to */
     float view_shift[2],eye_delta[3];
     int stride;float flip;        /* a row of the shared frames, pixels; -1: drawn top down, straight into OUT */
@@ -160,7 +160,12 @@ typedef struct{
     float print_azimuth,print_elevation;
     bool print_current;
     GgGLuint transfer,lower_light,lower_fbo,prog_lower,room_panels,surround_sampler,frame,under,back,back_fbo,frame_fbo,scan_tex,scan_fbo,vao,vbo;GgEGLImage scan_image;
-    GgGLuint prog_copy,prog_shadow,prog_glass,prog_root,prog_in,prog_inlay,prog_inlay_flat,prog_root_cached;bool root_cache_attempted,lower_attempted,geometry_all;
+    struct {
+        GgGLuint color[3],fbo[3],program,native_program,detail_depth,detail_program;
+        float native_pose[6];bool native_valid;
+        int w,h;bool enabled,attempted,moving,guide_valid,detail_valid,detail;
+    } lighting;
+    bool readable;int readable_count,readable_light;GgGLuint prog_readable,prog_copy,prog_shadow,prog_glass,prog_root,prog_in,prog_inlay,prog_inlay_flat,prog_root_cached;bool root_cache_attempted,lower_attempted,geometry_all;
     GgGLuint geometry;bool geometry_enabled;int geometry_count,geometry_x,geometry_y,geometry_row;
     GgGeometryEntry geometry_entry[GG_GEOMETRY_ENTRIES];
     struct{GgGLint printPower,L,power,mode,env0,env1,mat0,mat1,matb,matc,matd,mate,matf,matg,eta,lite,hh,sun,nf,roomView,crownBeam,viewShift,entrySlope,eyeDelta,flatView,flatSlope,roomFront,roomTangent,roomUp,crownNormal,crownAxisU,crownAxisV;}u[8];   /* of prog_shadow, prog_glass, prog_root, prog_in */
@@ -168,6 +173,7 @@ typedef struct{
     char renderer[96],version[64],error[160];
     bool inlaid[GG_PANES];
     int roots,buttons;            /* the vertex buffer holds the roots, then the buttons */
+    int root_batch_end[GG_PANES];
 }Gg;
 
 /* The panes' vertex attributes: box, clip, prm, tint, glow, and (body, band, rim, hot). */
@@ -195,6 +201,8 @@ static bool gg_load(Gg*g){
    2026-11-30: on the Mali-G57 a pane's pixel cost five times a copied one before any of its sums, and most of a
    pane is its flat middle). LITE: the light's direction along the screen, how far a lift of one pixel throws a shadow,
    and the light's height. */
+/* Finite penumbra support, measured from the rounded silhouette in native pixels. */
+#define GG_SHADOW_REACH "float shadowReach(float lift){return clamp(16.+1.2*lift,20.,52.); }\n"
 static const char*GG_VS=
     "flat out highp int lowerCell;flat out vec2 fluxShape;uniform vec3 eyeDelta;\n"
     "layout(location=0) in vec4 a_box;layout(location=1) in vec4 a_clip;layout(location=2) in vec4 a_prm;layout(location=3) in vec4 a_tint;layout(location=4) in vec4 a_glow;layout(location=5) in vec4 a_look;layout(location=6) in vec4 a_geo;\n"
@@ -204,6 +212,7 @@ static const char*GG_VS=
     "#else\n"
     "out vec2 uv;flat out vec4 box,prm,tint,glow,look,geo;flat out vec4 sampleBox,sceneClip;flat out vec3 flat_a,flat_b,sig;\n"
     "#endif\n"
+    GG_SHADOW_REACH
     "void main(){int v=gl_VertexID%6,part=gl_VertexID/6;vec2 c=vec2(float(v==1||v==2||v==4),float(v>=2&&v!=3));\n"
     "fluxShape=vec2(0.);\n"
     "if(a_prm.w>1.5){\n"
@@ -216,23 +225,9 @@ static const char*GG_VS=
     "}\n"
     "  lowerCell=gl_InstanceID;vec4 b=a_box;\n"
     "  if(mode==1.){\n"
-    /* a shadow's strips reach as far as it does: the box moved away from the light by the lift's throw, and its blur
-       round that (not the throw and the blur on every side: the shadows were a third of their fragments, 2026-11-30) */
-    "    float up=a_glow.a*lite.z,reach=8.+up*.65+2.;vec2 throw_=-lite.xy*up;\n"
-    "    b=a_box+vec4(min(throw_,vec2(0.))-reach,max(throw_,vec2(0.))+reach);\n"
-    "    if(a_prm.w>1.5){\n"
-    /* The receiver atlas only covers a few aspect ratios. The analytic light
-       leaving the far side is present for every pane and has its own support:
-       gap + .22*T*farSide for both finite sources. Include 3.5 widths of
-       the wider source footprint independently of the atlas, so long rows
-       cannot clip the coloured focus or the filtered shoulder beside it. */
-    "      float T=1.22*a_prm.y*a_prm.z,gap=.25*a_glow.a;\n"
-    "      float z=gap+.23*T,w=3.*0.44*z;\n"
-    "      float sidePad=gap+.22*T+3.5*1.65*(2.+.09*T);\n"
-    "      float pad=max(1.25*T*fluxShape.y,sidePad);b.xy=min(b.xy,a_box.xy-pad);b.zw=max(b.zw,a_box.zw+pad);\n"
-    "      vec2 drift=eyeDelta.xy*z/(1.+eyeDelta.z);\n"
-    "      b.xy=min(b.xy,a_box.xy+drift-w);b.zw=max(b.zw,a_box.zw+drift+w);\n"
-    "    }\n"
+    /* The receiver fades to the blend identity at this signed distance.
+       Its entire rounded support fits in this rectangle at every light pose. */
+    "    float reach=shadowReach(a_glow.a);b=a_box+vec4(-reach,-reach,reach,reach);\n"
     "    vec4 in_=a_box+vec4(a_prm.x,a_prm.x,-a_prm.x,-a_prm.x);\n"
     "    if(part==0)b.w=in_.y;else if(part==1)b.y=in_.w;else if(part==2){b.y=in_.y;b.w=in_.w;b.z=in_.x;}else{b.y=in_.y;b.w=in_.w;b.x=in_.z;}\n"
     "  }else if(mode>=2.){\n"
@@ -342,11 +337,11 @@ static const char*GG_VS=
        appears centred and the residual directional image tends to zero. */ \
     "    float orient=smoothstep(.012,.34,lite.z);vec3 axialImage=col;\n" \
     "    if(orient<1.){vec2 axial=pn+.52*bend;\n" \
-    "      float zenith=.14*exp(-1.6*dot(axial,axial))*clamp(power,0.,1.)*(1.-.45*ink);\n" \
+    "      float zenith=.045*exp(-1.6*dot(axial,axial))*clamp(power,0.,1.)*(1.-.45*ink);\n" \
     "      axialImage=mix(col,env1,zenith);if(orient==0. && roomView.w==0.)return axialImage;}\n" \
     "     vec2 scatterAt=p+.5*profile.x*(viewShift+bend*.18);\n" \
     "     vec3 through=sideTransmission(scatterAt,box,profile,sun,eta);\n" \
-    "     col+=.56*clamp(power,0.,1.)*(1.-.52*ink)*(1.-.53*clamp(col,0.,1.))*through;\n" \
+    "     col+=.32*clamp(power,0.,1.)*(1.-.52*ink)*(1.-.53*clamp(col,0.,1.))*through;\n" \
     "    float grazing=1.-smoothstep(.15,.80,sun.z);\n" \
     /* The reflected image of a finite area source moves across the face.
        At low elevation the tile lies almost wholly inside its projected cone. */ \
@@ -439,7 +434,7 @@ static const char*GG_VS=
        The incidence term uses Snell at the coating, at three wavelengths. */ \
     "    float pathPhase=18.34*(474.91-141.49*lowerSide-122.20*front)*sqrt(1.-.45*(1.-sun.z*sun.z));\n" \
     "    vec3 lowerFilm=.5+.5*cos(pathPhase/vec3(610.,550.,465.));\n" \
-    "    vec3 broadImage=mix(col,env1*(.31+.69*lowerFilm),0.266*spectralImage);\n" \
+    "    vec3 broadImage=mix(col,env1*(.31+.69*lowerFilm),.12*spectralImage);\n" \
     /* Multiple reflections inside a lossless coating give the Airy transmission
        below. Thickness in nm belongs to the polished surface.
        Its apparent spectrum changes with the refracted viewing angle. The
@@ -452,7 +447,7 @@ static const char*GG_VS=
     "      vec3 passBand=1./(1.+.855904*(1.-cos(phase)));\n" \
     "      float rayAngle=(lowerAngle-.039505)/1.452433;\n" \
     "      float shoulderImage=exp(-rayAngle*rayAngle)*lowerAperture*(1.-window)*strength;\n" \
-    "      vec3 coated=mix(col,env1*mix(vec3(1.),passBand,.998391),.812364*shoulderImage);\n" \
+    "      vec3 coated=mix(col,env1*mix(vec3(1.),passBand,.998391),.49*shoulderImage);\n" \
     "      col=mix(broadImage,coated,sqrt(normalXY2));\n" \
     "    }else col=broadImage;\n" \
     "    if(orient<1.)col=mix(axialImage,col,orient);if(exposure<=0.||roomView.w<=0.)return col;vec3 directImage=col;\n" \
@@ -478,13 +473,13 @@ static const char*GG_VS=
     "            room=mix(mix(col,sides,min(1.,w.x+w.y)),room,aperture);\n" \
     "        }\n" \
     "    }\n" \
-    "    float image=exposure*roomGrazing*(.45+.12*roomFlood-.16*ink);\n" \
+    "    float image=exposure*roomGrazing*(.19+.055*roomFlood-.07*ink);\n" \
     "    col=mix(col,room,image);\n" \
     "    float fringe=smoothstep(.04,1.08,dot(lens,lens));\n" \
     "    float film=400.+85.*dot(field,roomDir)+38.*roomZ;\n" \
     "    vec3 coating=.5+.5*cos(18.34*film/vec3(610.,550.,465.));\n" \
     "    vec3 source=env1*mix(vec3(1.),.36+.64*coating,.38+.46*fringe);\n" \
-    "    col=mix(col,source,exposure*(.19+.23*roomGrazing)*(1.-.46*ink));return roomView.w==1.?col:mix(directImage,col,roomView.w);\n" \
+    "    col=mix(col,source,exposure*(.045+.065*roomGrazing)*(1.-.46*ink));return roomView.w==1.?col:mix(directImage,col,roomView.w);\n" \
     "}\n"
 /* A pane's flat middle: FRAME + clear * (UNDER * (FLAT_A - 1) + FLAT_B + the wide highlight), as the glass's whole
    shader has it there. */
@@ -505,6 +500,44 @@ static const char*GG_IN_FS=
 /* The page as the CPU drew it (its bytes are B G R x). */
 static const char*GG_COPY_VS="#version 300 es\n"
     "uniform float flip;out vec2 uv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=vec2(p.x,1.-p.y);gl_Position=vec4(p.x*2.-1.,(p.y*2.-1.)*flip,0.,1.);}\n";
+/* A native-pixel overlay on the CPU's tinted page. FRAME alpha protects
+   foreground ink. The material has no backing, environment or atlas samplers. */
+static const char*GG_READABLE_VS=
+    "layout(location=0) in vec4 rect;layout(location=1) in vec4 clip;layout(location=2) in vec4 profile;\n"
+    "layout(location=3) in vec4 tint;layout(location=4) in vec4 glow;layout(location=5) in vec4 look;\n"
+    "uniform vec2 res;uniform float flip;out vec2 pos;flat out vec4 box,shape,pigment,lamp,material;\n"
+    "void main(){int v=gl_VertexID;vec2 c=vec2(float(v==1||v==2||v==4),float(v>=2&&v!=3));\n"
+    "float pad=glow.a>0.?16.:0.;vec2 lo=max(rect.xy-pad,clip.xy),hi=max(lo,min(rect.zw+pad,clip.zw));\n"
+    "pos=mix(lo,hi,c);box=rect;shape=profile;pigment=tint;lamp=glow;material=look;\n"
+    "gl_Position=vec4(pos.x/res.x*2.-1.,(1.-pos.y/res.y*2.)*flip,0.,1.);}\n";
+static const char*GG_READABLE_FS=
+    "precision highp float;in vec2 pos;flat in vec4 box,shape,pigment,lamp,material;\n"
+    "uniform sampler2D frame;uniform vec3 light;out vec4 o;\n"
+    "void main(){vec2 h=(box.zw-box.xy)*.5,p=pos-box.xy-h,q=abs(p)-h+shape.x;\n"
+    "vec2 arc=max(q,0.);float d=length(arc)+min(max(q.x,q.y),0.)-shape.x;\n"
+    "float mask=texelFetch(frame,ivec2(pos),0).a;\n"
+    "vec2 normal=sign(p)*(length(arc)>.001?normalize(arc):(q.x>q.y?vec2(1.,0.):vec2(0.,1.)));\n"
+    "float sun=dot(normal,light.xy),face=1.-smoothstep(-.6,.6,d);\n"
+    "float edge=exp2(-abs(d+1.)*.95),shoulder=exp2(-abs(d+3.)/max(2.,shape.y*.15));\n"
+    "float spec=light.z*(.06+.20*max(sun,0.))*shoulder+.32*edge;\n"
+    "float shade=(1.-face)*(1.-smoothstep(0.,16.,d))*min(lamp.a*.015,.24)*(.8-.4*sun);\n"
+    "float film=face*(.09+.13*material.x);vec3 color=mix(pigment.rgb,vec3(1.),clamp(spec,0.,.75));\n"
+    "float a=mask*face*clamp(film+spec,0.,.85);shade*=mask;\n"
+    "o=vec4(color*a+lamp.rgb*.16*shade, (1.-a)*(1.-shade));}\n";
+/* Only the current pose is sampled. The optical difference belongs to the
+   caption-free scene. The native foreground carries exact glyph coverage. */
+static const char*GG_PREVIEW_RESOLVE_FS=
+    "precision highp float;in vec2 uv;out vec4 o;uniform highp sampler2D frame,room,base,anchor;\n"
+    "void main(){ivec2 p=clamp(ivec2(uv*vec2(textureSize(frame,0))),ivec2(0),textureSize(frame,0)-1);vec4 f=texelFetch(frame,p,0),r=texelFetch(room,p,0);\n"
+    "float coverage=r.a>0.?min(1.,f.a/r.a):float(all(equal(r.rgb,f.rgb)));\n"
+    "o=vec4(f.rgb+coverage*(texture(base,uv).rgb-(r.a>0.?r.rgb:texture(anchor,uv).rgb)),1.);}\n";
+/* Static depth admits native rays for printed artwork and the edge footprint. */
+static const char*GG_DETAIL_MASK_FS=
+    "precision highp float;in vec2 uv;out vec4 o;uniform highp sampler2D printLayer;void main(){\n"
+    "vec2 margin=vec2(4.)/vec2(textureSize(printLayer,0));float art=texture(printLayer,uv).a;\n"
+    "art=max(art,max(texture(printLayer,uv+margin).a,texture(printLayer,uv-margin).a));\n"
+    "art=max(art,max(texture(printLayer,uv+vec2(margin.x,-margin.y)).a,texture(printLayer,uv+vec2(-margin.x,margin.y)).a));\n"
+    "gl_FragDepth=art>0.?1.:0.;o=vec4(0.);}\n";
 static const char*GG_COPY_FS=
     "precision mediump float;in vec2 uv;out vec4 o;uniform sampler2D frame;void main(){o=vec4(PX(texture(frame,uv)).rgb,1.);}\n";
 /* A button's shadow on the page (2026-11-30, the owner: «the shadows must be real, and the light in the far corner must
@@ -516,7 +549,7 @@ _Static_assert(GG_PANES <= 8 * 12, "one private light cell per pane");
 #include "glass_gpu_floor.h"
 static const char*GG_SHADOW_FS=
     "precision highp float;precision mediump sampler2D;\n"
-    "in vec2 uv;flat in vec4 box,prm,tint,glow,look,sampleBox;out vec4 o;\n"
+    "in vec2 uv;flat in vec4 box,prm,tint,glow,look,sampleBox,sceneClip;out vec4 o;\n"
     "flat in vec2 fluxShape;uniform float transferOn;\n"
     "flat in highp int lowerCell;uniform sampler2D lowerLighting;uniform float lowerActive;\n"
     "uniform sampler2D under,frame;\n"
@@ -546,7 +579,15 @@ static const char*GG_SHADOW_FS=
     "    float x=(self-spot)/spread;\n"
     "    return exp(-x*x)*smoothstep(0.,4.,along);\n"
     "}\n"
-    "void main(){vec2 p=uv*res;float self=sdb(p,box,prm.x);if(self<0.){o=vec4(0.,0.,0.,1.);return;}\n"
+    GG_SHADOW_REACH
+    /* Fade the entire premultiplied shadow to the blending identity before
+       reaching the real scroll viewport, including the receiver-atlas path. */
+    "vec4 shadowCoverage(vec4 optical,vec2 p,float self){\n"
+    "  vec2 inside=min(p-sceneClip.xy,sceneClip.zw-p);float reach=shadowReach(glow.a);\n"
+    "  float viewport=smoothstep(0.,min(reach,30.),min(inside.x,inside.y));\n"
+    "  float penumbra=1.-smoothstep(.20*reach,reach,self);\n"
+    "  return mix(vec4(0.,0.,0.,1.),optical,viewport*penumbra);}\n"
+    "void main(){vec2 p=uv*res;float self=sdb(p,box,prm.x);if(self<0.||self>=shadowReach(glow.a))discard;\n"
     "  vec3 sideSpill=vec3(0.),sideGain=vec3(0.);\n"
     "   if(prm.w>1.5 && power>0.){\n"
     "     vec2 center=.5*(box.xy+box.zw),halfSize=.5*(box.zw-box.xy);\n"
@@ -633,12 +674,9 @@ static const char*GG_SHADOW_FS=
     "        vec3 ratio=lit/max(rgb,vec3(.00001));ratio=mix(vec3(1.),ratio,step(vec3(.00001),rgb));\n"
     "        float retain=min(1.,min(ratio.r,min(ratio.g,ratio.b)));\n"
     "        fluxResult=vec4(underside+(1.-mirror)*max(vec3(0.),lit-rgb*retain),(1.-mirror)*retain);\n"
-    "        if(fluxMix>=1.){o=sideReceiver(fluxResult,uv,sideGain,sideSpill);return;}\n"
+    "        if(fluxMix>=1.){o=shadowCoverage(sideReceiver(fluxResult,uv,sideGain,sideSpill),p,self);return;}\n"
     "    }\n"
     "\n"
-    "    vec2 offset=-lite.xy*up;float reach=10.+.65*up;\n"
-    "    vec2 low=box.xy+min(offset,vec2(0.))-reach,high=box.zw+max(offset,vec2(0.))+reach;\n"
-    "    if(fluxShape.y>.999 && (any(lessThan(p,low))||any(greaterThan(p,high)))){o=sideReceiver(mix(vec4(underside,1.-mirror),fluxResult,fluxMix),uv,sideGain,sideSpill);return;}\n"
     "    vec2 q=p-(box.xy+box.zw)*.5;\n"
     "    vec2 arc=sign(q)*max(abs(q)-((box.zw-box.xy)*.5-prm.x),0.);\n"
     "    vec2 outward=arc/max(length(arc),.001);\n"
@@ -696,6 +734,7 @@ static const char*GG_SHADOW_FS=
     "    spill+=incident*PX(texture(frame,uv)).rgb*floorPass;dark+=(1.-dark)*directFloor;}\n"
     "  o=mix(vec4(spill+mix(vec3(1.),glow.rgb,.8)*(pool*matf.x*power*min(up,40.)/24.),(1.-dark)*(1.-mirror)),fluxResult,fluxMix);\n"
     "  if(prm.w>1.5)o=sideReceiver(o,uv,sideGain,sideSpill);\n"
+    "  o=shadowCoverage(o,p,self);\n"
     "}\n";
 /* A pane's glass: UNDER bent per colour through a slab with a rounded rim (Snell, Cauchy), Beer-Lambert in the glass's
    colour and the glass's own colour, Fresnel with the room mirrored, the light's glint, the caustic on the far rim, the
@@ -881,8 +920,7 @@ static const char*GG_GLASS_FS=
     "    }\n"
     /* Curved sidewalls show a compressed, reversed strip of the surrounding
        page. Project onto its rounded outline, then sample progressively farther
-       outside as the eye moves inward. Use FRAME, which is valid between panes;
-       UNDER there can belong to a different pane or a previous frame. */
+       outside as the eye moves inward. ROOM carries wallpaper and artwork between panes, below caption ink. */
     "    float shoulder=1.-smoothstep(.06,.43,D/B);\n"
     "    if(shoulder>0.){\n"
     "      vec2 boundary=p+g*d,tangent=sun.xy-g*dot(sun.xy,g);\n"
@@ -1091,6 +1129,13 @@ static const char*GG_GLASS_FS=
     "    vec3 iridescence=coating*coating;\n"
     "    col+=reflected*(iridescence-.35)*(1.-smoothstep(.72,1.,D/B));\n"
     "    col=faceReflection(col,p,N.xy,ink/.80,vec2(T,prm.x),hh/max(T,.001));\n"
+    /* Ambient light on the two sides of the bevel remains when the moving
+       source leaves the face. Keep it confined to the shoulder. */
+    "    float bevel=1.-smoothstep(.0,.68,D/B),lip=exp2(-abs(d-1.6)*.58);\n"
+    "    float skySide=.5+.5*dot(G,vec2(-.45,-.893));\n"
+    "    col*=1.-bevel*(.08+.07*(1.-skySide));\n"
+    "    vec3 ambientRim=mix(tint.rgb,vec3(.78,.84,.88),.72);\n"
+    "    col=mix(col,ambientRim,lip*(.16+.15*skySide)+bevel*.07);\n"
     "    }else col=mix(col,vec3(1.),clamp(windowLight,0.,1.));\n"
     "  }\n"
     "#endif\n"
@@ -1267,7 +1312,7 @@ static void gg_lower_setup(Gg *g){
 }
 
 static bool gg_start_shared(Gg*g,int w,int h,int stride,int memfd,uint64_t first,uint64_t slot){
-    memset(g,0,sizeof(*g));g->w=w;g->h=h;g->stride=stride;g->flip=1.f;for(int k=0;k<5;k++)g->shared_fd[k]=-1;
+    memset(g,0,sizeof(*g));g->w=w;g->h=h;g->stride=stride;g->flip=1.f;for(int k=0;k<(int)GG_SLOTS;k++)g->shared_fd[k]=-1;
     if(!gg_load(g))return false;
     g->display=gg_eglGetPlatformDisplay(GG_EGL_PLATFORM_SURFACELESS_MESA,NULL,NULL);GgEGLint maj,min;
     if(!g->display||!gg_eglInitialize(g->display,&maj,&min)){snprintf(g->error,sizeof(g->error),"no EGL display (0x%x)",(unsigned)gg_eglGetError());g->display=NULL;return false;}
@@ -1279,7 +1324,7 @@ static bool gg_start_shared(Gg*g,int w,int h,int stride,int memfd,uint64_t first
     const char*ext=gg_eglQueryString(g->display,GG_EGL_EXTENSIONS);g->dmabuf=ext&&strstr(ext,"EGL_EXT_image_dma_buf_import")&&gg_glEGLImageTargetTexture2DOES;
     snprintf(g->renderer,sizeof(g->renderer),"%s",(const char*)gg_glGetString(GG_GL_RENDERER));snprintf(g->version,sizeof(g->version),"%s",(const char*)gg_glGetString(GG_GL_VERSION));
     g->shared=memfd>=0&&g->dmabuf&&gg_share(g,memfd,first,slot);
-    if(!g->shared){g->frame=gg_texture(w,h,NULL,GG_GL_NEAREST);g->under=gg_texture(w,h,NULL,GG_GL_LINEAR);g->back=gg_texture(w,h,NULL,GG_GL_NEAREST);}
+    if(!g->shared){g->frame=gg_texture(w,h,NULL,GG_GL_NEAREST);g->under=gg_texture(w,h,NULL,GG_GL_LINEAR);g->room=gg_texture(w,h,NULL,GG_GL_LINEAR);g->back=gg_texture(w,h,NULL,GG_GL_NEAREST);}
     bool complete=true;
     if(g->shared)for(int k=0;k<2;k++){gg_glGenFramebuffers(1,&g->out_fbo[k]);gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,g->out_fbo[k]);gg_glFramebufferTexture2D(GG_GL_FRAMEBUFFER,GG_GL_COLOR_ATTACHMENT0,GG_GL_TEXTURE_2D,g->out_tex[k],0);
         if(gg_glCheckFramebufferStatus(GG_GL_FRAMEBUFFER)!=GG_GL_FRAMEBUFFER_COMPLETE)complete=false;}
@@ -1289,11 +1334,17 @@ static bool gg_start_shared(Gg*g,int w,int h,int stride,int memfd,uint64_t first
         if(!g->shared){snprintf(g->error,sizeof(g->error),"framebuffer incomplete");gg_stop(g);return false;}
         /* an OUT cannot be drawn into after all: plain textures, uploads and a read back */
         fprintf(stderr,"glass_gpu: the shared OUT frames are no render targets: frames are uploaded and read back\n");
-        for(int k=0;k<5;k++){gg_eglDestroyImage(g->display,g->shared_image[k]);close(g->shared_fd[k]);g->shared_image[k]=NULL;g->shared_fd[k]=-1;}
-        g->shared=false;g->flip=1.f;g->frame=gg_texture(w,h,NULL,GG_GL_NEAREST);g->under=gg_texture(w,h,NULL,GG_GL_LINEAR);g->back=gg_texture(w,h,NULL,GG_GL_NEAREST);
+        for(int k=0;k<(int)GG_SLOTS;k++){gg_eglDestroyImage(g->display,g->shared_image[k]);close(g->shared_fd[k]);g->shared_image[k]=NULL;g->shared_fd[k]=-1;}
+        g->shared=false;g->flip=1.f;g->frame=gg_texture(w,h,NULL,GG_GL_NEAREST);g->under=gg_texture(w,h,NULL,GG_GL_LINEAR);g->room=gg_texture(w,h,NULL,GG_GL_LINEAR);g->back=gg_texture(w,h,NULL,GG_GL_NEAREST);
         gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,g->back_fbo);gg_glFramebufferTexture2D(GG_GL_FRAMEBUFFER,GG_GL_COLOR_ATTACHMENT0,GG_GL_TEXTURE_2D,g->back,0);
         if(gg_glCheckFramebufferStatus(GG_GL_FRAMEBUFFER)!=GG_GL_FRAMEBUFFER_COMPLETE){snprintf(g->error,sizeof(g->error),"framebuffer incomplete");gg_stop(g);return false;}
     }
+    g->prog_readable=gg_program(g,GG_READABLE_VS,GG_READABLE_FS);
+    if(!g->prog_readable){gg_stop(g);return false;}
+    gg_glUseProgram(g->prog_readable);
+    gg_glUniform2f(gg_glGetUniformLocation(g->prog_readable,"res"),(float)w,(float)h);
+    gg_glUniform1f(gg_glGetUniformLocation(g->prog_readable,"flip"),g->flip);
+    g->readable_light=gg_glGetUniformLocation(g->prog_readable,"light");
     g->prog_copy=gg_program(g,GG_COPY_VS,GG_COPY_FS);g->variant=GG_PLAIN;g->prog_shadow=gg_program(g,GG_VS,GG_SHADOW_FS);
     /* Compile the inlaid material once. Both button programs retain the
        analytic geometry path for atlas misses. */
@@ -1347,17 +1398,37 @@ static bool gg_start_shared(Gg*g,int w,int h,int stride,int memfd,uint64_t first
 static bool gg_start(Gg*g,int w,int h){return gg_start_shared(g,w,h,w,-1,0,0);}
 /* The page and what lies under its panes, as the CPU drew them (W x H pixels of B G R clear, rows top down): uploaded,
    or, shared, already made the GPU's to read by the client's completed CPU-access interval. */
-static void gg_upload(Gg*g,const uint32_t*frame,const uint32_t*under){
+static void gg_upload(Gg*g,const uint32_t*frame,const uint32_t*under,const uint32_t*room){
     if(g->shared)return;  /* GG10: the client ended its CPU writes before sending the frame. */
     gg_glActiveTexture(GG_GL_TEXTURE0);gg_glPixelStorei(GG_GL_UNPACK_ROW_LENGTH,g->stride);
     if(frame){gg_glBindTexture(GG_GL_TEXTURE_2D,g->frame);gg_glTexSubImage2D(GG_GL_TEXTURE_2D,0,0,0,g->w,g->h,GG_GL_RGBA,GG_GL_UNSIGNED_BYTE,frame);}
+    if(room){gg_glBindTexture(GG_GL_TEXTURE_2D,g->room);gg_glTexSubImage2D(GG_GL_TEXTURE_2D,0,0,0,g->w,g->h,GG_GL_RGBA,GG_GL_UNSIGNED_BYTE,room);}
     if(under){gg_glBindTexture(GG_GL_TEXTURE_2D,g->under);gg_glTexSubImage2D(GG_GL_TEXTURE_2D,0,0,0,g->w,g->h,GG_GL_RGBA,GG_GL_UNSIGNED_BYTE,under);}
 }
 /* The panes of the page, in the order the page drew them: the roots first in the buffer, then the buttons. */
 static void gg_panes(Gg*g,const GgPane*panes,int count){
+    if(g->readable){
+        g->readable_count=count;
+        gg_glBindBuffer(GG_GL_ARRAY_BUFFER,g->vbo);
+        gg_glBufferData(GG_GL_ARRAY_BUFFER,(intptr_t)((size_t)count*sizeof(*panes)),panes,GG_GL_DYNAMIC_DRAW);
+        return;
+    }
     static GgPane sorted[GG_PANES];int n=0;g->roots=g->buttons=0;
     for(int i=0;i<count&&n<GG_PANES;i++)if(panes[i].kind<.5f){sorted[n++]=panes[i];g->roots++;}
     for(int i=0;i<count&&n<GG_PANES;i++)if(panes[i].kind>=.5f){g->inlaid[g->buttons]=panes[i].kind>1.5f;sorted[n++]=panes[i];g->buttons++;}
+    /* Finish the rim and interior of an underlying sheet before drawing any
+       root on top of it. Disjoint roots still use one pair of instanced draws. */
+    int first_root=0;
+    for(int i=1;i<g->roots;i++){
+        const float*b=sorted[i].box;
+        for(int j=first_root;j<i;j++){
+            const float*a=sorted[j].box;
+            if(a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3]){
+                g->root_batch_end[first_root]=i;first_root=i;break;
+            }
+        }
+    }
+    if(g->roots)g->root_batch_end[first_root]=g->roots;
     gg_geometry_panes(g,sorted,n);
     if(g->buttons&&!g->lower_attempted)gg_lower_setup(g);
     g->geometry_all=g->roots&&g->geometry_enabled&&g->prog_inlay;
@@ -1436,16 +1507,27 @@ static void gg_print_light(Gg *g,float azimuth,float elevation){
     }
     gg_glActiveTexture(GG_GL_TEXTURE0);
 }
-static void gg_draw_target(Gg*g,const GgLook*look,float azimuth,float height,float power,GgGLuint target,int viewport_y){
+static void gg_draw_optics(Gg*g,const GgLook*look,float azimuth,float height,float power,GgGLuint target,int viewport_y,int width,int height_px){
     float az=azimuth*3.14159265f/180.f,el=height*3.14159265f/180.f,lx=sinf(az)*cosf(el),ly=-cosf(az)*cosf(el),lz=sinf(el);
-    gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,target);gg_glViewport(0,viewport_y,g->w,g->h);gg_glDisable(GG_GL_BLEND);
+    gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,target);gg_glViewport(0,viewport_y,width,height_px);gg_glDisable(GG_GL_BLEND);
+    if(g->readable){
+        gg_glActiveTexture(GG_GL_TEXTURE0);gg_glBindTexture(GG_GL_TEXTURE_2D,g->frame);
+        gg_glBindVertexArray(g->vao);gg_glBindBuffer(GG_GL_ARRAY_BUFFER,g->vbo);gg_pane_offset(0);
+        gg_glUseProgram(g->prog_copy);gg_glDrawArrays(GG_GL_TRIANGLES,0,3);
+        gg_glUseProgram(g->prog_readable);
+        gg_glUniform3f(g->readable_light,lx,ly,fminf(1.f,power));
+        gg_glEnable(GG_GL_BLEND);gg_glBlendFunc(GG_GL_ONE,GG_GL_SRC_ALPHA);
+        gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,6,g->readable_count);
+        gg_glDisable(GG_GL_BLEND);return;
+    }
     gg_print_light(g,azimuth,height);
     gg_glActiveTexture(GG_GL_TEXTURE0+5);gg_glBindTexture(GG_GL_TEXTURE_2D,g->room_panels);
     gg_glActiveTexture(GG_GL_TEXTURE0+4);gg_glBindTexture(GG_GL_TEXTURE_2D,g->shared&&g->under_cur?g->under2:g->under);
-    gg_glActiveTexture(GG_GL_TEXTURE0+3);gg_glBindTexture(GG_GL_TEXTURE_2D,g->frame);
+    gg_glActiveTexture(GG_GL_TEXTURE0+3);gg_glBindTexture(GG_GL_TEXTURE_2D,g->room);
     gg_glActiveTexture(GG_GL_TEXTURE0+2);gg_glBindTexture(GG_GL_TEXTURE_2D,g->geometry);
     gg_glActiveTexture(GG_GL_TEXTURE0+1);gg_glBindTexture(GG_GL_TEXTURE_2D,g->shared&&g->under_cur?g->under2:g->under);gg_glActiveTexture(GG_GL_TEXTURE0);gg_glBindTexture(GG_GL_TEXTURE_2D,g->frame);
     gg_glBindVertexArray(g->vao);gg_glBindBuffer(GG_GL_ARRAY_BUFFER,g->vbo);
+    if(!g->lighting.detail){
     float abbe=90.f-70.f*look->dispersion,nd=1.52f,dn=(nd-1.f)/abbe,Bc=dn/(1.f/(.4861f*.4861f)-1.f/(.6563f*.6563f)),Ac=nd-Bc/(.5876f*.5876f);
     /* what of the light is the same for every pixel of a frame, worked out here and not in the shaders (2026-11-30: an
        arcsine, a sine, a cosine and three square roots a rim's pixel): its direction along the screen, a lift's throw,
@@ -1542,15 +1624,23 @@ static void gg_draw_target(Gg*g,const GgLook*look,float azimuth,float height,flo
         gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,g->lower_fbo);gg_glViewport(0,0,16*64,12*40);
         gg_pane_offset(g->roots);gg_glUseProgram(g->prog_lower);
         gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,12,g->buttons);gg_pane_offset(0);
-        gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,target);gg_glViewport(0,viewport_y,g->w,g->h);
+        gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,target);gg_glViewport(0,viewport_y,width,height_px);
         gg_glActiveTexture(GG_GL_TEXTURE0+6);gg_glBindTexture(GG_GL_TEXTURE_2D,g->lower_light);gg_glActiveTexture(GG_GL_TEXTURE0);
+    }
     }
     /* the page, then the roots' glass over it: a root's shader throws no fragment away (outside its rounded corners it
        writes the page again), so the GPU may drop the copy's fragments it covers (a depth buffer to keep the copy from
        under the roots cost more than it saved on the Mali-G57: 16.6 ms a frame for 12.8) */
     if(!(gg_skip&1)){gg_glUseProgram(g->prog_copy);gg_glDrawArrays(GG_GL_TRIANGLES,0,3);}
-    if(g->roots&&!(gg_skip&2)){gg_glUseProgram(g->geometry_all?g->prog_root_cached:g->prog_root);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,48,g->roots);
-        gg_glUseProgram(g->prog_in);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,18,g->roots);}
+    if(g->roots&&!(gg_skip&2)){
+        for(int first=0;first<g->roots;first=g->root_batch_end[first]){
+            int count=g->root_batch_end[first]-first;
+            if(first)gg_pane_offset(first);
+            gg_glUseProgram(g->geometry_all?g->prog_root_cached:g->prog_root);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,48,count);
+            gg_glUseProgram(g->prog_in);gg_glDrawArraysInstanced(GG_GL_TRIANGLES,0,18,count);
+        }
+        gg_pane_offset(0);
+    }
     if(g->buttons){
         /* the buttons' data begin after the roots': the attributes' offsets moved to them */
         gg_pane_offset(g->roots);
@@ -1587,6 +1677,92 @@ static void gg_draw_target(Gg*g,const GgLook*look,float azimuth,float height,flo
         gg_pane_offset(0);
     }
 }
+static bool gg_lighting_setup(Gg*g){
+    if(g->lighting.attempted)return g->lighting.program!=0;
+    g->lighting.attempted=true;g->lighting.w=(g->w+2)/3;g->lighting.h=(g->h+2)/3;
+    for(int i=0;i<3;i++){
+        g->lighting.color[i]=gg_texture(i==2?g->w:g->lighting.w,i==2?g->h:g->lighting.h,NULL,i==2?GG_GL_NEAREST:GG_GL_LINEAR);
+        gg_glGenFramebuffers(1,&g->lighting.fbo[i]);
+        gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,g->lighting.fbo[i]);
+        gg_glFramebufferTexture2D(GG_GL_FRAMEBUFFER,GG_GL_COLOR_ATTACHMENT0,GG_GL_TEXTURE_2D,g->lighting.color[i],0);
+        if(gg_glCheckFramebufferStatus(GG_GL_FRAMEBUFFER)!=GG_GL_FRAMEBUFFER_COMPLETE)return false;
+    }
+    GgGLuint program=gg_program(g,GG_COPY_VS,GG_PREVIEW_RESOLVE_FS);
+    if(!program)return false;
+    gg_glUseProgram(program);
+    const char*names[]={"frame","room","base","anchor"};
+    for(int i=0;i<4;i++)gg_glUniform1i(gg_glGetUniformLocation(program,names[i]),i);
+    gg_glUniform1f(gg_glGetUniformLocation(program,"flip"),g->flip);
+    g->lighting.native_program=gg_program(g,GG_COPY_VS,
+        "precision highp float;in vec2 uv;out vec4 o;uniform highp sampler2D frame,room,base;"
+        "void main(){ivec2 p=clamp(ivec2(uv*vec2(textureSize(frame,0))),ivec2(0),textureSize(frame,0)-1);"
+        "vec4 f=texelFetch(frame,p,0),r=texelFetch(room,p,0);float ink=r.a>0.?min(1.,f.a/r.a):float(all(equal(r.rgb,f.rgb)));"
+        "o=vec4(f.rgb+ink*(texelFetch(base,p,0).rgb-r.rgb),1.);}");
+    if(!g->lighting.native_program)return false;
+    gg_glUseProgram(g->lighting.native_program);
+    for(int i=0;i<3;i++)gg_glUniform1i(gg_glGetUniformLocation(g->lighting.native_program,names[i]),i);
+    gg_glUniform1f(gg_glGetUniformLocation(g->lighting.native_program,"flip"),g->flip);
+    g->lighting.detail_program=gg_program(g,GG_COPY_VS,GG_DETAIL_MASK_FS);
+    if(!g->lighting.detail_program)return false;
+    gg_glUseProgram(g->lighting.detail_program);
+    gg_glUniform1f(gg_glGetUniformLocation(g->lighting.detail_program,"flip"),g->flip);
+    gg_glGenRenderbuffers(1,&g->lighting.detail_depth);
+    gg_glBindRenderbuffer(GG_GL_RENDERBUFFER,g->lighting.detail_depth);
+    gg_glRenderbufferStorage(GG_GL_RENDERBUFFER,GG_GL_DEPTH_COMPONENT16,g->w,g->h);
+    g->lighting.program=program;return true;
+}
+static void gg_draw_target(Gg*g,const GgLook*look,float azimuth,float height,float power,GgGLuint target,int viewport_y){
+    if(!g->lighting.enabled||!g->shared||g->readable||!gg_lighting_setup(g)){
+        gg_draw_optics(g,look,azimuth,height,power,target,viewport_y,g->w,g->h);return;
+    }
+    GgGLuint frame=g->frame;
+    if(!g->lighting.moving){
+        /* Foreground-only clock/stat updates can reuse this native scene
+           only for the identical light and eye. Motion never samples it. */
+        const float pose[]={azimuth,height,power,g->eye_delta[0],g->eye_delta[1],g->eye_delta[2]};
+        if(!g->lighting.native_valid||memcmp(pose,g->lighting.native_pose,sizeof(pose))){
+            g->frame=g->room;
+            gg_draw_optics(g,look,azimuth,height,power,g->lighting.fbo[2],0,g->w,g->h);
+            g->frame=frame;memcpy(g->lighting.native_pose,pose,sizeof(pose));g->lighting.native_valid=true;
+        }
+        gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,target);gg_glViewport(0,viewport_y,g->w,g->h);
+        gg_glUseProgram(g->lighting.native_program);
+        GgGLuint textures[]={frame,g->room,g->lighting.color[2]};
+        for(int i=2;i>=0;i--){gg_glActiveTexture(GG_GL_TEXTURE0+i);gg_glBindTexture(GG_GL_TEXTURE_2D,textures[i]);}
+        gg_glDrawArrays(GG_GL_TRIANGLES,0,3);return;
+    }
+    g->frame=g->room;
+    gg_draw_optics(g,look,azimuth,height,power,g->lighting.fbo[0],0,g->lighting.w,g->lighting.h);
+    g->frame=frame;
+    if(!g->lighting.guide_valid){
+        gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,g->lighting.fbo[1]);gg_glActiveTexture(GG_GL_TEXTURE0);
+        gg_glBindTexture(GG_GL_TEXTURE_2D,g->room);gg_glUseProgram(g->prog_copy);gg_glDrawArrays(GG_GL_TRIANGLES,0,3);
+        g->lighting.guide_valid=true;
+    }
+    gg_glBindFramebuffer(GG_GL_FRAMEBUFFER,target);gg_glViewport(0,viewport_y,g->w,g->h);
+    gg_glFramebufferRenderbuffer(GG_GL_FRAMEBUFFER,GG_GL_DEPTH_ATTACHMENT,GG_GL_RENDERBUFFER,g->lighting.detail_depth);
+    if(gg_glCheckFramebufferStatus(GG_GL_FRAMEBUFFER)!=GG_GL_FRAMEBUFFER_COMPLETE){
+        gg_glFramebufferRenderbuffer(GG_GL_FRAMEBUFFER,GG_GL_DEPTH_ATTACHMENT,GG_GL_RENDERBUFFER,0);
+        gg_draw_optics(g,look,azimuth,height,power,target,viewport_y,g->w,g->h);return;
+    }
+    if(!g->lighting.detail_valid){
+        gg_glEnable(GG_GL_DEPTH_TEST);gg_glDepthFunc(GG_GL_ALWAYS);gg_glDepthMask(1);
+        gg_glUseProgram(g->lighting.detail_program);gg_glActiveTexture(GG_GL_TEXTURE0);
+        gg_glBindTexture(GG_GL_TEXTURE_2D,g->under_cur?g->under2:g->under);gg_glDrawArrays(GG_GL_TRIANGLES,0,3);
+        gg_glDisable(GG_GL_DEPTH_TEST);g->lighting.detail_valid=true;
+    }
+    gg_glUseProgram(g->lighting.program);
+    GgGLuint textures[]={frame,g->room,g->lighting.color[0],g->lighting.color[1]};
+    for(int i=3;i>=0;i--){gg_glActiveTexture(GG_GL_TEXTURE0+i);gg_glBindTexture(GG_GL_TEXTURE_2D,textures[i]);}
+    gg_glDrawArrays(GG_GL_TRIANGLES,0,3);
+    /* Native artwork and its projected margin get the identical material
+       passes and compositing order as the still frame. Other pixels have
+       depth zero and reject all of these fragments. */
+    gg_glEnable(GG_GL_DEPTH_TEST);gg_glDepthFunc(GG_GL_LESS);gg_glDepthMask(0);g->lighting.detail=true;
+    gg_draw_optics(g,look,azimuth,height,power,target,viewport_y,g->w,g->h);
+    g->lighting.detail=false;gg_glDepthMask(1);gg_glDisable(GG_GL_DEPTH_TEST);
+    gg_glFramebufferRenderbuffer(GG_GL_FRAMEBUFFER,GG_GL_DEPTH_ATTACHMENT,GG_GL_RENDERBUFFER,0);
+}
 static void gg_draw(Gg*g,const GgLook*look,float azimuth,float height,float power){
     gg_draw_target(g,look,azimuth,height,power,g->shared?g->out_fbo[g->out]:g->back_fbo,0);
 }
@@ -1598,13 +1774,13 @@ static void gg_draw(Gg*g,const GgLook*look,float azimuth,float height,float powe
 static bool gg_share(Gg*g,int memfd,uint64_t first,uint64_t slot){
     int ud=open("/dev/udmabuf",O_RDWR|O_CLOEXEC);if(ud<0){fprintf(stderr,"glass_gpu: no udmabuf (%s): frames are uploaded\n",strerror(errno));return false;}
     const char*why="";
-    GgGLuint tex[5]={0,0,0,0,0};bool ok=true;
-    for(int k=0;k<5&&ok;k++){   /* FRAME, UNDER 0, OUT 0, OUT 1, UNDER 1 */
+    GgGLuint tex[GG_SLOTS]={0};bool ok=true;
+    for(int k=0;k<(int)GG_SLOTS&&ok;k++){   /* FRAME, UNDER 0, OUT 0, OUT 1, UNDER 1 */
         struct udmabuf_create c;memset(&c,0,sizeof(c));c.memfd=(uint32_t)memfd;c.flags=UDMABUF_FLAGS_CLOEXEC;c.offset=first+(uint64_t)k*slot;c.size=slot;
         g->shared_fd[k]=ioctl(ud,UDMABUF_CREATE,&c);
         if(g->shared_fd[k]<0){why=strerror(errno);ok=false;break;}
         /* B G R x in memory: ARGB8888 as DRM names it for the frames (the top byte the front surface's clearness), XRGB8888 for OUT */
-        intptr_t at[]={GG_EGL_WIDTH,g->w,GG_EGL_HEIGHT,g->h,GG_EGL_LINUX_DRM_FOURCC_EXT,(intptr_t)(k<2||k==4?0x34325241:0x34325258),
+        intptr_t at[]={GG_EGL_WIDTH,g->w,GG_EGL_HEIGHT,g->h,GG_EGL_LINUX_DRM_FOURCC_EXT,(intptr_t)(k<2||k==4||k==GG_ROOM_SLOT?0x34325241:0x34325258),
             GG_EGL_DMA_BUF_PLANE0_FD_EXT,g->shared_fd[k],GG_EGL_DMA_BUF_PLANE0_OFFSET_EXT,0,GG_EGL_DMA_BUF_PLANE0_PITCH_EXT,(intptr_t)g->stride*4,GG_EGL_NONE};
         g->shared_image[k]=gg_eglCreateImage(g->display,NULL,GG_EGL_LINUX_DMA_BUF_EXT,NULL,at);
         if(!g->shared_image[k]){why="EGL does not take it";ok=false;break;}
@@ -1615,12 +1791,12 @@ static bool gg_share(Gg*g,int memfd,uint64_t first,uint64_t slot){
         gg_glTexParameteri(GG_GL_TEXTURE_2D,GG_GL_TEXTURE_WRAP_S,GG_GL_CLAMP_TO_EDGE);gg_glTexParameteri(GG_GL_TEXTURE_2D,GG_GL_TEXTURE_WRAP_T,GG_GL_CLAMP_TO_EDGE);
     }
     close(ud);
-    if(!ok){for(int k=0;k<5;k++){if(g->shared_image[k])gg_eglDestroyImage(g->display,g->shared_image[k]);if(g->shared_fd[k]>=0)close(g->shared_fd[k]);g->shared_image[k]=NULL;g->shared_fd[k]=-1;}
+    if(!ok){for(int k=0;k<(int)GG_SLOTS;k++){if(g->shared_image[k])gg_eglDestroyImage(g->display,g->shared_image[k]);if(g->shared_fd[k]>=0)close(g->shared_fd[k]);g->shared_image[k]=NULL;g->shared_fd[k]=-1;}
         while(gg_glGetError()){}
         fprintf(stderr,"glass_gpu: the shared frames are not imported (%s, EGL 0x%x): they are uploaded\n",why,(unsigned)gg_eglGetError());
         return false;}
     /* OUT's memory runs top down and GL's rows bottom up: frames are drawn turned over, so memory has them upright */
-    g->frame=tex[0];g->under=tex[1];g->out_tex[0]=tex[2];g->out_tex[1]=tex[3];g->under2=tex[4];g->flip=-1.f;return true;
+    g->frame=tex[0];g->under=tex[1];g->out_tex[0]=tex[2];g->out_tex[1]=tex[3];g->under2=tex[4];g->room=tex[GG_ROOM_SLOT];g->flip=-1.f;return true;
 }
 /* The frame drawn, in OUT (rows of STRIDE pixels 0x..RRGGBB, top down) for the interface to show or keep: shared, it is
    there once the GPU has finished; else it is read back (14 ms on the phone: only where nothing can be shared). */

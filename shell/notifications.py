@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import signal
 import socket
+import stat
 import sys
 import time
 
@@ -55,7 +56,14 @@ class Banner:
             window.remove(window.get_child())
         else:
             window = gtk.Window()
+            display = window.get_display()
+            monitor = display.get_primary_monitor() or display.get_monitor(0)
+            if monitor:
+                width = monitor.get_geometry().width
+                window.set_size_request(max(1, min(420, width-24)), -1)
             layer.init_for_window(window)
+            if monitor:
+                layer.set_monitor(window, monitor)
             layer.set_namespace(window, 'mainline-notifications')
             layer.set_layer(window, layer.Layer.OVERLAY)
             layer.set_keyboard_mode(window, layer.KeyboardMode.NONE)
@@ -181,7 +189,7 @@ class Notifications:
                 self.close(identifier, 2)
 
     def notify(self, params, sender):
-        app, replace, _, summary, body, raw_actions, hints, timeout = params
+        app, replace, summary, body, raw_actions, hints, timeout = params
         if replace:
             identifier = replace
             timer = self.active.get(identifier, {}).get('timer')
@@ -218,7 +226,17 @@ class Notifications:
         elif method == 'GetServerInformation':
             result = GLib.Variant('(ssss)', ('Mainline Shell', 'Dodaskot', '0.1', '1.2'))
         elif method == 'Notify':
-            result = GLib.Variant('(u)', (self.notify(params.unpack(), sender),))
+            # Avoid materializing image-data hints into Python byte lists.
+            hints = {}
+            hint_dict = params.get_child_value(6)
+            for key, typ in (('urgency','y'), ('transient','b'), ('resident','b')):
+                value = hint_dict.lookup_value(key, GLib.VariantType(typ))
+                if value is not None:
+                    hints[key] = value.unpack()
+            action_list = params.get_child_value(5)
+            actions = [action_list.get_child_value(i).get_string() for i in range(min(12, action_list.n_children()))]
+            app, replace, summary, body, timeout = (params.get_child_value(i).unpack() for i in (0,1,3,4,7))
+            result = GLib.Variant('(u)', (self.notify((app, replace, summary, body, actions, hints, timeout), sender),))
         elif method == 'CloseNotification':
             identifier, = params.unpack()
             if identifier not in self.active:
@@ -297,9 +315,8 @@ def main():
     if endpoint.parent != runtime:
         raise SystemExit('Expected a private session notification socket')
     state_root = (Path(os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state')/'mainline-shell')
-    state = private_directory(state_root)/'notifications.json'
-    if os.environ.get('MAINLINE_SHELL_NESTED') == '1':
-        state = endpoint.with_suffix('.json')
+    nested = os.environ.get('MAINLINE_SHELL_NESTED') == '1'
+    state = endpoint.with_suffix('.json') if nested else private_directory(state_root)/'notifications.json'
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
     result = bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
                            'RequestName', GLib.Variant('(su)', (NAME, 4)), None, Gio.DBusCallFlags.NONE, 3000, None)
@@ -309,9 +326,27 @@ def main():
     info = Gio.DBusNodeInfo.new_for_xml(XML)
     bus.register_object(PATH, info.interfaces[0], service.method, None, None)
     loop = GLib.MainLoop()
+    try:
+        from gi.repository import GLibUnix
+        install_signal = GLibUnix.signal_add
+    except ImportError:  # Older GLib exposes these functions in GLib itself.
+        install_signal = GLib.unix_signal_add
     for sig in (signal.SIGTERM, signal.SIGINT):
-        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sig, loop.quit)
+        install_signal(GLib.PRIORITY_DEFAULT, sig, lambda *_: (loop.quit(), False)[1])
     with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as listener:
+        # A previous renderer session can leave a stale socket after an
+        # unclean logout and PID reuse. Never remove an active endpoint.
+        if endpoint.exists():
+            st = endpoint.lstat()
+            if not stat.S_ISSOCK(st.st_mode) or st.st_uid != os.getuid():
+                raise SystemExit('Unexpected notification socket path')
+            with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as probe:
+                try:
+                    probe.connect(str(endpoint))
+                except ConnectionRefusedError:
+                    endpoint.unlink()
+                else:
+                    raise SystemExit('The session notification socket is already active')
         listener.bind(str(endpoint))
         listener.listen(4)
         GLib.io_add_watch(listener.fileno(), GLib.PRIORITY_DEFAULT, GLib.IO_IN, lambda *_: service.accept(listener))
@@ -319,7 +354,7 @@ def main():
             loop.run()
         finally:
             endpoint.unlink(missing_ok=True)
-            if os.environ.get('MAINLINE_SHELL_NESTED') == '1':
+            if nested:
                 state.unlink(missing_ok=True)
 
 

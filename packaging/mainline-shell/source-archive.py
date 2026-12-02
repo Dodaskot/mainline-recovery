@@ -18,7 +18,7 @@ def selected(name: str) -> bool:
     p = Path(name)
     if any(part.startswith('.') for part in p.parts):
         return name in ('.github/workflows/mainline-shell.yml', 'packaging/mainline-shell/aur/.SRCINFO')
-    if name in ('LICENSE', 'terminal.py', 'theme_codec.py', 'operation_lock.py', 'keys/archlinuxarm.asc'):
+    if name in ('media/a22x_media.c', 'LICENSE', 'terminal.py', 'theme_codec.py', 'operation_lock.py', 'keys/archlinuxarm.asc'):
         return True
     if name.startswith('packaging/mainline-shell/'):
         return name.removeprefix('packaging/mainline-shell/') in {

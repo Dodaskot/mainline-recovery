@@ -61,7 +61,7 @@ typedef struct{
 }GgLook;
 static const GgLook gg_look_default={{.10f,.11f,.14f},{1.f,1.f,1.f},.04f,6.f,.35f,.55f,.5f,.55f,.6f,0.f,.10f,.25f,.5f,.04f,.3f,.04f,.3f,0.f,.3f,.4f,1.f,.35f,.22f,0.f,0.f,0.f,0.f,.5f,.4f,2.2f,0.f,1.5f};
 
-#define GG_MAGIC 0x47473130u       /* "GG10": the UI owns CPU DMA-buffer access; hello transfers five descriptors */
+#define GG_MAGIC 0x47473130u       /* "GG10": the UI owns CPU DMA-buffer access; hello transfers the shared slot descriptors */
 typedef struct{
     uint32_t magic,w,h,pane_count;
     GgLook look;
@@ -78,14 +78,15 @@ _Static_assert(sizeof(GgShared)<=65536u,"the header fits its room");
 /* A row of a shared frame, pixels: the width rounded up to 16 (rows of a multiple of 64 bytes are what the GPU imports). */
 static inline uint32_t gg_stride(uint32_t w){return (w+15u)&~15u;}
 static inline uint64_t gg_frame_slot(uint32_t w,uint32_t h){return (((uint64_t)gg_stride(w)*h*4u)+65535u)&~(uint64_t)65535u;}
-#define GG_SLOTS 5u                /* FRAME, UNDER 0, OUT 0, OUT 1, UNDER 1 */
+#define GG_ROOM_SLOT 5u            /* full page below typeset glyphs, stable until the full redraw completes */
+#define GG_SLOTS 6u                /* FRAME, UNDER 0, OUT 0, OUT 1, UNDER 1 */
 static inline uint64_t gg_shared_size(uint32_t w,uint32_t h){return (uint64_t)GG_SHARED_HEAD+GG_SLOTS*gg_frame_slot(w,h);}
 /* GG_OUT: the frame drawn is wanted in an OUT (to show through the interface's own presenter, or to keep): OUT 1 with
    GG_OUT_SECOND, else OUT 0. There are two, so the interface may still be copying one to the panel while the next
    frame is drawn into the other. */
 /* GG_UNDER_SECOND (with GG_UPLOAD_UNDER): what lies under the panes is in UNDER 1; it stays the one drawn from until
    the next GG_UPLOAD_UNDER. */
-enum{GG_UPLOAD_FRAME=1,GG_UPLOAD_UNDER=2,GG_NEW_PANES=4,GG_PRESENT=8,GG_OUT=16,GG_QUIT=32,GG_OUT_SECOND=64,GG_UNDER_SECOND=128,GG_MEASURE=256};
+enum{GG_UPLOAD_FRAME=1,GG_UPLOAD_UNDER=2,GG_NEW_PANES=4,GG_PRESENT=8,GG_OUT=16,GG_QUIT=32,GG_OUT_SECOND=64,GG_UNDER_SECOND=128,GG_MEASURE=256,GG_READABLE=512,GG_DYNAMIC_LIGHT=1024,GG_INTERACTIVE=2048};
 typedef struct{uint32_t magic,flags;float azimuth,height,power;uint32_t serial;}GgMsg;
 typedef struct{uint32_t magic,serial;int32_t status;       /* 0: done */
     uint32_t upload_us,draw_us,present_us;                 /* what the helper spent: uploading, drawing (to glFinish), showing */

@@ -14,6 +14,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / 'ui'
@@ -21,6 +22,32 @@ UI = ROOT / 'ui'
 
 def run(arguments, **kwargs):
     subprocess.run([str(value) for value in arguments], check=True, **kwargs)
+
+
+def clipboard_test(binary, build, env):
+    config = build / 'sway-clipboard.conf'
+    config.write_text('output * mode 540x960\nseat seat0 fallback true\n')
+    env = dict(env, WLR_BACKENDS='headless', WLR_RENDERER='pixman', WLR_LIBINPUT_NO_DEVICES='1')
+    for key in ('WAYLAND_DISPLAY', 'SWAYSOCK', 'DISPLAY'):
+        env.pop(key, None)
+    with subprocess.Popen(['sway', '-c', config], env=env, stderr=subprocess.DEVNULL) as sway:
+        try:
+            for _ in range(150):
+                sockets = [p for p in Path(env['XDG_RUNTIME_DIR']).glob('wayland-*') if p.is_socket()]
+                if sockets:
+                    break
+                if sway.poll() is not None:
+                    raise RuntimeError('Isolated clipboard compositor stopped')
+                time.sleep(.04)
+            env['WAYLAND_DISPLAY'] = sockets[0].name
+            run([binary, '--clipboard', 'copy'], env=env)
+            assert subprocess.check_output(['wl-paste', '-n'], env=env, timeout=5).decode() == 'З оболонки\n'
+            for data, case in [('Інший клієнт\n', 'paste'), ('pending', 'leave'), ('x' * 65537, 'oversize')]:
+                run(['wl-copy', '--type', 'text/plain;charset=utf-8'], env=env, input=data.encode(), timeout=6)
+                run([binary, '--clipboard', case], env=env, timeout=8)
+            print('PASS Wayland clipboard Unicode copy/paste, pending navigation and editor size limit')
+        finally:
+            sway.terminate()
 
 
 def main():
@@ -66,6 +93,14 @@ def main():
                         XDG_RUNTIME_DIR=str(runtime), MAINLINE_SHELL_LIBDIR=str(ROOT / 'shell'),
                         DBUS_SYSTEM_BUS_ADDRESS='unix:path=' + str(runtime / 'absent'))
         run([binary, '--photo-theme'], env=isolated)
+        if '--player' in sys.argv:
+            run(['make', '-C', UI, 'mainline-shell-player'])
+            run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=96x64:rate=15',
+                 '-t', '12', '-c:v', 'ffv1', home / 'demo.mkv'])
+            (home / 'replacement').write_bytes(b'changed path')
+            run(['dbus-run-session', '--', binary, '--player'], env=dict(isolated, MAINLINE_SHELL_PLAYER=str(UI / 'mainline-shell-player')))
+        if '--clipboard' in sys.argv:
+            clipboard_test(binary, build, isolated)
         environment = dict(os.environ, MAINLINE_SHELL_TEST_PARSER=str(binary))
         run([sys.executable, '-B', ROOT / 'shell/tests/test_services.py'], env=environment)
     return 0

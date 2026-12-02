@@ -256,7 +256,7 @@ MS_PROTOCOLS = $(MS_WL)/presentation-time-protocol.c $(MS_WL)/xdg-shell-protocol
 MS_WL_CFLAGS = $(shell pkg-config --cflags wayland-client xkbcommon)
 MS_WL_LIBS = $(shell pkg-config --libs wayland-client xkbcommon)
 .PHONY: wayland wayland-clean
-wayland: mainline-shell mainline-shell-glass-gpu
+wayland: mainline-shell mainline-shell-glass-gpu mainline-shell-player
 
 $(MS_WL)/protocols.stamp: Makefile $(WAYLAND_PROTOCOLS)/stable/presentation-time/presentation-time.xml wayland-protocols/wlr-layer-shell-unstable-v1.xml wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml
 	mkdir -p $(MS_WL)
@@ -276,8 +276,12 @@ mainline-shell: recovery_ui.c json_min.c $(filter-out app_icons_data.h font_w7.h
 mainline-shell-glass-gpu: gpu/glass_gpu.c $(wildcard gpu/*.h)
 	$(CC) $(CFLAGS) -std=c11 -DMAINLINE_SHELL gpu/glass_gpu.c $(LDFLAGS) -o $@ -ldl -lm
 
+MS_MEDIA_LIBS = libavformat libavcodec libavutil libswscale libswresample alsa
+mainline-shell-player: ../media/a22x_media.c
+	$(CC) $(CFLAGS) -std=gnu11 -DMAINLINE_SHELL $(shell pkg-config --cflags $(MS_MEDIA_LIBS)) $< $(LDFLAGS) -o $@ $(shell pkg-config --libs $(MS_MEDIA_LIBS)) -pthread
+
 wayland-clean:
-	rm -f mainline-shell mainline-shell-glass-gpu
+	rm -f mainline-shell mainline-shell-glass-gpu mainline-shell-player
 	rm -rf $(MS_WL)
 
 .PHONY: wayland-input-test

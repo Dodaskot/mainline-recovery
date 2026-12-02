@@ -8,11 +8,13 @@ pkgdesc='Recovery UI adapted to Wayland; development preview with a Sway session
 arch=('x86_64' 'aarch64')
 url='https://github.com/Dodaskot/mainline-recovery'
 license=('MIT' 'OFL-1.1' 'Apache-2.0' 'custom:BitstreamVera')
-depends=('glibc' 'wayland' 'libxkbcommon' 'python' 'python-gobject' 'glib2' 'dbus' 'sway' 'swayidle' 'swaylock' 'gtk3' 'gtk-layer-shell' 'mesa' 'libglvnd')
+depends=('ffmpeg' 'alsa-lib' 'glibc' 'wayland' 'libxkbcommon' 'python' 'python-gobject' 'glib2' 'dbus' 'sway' 'swayidle' 'swaylock' 'squeekboard' 'wl-clipboard' 'gtk3' 'gtk-layer-shell' 'mesa' 'libglvnd')
 makedepends=('git' 'gcc' 'make' 'pkgconf' 'wayland-protocols' 'libdrm')
 optdepends=('foot: external terminal shortcut' 'networkmanager: network controls'
             'bluez-utils: Bluetooth tools' 'wireplumber: audio controls'
-            'udisks2: removable filesystem mount and unmount' 'polkit: privileged desktop service authorization')
+            'udisks2: removable filesystem mount and unmount' 'polkit-kde-agent: graphical authorization prompts'
+            'gtklock>=5: themed session lock'
+            'xdg-desktop-portal-gtk: GTK file chooser' 'xdg-desktop-portal-wlr: screen sharing')
 provides=('mainline-shell')
 conflicts=('mainline-shell')
 source=('mainline-shell::git+https://github.com/Dodaskot/mainline-recovery.git#branch=feature/mainline-shell-wayland-20261201')

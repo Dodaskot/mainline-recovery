@@ -158,7 +158,7 @@ static int serve_scanout(int sock,int mem){
             if(!gg_external_bind(&g,&ext,&packet.bind,&rights))r.metrics.status=-EINVAL;
         }else if(m->op==GG11_DRAW){
             r.epoch=m->epoch;r.lease=m->lease;r.serial=m->serial;r.target_kind=m->target_kind;r.target_index=m->target_index;r.metrics.serial=m->ui_serial;
-            unsigned int allowed=GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_UNDER_SECOND|GG_MEASURE;
+            unsigned int allowed=GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_UNDER_SECOND|GG_MEASURE|GG_READABLE|GG_DYNAMIC_LIGHT|GG_INTERACTIVE;
             bool external=m->target_kind==GG11_EXTERNAL;
             if(!external)allowed|=GG_OUT|GG_OUT_SECOND;
             bool valid=!rights.count&&!m->reserved&&!(m->flags&~allowed)&&m->ui_serial&&isfinite(m->azimuth)&&isfinite(m->height)&&isfinite(m->power)&&
@@ -171,7 +171,13 @@ static int serve_scanout(int sock,int mem){
                 uint64_t t0=now_us(),cpu0=thread_cpu_us();
                 gg_view_pose(&g,sh,m->ui_serial);
                 if(m->flags&GG_UPLOAD_UNDER)g.under_cur=m->flags&GG_UNDER_SECOND?1:0;
-                if(m->flags&(GG_UPLOAD_FRAME|GG_UPLOAD_UNDER))gg_upload(&g,m->flags&GG_UPLOAD_FRAME?frame:NULL,m->flags&GG_UPLOAD_UNDER?(g.under_cur?under2:under):NULL);
+                if(m->flags&(GG_UPLOAD_FRAME|GG_UPLOAD_UNDER))gg_upload(&g,m->flags&GG_UPLOAD_FRAME?frame:NULL,m->flags&GG_UPLOAD_UNDER?(g.under_cur?under2:under):NULL,(m->flags&GG_NEW_PANES)&&!(m->flags&GG_READABLE)?(uint32_t*)((uint8_t*)sh+GG_SHARED_HEAD+GG_ROOM_SLOT*slot):NULL);
+                g.lighting.moving=(m->flags&GG_INTERACTIVE)!=0;
+                if(m->flags&(GG_NEW_PANES|GG_UPLOAD_UNDER)){g.lighting.native_valid=false;g.lighting.detail_valid=false;}
+                if(m->flags&GG_NEW_PANES){
+                    g.readable=(m->flags&GG_READABLE)!=0;
+                    g.lighting.guide_valid=false;g.lighting.enabled=(m->flags&GG_DYNAMIC_LIGHT)!=0;
+                }
                 if(m->flags&GG_NEW_PANES)gg_panes(&g,sh->panes,(int)sh->pane_count);
                 uint64_t t1=now_us();bool measured=(m->flags&GG_MEASURE)&&g.timer_ready;if(measured)gg_timer_begin(&g);
                 if(external){
@@ -182,7 +188,7 @@ static int serve_scanout(int sock,int mem){
                 if(measured)gg_timer_end();
                 gg_glFinish();uint64_t tf=now_us();
                 if(measured){r.metrics.gpu_timer_valid=gg_timer_result(&g,&r.metrics.gpu_ns);gg_timer_observe_frame(&g,r.metrics.gpu_ns,tf-t1,gg_skip==0);}
-                if(!external)gg_out(&g,outs[g.out]);
+                if(!external&&!g.shared)gg_out(&g,outs[g.out]);
                 GgGLenum err=gg_glGetError();if(err){r.metrics.status=-EIO;snprintf(g.error,sizeof(g.error),"GG11 draw GL 0x%x",err);}
                 r.done_ns=gg_wire_ns();r.metrics.upload_us=(uint32_t)(t1-t0);r.metrics.draw_us=(uint32_t)(now_us()-t1);
                 r.metrics.helper_cpu_us=(uint32_t)(thread_cpu_us()-cpu0);

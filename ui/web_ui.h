@@ -400,7 +400,7 @@ static void web_menu_open(App*a){
     if(!a->web_menu_plain)a->web_menu_plain=malloc((size_t)NW*NH*sizeof(uint32_t));
     if(a->menu_backdrop&&a->web_menu_plain){
         memcpy(a->web_menu_plain,a->pixels,(size_t)NW*NH*sizeof(uint32_t));
-        canvas_blur(a->menu_backdrop,frame_shown(a));
+        canvas_blur(a->menu_backdrop,transition_source(a));
     }
     a->web_menu=true;a->web_menu_at=a->now?a->now:1;a->web_menu_out_at=0;a->dirty=true;
 }

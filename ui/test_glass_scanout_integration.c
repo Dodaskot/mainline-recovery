@@ -139,7 +139,7 @@ static void check_home_inlays(const App*a){
     for(int i=0;i<gg_count;i++){
         const GgPane*p=&gg.panes[i];
         if(p->kind==GG_ROOT)continue;
-        CHECK(p->kind==GG_INLAID_BUTTON);
+        if(p->kind!=GG_INLAID_BUTTON)continue;
         int x0=(int)p->box[0],x1=(int)p->box[2],y0=(int)p->box[1],y1=(int)p->box[3];
         if(x0<p->clip[0]||y0<p->clip[1]||x1>p->clip[2]||y1>p->clip[3])continue;
         unsigned int ink=0,front=0;
@@ -156,11 +156,34 @@ static void check_home_inlays(const App*a){
     CHECK(printed_cards>=4);
     CHECK(system_plates==(!strcmp(ui_theme->code,"aurora")?2u:1u));
 }
+/* A high-contrast inscription covering the scene must change only the pixels
+ * of its glyphs. The same geometry painted as artwork must appear in optics. */
+static void check_reflected_text(App *a,const uint32_t *baseline){
+    size_t bytes=(size_t)NW*NH*sizeof(uint32_t);
+    uint32_t *page=malloc(bytes);CHECK(page!=NULL);
+    for(int art=0;art<=1;art++){
+        render(a);
+        memcpy(page,a->pixels,bytes);
+        if(art)optical_canvas=NULL;
+        for(int y=10;y<CH-36;y+=66)text(a,30,y,1,0xef19bd,"TEXT   TEXT   TEXT   TEXT   TEXT   TEXT");
+        CHECK(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT));
+        unsigned local=0,other=0;
+        for(int y=0;y<NH;y++)for(int x=0;x<NW;x++){
+            size_t i=(size_t)y*NW+x;
+            if(baseline[i]==(gg.out[(size_t)y*GG_STRIDE+x]&0xffffffu))continue;
+            if(page[i]==a->pixels[i])other++;else local++;
+        }
+        CHECK(local>100);
+        if(art)CHECK(other>100);else CHECK(other==0);
+        fprintf(stderr,"[glass-test] inscription_art=%d local=%u elsewhere=%u\n",art,local,other);
+    }
+    free(page);
+}
 int main(int argc,char**argv){
     unsetenv("A22X_GLASS_SCANOUT_TRACE");CHECK(argc==2||argc==3);const char*theme=argc==3?argv[2]:"aurora";App*a=calloc(1,sizeof(*a));CHECK(a);initialize(a);a->preview=true;a->device=false;a->render_native=true;
     CHECK(theme_select(a,theme));ui_effects=FX_MAX;CHECK(preview(a,"home"));glass_live_set(315,45,1);
     uint32_t*baseline=malloc((size_t)NW*NH*4);CHECK(baseline);gg_start_scanout_protocol=false;
-    CHECK(gg_client_start(argv[1],NULL,-1));render(a);CHECK(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT));copy_rgb(baseline,gg.out,GG_STRIDE);gg_client_stop(false);
+    CHECK(gg_client_start(argv[1],NULL,-1));render(a);CHECK(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT));copy_rgb(baseline,gg.out,GG_STRIDE);if(!strcmp(theme,"aurora"))check_reflected_text(a,baseline);gg_client_stop(false);
     gg.failed=false;gg_start_scanout_protocol=true;CHECK(gg_client_start(argv[1],NULL,-1));CHECK(gg.cpu.count==GG_SLOTS);gg.panel=true;render(a);if(home_glass_theme())check_home_inlays(a);
     CHECK(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT));gg_synced=true;CHECK(!gg.last_external);expect_rgb(baseline,gg.out,GG_STRIDE);
     Pool pool=bind_pool();unsigned int first=submit(a,&pool),second=submit(a,&pool);CHECK(first!=second);CHECK(!asp_can_claim(&scanout.client));

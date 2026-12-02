@@ -254,7 +254,7 @@ enum AnimationStyle { ANIM_ZOOM,ANIM_BLUR,ANIM_SLIDE,ANIM_FADE,ANIM_DISSOLVE,ANI
 static const char*const animation_codes[ANIMATION_COUNT]={"zoom","blur","slide","fade","dissolve","off"};
 enum LockFlow { LF_NONE,LF_SET,LF_CHANGE,LF_REMOVE,LF_MODE,LF_ACCESS };
 /* Two finished frames and a moving shape between them: no page is drawn again while it runs. */
-typedef struct { enum TransitionKind kind;bool armed,active;uint64_t started,worst;unsigned int duration,frames;Rect origin;int glyph,cx,cy;bool blur;uint32_t*from,*to,*soft_from,*soft_to;int page_from,page_to; } Transition;
+typedef struct { enum TransitionKind kind;bool armed,active,need_source;uint32_t source_serial,destination_serial;uint64_t started,worst;unsigned int duration,frames;Rect origin;int glyph,cx,cy;bool blur;uint32_t*from,*to,*soft_from,*soft_to;int page_from,page_to; } Transition;
 typedef struct { int from,to;Rect origin;int glyph; } TransitionStep;
 #define FLASH_TARGETS 20  /* A_FLASH_TARGET..A_FLASH_CONFIRM-1: the partitions and those inside super. */
 typedef struct { char label[32],title[64],node[24];uint64_t bytes,room;bool logical; } FlashTarget;  /* node: mmcblk0pN */
@@ -647,7 +647,11 @@ typedef struct {
 #ifdef MAINLINE_SHELL
 /* Display/session adapters live outside the recovery startup path. */
 static bool desktop_mode;
-enum { D_NOTIFICATIONS=52500 };
+enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION };
+static void desktop_rotation_button(App*a);
+static void desktop_rotation_switch(App*a);
+static void clipboard_start(App *a,bool paste);
+static void clipboard_leave_editor(void);
 static void notices_tick(App *a);
 static void notices_render(App *a);
 static bool notices_action(App *a,int id);
@@ -655,6 +659,10 @@ static char desktop_helper_path[PATH_LEN],desktop_theme_helper[PATH_LEN],desktop
 static void desktop_shade_tap(App*a,int id);
 static void desktop_shade_slide(App*a,unsigned percent,bool done);
 static bool desktop_sound_muted(void);
+static bool desktop_media_allowed(const App *a,int action);
+static void desktop_media_choose(App *a);
+static void desktop_stop_child(pid_t pid);
+static void desktop_media_control(App *a,int action);
 static void desktop_home(App*a);
 static void desktop_tools(App*a);
 static bool desktop_action(App*a,int action);
@@ -2511,8 +2519,8 @@ static FxPane fx_pane;static bool fx_pane_set;
 /* Raised tiles close this layer after their printed artwork and before their labels. */
 static bool glass_inlay;
 static int glass_theme_profile(void){
-    if(ui_effects!=FX_MAX||fx_aero())return 0;
-    return !strcmp(ui_theme->code,"daylight")?1:(!strcmp(ui_theme->code,"aurora")?2:(!strcmp(ui_theme->code,"amoled")?3:0));
+    if(ui_effects==FX_OFF||fx_aero()||(ui_effects==FX_BALANCED&&glass_light.style!=GLASS_REAL))return 0;
+    return ui_theme->material;
 }
 static void fx_lay(App*a,const FxPane*p,bool container){
     bool clipped=a->clip_active;Rect saved=a->clip;a->clip_active=p->clip_active;a->clip=p->clip;
@@ -2788,12 +2796,19 @@ static void aero_glow(App*a,int x,int y,int w,int h){
    so the next page may be drawn while the helper draws that frame. PENDING: a frame was handed over and its answer is
    not taken yet (PENDING_OUT: where it will be, PENDING_AT: when it was handed over). PANES: the page's panes as they
    are noted, copied to the shared memory when the frame is handed over. */
-typedef struct{pid_t pid;int sock,mem;GgShared*sh;uint32_t*frame,*under,*unders[2],*out,*outs[2],*dense;int cur,under_sent;size_t size;bool ready,failed,panel;uint32_t serial;char note[96];GgReply last;GlassFrameStamp pending_frame,last_frame;
-    GgCpuAccess cpu;bool scanout_protocol,pending_external,last_external;uint32_t pending_target;uint64_t pending_lease,pending_scanout_serial,pending_gpu_ns;bool pending;uint32_t pending_serial;const uint32_t*pending_out;uint64_t pending_at;GgPane panes[GG_PANES];}GgClient;
+typedef struct{pid_t pid;int sock,mem;GgShared*sh;uint32_t*room,*frame,*under,*unders[2],*out,*outs[2],*dense;int cur,under_sent;size_t size;bool ready,failed,panel;uint32_t serial;char note[96];GgReply last;GlassFrameStamp pending_frame,last_frame;
+    GgCpuAccess cpu;bool scanout_protocol,pending_external,last_external;uint32_t pending_target;uint64_t pending_lease,pending_scanout_serial,pending_gpu_ns;bool pending,obsolete;uint32_t pending_serial;const uint32_t*published,*pending_out;uint64_t pending_at;bool refine;GgPane panes[GG_PANES];}GgClient;
 #define GG_STRIDE ((size_t)gg_stride(NW))   /* a row of the shared frames, pixels */
 static GgClient gg={.sock=-1,.mem=-1};
 static struct{bool light_only;unsigned int page_cpu_us;GlassRenderStamp cpu;}gg_handed;
 static bool gg_sweep_active;
+typedef struct {unsigned int version;int top,bottom;} GgInkBand;
+static GgInkBand home_ink[2];
+typedef struct {enum Screen screen;int tab;const Theme*theme;unsigned generation,effects;bool shade,locked,blank,foreground;
+    GgInkBand ink[2];
+    enum ScrollSurface list;int64_t offset;Rect view;} GgPage;
+static GgPage gg_page,gg_visible;
+static void gg_list_position(const App*a,GgPage*page);
 /* A theme's glass for the GPU (2026-11-30, measured against the owner's references patch by patch: match/regions.py in
    the glass artifacts): the shader's material, and how much of its own colour a root pane's and a button's flat takes. */
 typedef struct{GgLook look;float root_body,button_body,plain_body,card_body,card_white;uint32_t plain,tone[6],root,card[6];   /* PLAIN, ROOT: plain glass's and a root pane's own colour (0: the panel's); CARD: a card's glass where it is not its tone's */   /* CARD_WHITE: a card's glass this much whiter than its tone's (milky, on a light ground) */
@@ -2807,7 +2822,7 @@ static const GgTheme*gg_theme(void){
     static const GgTheme amoled={{{0.f,0.f,0.f},{.50f,.50f,.50f},.02f,6.f,.10f,0.6f,1.f,.50f,.6f,0.f,0.05f,0.55f,0.65f,.02f,0.125f,0.f,0.6f,0.7f,0.06f,3.f,0.f,0.02f,0.18f,1.2f,3.f,1.f,0.1625f,.12f,.30f,3.f,6.5f,3.625f},.30f,.60f,.30f,.50f,0.f,0u,{0x0c111du,0x1e1912u,0x0c1c17u,0x1b1128u,0x082121u,0x251217u},0u,{0,0x423b2du,0x0a3a38u,0,0,0},0u,0.f,0.f};
     static const GgTheme light={{{.74f,.76f,.82f},{1.f,1.f,1.f},.03f,3.f,0.1f,0.4f,0.5f,.30f,.6f,.22f,0.f,.15f,.60f,.03f,0.f,0.f,.60f,0.5f,0.06f,3.f,0.f,0.02f,0.18f,1.f,3.f,.8f,0.2f,.12f,.35f,2.6f,0.f,1.5f},.25f,.55f,.35f,.40f,.3f,0u,{0,0,0,0,0,0},0u,{0,0,0,0,0,0},0u,0.f,0.f};
     static const GgTheme dark={{{.03f,.04f,.06f},{.70f,.80f,.90f},.03f,6.f,.10f,0.6f,1.f,.50f,.6f,0.f,0.05f,0.55f,0.65f,.04f,0.125f,0.f,0.6f,0.7f,0.06f,3.f,0.f,0.02f,0.18f,1.2f,3.f,1.f,0.1625f,.12f,.30f,3.f,6.5f,3.625f},.15f,.55f,.25f,.45f,0.f,0u,{0,0,0,0,0,0},0u,{0,0,0,0,0,0},0u,0.f,0.f};
-    const GgTheme*th=!strcmp(ui_theme->code,"daylight")?&daylight:(!strcmp(ui_theme->code,"aurora")?&aurora:(!strcmp(ui_theme->code,"amoled")?&amoled:(fx_light()?&light:&dark)));
+    const GgTheme*th=ui_theme->material==MATERIAL_DAYLIGHT?&daylight:(ui_theme->material==MATERIAL_AURORA?&aurora:(ui_theme->material==MATERIAL_AMOLED?&amoled:(fx_light()?&light:&dark)));
     /* A22X_GG_TUNE="index:value,..." (a preview's): numbers of the look (GgLook's floats in their order) set from
        outside, for fitting a theme's glass to its reference without building each try */
     const char*tune=getenv("A22X_GG_TUNE");
@@ -2823,6 +2838,10 @@ static void gg_drop_load(void){if(gg_drop_read)return;gg_drop_read=true;const ch
 static float gg_drop(void){gg_drop_load();return gg_drop_v[0];}
 static float gg_drop_most(void){gg_drop_load();return gg_drop_v[1];}
 static float gg_drop_high(void){gg_drop_load();return gg_drop_v[2];}
+static bool gg_modern(void){return glass_theme_profile()!=0&&glass_light.style==GLASS_REAL;}
+static bool gg_readable(void){return ui_effects==FX_BALANCED&&gg_modern();}
+static bool gg_preview_matte;
+static bool gg_matte_page(void){return gg_preview_matte||gg_readable();}
 static bool gg_mode;       /* this frame's liquid glass is the GPU's */
 static int gg_count;       /* the panes noted in this frame */
 static bool gg_synced;     /* the helper has this frame's page, panes and what lies under them */
@@ -2873,7 +2892,7 @@ static bool gg_client_start(const char*helper,const char*libs,int card){
     if(gg.sh==MAP_FAILED){gg.sh=NULL;gg_client_stop(true);return false;}
     gg.sh->magic=GG_MAGIC;gg.sh->w=NW;gg.sh->h=NH;gg.sh->pane_count=0;gg.sh->look=gg_look_default;
     gg.frame=(uint32_t*)((uint8_t*)gg.sh+GG_SHARED_HEAD);gg.under=(uint32_t*)((uint8_t*)gg.frame+gg_frame_slot(NW,NH));gg.outs[0]=(uint32_t*)((uint8_t*)gg.under+gg_frame_slot(NW,NH));gg.outs[1]=(uint32_t*)((uint8_t*)gg.outs[0]+gg_frame_slot(NW,NH));gg.out=gg.outs[0];
-    gg.unders[0]=gg.under;gg.unders[1]=(uint32_t*)((uint8_t*)gg.outs[1]+gg_frame_slot(NW,NH));gg.under_sent=1;
+    gg.unders[0]=gg.under;gg.unders[1]=(uint32_t*)((uint8_t*)gg.outs[1]+gg_frame_slot(NW,NH));gg.under_sent=1;gg.room=(uint32_t*)((uint8_t*)gg.unders[1]+gg_frame_slot(NW,NH));
     int pair[2];if(socketpair(AF_UNIX,SOCK_SEQPACKET,0,pair)<0){gg_client_stop(true);return false;}
     pid_t pid=fork();
     if(pid<0){close(pair[0]);close(pair[1]);gg_client_stop(true);return false;}
@@ -3112,18 +3131,29 @@ static bool gg_answered(void){
    them go with GG_UPLOAD_FRAME, GG_NEW_PANES and GG_UPLOAD_UNDER. An answer still awaited is taken first (that frame is
    not shown: the caller that wants it shown takes it itself before). False: the helper failed and is ended. */
 static bool gg_hand(const App*a,unsigned int flags){
-    if(!gg.ready)return false;
-    if(gg.pending&&!gg_take(2000))return false;
+    if(!gg.ready||gg.pending)return false;
+    if(gg_readable()){flags&=~GG_UPLOAD_UNDER;if(flags&GG_NEW_PANES)flags|=GG_READABLE;}
+    bool moving=a->glass_light_at&&a->now>=a->glass_light_at&&a->now-a->glass_light_at<200;
+    if(gg_modern()&&ui_effects==FX_MAX){
+        if(flags&GG_NEW_PANES)flags|=GG_DYNAMIC_LIGHT;
+        if(a->tr.armed||a->pointer_down||a->kinetic.active||a->qs.dragging||
+           a->qs.settle_at||a->nav_settle_end||moving||gg_sweep_active)flags|=GG_INTERACTIVE;
+    }
     bool external=gg.scanout_protocol&&scanout.bound&&scanout.client.phase==ASP_ACTIVE&&!scanout.force_copy;
     unsigned int target=0;uint64_t lease=0,serial=0;
     if(external&&!gg_scanout_claim(&target,&lease,&serial)){gg_client_stop(true);return false;}
     /* COPY retains its own CPU read lease. External OUT is never CPU mapped. */
-    if(!external&&(flags&GG_OUT)){gg.cur=1-gg.cur;gg.out=gg.outs[gg.cur];if(gg.cur)flags|=GG_OUT_SECOND;gg_out_free(gg.out);
+    if(!external&&(flags&GG_OUT)){gg.cur=1-gg.cur;gg.out=gg.outs[gg.cur];if(gg.cur)flags|=GG_OUT_SECOND;gg_out_free(gg.out);if(gg.published==gg.out)gg.published=NULL;
         if(!gg_cpu_end(&gg.cpu,2u+(unsigned int)gg.cur)){gg_client_stop(true);return false;}}
     if(flags&GG_UPLOAD_FRAME){
         if(!gg_cpu_begin(&gg.cpu,0,true)){gg_client_stop(true);return false;}
         for(int y=0;y<NH;y++)memcpy(gg.frame+(size_t)y*GG_STRIDE,a->pixels+(size_t)y*NW,(size_t)NW*sizeof(uint32_t));
         if(!gg_cpu_end(&gg.cpu,0)){gg_client_stop(true);return false;}}
+    if((flags&GG_NEW_PANES)&&!(flags&GG_READABLE)){
+        if(!gg_cpu_begin(&gg.cpu,GG_ROOM_SLOT,true)){gg_client_stop(true);return false;}
+        for(int y=0;y<NH;y++)optical_row(gg.room+(size_t)y*GG_STRIDE,a->pixels+(size_t)y*NW,y,0,NW);
+        if(!gg_cpu_end(&gg.cpu,GG_ROOM_SLOT)){gg_client_stop(true);return false;}
+    }
     if(flags&GG_NEW_PANES){memcpy(gg.sh->panes,gg.panes,(size_t)gg_count*sizeof(GgPane));gg.sh->pane_count=(uint32_t)gg_count;gg.sh->look=gg_theme()->look;}
     if(flags&GG_UPLOAD_UNDER){gg.under_sent=gg.under==gg.unders[1];
         if(!gg_cpu_end(&gg.cpu,gg.under_sent?4u:1u)){gg_client_stop(true);return false;}
@@ -3148,14 +3178,21 @@ static bool gg_hand(const App*a,unsigned int flags){
     }else sent=send(gg.sock,&m,sizeof(m),MSG_NOSIGNAL)==(ssize_t)sizeof(m);
     if(!sent){fprintf(stderr,"[recovery-ui:gpu] the GPU helper failed; glass on the CPU\n");gg_client_stop(true);return false;}
     gg.pending_external=external;gg.pending_target=external?target:(unsigned int)gg.cur;gg.pending_lease=lease;gg.pending_scanout_serial=serial;
-    gg.pending=true;gg.pending_serial=m.serial;gg.pending_out=!external&&(flags&GG_OUT)?gg.out:NULL;gg.pending_at=milliseconds();
+    gg_page.screen=a->screen;gg_page.tab=a->shell.tab;gg_page.theme=ui_theme;
+    gg_page.generation=theme_files_generation;gg_page.effects=ui_effects;gg_page.shade=a->qs.visible;
+    gg_page.locked=a->locked;gg_page.blank=a->soft_blanked||a->display_blanked;
+    gg_page.foreground=a->screen==HOME&&(flags&GG_UPLOAD_FRAME)&&!(flags&(GG_NEW_PANES|GG_UPLOAD_UNDER));
+    memcpy(gg_page.ink,home_ink,sizeof(home_ink));
+    gg_list_position(a,&gg_page);
+    gg.refine=(flags&GG_INTERACTIVE)!=0;
+    gg.obsolete=false;gg.pending=true;gg.pending_serial=m.serial;gg.pending_out=!external&&(flags&GG_OUT)?gg.out:NULL;gg.pending_at=milliseconds();
     return true;
 }
 /* A frame to the helper and its answer. False: the helper failed and is ended; the caller draws the frame again with the
    CPU's glass. */
 static bool gg_client_frame(const App*a,unsigned int flags){
     bool previous=scanout.force_copy;scanout.force_copy=true;
-    bool ok=gg_hand(a,flags)&&gg_take(2000);scanout.force_copy=previous;return ok;
+    bool ok=(!gg.pending||gg_take(2000))&&gg_hand(a,flags)&&gg_take(2000);scanout.force_copy=previous;return ok;
 }
 static void render(App*a);
 /* The frame as it is shown, for what keeps a copy of it (a transition's ends, a blurred backdrop): the CPU's own
@@ -3167,6 +3204,17 @@ static const uint32_t*frame_shown(App*a){
     if(!gg.dense||!gg_client_frame(a,GG_OUT|(gg_synced?0u:(unsigned int)(GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES)))){if(gg.ready)gg_client_stop(true);render(a);return a->pixels;}
     gg_synced=true;
     for(int y=0;y<NH;y++)memcpy(gg.dense+(size_t)y*NW,gg.out+(size_t)y*GG_STRIDE,(size_t)NW*sizeof(uint32_t));
+    return gg.dense;
+}
+static void gg_copy_dense(uint32_t*dest,const uint32_t*out){
+    for(int y=0;y<NH;y++)memcpy(dest+(size_t)y*NW,out+(size_t)y*GG_STRIDE,(size_t)NW*sizeof(*out));
+}
+static const uint32_t*transition_source(App*a){
+    if(!gg.ready||!gg_modern())return frame_shown(a);
+    if(a->tr.active||!gg.published)return a->pixels;
+    if(!gg.dense)gg.dense=malloc((size_t)NW*NH*sizeof(*gg.dense));
+    if(!gg.dense)return a->pixels;
+    gg_copy_dense(gg.dense,gg.published);
     return gg.dense;
 }
 /* On the phone: the GPU's driver bound (the image's own module, as the browser loads it), and the helper started on
@@ -3250,16 +3298,12 @@ static void sweep_tick(App*a){
 static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tone,unsigned int tone_alpha,uint32_t glow){
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);
     int cx0=x0>b.x0?x0:b.x0,cy0=y0>b.y0?y0:b.y0,cx1=x1<b.x1?x1:b.x1,cy1=y1<b.y1?y1:b.y1;
-    if(cx1<=cx0||cy1<=cy0||gg_count>=GG_PANES)return;
-    bool inlaid=glass_inlay&&nested;
-    for(int y=cy0;y<cy1;y++){
-        uint32_t*row=a->pixels+(size_t)y*NW;
-        uint32_t*under=gg.under+(size_t)y*GG_STRIDE;
-        for(int x=cx0;x<cx1;x++){
-            under[x]=inlaid?(row[x]&0xffffffu):row[x];
-            row[x]|=0xff000000u;
-        }
+    if(cx1<=cx0||cy1<=cy0)return;
+    if(gg_count>=GG_PANES){
+        canvas_rounded(a->pixels,b,x0,y0,x1,y1,(float)radius*1.5f,tone_alpha?tone:PANEL,tone_alpha?tone:PANEL,210u);
+        return;
     }
+    bool inlaid=glass_inlay&&nested;
     int w=x1-x0,h=y1-y0,m=w<h?w:h;float rad=(float)radius*1.5f;if(rad>(float)m*.5f)rad=(float)m*.5f;
     GgPane*p=&gg.panes[gg_count++];memset(p,0,sizeof(*p));
     p->box[0]=(float)x0;p->box[1]=(float)y0;p->box[2]=(float)x1;p->box[3]=(float)y1;
@@ -3288,6 +3332,26 @@ static void gg_pane(App*a,Rect r,int radius,bool nested,uint32_t tone,unsigned i
     uint32_t lit=glow?glow:(tone_alpha?tint:0xffffffu);
     p->glow[0]=(float)(lit>>16&255u)/255.f;p->glow[1]=(float)(lit>>8&255u)/255.f;p->glow[2]=(float)(lit&255u)/255.f;
     p->glow[3]=nested&&r.h>=70?fminf((float)h*.13f,24.f):0.f;
+    if(gg_matte_page()){
+        /* The matte base is usable immediately by transitions and overlays.
+           The GPU only adds lighting to pixels left exposed by later draws. */
+        unsigned opacity=(unsigned)(255.f*fminf(.90f,.38f+.65f*p->body));
+        canvas_rounded(a->pixels,b,x0,y0,x1,y1,rad,tint,tint,opacity);
+        for(int y=cy0;y<cy1;y++){
+            uint32_t*row=a->pixels+(size_t)y*NW;
+            for(int x=cx0;x<cx1;x++)row[x]|=0xff000000u;
+        }
+    }else{
+        for(int y=cy0;y<cy1;y++){
+            uint32_t*row=a->pixels+(size_t)y*NW;
+            uint32_t*under=gg.under+(size_t)y*GG_STRIDE;
+            optical_row(under,row,y,cx0,cx1);
+            for(int x=cx0;x<cx1;x++){
+                if(inlaid)under[x]&=0xffffffu;
+                row[x]|=0xff000000u;
+            }
+        }
+    }
     if(nested){
         /* the root that holds it is a group's container: one restrained border, the volume is its buttons' */
         for(int k=gg_count-2;k>=0;k--){GgPane*c=&gg.panes[k];
@@ -3324,7 +3388,7 @@ static void gg_root_material(Rect r,uint32_t tint,float body){
    full transmission until labels and badges cover it. The software renderer lays
    its pending glass at this same boundary. Both rectangles are in layout points. */
 static void glass_inlay_art(App*a,Rect tile,Rect art){
-    if(!gg_mode||!gg_count)return;
+    if(!gg_mode||!gg_count||gg_matte_page())return;
     const GgPane*p=&gg.panes[gg_count-1];
     if(p->kind!=GG_INLAID_BUTTON||p->box[0]!=nx(tile.x)||p->box[1]!=nx(tile.y)||
        p->box[2]!=nx(tile.x+tile.w)||p->box[3]!=nx(tile.y+tile.h))return;
@@ -3336,8 +3400,10 @@ static void glass_inlay_art(App*a,Rect tile,Rect art){
     for(int y=top;y<bottom;y++){
         uint32_t*frame=a->pixels+(size_t)y*NW;
         uint32_t*under=gg.under+(size_t)y*GG_STRIDE;
+        optical_row(under,frame,y,left,right);
         for(int x=left;x<right;x++){
-            under[x]=frame[x]^0xff000000u;
+            if(under[x]!=frame[x])continue;
+            under[x]^=0xff000000u;
             frame[x]|=0xff000000u;
         }
     }
@@ -3353,7 +3419,7 @@ static void liquid_glass(App*a,Rect r,int radius,bool nested,uint32_t tint_top,u
     fx_begin(a,r);
     Bounds b=canvas_bounds(a);int x0=nx(r.x),y0=nx(r.y),x1=nx(r.x+r.w),y1=nx(r.y+r.h);float native=(float)radius*1.5f;
     bool light=fx_light();
-    const uint32_t*glass=fx_frost(a);
+    const uint32_t*glass=gg_mode?NULL:fx_frost(a);
     if(!nested&&!a->clip_active&&r.h>=70){
         canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,light?ui_theme->shadow:0u,light?40u:100u);
         canvas_shadow(a->pixels,b,x0,y0,x1,y1,native,ORANGE,light?16u:26u);  /* a faint glow of the glass's colour */
@@ -3406,7 +3472,7 @@ static void glass_surface(App*a,Rect r,int radius,bool nested){
         bool toned=nested&&fx_tone>=0&&fx_tone<6;uint32_t tone=toned?ui_theme->tile_fill[fx_tone]:0;
         aero_pane(a,r,radius,nested,tone,tone,toned?150u:0u);return;
     }
-    if(ui_effects==FX_MAX){
+    if(ui_effects==FX_MAX||(gg_mode&&gg_readable())){
         if(!nested){liquid_glass(a,r,radius,false,0,0,0);return;}
         if(fx_tone>=0&&fx_tone<6){uint32_t tone=ui_theme->tile_fill[fx_tone];
             liquid_glass(a,r,radius,true,mix_rgb(tone,white,light?60u:40u),tone,light?120u:92u);return;}
@@ -3515,6 +3581,12 @@ static void rounded(App *a,Rect r,int radius,uint32_t color){
     if(color==PANEL&&ui_effects!=FX_OFF&&r.w>=40&&r.h>=40){glass_surface(a,r,radius,fx_nested);return;}
     /* the accent and its container as their gradient, a plain button as glass (2026-11-28, the owner) */
     if(ui_effects!=FX_OFF&&r.w>=24&&r.h>=24){
+        if(gg_mode&&gg_modern()&&r.h>=40&&r.w>=40&&(color==PANEL2||color==ORANGE||color==ORANGE_DARK)){
+            bool selected=color!=PANEL2;uint32_t top=color,bottom=color,ink;
+            if(selected){accent_colors(&top,&bottom,&ink);if(color==ORANGE_DARK)bottom=mix_rgb(bottom,PANEL,155);}
+            uint32_t saved=fx_glow;fx_glow=bottom;
+            liquid_glass(a,r,radius,true,top,bottom,selected?225u:170u);fx_glow=saved;return;
+        }
         if(color==ORANGE||color==ORANGE_DARK){accent_fill(a,r,radius,color!=ORANGE);return;}
         if(color==PANEL2&&r.w>=40&&r.h>=40){glass_button(a,r,radius);return;}
     }
@@ -3623,7 +3695,7 @@ static int codepoint_width(uint32_t cp,int font){return advance_units(codepoint_
 static void draw_glyph(App*a,Bounds b,int pen,int y,int font,uint32_t color,uint32_t cp){
     if(cp=='\t'||cp=='\r'||cp=='\n')return;
     const uint8_t*alpha;const Glyph*g=find_glyph(cp,font,&alpha);
-    if(g->w&&g->h)canvas_mask(a->pixels,b,((pen+32)>>6)+g->x+text_font_dx(font),y+g->y+text_font_dy(font),g->w,g->h,alpha+g->off,color);
+    if(g->w&&g->h)canvas_text_mask(a->pixels,b,((pen+32)>>6)+g->x+text_font_dx(font),y+g->y+text_font_dy(font),g->w,g->h,alpha+g->off,color);
 }
 static int draw_codepoint(App*a,int x,int y,int font,uint32_t color,uint32_t cp){draw_glyph(a,canvas_bounds(a),nx(x)*64,nx(y),font,color,cp);return codepoint_width(cp,font);}
 static int text_width(const char *s,int font){s=tr(s);int w=0;while(*s)w+=codepoint_advance(utf8_next(&s),font);return(w*2+191)/192;}
@@ -5373,7 +5445,7 @@ static void animation_glyph(App*a,Rect box,int kind,bool chosen){
    strong it is, and how far the glass splits colours; the page's own panes show each change at once. */
 static void render_glass_settings(App*a){
     heading(a,"Light and glass","How light falls on the glass panels.",true);
-    int y=232;bool max=ui_effects==FX_MAX;
+    int y=232;bool lit=ui_effects==FX_MAX||gg_readable();
     /* The sample follows the tiles: printed artwork under the glass, readable
        words on its front, with the same boundary on the GPU and CPU. */
     Rect sample={28,y,664,132};glass_inlay=glass_theme_profile()!=0;
@@ -5428,13 +5500,13 @@ static void render_glass_settings(App*a){
     {bool have=true,on=a->glass_gpu&&have&&!gg.failed;Rect r={28,y,664,124};rounded(a,r,26,PANEL);
      icon_tile(a,ICON_CPU,46,y+30,64,ICON_FILL);
      ellipsis(a,130,y+20,420,1,have?TEXT:MUTED,"Glass on the GPU");
-     ellipsis(a,130,y+68,420,0,MUTED,!have?"This build has no GPU renderer":(gg.failed?"The GPU renderer failed: drawn by the CPU":"Maximum effects: the graphics chip draws the glass"));
+     ellipsis(a,130,y+68,420,0,MUTED,!have?"This build has no GPU renderer":(gg.failed?"The GPU renderer failed: drawn by the CPU":(gg_readable()?"Balanced":"Maximum effects: the graphics chip draws the glass")));
      Rect sw={572,y+36,96,52};if(fx_aero()&&fx_light())aero_checkbox(a,sw,on);else{rounded(a,sw,26,on?ORANGE:LINE);vector_circle(a,on?sw.x+70:sw.x+26,sw.y+26,20,40,0xffffffffu);}
      register_button(a,r,A_GLASS_GPU,have&&!gg.failed,0);
      y+=136;}
     bool changed=!a->glass_motion||!glass_mirror_wanted||glass_light.style!=GLASS_REAL;for(int k=0;k<GLASS_SETTING_COUNT;k++)changed|=glass_setting(k)!=glass_ranges[k].initial;
     button(a,(Rect){28,y+8,664,84},"Reset light and glass",A_GLASS_RESET,changed,false,0);y+=108;
-    if(!max)text_tile(a,y,0,MUTED,"Shown with the Maximum graphic effects.",2);
+    if(!lit)text_tile(a,y,0,MUTED,"Shown with the Maximum graphic effects.",2);
 }
 /* The page is drawn again while the chosen animation's picture plays (the main loop's tick). */
 static void animation_demo_tick(App*a){if(a->screen==ANIMATIONS&&a->anim_demo_at&&a->now>=a->anim_demo_at&&a->now-a->anim_demo_at<ANIMATION_DEMO_MS+40)a->dirty=true;}
@@ -5456,13 +5528,13 @@ static int clock_index(char c){return c==':'?10:(c>='0'&&c<='9'?c-'0':0);}
 static void clock_draw(App*a,int center,int top,uint32_t color,const char*s){
     Bounds b=canvas_bounds(a);int width=0,y=nx(top);for(const char*p=s;*p;p++)width+=clock_glyphs[clock_index(*p)].advance;
     int pen=nx(center)*64-width/2;
-    for(const char*p=s;*p;p++){const Glyph*g=&clock_glyphs[clock_index(*p)];canvas_mask(a->pixels,b,((pen+32)>>6)+g->x,y+g->y,g->w,g->h,clock_font_alpha+g->off,color);pen+=g->advance;}
+    for(const char*p=s;*p;p++){const Glyph*g=&clock_glyphs[clock_index(*p)];canvas_text_mask(a->pixels,b,((pen+32)>>6)+g->x,y+g->y,g->w,g->h,clock_font_alpha+g->off,color);pen+=g->advance;}
 }
 /* The theme's page colour over the blur keeps the clock readable on any picture. */
 static void lock_frost(App*a){
     if(!a->lock_backdrop)a->lock_backdrop=malloc((size_t)NW*NH*sizeof(uint32_t));
     if(!a->lock_backdrop)return;
-    canvas_blur(a->lock_backdrop,frame_shown(a));canvas_rect(a->lock_backdrop,(Bounds){0,0,NW,NH},0,0,NW,NH,BG,120);
+    canvas_blur(a->lock_backdrop,transition_source(a));canvas_rect(a->lock_backdrop,(Bounds){0,0,NW,NH},0,0,NW,NH,BG,120);
 }
 /* A phone lock screen: the time over a frosted copy of the page, opened by a swipe. */
 static void render_lockscreen(App*a){
@@ -6270,8 +6342,18 @@ static void render_file_text(App*a,bool editing){
     char info[160];snprintf(info,sizeof(info),"%zu %s%s%s%s",a->fs_length,tr("bytes"),a->fs_truncated?tr(" / preview truncated"):"",a->fs_dirty?tr(" / unsaved"):"",outside?tr(" / tap text to move cursor"):"");ellipsis(a,34,editing?824+dt:1180+dt,652,0,a->fs_truncated?ORANGE:MUTED,info);
     if(editing){
         cursor_buttons(a,856+dt);
+#ifdef MAINLINE_SHELL
+        if(desktop_mode){
+            button(a,(Rect){28,934+dt,152,80},"Cancel",A_FS_CANCEL_EDIT,ui_free(a),false,0);
+            button(a,(Rect){196,934+dt,144,80},"Copy text",D_COPY_TEXT,a->fs_length>0,false,0);
+            button(a,(Rect){356,934+dt,144,80},"Paste",D_PASTE_TEXT,!a->fs_truncated,false,0);
+            button(a,(Rect){516,934+dt,176,80},"Save",A_FS_SAVE,ui_free(a)&&!a->fs_truncated&&(a->fs_dirty||a->fs_new_file),true,0);
+        }else
+#endif
+        {
         button(a,(Rect){28,934+dt,256,80},"Cancel",A_FS_CANCEL_EDIT,ui_free(a),false,0);
         button(a,(Rect){304,934+dt,388,80},"Review save",A_FS_SAVE,ui_free(a)&&!a->fs_truncated&&(a->fs_dirty||a->fs_new_file),true,0);
+        }
         a->kb_offset=110+dt;render_keyboard(a);a->kb_offset=0;   /* its last row ends 1442+dt: on the handle */
     }else{
         button(a,(Rect){28,1230+dt,320,74},"↑",A_FS_PAGE_UP,ui_free(a)&&a->fs_scroll>0,false,0);
@@ -6291,7 +6373,7 @@ static void render_file_text(App*a,bool editing){
 static const int pad_columns[3]={150,360,570};
 static void pad_digit(App*a,int center,int middle,int digit,uint32_t color){
     const Glyph*g=&pad_digit_glyphs[digit],*zero=&pad_digit_glyphs[0];
-    canvas_mask(a->pixels,canvas_bounds(a),nx(center)-g->w/2,nx(middle)-zero->h/2+g->y-zero->y,g->w,g->h,pad_digit_alpha+g->off,color);
+    canvas_text_mask(a->pixels,canvas_bounds(a),nx(center)-g->w/2,nx(middle)-zero->h/2+g->y-zero->y,g->w,g->h,pad_digit_alpha+g->off,color);
 }
 static void pad_key(App*a,int cx,int cy,int digit){
     if(!keyboard_room(a))return;
@@ -6809,9 +6891,10 @@ static bool home_foreground_can_redraw(const App*a);
 static bool home_foreground_redraw(App*a);
 static void render(App*a){
     a->clip_active=false;a->button_count=0;a->kb_drawn=false;fx_discard();glass_frame_begin();
-    gg_mode=gg.ready&&ui_effects==FX_MAX&&!fx_aero();gg_count=0;gg_synced=false;glass_live_fine=gg_mode;
+    gg_mode=gg.ready&&(ui_effects==FX_MAX||gg_readable())&&!fx_aero();gg_count=0;gg_synced=false;glass_live_fine=gg_mode;
     home_stats_frame_begin(a);home_status_frame_begin(a);
-    if(gg_mode){gg.under=gg.unders[1-gg.under_sent];
+    optical_begin(gg_mode&&!gg_matte_page()?a->pixels:NULL);
+    if(gg_mode&&!gg_matte_page()){gg.under=gg.unders[1-gg.under_sent];
         /* The inactive UNDER may be rebuilt while the helper still reads the submitted one. Every return from render
            leaves this write lease owned by the UI until the next upload (or client stop), including blank/shade paths. */
         if(!gg_cpu_begin(&gg.cpu,gg.under==gg.unders[1]?4u:1u,true)){gg_client_stop(true);gg_mode=false;glass_live_fine=false;}}
@@ -6941,6 +7024,9 @@ static void android_secret_clear(App*a){
 }
 static void android_cancel_schedule(App*a){if(a->android_pending&&!a->android_dispatching){a->android_cancel_requested=true;a->android_startup_stage=AS_IDLE;android_secret_clear(a);}}
 static void screen(App*a,enum Screen s){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&a->screen==FILE_EDIT&&s!=FILE_EDIT)clipboard_leave_editor();
+#endif
     if(a->screen==WINDOW_COLOR&&s!=WINDOW_COLOR){a->w7.pal_open=false;a->w7.pal_drag=false;}  /* what was not saved is gone */
     if(shell_hold_result(a,s))return;
     if(a->w7.desktop&&s!=HOME)a->w7.desktop=false;  /* a page asked for shows over Windows 7's desktop */
@@ -7478,6 +7564,21 @@ static int64_t scroll_offset(const App*a,enum ScrollSurface kind){
     if(kind==SCROLL_INSTALL_REVIEW)return a->install.review_scroll;
     if(kind==SCROLL_INSTALL_PENDING)return a->install.pending_scroll;
     return kind==SCROLL_SYSTEMS?a->systems_scroll:(kind==SCROLL_FOLDER?a->browser_scroll:(kind==SCROLL_VOLUMES?a->volume_scroll:(kind==SCROLL_TERMINAL?a->terminal_scroll:(int64_t)(kind==SCROLL_PROMPT?a->prompt_scroll:a->fs_scroll))));
+}
+static void gg_list_position(const App*a,GgPage*page){
+    page->list=scroll_candidate(a,CW/2,CH/2);
+    switch(page->list){
+    case SCROLL_TOOLS:page->view=tools_viewport(a);break;
+    case SCROLL_HOME:page->view=home_viewport(a);break;
+    case SCROLL_PAGE:page->view=page_viewport(a);break;
+    case SCROLL_FOLDER:page->view=browser_viewport(a);break;
+    case SCROLL_VOLUMES:page->view=volume_viewport(a);break;
+    case SCROLL_SYSTEMS:page->view=systems_viewport(a);break;
+    case SCROLL_INSTALL_REVIEW:page->view=install_review_viewport();break;
+    case SCROLL_INSTALL_PENDING:page->view=install_pending_viewport();break;
+    default:page->list=SCROLL_NONE;return;
+    }
+    page->offset=scroll_offset(a,page->list);
 }
 static int64_t scroll_limit(App*a,enum ScrollSurface kind){
     if(kind==SCROLL_TOOLS)return tools_max_scroll(a);
@@ -10085,25 +10186,47 @@ static int button_at(App*a,int x,int y){for(int i=0;i<a->button_count;i++)if(a->
  * not a render, and fits 90 Hz. State changes at once; only the picture catches up. */
 static float ease_out(float t){float u=1.f-t;return 1.f-u*u*u;}
 static float ease_in_out(float t){if(t<.5f)return 4.f*t*t*t;float u=2.f-2.f*t;return 1.f-u*u*u*.5f;}
-static void transition_cancel(App*a){if(a->tr.active||a->tr.armed)a->dirty=true;a->tr.active=a->tr.armed=false;}
+static void transition_cancel(App*a){if(a->tr.active||a->tr.armed)a->dirty=true;a->tr.active=a->tr.armed=false;a->tr.need_source=false;a->tr.source_serial=a->tr.destination_serial=0;}
 static void transition_arm(App*a,enum TransitionKind kind,unsigned int duration,Rect origin,int glyph,int cx,int cy){
-    a->tr.kind=kind;a->tr.duration=duration;a->tr.origin=origin;a->tr.glyph=glyph;a->tr.cx=cx;a->tr.cy=cy;a->tr.blur=false;a->tr.page_from=a->tr.page_to=-1;
+    a->tr.need_source=scanout.bound&&!a->tr.active&&!gg.published;
+    a->tr.source_serial=a->tr.destination_serial=0;a->tr.started=milliseconds();a->tr.kind=kind;a->tr.duration=duration;a->tr.origin=origin;a->tr.glyph=glyph;a->tr.cx=cx;a->tr.cy=cy;a->tr.blur=false;a->tr.page_from=a->tr.page_to=-1;
     web_sync_pixels(a);  /* a page frame shown from its slot is not in pixels yet */
-    memcpy(a->tr.from,frame_shown(a),(size_t)NW*NH*sizeof(uint32_t));a->tr.active=false;a->tr.armed=true;a->dirty=true;
+    memcpy(a->tr.from,transition_source(a),(size_t)NW*NH*sizeof(uint32_t));a->tr.active=false;a->tr.armed=true;a->dirty=true;
 }
 static bool transition_soft_frames(App*a){
     if(!a->tr.soft_from)a->tr.soft_from=malloc((size_t)NW*NH*sizeof(uint32_t));
     if(!a->tr.soft_to)a->tr.soft_to=malloc((size_t)NW*NH*sizeof(uint32_t));
     return a->tr.soft_from&&a->tr.soft_to;
 }
-static void transition_start(App*a){
-    render(a);memcpy(a->tr.to,frame_shown(a),(size_t)NW*NH*sizeof(uint32_t));
+static void transition_ready(App*a){
     /* Blur is worked out once here; each frame then only mixes finished pictures. */
     if(a->tr.kind==TR_DISSOLVE||a->tr.blur){
         if(!transition_soft_frames(a)){a->tr.blur=false;if(a->tr.kind==TR_DISSOLVE)a->tr.kind=TR_FADE;}
         else{canvas_blur(a->tr.soft_from,a->tr.from);canvas_blur(a->tr.soft_to,a->tr.to);}
     }
-    a->tr.armed=false;a->tr.active=true;a->tr.started=milliseconds();a->tr.frames=0;a->tr.worst=0;
+    a->tr.armed=false;a->tr.active=true;a->tr.destination_serial=0;a->tr.started=milliseconds();a->tr.frames=0;a->tr.worst=0;
+}
+/* Keep servicing input while the new page acquires its glass. Both animation
+   endpoints are private, dense copies and survive reuse of either helper slot. */
+static void transition_start(App*a){
+    if(a->tr.need_source&&gg.ready){
+        bool old=scanout.force_copy;scanout.force_copy=true;
+        bool sent=gg_hand(a,GG_OUT);scanout.force_copy=old;
+        if(sent){a->tr.source_serial=gg.pending_serial;return;}
+        a->tr.need_source=false;
+    }
+    render(a);
+    if(gg_mode&&gg_modern()&&gg.panel){
+        bool old=scanout.force_copy;
+        scanout.force_copy=true;
+        bool sent=gg_hand(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT);
+        scanout.force_copy=old;
+        if(sent){a->tr.destination_serial=gg.pending_serial;gg_synced=true;return;}
+        if(gg.ready)gg_client_stop(true);
+        render(a);
+    }
+    memcpy(a->tr.to,frame_shown(a),(size_t)NW*NH*sizeof(uint32_t));
+    transition_ready(a);
 }
 /* One row: the inner frame between left and right, the outer frame elsewhere, soft at both edges. */
 static void transition_row(uint32_t*out,const uint32_t*outer,const uint32_t*inner,float left,float right){
@@ -10199,7 +10322,7 @@ static void transition_dissolve(App*a,float t){
 static void transition_compose(App*a,float t){
     switch(a->tr.kind){
     case TR_THEME:transition_circle(a,t);break;case TR_SLIDE:transition_slide(a,t,false);break;case TR_SLIDE_BACK:transition_slide(a,t,true);break;
-    case TR_FADE:transition_mix(a,a->tr.from,a->tr.to,ease_in_out(t));break;case TR_DISSOLVE:transition_dissolve(a,t);break;default:transition_zoom(a,t);break;
+    case TR_FADE:transition_mix(a,a->tr.from,a->tr.to,gg_modern()?ease_out(t):ease_in_out(t));break;case TR_DISSOLVE:transition_dissolve(a,t);break;default:transition_zoom(a,t);break;
     }
 }
 /* False once the time is up, so the caller draws the live page again. */
@@ -10207,7 +10330,8 @@ static bool transition_frame(App*a,uint64_t now){
     uint64_t elapsed=now>a->tr.started?now-a->tr.started:0;float t=a->tr.duration?(float)elapsed/(float)a->tr.duration:1.f;
     if(t>=1.f){
         fprintf(stderr,"[recovery-ui:transition] kind=%d frames=%u elapsed_ms=%" PRIu64 " worst_ms=%" PRIu64 " from=%d to=%d\n",(int)a->tr.kind,a->tr.frames,elapsed,a->tr.worst,a->tr.page_from,a->tr.page_to);
-        a->tr.active=false;return false;
+        memcpy(a->pixels,a->tr.to,(size_t)NW*NH*sizeof(uint32_t));
+        a->tr.active=false;a->dirty=true;return true;
     }
     transition_compose(a,t);a->dirty=true;return true;
 }
@@ -10243,7 +10367,7 @@ static void power_menu_open(App*a){
     if(a->screen==FILE_PROMPT&&a->fs_prompt_kind==J_ANDROID_UNLOCK){android_cancel_schedule(a);android_secret_clear(a);a->fs_prompt_kind=0;a->screen=FILE_VOLUME;a->dirty=true;render(a);}
     if(!a->menu_backdrop)a->menu_backdrop=malloc((size_t)NW*NH*sizeof(uint32_t));
     if(!a->menu_backdrop)return;
-    transition_cancel(a);cancel_pointer(a);web_sync_pixels(a);canvas_blur(a->menu_backdrop,frame_shown(a));canvas_rect(a->menu_backdrop,(Bounds){0,0,NW,NH},0,0,NW,NH,BG,120);
+    transition_cancel(a);cancel_pointer(a);web_sync_pixels(a);canvas_blur(a->menu_backdrop,transition_source(a));canvas_rect(a->menu_backdrop,(Bounds){0,0,NW,NH},0,0,NW,NH,BG,120);
     a->menu_return=a->screen;a->screen=POWER_MENU;a->button_count=0;a->focus=-1;haptic(a,2);a->dirty=true;
     if(a->animate&&a->animation!=ANIM_OFF)transition_arm(a,TR_FADE,TRANSITION_FADE_MS,(Rect){0,0,0,0},0,0,0);
 }
@@ -10686,12 +10810,117 @@ static struct {pthread_t thread;pthread_mutex_t lock;pthread_cond_t wake,idle;ui
     const uint32_t*source;size_t stride;GlassFrameStamp evidence;  /* a frame shown from where it is (the GPU helper's OUT), not from the staging copy */
 } presenter={.lock=PTHREAD_MUTEX_INITIALIZER,.wake=PTHREAD_COND_INITIALIZER,.idle=PTHREAD_COND_INITIALIZER};
 static void wait_vblank(Display*d);
+/* Three private frames isolate scanout, the current interpolation interval,
+   and one replaceable GPU result. Only the presenter advances the interval. */
+static struct {
+    uint32_t *frame[3];int64_t offset[3];int from,to,next;
+    bool active,light,repaint;uint64_t begin,duration,next_duration,arrival;Rect view;GgPage page;
+    GlassFrameStamp stamp[3];GgInkBand ink[3][2];
+} scroll_presenter={.from=-1,.to=-1,.next=-1};
+static void scroll_present_stop_locked(void){
+    scroll_presenter.active=false;
+    scroll_presenter.from=scroll_presenter.to=scroll_presenter.next=-1;
+}
+static void scroll_compose(uint32_t*dest,int from,int to,Rect view,unsigned int fraction){
+    const uint32_t *old=scroll_presenter.frame[from],*newer=scroll_presenter.frame[to];
+    memcpy(dest,newer,(size_t)NW*NH*sizeof(*dest));
+    if(from==to||fraction==255)return;
+    int y0=nx(view.y),y1=nx(view.y+view.h),x=nx(view.x),width=nx(view.x+view.w)-x;
+    int distance=(int)((scroll_presenter.offset[to]-scroll_presenter.offset[from])*3/2);
+    int dy=(int)lround((double)distance*fraction/255.);
+    for(int y=y0;y<y1;y++){
+        int a=y+dy,b=a-distance;
+        uint32_t*out=dest+(size_t)y*NW+x;
+        if(a>=y0&&a<y1&&b>=y0&&b<y1)canvas_mix_run(out,old+(size_t)a*NW+x,newer+(size_t)b*NW+x,width,fraction);
+        else if(a>=y0&&a<y1)memcpy(out,old+(size_t)a*NW+x,(size_t)width*4);
+        else if(b>=y0&&b<y1)memcpy(out,newer+(size_t)b*NW+x,(size_t)width*4);
+    }
+}
+/* A light-only interval has identical page geometry and immutable endpoints.
+   Repaint the whole first frame after a page/overlay handoff. On later vblanks
+   the panel already contains the constant spans of this same interval. */
+#define LIGHT_TILE 64
+_Static_assert((NW+LIGHT_TILE-1)/LIGHT_TILE<32,"one change mask and a stop bit per row");
+static uint32_t light_changed[NH];
+static void light_changes(const uint32_t *from,const uint32_t *to){
+    for(int y=0;y<NH;y++,from+=NW,to+=NW){
+        uint32_t mask=0;
+        for(int x=0;x<NW;x+=LIGHT_TILE){
+            size_t width=NW-x<LIGHT_TILE?NW-x:LIGHT_TILE;
+            if(memcmp(from+x,to+x,width*sizeof(*to)))mask|=1u<<(x/LIGHT_TILE);
+        }
+        light_changed[y]=mask;
+    }
+}
+static void light_present(Display *d,const uint32_t *from,const uint32_t *to,unsigned int amount,bool repaint,const GgInkBand snap[2]){
+    uint32_t line[NW];
+    uint32_t alpha=d->v.transp.length?0xff000000u:0;
+    for(int y=0;y<(int)d->v.yres;y++){
+        int r=y-d->vy;if(r<0)r=0;if(r>=NH)r=NH-1;
+        unsigned int fraction=amount;
+        for(int i=0;i<2;i++)if(r>=snap[i].top&&r<snap[i].bottom)fraction=255;
+        uint32_t mask=repaint?((1u<<((NW+LIGHT_TILE-1)/LIGHT_TILE))-1):light_changed[r];
+        uint32_t *out=(uint32_t*)(d->map+((size_t)y+d->v.yoffset)*d->f.line_length)+(size_t)d->v.xoffset;
+        while(mask){
+            int start=__builtin_ctz(mask);uint32_t tail=mask>>start;int run=__builtin_ctz(~tail);
+            mask&=~(((1u<<run)-1)<<start);
+            int x=start*LIGHT_TILE,n=run*LIGHT_TILE;if(n>NW-x)n=NW-x;
+            const size_t at=(size_t)r*NW+x;
+            if(!alpha){
+                if(fraction==255)memcpy(out+x,to+at,(size_t)n*4);
+                else canvas_mix_run(out+x,from+at,to+at,n,fraction);
+            }else{
+                const uint32_t *rgb=to+at;
+                if(fraction!=255){canvas_mix_run(line,from+at,rgb,n,fraction);rgb=line;}
+                for(int col=0;col<n;col++)out[x+col]=rgb[col]|alpha;
+            }
+        }
+    }
+}
 static void*presenter_main(void*unused){
     (void)unused;
     pthread_mutex_lock(&presenter.lock);
     for(;;){
-        while(!presenter.pending&&!presenter.quit)pthread_cond_wait(&presenter.wake,&presenter.lock);
+        while(!presenter.pending&&!scroll_presenter.active&&!presenter.quit)pthread_cond_wait(&presenter.wake,&presenter.lock);
         if(presenter.quit)break;
+        if(scroll_presenter.active&&!presenter.pending){
+            uint64_t now=milliseconds();
+            bool advance=scroll_presenter.next>=0&&scroll_presenter.from==scroll_presenter.to;
+            if(advance){
+                scroll_presenter.from=scroll_presenter.to;scroll_presenter.to=scroll_presenter.next;
+                scroll_presenter.next=-1;scroll_presenter.begin=now;scroll_presenter.duration=scroll_presenter.next_duration;
+            }
+            int from=scroll_presenter.from,to=scroll_presenter.to;
+            Rect view=scroll_presenter.view;uint64_t begin=scroll_presenter.begin,span=scroll_presenter.duration;
+            GlassFrameStamp frame=scroll_presenter.stamp[to];bool light=scroll_presenter.light;
+            GgInkBand snap[2]={{0}};
+            if(light)for(int i=0;i<2;i++)
+                if(scroll_presenter.ink[from][i].version!=scroll_presenter.ink[to][i].version)
+                    snap[i]=scroll_presenter.ink[to][i];
+            bool repaint=scroll_presenter.repaint;scroll_presenter.repaint=false;
+            presenter.busy=true;Display*d=presenter.d;pthread_mutex_unlock(&presenter.lock);
+            const uint32_t *old=scroll_presenter.frame[from],*fresh=scroll_presenter.frame[to];
+            if(light&&advance)light_changes(old,fresh);
+            GlassVblankStamp vblank={0};wait_vblank_inner(d,frame.run?&vblank:NULL);now=milliseconds();uint64_t elapsed=now>=begin?now-begin:0;
+            unsigned int fraction=span&&elapsed<span?(unsigned int)(elapsed*255/span):255;
+            uint64_t cb=frame.run?glass_trace_ns():0,ct=frame.run?glass_trace_clock(CLOCK_THREAD_CPUTIME_ID):0;
+            if(light)light_present(d,old,fresh,fraction,repaint,snap);
+            else{
+                scroll_compose(presenter.staging,from,to,view,fraction);
+                present_rows_from(presenter.staging,NW,d,0,(int)d->v.yres);
+            }
+            if(fraction==255&&frame.run){
+                frame.dequeue_ns=vblank.wait_begin_ns;
+                glass_trace_completed(&frame,&vblank,cb,glass_trace_ns(),glass_trace_clock(CLOCK_THREAD_CPUTIME_ID)-ct);
+            }
+            pthread_mutex_lock(&presenter.lock);
+            if(fraction==255&&scroll_presenter.active&&scroll_presenter.to==to){
+                scroll_presenter.from=to;
+                if(scroll_presenter.next<0)scroll_presenter.active=false;
+            }
+            presenter.busy=false;pthread_cond_broadcast(&presenter.idle);
+            continue;
+        }
         presenter.pending=false;presenter.busy=true;bool wait=presenter.wait;Display*d=presenter.d;
         const uint32_t*source=presenter.source?presenter.source:presenter.staging;size_t stride=presenter.source?presenter.stride:(size_t)NW;
         GlassFrameStamp frame=presenter.evidence;
@@ -10711,7 +10940,7 @@ static void*presenter_main(void*unused){
 /* Waits until no frame is on its way to the panel. */
 static void present_sync(void){
     if(!presenter.started)return;
-    pthread_mutex_lock(&presenter.lock);while(presenter.pending||presenter.busy)pthread_cond_wait(&presenter.idle,&presenter.lock);pthread_mutex_unlock(&presenter.lock);
+    pthread_mutex_lock(&presenter.lock);scroll_present_stop_locked();while(presenter.pending||presenter.busy)pthread_cond_wait(&presenter.idle,&presenter.lock);pthread_mutex_unlock(&presenter.lock);
 }
 /* OUT is about to be drawn into by the GPU helper: the presenter must not be copying it to the panel. */
 static void gg_out_free(const uint32_t*out){
@@ -10745,6 +10974,7 @@ static bool present_async(const App*a,Display*d){
     }
     GlassFrameStamp frame=present_frame_take();if(frame.run)frame.enqueue_begin_ns=glass_trace_ns();
     pthread_mutex_lock(&presenter.lock);
+    scroll_present_stop_locked();
     while(presenter.pending||presenter.busy)pthread_cond_wait(&presenter.idle,&presenter.lock);
     if(present_from){presenter.source=present_from;presenter.stride=present_stride;}
     else{presenter.source=NULL;memcpy(presenter.staging,a->pixels,(size_t)NW*NH*sizeof(uint32_t));}
@@ -10978,14 +11208,107 @@ static void animation_tick(App*a){
    true when it was shown. LIGHT_ONLY and PAGE_CPU_US: what it was, for the five seconds' note of the GPU's frames (how
    many, what the GPU drew them in, how long from the hand-over to the presenter, what a page's cost the CPU). *FAILED:
    the helper failed or the frame could not be shown; the caller draws with the CPU's glass. */
+static bool transition_chrome(App*a,Display*d){
+    bool tabs=(a->tr.page_from==HOME&&a->tr.page_to==TOOLS)||(a->tr.page_from==TOOLS&&a->tr.page_to==HOME);
+    if(!tabs||a->tr.kind!=TR_FADE||!gg_modern()||scanout.bound||a->locked||a->qs.visible)return true;
+    const int left=0,right=nx(468),top=nx(94),bottom=nx(155);
+    for(int y=top;y<bottom;y++){
+        int x=left;
+        while(x<right){
+            int end=right,skip=x;
+            for(int i=0;i<gg_count;i++){
+                GgPane*p=&gg.panes[i];
+                if(y<fmaxf(p->box[1],p->clip[1])||y>=fminf(p->box[3],p->clip[3]))continue;
+                int l=(int)fmaxf(p->box[0],p->clip[0]),r=(int)ceilf(fminf(p->box[2],p->clip[2]));
+                if(l<=x&&r>x){if(r>skip)skip=r;}
+                else if(l>x&&l<end)end=l;
+            }
+            if(skip>x){x=skip;continue;}
+            memcpy(a->tr.from+(size_t)y*NW+x,a->pixels+(size_t)y*NW+x,(size_t)(end-x)*4);x=end;
+        }
+    }
+    uint32_t*page=a->pixels;a->pixels=a->tr.from;
+    present_cpu_frame((GlassRenderStamp){0},GLASS_FRAME_CPU);
+    bool ok=present_async(a,d);a->pixels=page;return ok;
+}
+static bool present_motion(App*a,Display*d,const uint32_t*out){
+    bool light=(gg.last_frame.light_only||gg_page.foreground)&&gg.refine&&!a->dirty&&!a->pointer_down&&!a->kinetic.active&&ui_effects==FX_MAX;
+    if(!presenter.started||scanout.bound||!gg_modern()||(!light&&gg_page.list==SCROLL_NONE)||
+       (!light&&!a->scroll_dragging&&!a->kinetic.active)||a->tr.armed||a->tr.active||a->qs.visible||a->locked)return false;
+    Rect v=light?(Rect){0,0,CW,CH}:gg_page.view;
+    if(v.x<0||v.y<0||v.w<=0||v.h<=0||v.x+v.w>CW||v.y+v.h>CH)return false;
+    for(int i=0;i<3;i++)if(!scroll_presenter.frame[i]){
+        scroll_presenter.frame[i]=malloc((size_t)NW*NH*sizeof(uint32_t));
+        if(!scroll_presenter.frame[i])return false;
+    }
+    pthread_mutex_lock(&presenter.lock);
+    bool same=scroll_presenter.to>=0&&light==scroll_presenter.light&&gg_page.list==scroll_presenter.page.list&&
+        gg_page.screen==scroll_presenter.page.screen&&gg_page.generation==scroll_presenter.page.generation&&
+        gg_page.theme==scroll_presenter.page.theme&&gg_page.tab==scroll_presenter.page.tab&&
+        gg_page.effects==scroll_presenter.page.effects&&(!light||milliseconds()-scroll_presenter.arrival<150)&&!memcmp(&v,&scroll_presenter.view,sizeof(v));
+    if(!same){
+        if(presenter.busy||presenter.pending){pthread_mutex_unlock(&presenter.lock);return false;}
+        scroll_present_stop_locked();
+        if(!gg.published||gg_visible.screen!=gg_page.screen||gg_visible.list!=gg_page.list||
+           gg_visible.generation!=gg_page.generation||gg_visible.theme!=gg_page.theme||
+           gg_visible.tab!=gg_page.tab||gg_visible.effects!=gg_page.effects||gg_visible.shade!=gg_page.shade||
+           gg_visible.locked!=gg_page.locked||gg_visible.blank!=gg_page.blank){
+            pthread_mutex_unlock(&presenter.lock);return false;
+        }
+        memcpy(scroll_presenter.ink[0],gg_visible.ink,sizeof(gg_visible.ink));
+        gg_copy_dense(scroll_presenter.frame[0],gg.published);scroll_presenter.offset[0]=gg_visible.offset;scroll_presenter.stamp[0]=(GlassFrameStamp){0};
+        scroll_presenter.from=scroll_presenter.to=0;scroll_presenter.arrival=gg.pending_at;scroll_presenter.repaint=true;
+    }
+    int slot=0;while(slot==scroll_presenter.from||slot==scroll_presenter.to)slot++;
+    uint64_t now=milliseconds(),span=now-scroll_presenter.arrival;scroll_presenter.arrival=now;
+    memcpy(scroll_presenter.ink[slot],gg_page.ink,sizeof(gg_page.ink));
+    gg_copy_dense(scroll_presenter.frame[slot],out);scroll_presenter.offset[slot]=gg_page.offset;
+    /* Finish the current interval before the next solve is normally ready.
+       This prevents an extra stale interval from accumulating during tilt. */
+    if(light&&span>20)span-=8;
+    scroll_presenter.next_duration=span<12?12:span>90?90:span;
+    scroll_presenter.page=gg_page;scroll_presenter.view=v;scroll_presenter.next=slot;scroll_presenter.light=light;
+    scroll_presenter.stamp[slot]=gg.last_frame;
+    if(gg.last_frame.run)scroll_presenter.stamp[slot].enqueue_begin_ns=scroll_presenter.stamp[slot].enqueue_ns=glass_trace_ns();
+    scroll_presenter.active=true;presenter.d=d;presenter.source=NULL;
+    pthread_cond_signal(&presenter.wake);pthread_mutex_unlock(&presenter.lock);return true;
+}
 static bool gg_show(App*a,Display*d,bool wait,bool*failed){
     *failed=false;
-    if(!gg.pending||(!wait&&!gg_answered()))return false;
+    if(!gg.pending)return false;
+    if(!wait&&!gg_answered()){
+        if(milliseconds()-gg.pending_at>=2000){gg_client_stop(true);*failed=true;}
+        return false;
+    }
     const uint32_t*out=gg.pending_out;uint64_t handed=gg.pending_at;
-    if(!gg_take(2000)){*failed=true;return false;}
+    if(!gg_take(wait?2000:0)){*failed=true;return false;}
+    if(!gg.last_external&&(gg.obsolete||gg_page.screen!=a->screen||gg_page.tab!=(int)a->shell.tab||
+       gg_page.theme!=ui_theme||gg_page.generation!=theme_files_generation||gg_page.effects!=ui_effects||
+       gg_page.shade!=a->qs.visible||gg_page.locked!=a->locked||gg_page.blank!=(a->soft_blanked||a->display_blanked))){
+        if(a->tr.armed){a->tr.source_serial=a->tr.destination_serial=0;a->dirty=true;}
+        return false;
+    }
+    if(!gg.last_external&&a->tr.armed){
+        if(a->tr.need_source&&a->tr.source_serial==gg.last.serial){
+            gg_copy_dense(a->tr.from,out);a->tr.need_source=false;a->tr.source_serial=0;a->dirty=true;return false;
+        }
+        if(a->tr.destination_serial==gg.last.serial){
+            gg_copy_dense(a->tr.to,out);gg.published=out;gg_visible=gg_page;
+            transition_ready(a);
+            a->dirty=true;
+        }
+        return false;
+    }
     bool shown=true;
-    if(!gg.last_external){present_from=out;present_stride=GG_STRIDE;present_frame_set(gg.last_frame);shown=present_async(a,d);present_from=NULL;}
+    if(!gg.last_external){
+        if(!present_motion(a,d,out)){
+            present_from=out;present_stride=GG_STRIDE;present_frame_set(gg.last_frame);
+            shown=present_async(a,d);present_from=NULL;
+        }
+        gg.published=out;gg_visible=gg_page;
+    }
     if(!shown){*failed=true;return false;}
+    if(gg.last_external)gg.published=NULL;
     if(!gg.last_external)sweep_frame(&gg.last_frame);
     static uint64_t since;static unsigned int frames,lights,draw_sum,draw_max,turn_sum,turn_max,sync_sum,page_sum,page_max,page_draw;
     uint64_t now=milliseconds();unsigned int turn=(unsigned int)(now-handed);
@@ -14265,7 +14588,7 @@ static int test_home_groups_and_effects(void){
     for(unsigned int n=0;n<THEME_COUNT;n++)for(unsigned int fx=0;fx<FX_COUNT;fx++){
         theme_apply(a,n);ui_effects=fx;a->dirty=true;render(a);
         assert(test_button(a,A_SYSTEMS)&&test_button(a,A_ANDROID)&&test_button(a,A_BACKUP)&&test_button(a,A_RESTORE));
-        if(!strcmp(ui_theme->code,"amoled")){uint32_t corner=a->pixels[(size_t)nx(1400)*NW+2];assert((corner&0xffffffu)==0);}
+        if(ui_theme->material==MATERIAL_AMOLED){uint32_t corner=a->pixels[(size_t)nx(1400)*NW+2];assert((corner&0xffffffu)==0);}
     }
     ui_effects=FX_OFF;screen(a,TOOLS);a->tools_scroll=0;render(a);
     for(int k=0;k<40&&!test_button(a,A_EFFECTS+FX_MAX);k++){a->tools_scroll+=120;render(a);}
@@ -15224,6 +15547,7 @@ static void usage(FILE*f){
 #ifdef MAINLINE_SHELL
 #include "desktop_ui.h"
 #include "desktop_controls.h"
+#include "desktop_clipboard.h"
 #include "desktop_notifications.h"
 #include "wayland_backend.h"
 #endif
@@ -15386,6 +15710,8 @@ int main(int argc,char**argv){
         if(fgets(reason,sizeof(reason),f))reason[strcspn(reason,"\n")]=0;
         if(note[0]){char full[sizeof(a->message)];if(reason[0])snprintf(full,sizeof(full),"%s\n\n%s",T(note),reason);else copy(full,sizeof(full),T(note));problem(a,"POWER_REFUSED",full);}}
         fclose(f);unlink("/run/a22x-recovery/power-message");}}
+
+    uint64_t input_run=0,input_previous=0,input_max_gap=0;unsigned input_turns=0;
     while(a->running||a->display_control.pid){
         a->now=milliseconds();web_poll(a);android_warm_tick(a);android_cancel_tick(a);android_format_tick(a);if(a->android_retry_until&&a->now>=a->android_retry_until){a->android_retry_until=0;a->dirty=true;}poll_job(a);poll_side(a);web_downloads_hold(a);poll_display_control(a);display_commit(a);automount_tick(a);sound_tick(a);animation_tick(a);android_startup_tick(a);
         if(!a->running){if(a->display_control.pid)(void)poll(NULL,0,40);continue;}
@@ -15396,7 +15722,7 @@ int main(int argc,char**argv){
         terminal_pump(a);
         bool dark=a->display_blank_known&&a->display_blanked,asleep=dark&&!a->job.pid&&!a->display_control.pid&&!a->settings_pid&&!a->shot_pid&&!a->pointer_down;
         if(a->now-last_battery>(asleep?60000u:10000u)){refresh_battery(a,"periodic");last_battery=a->now;}
-        struct pollfd p[MAX_INPUTS+8];
+        struct pollfd p[MAX_INPUTS+9];
         for(int n=0;n<count;n++)p[n]=(struct pollfd){inputs[n].fd,POLLIN,0};
         p[count]=(struct pollfd){hotplug,POLLIN,0};
         p[count+1]=(struct pollfd){a->web_fd,POLLIN,0};
@@ -15408,16 +15734,30 @@ int main(int argc,char**argv){
         p[count+7]=(struct pollfd){scanout.initialized?scanout.client.fd:-1,POLLIN,0};
         if((dark||a->soft_blanked)&&(a->tr.active||a->tr.armed))transition_cancel(a);
         int timeout=loop_poll_timeout(a,dark,soft_presented,last_frame,display.drm>0);
-        if((sweep.until||gg.pending)&&timeout>1)timeout=1;  /* the swept light moves every turn of the loop; a frame with the helper is shown as soon as it answers */
+        p[count+8]=(struct pollfd){gg.pending?gg.sock:-1,POLLIN,0};
+        if(a->dirty&&gg_modern()&&!dark&&!a->soft_blanked&&timeout>4)timeout=4;
+        if(gg.pending&&timeout>40)timeout=40;
+        if(sweep.until&&timeout>1)timeout=1;  /* the swept light moves every turn of the loop; a frame with the helper is shown as soon as it answers */
         unsigned int frame_ms;
         if(scanout.initialized&&scanout.client.fd>=0&&timeout>1000)timeout=1000;
-        int ready=poll(p,(nfds_t)count+8,timeout);
+        int ready=poll(p,(nfds_t)count+9,timeout);
         gg_scanout_tick(a);
         if(ready>0&&p[count+6].revents)battery_live_poll(a,p[count+6].revents);
         if(ready>0&&p[count+5].revents){if(sweep.until){uint64_t drained;if(motion.wake>=0&&read(motion.wake,&drained,sizeof(drained))<0){}}else motion_apply(a);}
         sweep_tick(a);glass_trace_tick(a->device,a->display_hz,ui_theme->code,GG_MAGIC);
         if(ready>0&&(p[count+1].revents||p[count+2].revents))web_poll(a);
-        if(ready>0)for(int n=0;n<count;n++)if(p[n].revents&POLLIN)handle_input(a,&inputs[n],&display);
+        if(glass_trace_active()){
+            uint64_t t=glass_trace_ns();
+            if(input_previous&&t-input_previous>input_max_gap)input_max_gap=t-input_previous;
+            input_previous=t;input_turns++;input_run=1;
+        }else if(input_run){
+            fprintf(stderr,"[recovery-ui:input] dispatch_cycles=%u max_cycle_us=%llu\n",input_turns,(unsigned long long)(input_max_gap/1000));
+            input_run=input_previous=input_max_gap=0;input_turns=0;
+        }
+        if(ready>0)for(int n=0;n<count;n++)if(p[n].revents&POLLIN){
+            handle_input(a,&inputs[n],&display);
+            if(a->dirty&&gg.pending&&gg.pending_frame.light_only)gg.obsolete=true;
+        }
         if(ready>0&&hotplug>=0&&(p[count].revents&POLLIN))hotplug_read(a,hotplug);
         /* A node that went (a keyboard switched off): closed, or poll would wake at once forever. */
         if(ready>0)for(int n=count-1;n>=0;n--)if(p[n].revents&(POLLERR|POLLHUP|POLLNVAL)){
@@ -15449,16 +15789,23 @@ int main(int argc,char**argv){
         if(a->kb_bubble_until){if(a->now>=a->kb_bubble_until){a->kb_bubble_until=0;a->kb_bubble_cp=0;}a->dirty=true;}
         if(a->mouse_shown&&!a->mouse_down&&a->now>=a->mouse_moved_at+MOUSE_HIDE_MS){a->mouse_shown=false;a->dirty=true;}
         /* The panel goes dark while it changes rate, so the logo stays up until that is over. */
-        if(a->screen==SPLASH&&a->now>=splash_end&&(a->now>=splash_end+4000||!(a->restore_hz||a->display_restoring))){bool fade=a->animate&&a->animation!=ANIM_OFF;if(fade)memcpy(a->tr.from,frame_shown(a),(size_t)NW*NH*sizeof(uint32_t));if(a->locked)lock_show(a);else screen(a,HOME);
-            if(fade){a->tr.kind=TR_FADE;a->tr.duration=TRANSITION_DISSOLVE_MS;a->tr.blur=false;a->tr.armed=true;a->tr.active=false;a->dirty=true;}}
+        if(a->screen==SPLASH&&a->now>=splash_end&&(a->now>=splash_end+4000||!(a->restore_hz||a->display_restoring))){bool fade=a->animate&&a->animation!=ANIM_OFF;if(fade)memcpy(a->tr.from,transition_source(a),(size_t)NW*NH*sizeof(uint32_t));if(a->locked)lock_show(a);else screen(a,HOME);
+            if(fade){a->tr.started=milliseconds();a->tr.kind=TR_FADE;a->tr.duration=TRANSITION_DISSOLVE_MS;a->tr.blur=false;a->tr.armed=true;a->tr.active=false;a->dirty=true;}}
         settings_flush(a);hotplug_tick(a);if(!a->sys_tried&&a->device&&!a->job.pid&&a->screen!=SPLASH)start_sysinfo_job(a);
         system_live(a,false);home_stats_tick(a);
         if((a->screen==FILE_VOLUME&&a->now<a->android_retry_until)||a->now<a->lock_shake_until||a->now<a->lock_wait_until||
            (a->screen==FILE_PROMPT&&(secret_animating(a)||(a->fs_prompt_kind==J_BACKUP_PASSWORD&&a->now<a->pw_shake_until))))a->dirty=true;
         if(a->screen==SPLASH){unsigned int wanted=a->now>=splash_end?100u:a->splash_from+(unsigned int)((100u-a->splash_from)*(a->now-splash_start)/(splash_end-splash_start));if(wanted!=a->splash_percent){a->splash_percent=wanted;a->dirty=true;}}
-        if(a->lock_frame_pending){a->lock_frame_pending=false;render(a);
-            if(gg_mode&&gg.panel&&gg_hand(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT)){bool failed=false;gg_synced=true;(void)gg_show(a,&display,true,&failed);present_sync();if(failed)a->dirty=true;}
-            else{if(gg_mode){gg_client_stop(true);render(a);}(void)present(a,&display);}}
+        if(a->lock_frame_pending){
+            a->lock_frame_pending=false;gg_preview_matte=gg.ready&&gg_modern()&&!scanout.bound;render(a);gg_preview_matte=false;
+            if(gg_mode&&gg_modern()&&!scanout.bound){
+                if(gg.pending)gg.obsolete=true;
+                (void)present(a,&display);a->dirty=true;
+            }else if(gg_mode&&gg.panel&&(!gg.pending||gg_take(2000))&&gg_hand(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT)){
+                /* Lock is a presentation barrier before the panel may wake. */
+                bool failed=false;gg_synced=true;(void)gg_show(a,&display,true,&failed);present_sync();if(failed)a->dirty=true;
+            }else{if(gg_mode){gg_client_stop(true);render(a);}(void)present(a,&display);}
+        }
         held_tick(a,dark);
         {int minute=(int)(time(NULL)/60);if(minute!=a->clock_minute){a->clock_minute=minute;home_status_changed(a);}}
         /* A finished hold gets a pulse, so the finger knows it can lift. */
@@ -15467,31 +15814,52 @@ int main(int argc,char**argv){
         /* Under something of the interface the ring turns in the whole picture, not on its own rows. */
         if(web_ring_due(a)&&web_page_covered(a))a->dirty=true;
         bool progress_frame=loop_progress_due(a,last_frame);
-        frame_ms=web_frame||a->pointer_down||(a->qs.visible&&a->qs.settle_at)||sound_animating(a)||web_animating(a)||recents_animating(a)||a->kinetic.active||a->tr.active||a->tr.armed||(a->screen==FILE_PROMPT&&secret_animating(a))||((a->dirty||a->home_stats_dirty||a->home_status_dirty)&&a->job.pid&&job_long(a->job.kind))?(display.drm>0?1u:(a->display_hz==90?11u:16u)):
+        frame_ms=web_frame||(gg_modern()&&a->dirty)||a->pointer_down||(a->qs.visible&&a->qs.settle_at)||sound_animating(a)||web_animating(a)||recents_animating(a)||a->kinetic.active||a->tr.active||a->tr.armed||(a->screen==FILE_PROMPT&&secret_animating(a))||((a->dirty||a->home_stats_dirty||a->home_status_dirty)&&a->job.pid&&job_long(a->job.kind))?(display.drm>0?1u:(a->display_hz==90?11u:16u)):
                  (glass_light_moving(a)?glass_light_frame_ms(a,display.drm>0):70u);
         /* the frame the helper was handed: shown as soon as it has answered */
         if(gg.pending){bool failed=false;(void)gg_show(a,&display,false,&failed);if(failed){if(gg.ready)gg_client_stop(true);a->dirty=true;}}
         /* only the light moved and the GPU has the page: it draws the glass again, the CPU draws nothing */
+        if(gg.refine&&!gg.pending&&!glass_light_moving(a)&&!a->pointer_down&&!a->kinetic.active&&
+           !a->tr.active&&!a->tr.armed&&!a->qs.dragging&&!a->qs.settle_at&&!a->nav_settle_end&&gg_synced)gg_light_dirty=true;
         bool foreground_only=!web_frame&&!progress_frame&&home_foreground_can_redraw(a);
         bool light_only=gg_light_dirty&&!a->dirty&&!a->home_stats_dirty&&!a->home_status_dirty&&!web_frame&&!progress_frame&&gg.ready&&gg_mode&&gg_synced&&gg.panel&&!a->tr.active&&!a->tr.armed;
-        if(gg_light_dirty&&!light_only){gg_light_dirty=false;if(!foreground_only)a->dirty=true;}
-        if((a->dirty||a->home_stats_dirty||a->home_status_dirty||web_frame||progress_frame||light_only)&&loop_can_present(a,soft_presented)&&a->now-last_frame>=frame_ms){
+        if(!gg.pending&&gg_light_dirty&&!light_only){gg_light_dirty=false;if(!foreground_only)a->dirty=true;}
+        /* A touch can arrive between two GPU replies. Apply its accent to the
+           last completed glass surface immediately; page-changing actions,
+           scroll geometry, holds and modal content still go through render(). */
+        bool press_feedback=gg_mode&&gg_modern()&&!scanout.bound&&gg.published&&
+            a->pointer_down&&a->pressed_action&&!a->pressed_hold&&!a->kb_drawn&&!a->scroll_moved&&
+            !a->tr.armed&&!a->tr.active&&!a->locked&&!a->soft_blanked&&!dark&&
+            gg_visible.screen==a->screen&&gg_visible.tab==(int)a->shell.tab&&gg_visible.theme==ui_theme&&
+            gg_visible.generation==theme_files_generation&&gg_visible.shade==a->qs.visible;
+        if(press_feedback&&a->now-last_frame>=frame_ms){
+            gg_copy_dense(a->pixels,gg.published);
+            Rect r=a->pressed_rect;
+            int radius=r.h/2<24?r.h/2:24;
+            canvas_rounded(a->pixels,(Bounds){0,0,NW,NH},nx(r.x),nx(r.y),nx(r.x+r.w),nx(r.y+r.h),
+                           (float)radius*1.5f,ORANGE,ORANGE,press_level(a,52u));
+            present_cpu_frame((GlassRenderStamp){0},GLASS_FRAME_CPU);
+            if(!present_async(a,&display))break;
+            gg_synced=false;
+            last_frame=a->now;continue;
+        }
+        if(!gg.pending&&(!scanout.bound||asp_can_claim(&scanout.client))&&(a->dirty||a->home_stats_dirty||a->home_status_dirty||web_frame||progress_frame||light_only)&&loop_can_present(a,soft_presented)&&a->now-last_frame>=frame_ms){
             bool fp_enabled=frame_pacing_live.enabled;
             uint64_t fp_before=fp_enabled?frame_pacing_clock_ns():0;
             uint64_t before=milliseconds(),trace_cycle=glass_trace_active()?glass_trace_ns():0;
             bool page_only=web_frame&&!a->dirty&&!a->home_stats_dirty&&!a->home_status_dirty&&!progress_frame&&!a->mouse_shown&&!a->tr.armed&&!a->tr.active&&!a->gesture&&!a->nav_settle_end&&!sound_overlay_active(a)&&web_page_direct(a)&&!web_page_covered(a);
             bool light_frame=glass_light_moving(a);struct timespec r0;if(light_frame)clock_gettime(CLOCK_MONOTONIC,&r0);
             bool rendered=false;
-            /* the page is to be drawn again while the light moves: the helper, idle meanwhile, draws the page it has
-               with the light as it is now, shown when the CPU is done (a frame of the light in the gap a page's frame
-               made: 34 ms of nothing, measured, once a second on the home page) */
-            if(!page_only&&!light_only&&!foreground_only&&light_frame&&gg.ready&&gg_mode&&gg_synced&&gg.panel&&!gg.pending&&!a->tr.active&&!a->tr.armed&&!web_frame&&!progress_frame){
-                memset(&gg_handed,0,sizeof(gg_handed));gg_handed.light_only=true;gg_handed.cpu.cycle_begin_ns=trace_cycle;(void)gg_hand(a,GG_OUT);}
             struct timespec cpu0,cpu1;clock_gettime(CLOCK_MONOTONIC,&cpu0);uint64_t cpu_thread0=trace_cycle?glass_trace_clock(CLOCK_THREAD_CPUTIME_ID):0;
-            if(!page_only&&!light_only){if(a->tr.armed)transition_start(a);if(!a->tr.active||!transition_frame(a,milliseconds())){
+            if(!page_only&&!light_only){if(a->tr.armed){transition_start(a);
+                if(a->tr.destination_serial||a->tr.source_serial){
+                    if(a->tr.destination_serial&&!transition_chrome(a,&display)){a->exit_code=1;break;}
+                    last_frame=a->now;continue;
+                }}if(!a->tr.active||!transition_frame(a,milliseconds())){
                 if(foreground_only&&!home_foreground_redraw(a))foreground_only=false;
                 if(!foreground_only)render(a);
                 rendered=true;}}
+            gg_preview_matte=false;
             clock_gettime(CLOCK_MONOTONIC,&cpu1);unsigned int cpu_us=(unsigned int)((cpu1.tv_sec-cpu0.tv_sec)*1000000+(cpu1.tv_nsec-cpu0.tv_nsec)/1000);
             uint64_t cpu_thread1=trace_cycle?glass_trace_clock(CLOCK_THREAD_CPUTIME_ID):0;
             GlassRenderStamp cpu_stamp={trace_cycle,(uint64_t)cpu0.tv_sec*1000000000u+(uint64_t)cpu0.tv_nsec,(uint64_t)cpu1.tv_sec*1000000000u+(uint64_t)cpu1.tv_nsec,cpu_thread1>=cpu_thread0?cpu_thread1-cpu_thread0:0};
@@ -15506,27 +15874,17 @@ int main(int argc,char**argv){
             bool shown;
             bool gpu_frame=false;
             if(light_only||(rendered&&gg_mode&&gg.panel)){
-                /* the GPU's frame: the page and its panes when they were drawn anew, else the light alone. The frame
-                   before it, which the helper drew while this page was drawn, is shown first; this one is handed over
-                   and shown when its answer comes (below, or at the next frame): the CPU and the GPU work at once
-                   (2026-11-30: one after the other a scrolled page had 33 frames a second). A frame of the light
-                   alone is awaited at once: the CPU has nothing to draw meanwhile. A helper that fails is ended there:
-                   the page is drawn again with the CPU's glass and shown as before. */
-                gg_light_dirty=false;bool failed=false;
-                (void)gg_show(a,&display,true,&failed);
-                if(!failed){
-                    gg_handed.light_only=light_only;gg_handed.page_cpu_us=cpu_us;gg_handed.cpu=cpu_stamp;
-                    unsigned int flags=GG_OUT;
-                    if(!light_only)flags|=GG_UPLOAD_FRAME;
-                    if(!light_only&&!foreground_only)flags|=GG_UPLOAD_UNDER|GG_NEW_PANES;
-                    if(!gg_hand(a,flags))failed=true;
-                    else{gg_synced=true;if(light_only)(void)gg_show(a,&display,true,&failed);}
-                }
+                gg_light_dirty=false;
+                gg_handed.light_only=light_only;gg_handed.page_cpu_us=cpu_us;gg_handed.cpu=cpu_stamp;
+                unsigned int flags=GG_OUT;
+                if(!light_only)flags|=GG_UPLOAD_FRAME;
+                if(!light_only&&!foreground_only)flags|=GG_UPLOAD_UNDER|GG_NEW_PANES;
+                bool failed=!gg_hand(a,flags);
+                gg_synced=!failed;
                 if(failed){if(gg.ready)gg_client_stop(true);uint64_t begin=glass_trace_ns(),tc=trace_cycle?glass_trace_clock(CLOCK_THREAD_CPUTIME_ID):0;render(a);cpu_stamp.begin_ns=begin;cpu_stamp.end_ns=glass_trace_ns();cpu_stamp.thread_cpu_ns=trace_cycle?glass_trace_clock(CLOCK_THREAD_CPUTIME_ID)-tc:0;cpu_frame=present_cpu_frame(cpu_stamp,GLASS_FRAME_CPU);shown=present_async(a,&display);}
                 else{shown=true;gpu_frame=true;}
             }else{
                 /* a frame of the CPU's own (a transition's, a page of the browser): the GPU's last is not shown after it */
-                if(gg.pending)(void)gg_take(2000);
                 if(rendered&&gg_mode){gg_client_stop(true);uint64_t begin=glass_trace_ns(),tc=trace_cycle?glass_trace_clock(CLOCK_THREAD_CPUTIME_ID):0;render(a);cpu_stamp.begin_ns=begin;cpu_stamp.end_ns=glass_trace_ns();cpu_stamp.thread_cpu_ns=trace_cycle?glass_trace_clock(CLOCK_THREAD_CPUTIME_ID)-tc:0;}   /* a helper without the panel: no GPU glass in the interface */
                 cpu_frame=present_cpu_frame(cpu_stamp,page_only?GLASS_FRAME_WEB:GLASS_FRAME_CPU);
                 shown=page_only?present_web_slot(a,&display):present_async(a,&display);

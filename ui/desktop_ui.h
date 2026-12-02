@@ -44,11 +44,34 @@ static void desktop_prefs_load(App*a){
         glass_mirror_wanted=json_bool(&j,json_get(&j,0,"glass_mirror"),1);
     }free(data);
 }
+/* Keep only the selected wallpaper for the system locker. A compositor
+ * screenshot could contain documents, notifications or other private windows. */
+static void desktop_lock_wallpaper(App *a){
+    static char last_theme[64];
+    static unsigned last_generation;
+    if(!a->workdir[0]||(!strcmp(last_theme,ui_theme->code)&&last_generation==theme_files_generation))return;
+    copy(last_theme,sizeof(last_theme),ui_theme->code);
+    last_generation=theme_files_generation;
+    char path[PATH_LEN],temporary[PATH_LEN];
+    if(snprintf(path,sizeof(path),"%s/lock-wallpaper.png",a->workdir)>=(int)sizeof(path))return;
+    if(!ui_theme->backdrop||!a->backdrop){unlink(path);return;}
+    if(snprintf(temporary,sizeof(temporary),"%s.%ld",path,(long)getpid())>=(int)sizeof(temporary))return;
+    /* Sample the same softened wallpaper surface and tint as the Recovery lockscreen. */
+    enum { W=270, H=600 };
+    uint32_t *frame=malloc(W*H*sizeof(*frame));
+    if(!frame){unlink(path);return;}
+    for(int y=0;y<H;y++)for(int x=0;x<W;x++)
+        frame[y*W+x]=canvas_blend(a->backdrop[(size_t)(y*NH/H)*NW+x*NW/W],BG,120);
+    bool ok=write_png(temporary,frame,W,H)&&chmod(temporary,0600)==0&&rename(temporary,path)==0;
+    free(frame);
+    if(!ok){unlink(temporary);unlink(path);}
+}
 static void desktop_prefs_save(App*a){
     if(!desktop_state.config_path[0])return;
+    desktop_lock_wallpaper(a);
     char data[1024];int length=snprintf(data,sizeof(data),
-        "{\"schema\":\"mainline.shell.settings.v1\",\"theme\":\"%s\",\"effects\":%u,\"language\":%u,\"navigation\":%d,\"animation\":%u,\"terminal_scheme\":\"%s\",\"glass_light\":%d,\"glass_height\":%d,\"glass_power\":%d,\"glass_dispersion\":%d,\"glass_style\":%d,\"glass_mirror\":%s,\"notification_palette\":[%u,%u,%u]}\n",
-        ui_theme->code,ui_effects,ui_language,a->nav_mode,(unsigned)a->animation,ui_terminal->code,glass_setting(0),glass_setting(1),glass_setting(2),glass_setting(3),glass_light.style,glass_mirror_wanted?"true":"false",ui_theme->panel,ui_theme->text,ui_theme->grad_top);
+        "{\"schema\":\"mainline.shell.settings.v1\",\"theme\":\"%s\",\"effects\":%u,\"language\":%u,\"navigation\":%d,\"animation\":%u,\"terminal_scheme\":\"%s\",\"glass_light\":%d,\"glass_height\":%d,\"glass_power\":%d,\"glass_dispersion\":%d,\"glass_style\":%d,\"glass_mirror\":%s,\"notification_palette\":[%u,%u,%u],\"lock_palette\":[%u,%u,%u,%u,%u]}\n",
+        ui_theme->code,ui_effects,ui_language,a->nav_mode,(unsigned)a->animation,ui_terminal->code,glass_setting(0),glass_setting(1),glass_setting(2),glass_setting(3),glass_light.style,glass_mirror_wanted?"true":"false",ui_theme->panel,ui_theme->text,ui_theme->grad_top,ui_theme->bg,ui_theme->panel,ui_theme->text,ui_theme->accent,ui_theme->on_accent);
     if(length<0||(size_t)length>=sizeof(data)||!strcmp(data,desktop_state.last_config))return;
     char temporary[PATH_LEN];if(snprintf(temporary,sizeof(temporary),"%s.%ld.tmp",desktop_state.config_path,(long)getpid())>=(int)sizeof(temporary))return;
     int fd=open(temporary,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);bool ok=fd>=0;
@@ -289,7 +312,8 @@ static void desktop_home(App*a){
     desktop_tile(a,(Rect){368,752,324,216},"Terminal","Current user session",ICON_LINUX,A_TERMINAL);
     desktop_tile(a,(Rect){28,994,324,216},"Browser","Default web browser",ICON_BROWSER,D_BROWSER);
     desktop_tile(a,(Rect){368,994,324,216},"Settings","Appearance and system",ICON_TUNE,D_SETTINGS);
-    button(a,(Rect){28,1250,664,100},"Themes and glass",A_THEME,true,false,0);
+    button(a,(Rect){28,1250,324,100},"Player",D_MEDIA,true,false,0);
+    button(a,(Rect){368,1250,324,100},"Themes and glass",A_THEME,true,false,0);
 }
 static void desktop_tools(App*a){
     a->tools_scroll=0;desktop_title(a,"Settings","Mainline Shell");
@@ -301,6 +325,7 @@ static void desktop_tools(App*a){
     for(int n=0;n<3;n++)button(a,(Rect){28+n*226,1060,212,80},names[n],A_NAV_MODE+n,true,a->nav_mode==(unsigned)n,0);
     button(a,(Rect){28,1170,320,92},"Network",D_NETWORK,true,false,0);button(a,(Rect){372,1170,320,92},"Bluetooth",D_BLUETOOTH,true,false,0);
     button(a,(Rect){28,1280,320,92},"Sound",D_SOUND,true,false,0);button(a,(Rect){372,1280,320,92},"Lock session",D_LOCK,desktop_state.locker,false,0);
+    desktop_rotation_button(a);
 }
 static void desktop_show(App*a,int view){
     if(view==1&&(desktop_state.query[0]||desktop_state.app_page)){
@@ -311,6 +336,8 @@ static void desktop_show(App*a,int view){
     desktop_state.view=view;desktop_state.page=0;a->qs.visible=false;a->home_scroll=0;cancel_pointer(a);screen(a,HOME);a->shell.tab=view==1?TAB_SYSTEMS:TAB_OVERVIEW;a->dirty=true;
 }
 static bool desktop_action(App*a,int id){
+    if(id==D_ROTATION){desktop_rotation_switch(a);return true;}
+    if(id==D_COPY_TEXT||id==D_PASTE_TEXT){clipboard_start(a,id==D_PASTE_TEXT);return true;}
     if(id>=A_NAV_MODE&&id<A_NAV_MODE+3){a->nav_mode=(unsigned)(id-A_NAV_MODE);a->dirty=true;return true;}
     if(!desktop_mode)return false;
     if(notices_action(a,id))return true;
@@ -349,7 +376,11 @@ static bool desktop_action(App*a,int id){
     if(id>=D_APP&&id<D_APP+desktop_state.count){(void)desktop_spawn(a,"launch",desktop_state.apps[id-D_APP].id,NULL,NULL);return true;}
     if(id>=D_ACTIVATE&&id<D_ACTIVATE+DESKTOP_PAGE){if(!wayland_window_activate_id(desktop_state.task_ids[id-D_ACTIVATE]))toast(a,"This window is no longer available");return true;}
     if(id>=D_CLOSE&&id<D_CLOSE+DESKTOP_PAGE){if(!wayland_window_close_id(desktop_state.task_ids[id-D_CLOSE]))toast(a,"This window is no longer available");a->dirty=true;return true;}
-    const char*role=id==D_BROWSER||id==A_QS_BROWSER||id==A_BROWSER?"browser":(id==D_MEDIA||id==A_PLAYER||id==A_QS_MEDIA_OPEN?"media":(id==D_NETWORK||id==A_WIFI||id==A_QS_WIFI?"network":(id==D_BLUETOOTH||id==A_BLUETOOTH||id==A_QS_BT?"bluetooth":(id==D_SOUND||id==A_QS_SOUND?"sound":(id==D_SYSTEM_SETTINGS?"settings":NULL)))));
+    if(id==A_PLAYER||id==D_MEDIA){a->qs.visible=false;a->page_scroll=0;screen(a,PLAYER);return true;}
+    if(id==A_PL_OUTPUT){(void)desktop_spawn(a,"role","sound",NULL,NULL);return true;}
+    if((id>=A_PL_TAB && id<=A_PL_CLOSE_PIP)||(id>=A_PL_ITEM && id<A_PL_ITEM+MEDIA_QUEUE_MAX)||
+       (id>=A_PL_REMOVE && id<A_PL_REMOVE+MEDIA_QUEUE_MAX)||id==A_PH_TAB||id==A_FS_PLAY||id==A_FS_ENQUEUE)return false;
+    const char*role=id==D_BROWSER||id==A_QS_BROWSER||id==A_BROWSER?"browser":(id==A_QS_MEDIA_OPEN?"media":(id==D_NETWORK||id==A_WIFI||id==A_QS_WIFI?"network":(id==D_BLUETOOTH||id==A_BLUETOOTH||id==A_QS_BT?"bluetooth":(id==D_SOUND||id==A_QS_SOUND?"sound":(id==D_SYSTEM_SETTINGS?"settings":NULL)))));
     if(role){a->qs.visible=false;(void)desktop_spawn(a,"role",role,NULL,NULL);return true;}
     if(id==D_LOCK){(void)desktop_spawn(a,"lock",NULL,NULL,NULL);return true;}
     if(id==A_FS_MOUNT_RO||id==A_FS_MOUNT_RW||id==A_FS_UNMOUNT){
@@ -362,12 +393,10 @@ static bool desktop_action(App*a,int id){
     if(id==A_BACK&&a->screen==HOME&&desktop_state.view){desktop_show(a,0);return true;}
     if(id==A_GLASS_MOTION){toast(a,"Motion sensing is unavailable in this session");return true;}
     if(id==A_GLASS_RESET){for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,glass_ranges[k].initial);glass_style_set(GLASS_REAL);glass_mirror_wanted=true;a->dirty=true;return true;}
-    /* A regular image/video is opened with the host's default application until
-       the embedded recovery media service has a native desktop adapter. */
     if(id>=A_FS_ENTRY&&id<A_FS_ENTRY+a->file_count){
-        FileEntry*e=&a->files[id-A_FS_ENTRY];bool video=false;
+        FileEntry*e=&a->files[id-A_FS_ENTRY];
         if(file_is_regular(e)&&picture_file_name(e->name)&&!picture_needs_player(e->name))return false;
-        if(file_is_regular(e)&&(picture_file_name(e->name)||media_name(e->name,&video))){FileVolume*v=current_volume(a);if(v)(void)desktop_spawn(a,"open-file",v->id,v->token,e->path);return true;}
+        if(file_is_regular(e)&&picture_file_name(e->name)){FileVolume*v=current_volume(a);if(v)(void)desktop_spawn(a,"open-file",v->id,v->token,e->path);return true;}
         return false;
     }
     if((id>=A_FS_VOLUME_ITEM&&id<A_FS_VOLUME_ITEM+MAX_VOLUMES)||(id>=A_FS_ENTRY_MENU&&id<A_FS_ENTRY_MENU+FILE_BATCH)||(id>=A_KB_KEY&&id<A_KB_KEY+128))return false;

@@ -32,8 +32,8 @@ typedef struct{int x,y,w,h,label_dy;}TabBox;   /* LABEL_DY: the tabs' names lowe
 static const TabBox*tab_own(const App*a){
     static const TabBox aurora={15,1419,687,103,-7},amoled={17,1443,687,101,-3},daylight={20,TAB_TOP,680,TAB_HEIGHT,2};
     if(a->nav_mode==NAV_BUTTONS||fx_aero())return NULL;
-    if(ui_effects==FX_MAX&&!strcmp(ui_theme->code,"aurora"))return &aurora;
-    return !strcmp(ui_theme->code,"amoled")?&amoled:(!strcmp(ui_theme->code,"daylight")?&daylight:NULL);
+    if((ui_effects==FX_MAX||gg_readable())&&ui_theme->material==MATERIAL_AURORA)return &aurora;
+    return ui_theme->material==MATERIAL_AMOLED?&amoled:(ui_theme->material==MATERIAL_DAYLIGHT?&daylight:NULL);
 }
 /* Windows 7's look (2026-11-29, the owner's mock-ups): its taskbar is the navigation too (Back, Start, Overview), as thin
    as Windows 7's at the screen's edge, whatever the navigation chosen. */
@@ -79,7 +79,7 @@ static int shell_bottom(const App*a){
 static void shell_glass(App*a,Rect r,int radius){
     /* The floating bars are glass in every mode (they were before the effects); the maximum makes them the
        engine's frosted glass with its gloss and rims (2026-11-28). */
-    if(ui_effects==FX_MAX||fx_aero()){bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=true;a->clip=(Rect){0,0,CW,CH};glass_surface(a,r,radius,false);a->clip_active=clip;a->clip=saved;return;}  /* clipped: the bar draws its own shadow */
+    if((ui_effects==FX_MAX||gg_readable())||fx_aero()){bool clip=a->clip_active;Rect saved=a->clip;a->clip_active=true;a->clip=(Rect){0,0,CW,CH};glass_surface(a,r,radius,false);a->clip_active=clip;a->clip=saved;return;}  /* clipped: the bar draws its own shadow */
     const uint32_t*frost=fx_frost(a);
     if(frost){frost_fill(a,r,radius,frost);veil(a,r,radius,PANEL,205);}
     else rounded(a,r,radius,PANEL);
@@ -384,8 +384,8 @@ static const HomeProfile*home_profile(void){
     static const HomeProfile aurora={28,368,324,28,170,154,28,664,-2,{16,26,20,27},{49,36,49,47},{14,8,7,8},174,117,{87,82},5,{117,119},12,
         -4,-2,{-2,-7,-6,-4},-4,0,{0,0},{0,0},1,-3};
 #undef HOME_DOWN
-    if(ui_effects==FX_MAX&&!fx_aero()&&!strcmp(ui_theme->code,"aurora"))return &aurora;
-    return !strcmp(ui_theme->code,"amoled")?&amoled:(!strcmp(ui_theme->code,"daylight")?&daylight:&own);
+    if((ui_effects==FX_MAX||gg_readable())&&!fx_aero()&&ui_theme->material==MATERIAL_AURORA)return &aurora;
+    return ui_theme->material==MATERIAL_AMOLED?&amoled:(ui_theme->material==MATERIAL_DAYLIGHT?&daylight:&own);
 }
 /* Set while the home page lists the systems with a profile whose rows are buttons of their own. */
 static const HomeProfile*list_own_rows;
@@ -610,7 +610,7 @@ static void card_back(App*a,Rect r,int radius,int action,const CardTone*t){
     if(ui_effects==FX_OFF){gradient(a,r,radius,t->top,t->bottom);if(pressed(a,action))veil(a,r,radius,0,22);
         tile_outline(a,r,radius,nx(theme_style_value(ui_theme->tile_style,29,7,0)),EDGE,255);return;}
     /* coloured glass: the card's tone over what lies behind; in the maximum liquid glass, which enlarges what it holds */
-    bool max=ui_effects==FX_MAX,light=fx_light();
+    bool max=(ui_effects==FX_MAX||gg_readable()),light=fx_light();
     if(max||fx_aero()){int was=fx_tone;fx_glow=t->ink;fx_tone=t->index;liquid_glass(a,r,radius,true,t->top,t->bottom,light?136u:168u);fx_glow=0u;fx_tone=was;}
     else{
         fx_over(a,r);
@@ -710,7 +710,7 @@ static void home_stats_sample(App*a){
 static bool home_meters_ease(App*a){
     HomeStats*s=&a->shell.stats;int target[2]={s->cpu_percent,home_mem_percent(s)},*shown[2]={&s->shown_cpu,&s->shown_mem};bool moving=false;
     for(int k=0;k<2;k++){int d=target[k]-*shown[k];if(!d)continue;
-        if(ui_effects!=FX_MAX){*shown[k]=target[k];continue;}
+        if((ui_effects!=FX_MAX&&!gg_readable())){*shown[k]=target[k];continue;}
         int step=d/4;if(!step)step=d>0?1:-1;*shown[k]+=step;moving=true;}
     return moving;
 }
@@ -920,7 +920,7 @@ static bool home_status_paint(App*a){
     return true;
 }
 static bool home_foreground_can_redraw(const App*a){
-    return (a->home_stats_dirty||a->home_status_dirty)&&ui_effects==FX_MAX&&
+    return (a->home_stats_dirty||a->home_status_dirty)&&(ui_effects==FX_MAX||gg_readable())&&
         (!a->home_stats_dirty||home_stats_can_redraw(a))&&(!a->home_status_dirty||home_status_can_redraw(a))&&
         home_status_same_date(a);
 }
@@ -932,6 +932,10 @@ static bool home_foreground_redraw(App*a){
     /* A midnight between preflight and painting also changes the heading date
        and version chip. Reject before submitting any partial result. */
     if(!home_status_same_date(a)){home_status_cache.strip.valid=false;return false;}
+    /* The presenter can continue a lighting interval across this upload:
+       only the fresh readings / clock switch immediately on their native rows. */
+    if(stats)home_ink[0]=(GgInkBand){home_ink[0].version+1,home_stats_cache.y0,home_stats_cache.y1};
+    if(status)home_ink[1]=(GgInkBand){home_ink[1].version+1,home_status_cache.strip.y0,home_status_cache.strip.y1};
     a->home_stats_dirty=a->home_status_dirty=false;gg_synced=false;return true;
 }
 /* Preserve the existing stats differential harness's entry point. Production

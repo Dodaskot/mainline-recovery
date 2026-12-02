@@ -67,7 +67,13 @@ static int serve(int sock,int mem,int card){
         uint64_t t0=now_us(),cpu0=thread_cpu_us();
         gg_view_pose(&g,sh,m.serial);
         if(m.flags&GG_UPLOAD_UNDER)g.under_cur=m.flags&GG_UNDER_SECOND?1:0;
-        if(m.flags&(GG_UPLOAD_FRAME|GG_UPLOAD_UNDER))gg_upload(&g,m.flags&GG_UPLOAD_FRAME?frame:NULL,m.flags&GG_UPLOAD_UNDER?(g.under_cur?under2:under):NULL);
+        if(m.flags&(GG_UPLOAD_FRAME|GG_UPLOAD_UNDER))gg_upload(&g,m.flags&GG_UPLOAD_FRAME?frame:NULL,m.flags&GG_UPLOAD_UNDER?(g.under_cur?under2:under):NULL,(m.flags&GG_NEW_PANES)&&!(m.flags&GG_READABLE)?(uint32_t*)((uint8_t*)sh+GG_SHARED_HEAD+GG_ROOM_SLOT*slot):NULL);
+        g.lighting.moving=(m.flags&GG_INTERACTIVE)!=0;
+        if(m.flags&(GG_NEW_PANES|GG_UPLOAD_UNDER)){g.lighting.native_valid=false;g.lighting.detail_valid=false;}
+        if(m.flags&GG_NEW_PANES){
+            g.readable=(m.flags&GG_READABLE)!=0;
+            g.lighting.guide_valid=false;g.lighting.enabled=(m.flags&GG_DYNAMIC_LIGHT)!=0;
+        }
         if(m.flags&GG_NEW_PANES)gg_panes(&g,sh->panes,(int)(sh->pane_count>GG_PANES?GG_PANES:sh->pane_count));
         uint64_t t1=now_us();
         g.out=m.flags&GG_OUT_SECOND?1:0;
@@ -77,7 +83,7 @@ static int serve(int sock,int mem,int card){
         gg_glFinish();uint64_t tf=now_us();
         if(measured){r.gpu_timer_valid=gg_timer_result(&g,&r.gpu_ns);gg_timer_observe_frame(&g,r.gpu_ns,tf-t1,gg_skip==0);}
         {static unsigned int count,requested,attempted,bad;count++;requested+=(m.flags&GG_MEASURE)!=0;attempted+=measured;if(measured&&!r.gpu_timer_valid)bad++;if(count==120){fprintf(stderr,"glass_gpu: timer evidence frames=120 requested=%u attempted=%u ready=%d invalid=%u/%u last_disjoint=%d last_gl_error=0x%x last_ns=%llu\n",requested,attempted,g.timer_ready,bad,attempted,g.timer_disjoint,g.timer_error,(unsigned long long)r.gpu_ns);count=requested=attempted=bad=0;}}
-        if(m.flags&GG_OUT)gg_out(&g,outs[g.out]);
+        if((m.flags&GG_OUT)&&!g.shared)gg_out(&g,outs[g.out]);
         uint64_t t2=now_us();
         {static unsigned int n,fin,syn;n++;fin+=(unsigned int)(tf-t1);syn+=(unsigned int)(t2-tf);
          if(n==120){fprintf(stderr,"glass_gpu: 120 frames: draw to finish %u us, hand-over %u us (means), skip=%d\n",fin/n,syn/n,gg_skip);n=fin=syn=0;

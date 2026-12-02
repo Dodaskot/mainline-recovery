@@ -13,6 +13,7 @@ root=$(CDPATH= cd -- "$here/../.." && pwd)
 lib="$dest$prefix/lib/mainline-shell"
 share="$dest$prefix/share"
 install -Dm755 "$root/ui/mainline-shell" "$lib/mainline-shell"
+install -Dm755 "$root/ui/mainline-shell-player" "$lib/mainline-shell-player"
 install -Dm755 "$root/ui/mainline-shell-glass-gpu" "$lib/glass_gpu"
 for source in "$root"/shell/*.py; do
     [ -f "$source" ] || continue
@@ -26,6 +27,9 @@ for source in mainline-shell mainline-shell-session; do
     install -Dm755 "$root/shell/session/$source" "$dest$prefix/bin/$source"
 done
 install -m644 "$root/shell/session/navigation.py" "$lib/navigation.py"
+install -m644 "$root/shell/session/lock.ui" "$lib/lock.ui"
+install -m644 "$root/shell/session/keyboard.py" "$lib/keyboard.py"
+install -Dm644 "$root/shell/session/mainline-portals.conf" "$share/xdg-desktop-portal/mainline-portals.conf"
 install -m755 "$root/shell/session/session-start" "$lib/session-start"
 install -Dm644 "$root/shell/session/sway.conf" "$share/mainline-shell/sway.conf"
 install -Dm644 "$root/shell/session/mainline-shell.desktop" "$share/applications/org.dodaskot.MainlineShell.desktop"

@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 #include "theme_assets.h"
 
 #define NW 1080
@@ -409,5 +410,45 @@ static void canvas_mask(uint32_t*pixels,Bounds b,int x,int y,int width,int heigh
         uint32_t*out=pixels+(size_t)(y+row)*NW+x;const uint8_t*in=alpha+(size_t)row*(size_t)width;
         for(int column=left;column<right;column++){unsigned int value=in[column];if(value)out[column]=canvas_blend(out[column],color,value);}
     }
+}
+/* The optical scene sees the page immediately below its typeset glyphs.
+ * Remember only rows touched by ink. Compare the painted RGB on extraction
+ * so later opaque controls and icons still replace an earlier caption. */
+typedef struct { uint32_t base, painted; } CanvasInk;
+static CanvasInk optical_ink[NH][NW];
+static struct { int left,right; } optical_span[NH];
+static uint32_t *optical_canvas;
+static void optical_begin(uint32_t *pixels){
+    for(int y=0;y<NH;y++){
+        int left=optical_span[y].left,right=optical_span[y].right;
+        if(left<right)memset(&optical_ink[y][left],0,(size_t)(right-left)*sizeof(CanvasInk));
+    }
+    memset(optical_span,0,sizeof(optical_span));optical_canvas=pixels;
+}
+static uint32_t optical_pixel(int x,int y,uint32_t current){
+    const CanvasInk *ink=&optical_ink[y][x];
+    return ink->painted==(0x1000000u|(current&0xffffffu))?ink->base:current;
+}
+static void canvas_text_mask(uint32_t*pixels,Bounds b,int x,int y,int w,int h,const uint8_t*alpha,uint32_t color){
+    if(pixels!=optical_canvas){canvas_mask(pixels,b,x,y,w,h,alpha,color);return;}
+    int l=x>b.x0?x:b.x0,r=x+w<b.x1?x+w:b.x1,t=y>b.y0?y:b.y0,e=y+h<b.y1?y+h:b.y1;
+    if(l>=r)return;
+    for(int py=t;py<e;py++){
+        if(!optical_span[py].right||l<optical_span[py].left)optical_span[py].left=l;
+        if(r>optical_span[py].right)optical_span[py].right=r;
+        for(int px=l;px<r;px++){
+            unsigned a=alpha[(size_t)(py-y)*w+px-x];if(!a)continue;
+            uint32_t *dst=&pixels[(size_t)py*NW+px];
+            uint32_t base=optical_pixel(px,py,*dst);
+            *dst=canvas_blend(*dst,color,a);
+            optical_ink[py][px]=(CanvasInk){base,0x1000000u|(*dst&0xffffffu)};
+        }
+    }
+}
+static void optical_row(uint32_t*dest,const uint32_t*src,int y,int left,int right){
+    memcpy(dest+left,src+left,(size_t)(right-left)*sizeof(*dest));
+    if(left<optical_span[y].left)left=optical_span[y].left;
+    if(right>optical_span[y].right)right=optical_span[y].right;
+    for(int x=left;x<right;x++)dest[x]=optical_pixel(x,y,src[x]);
 }
 #endif

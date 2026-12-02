@@ -211,14 +211,7 @@ static bool photo_open_file(App*a,const PhotoItem*it,int*fd,long long*bytes){
     char full[PATH_LEN*2];snprintf(full,sizeof(full),"%s%s",v->mountpoint,it->path);
 #ifdef MAINLINE_SHELL
     if(desktop_mode){
-        int root=open(v->mountpoint,O_PATH|O_CLOEXEC|O_DIRECTORY|O_NOFOLLOW);
-        const struct open_how how={.flags=O_RDONLY|O_CLOEXEC|O_NONBLOCK,.resolve=RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS};
-        *fd=(root>=0&&it->path[0]=='/')?(int)syscall(SYS_openat2,root,it->path+1,&how,sizeof(how)):-1;
-        if(root>=0)close(root);
-        struct stat opened;
-        if(*fd>=0&&(!it->inode||fstat(*fd,&opened)||opened.st_dev!=it->device_number||opened.st_ino!=it->inode)){
-            close(*fd);*fd=-1;
-        }
+        *fd=desktop_media_fd(v,it->path,it->device_number,it->inode);
     }else
 #endif
     *fd=open(full,O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK);

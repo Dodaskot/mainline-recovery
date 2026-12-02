@@ -57,12 +57,82 @@ static void media_player_send(App*a,const char*line){
    earbuds connected before the player started, the line naming them went nowhere, and the MP3 played aloud while the
    page showed the earbuds). */
 static void media_player_hello(App*a){
-    char v[32];snprintf(v,sizeof(v),"volume %d\n",a->sound_available?100:(a->mu.volume?a->mu.volume:80));media_player_send(a,v);
+    int volume=a->sound_available?100:(a->mu.volume?a->mu.volume:80);
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)volume=a->mu.volume;
+#endif
+    char v[32];snprintf(v,sizeof(v),"volume %d\n",volume);media_player_send(a,v);
     if(a->mu.output[0]&&strcmp(a->mu.output,"default")){char line[160];snprintf(line,sizeof(line),"output %s\n",a->mu.output);media_player_send(a,line);}
     fprintf(stderr,"[recovery-ui:media] player connected%s\n",strstr(a->mu.output,"DEV=")?"; output Bluetooth":"");
 }
+#ifdef MAINLINE_SHELL
+#include <linux/openat2.h>
+#include <sys/syscall.h>
+static pid_t desktop_player_pid, desktop_player_bus_pid;
+static int desktop_player_bus_fd=-1;
+static unsigned desktop_track_id;
+static uint64_t desktop_next_publish;
+static bool desktop_seeked;
+
+static int desktop_media_fd(const FileVolume *volume,const char *path,uint64_t device,uint64_t inode){
+    if (!inode || path[0]!='/') return -1;
+    int root=open(volume->mountpoint,O_PATH|O_CLOEXEC|O_DIRECTORY|O_NOFOLLOW);
+    if (root<0) return -1;
+    struct open_how how={.flags=O_RDONLY|O_CLOEXEC|O_NONBLOCK,.resolve=RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS};
+    int fd=(int)syscall(SYS_openat2,root,path+1,&how,sizeof(how));
+    close(root);
+    struct stat st;
+    if (fd>=0 && (fstat(fd,&st)||!S_ISREG(st.st_mode)||st.st_dev!=device||st.st_ino!=inode)){
+        close(fd);fd=-1;
+    }
+    return fd;
+}
+
+static void desktop_player_bus_start(App *a,const char *directory){
+    char path[PATH_LEN];
+    if(!getenv("DBUS_SESSION_BUS_ADDRESS") || snprintf(path,sizeof(path),"%s/player_bus.py",directory)>=(int)sizeof(path))return;
+    int pair[2];
+    if(socketpair(AF_UNIX,SOCK_SEQPACKET|SOCK_CLOEXEC,0,pair)<0)return;
+    pid_t pid=fork();
+    if(pid==0){
+        if(dup2(pair[1],STDIN_FILENO)<0)_exit(126);
+        (void)close_range(3,~0u,0);execl(a->python,a->python,"-B",path,"--socket",(char*)NULL);_exit(127);
+    }
+    close(pair[1]);
+    if(pid<0){close(pair[0]);return;}
+    desktop_player_bus_pid=pid;desktop_player_bus_fd=pair[0];desktop_next_publish=0;
+}
+
+static void desktop_player_start(App *a){
+    const char *directory=getenv("MAINLINE_SHELL_LIBDIR"),*override=getenv("MAINLINE_SHELL_PLAYER");
+    char path[PATH_LEN];
+    if (!directory) directory="/usr/lib/mainline-shell";
+    if (snprintf(path,sizeof(path),"%s/mainline-shell-player",directory)>=(int)sizeof(path))return;
+    if (!override) override=path;
+    int pair[2];
+    if (access(override,X_OK)||socketpair(AF_UNIX,SOCK_STREAM|SOCK_CLOEXEC,0,pair)<0){
+        media_tell(a,"Native media player unavailable");a->mu.pending_play=false;return;
+    }
+    pid_t pid=fork();
+    if (pid==0){
+        if (dup2(pair[1],STDIN_FILENO)<0)_exit(126);
+        (void)close_range(3,~0u,0);execl(override,override,"--session",(char*)NULL);_exit(127);
+    }
+    close(pair[1]);
+    if (pid<0){close(pair[0]);a->mu.pending_play=false;media_tell(a,"Could not start media player");return;}
+    a->mu.player_fd=pair[0];desktop_player_pid=pid;a->mu.pl_len=0;
+    media_player_hello(a);
+    desktop_player_bus_start(a,directory);
+}
+#endif
 /* Connects what is there, once a second; starts the service when something needs it. */
 static void media_link(App*a,bool needed){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){
+        if(needed && a->mu.pending_play && !desktop_player_pid && a->mu.player_fd<0)desktop_player_start(a);
+        return;
+    }
+#endif
     if(!media_wanted(a)||a->now<a->mu.retry_at)return;
     if(a->mu.svc_fd>=0&&(a->mu.player_fd>=0||!a->mu.available))return;
     a->mu.retry_at=a->now+1000;
@@ -226,7 +296,7 @@ static void media_player_read(App*a){
             if(a->mu.shm){munmap(a->mu.shm,MEDIA_SHM_BYTES);a->mu.shm=NULL;}
             void*map=mmap(NULL,MEDIA_SHM_BYTES,PROT_READ,MAP_SHARED,fd,0);if(map!=MAP_FAILED)a->mu.shm=map;
             close(fd);a->mu.asked_w=a->mu.asked_h=-1;
-            if(a->mu.pending_play){a->mu.pending_play=false;media_play_at(a,a->mu.at,false);}
+            if(a->mu.pending_play){a->mu.pending_play=false;media_play_at(a,a->mu.at,a->mu.pending_paused);}
         }
         a->mu.pl_len+=(size_t)n;a->mu.pl_in[a->mu.pl_len]=0;
         char*start=a->mu.pl_in,*end;
@@ -253,21 +323,31 @@ static void media_play_at(App*a,int index,bool paused){
     copy(l->subtitle,sizeof(l->subtitle),tr("Local file"));
     l->position_ms=0;l->duration_ms=0;l->position_at=a->now;l->video=m->video;l->playing=false;a->mu.ended=false;media_choose(a);
     if(!v){media_tell(a,tr("The card of this file is not mounted"));return;}
-    if(a->mu.player_fd<0||!a->mu.shm){a->mu.pending_play=true;media_link(a,true);a->dirty=true;return;}
+    if(a->mu.player_fd<0||!a->mu.shm){a->mu.pending_play=true;a->mu.pending_paused=paused;media_link(a,true);a->dirty=true;return;}
     char full[PATH_LEN*2];snprintf(full,sizeof(full),"%s%s",v->mountpoint,m->path);
     /* Beside an operation a file is read only where storage is shared: one that holds it alone keeps it
        (2026-11-22, the owner), and the player says why instead of waiting. */
     if(a->job.pid&&!ui_free(a)&&!storage_readable(a)){media_tell(a,tr("The operation holds storage alone: play this file when it ends."));return;}
-    int fd=open(full,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
+    int fd;
+#ifdef MAINLINE_SHELL
+    if(desktop_mode)fd=desktop_media_fd(v,m->path,m->device_number,m->inode);else
+#endif
+    fd=open(full,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
     /* Where and what, never the file's name: the volume, its file system and the kind of file. */
     const char*dot=strrchr(m->name,'.');char kind[12]="";if(dot&&strlen(dot)<sizeof(kind))copy(kind,sizeof(kind),dot);
-    if(fd<0){int e=errno;fprintf(stderr,"[recovery-ui:media] open failed volume=%s fs=%s kind=%s errno=%d\n",v->id,v->fs_type,kind,e);media_tell(a,tr("This file cannot be opened"));return;}
+    if(fd<0){media_player_send(a,"stop\n");int e=errno;fprintf(stderr,"[recovery-ui:media] open failed volume=%s fs=%s kind=%s errno=%d\n",v->id,v->fs_type,kind,e);media_tell(a,tr("This file cannot be opened"));return;}
     {struct stat st;fprintf(stderr,"[recovery-ui:media] play volume=%s fs=%s kind=%s bytes=%lld paused=%d\n",v->id,v->fs_type,kind,fstat(fd,&st)==0?(long long)st.st_size:-1LL,paused);}
     const char*line=paused?"openfd-paused\n":"openfd\n";
     char cmsg[CMSG_SPACE(sizeof(int))];memset(cmsg,0,sizeof(cmsg));struct iovec io={(void*)line,strlen(line)};
     struct msghdr msg={.msg_iov=&io,.msg_iovlen=1,.msg_control=cmsg,.msg_controllen=sizeof(cmsg)};
     struct cmsghdr*c=CMSG_FIRSTHDR(&msg);c->cmsg_level=SOL_SOCKET;c->cmsg_type=SCM_RIGHTS;c->cmsg_len=CMSG_LEN(sizeof(int));memcpy(CMSG_DATA(c),&fd,sizeof(int));
     if(sendmsg(a->mu.player_fd,&msg,MSG_NOSIGNAL)<0){fprintf(stderr,"[recovery-ui:media] the player did not take the file: errno=%d\n",errno);close(a->mu.player_fd);a->mu.player_fd=-1;}
+#ifdef MAINLINE_SHELL
+    if(desktop_mode && a->mu.player_fd>=0){
+        if(!++desktop_track_id)desktop_track_id++;
+        desktop_next_publish=0;
+    }
+#endif
     close(fd);l->playing=!paused;a->mu.asked_w=a->mu.asked_h=-1;
     if(!paused){a->mu.local_started_at=a->now?a->now:1;if(a->mu.web.playing){web_send(a,"Jpause");a->mu.web.playing=false;}}
     media_choose(a);a->dirty=true;
@@ -285,6 +365,9 @@ static void media_enqueue(App*a,const char*volume,const char*path,const char*nam
     if(a->mu.count>=MEDIA_QUEUE_MAX){memmove(&a->mu.queue[0],&a->mu.queue[1],sizeof(MediaItem)*(MEDIA_QUEUE_MAX-1));a->mu.count--;if(a->mu.at>0)a->mu.at--;}
     MediaItem*m=&a->mu.queue[a->mu.count++];memset(m,0,sizeof(*m));
     media_copy(m->name,sizeof(m->name),name);media_copy(m->volume,sizeof(m->volume),volume);media_copy(m->path,sizeof(m->path),path);m->video=video;
+#ifdef MAINLINE_SHELL
+    if(desktop_mode && !strcmp(path,a->fs_selected.path)){m->device_number=a->fs_selected.device_number;m->inode=a->fs_selected.inode;}
+#endif
     if(play)media_play_at(a,a->mu.count-1,false);
     else{char note[96];snprintf(note,sizeof(note),"%s",tr("Added to the queue"));toast(a,note);}
 }
@@ -304,7 +387,11 @@ static void player_command(App*a,const char*command,uint32_t value){
         if(media_position_of(a,l)>3000||a->mu.at==0){media_player_send(a,"seek 0\n");l->position_ms=0;l->position_at=a->now;}
         else media_play_at(a,a->mu.at-1,false);
     }else if(!strcmp(command,"next")){if(a->mu.at+1<a->mu.count)media_play_at(a,a->mu.at+1,false);}
-    else if(!strcmp(command,"seek")){char line[32];snprintf(line,sizeof(line),"seek %u\n",value);media_player_send(a,line);}
+    else if(!strcmp(command,"seek")){
+#ifdef MAINLINE_SHELL
+        if(desktop_mode){desktop_seeked=true;desktop_next_publish=0;l->position_ms=value;l->position_at=a->now;}
+#endif
+        char line[32];snprintf(line,sizeof(line),"seek %u\n",value);media_player_send(a,line);}
     else if(!strcmp(command,"play")||!strcmp(command,"pause")){
         /* The player closed a file that played to its end: Play starts it again. */
         if(!strcmp(command,"play")&&(a->mu.player_fd<0||a->mu.ended)&&a->mu.count){media_play_at(a,a->mu.at,false);return;}
@@ -330,6 +417,67 @@ static void media_output(App*a,const char*device,const char*name){
    (its sound goes on). */
 static void media_frame_done(App*a){if(!a->mu.frame_wanted&&a->mu.video)media_frame_size(a,0,0);}
 /* Once a turn: links and events. A dark panel wants no pictures. */
+#ifdef MAINLINE_SHELL
+static void desktop_player_bus_stop(void) {
+    if(desktop_player_bus_fd>=0)close(desktop_player_bus_fd);
+    desktop_player_bus_fd=-1;
+    desktop_stop_child(desktop_player_bus_pid);desktop_player_bus_pid=0;
+}
+static void desktop_player_bus_tick(App *a) {
+    if(desktop_player_bus_fd<0)return;
+    char command[96];
+    ssize_t n=recv(desktop_player_bus_fd,command,sizeof(command)-1,MSG_DONTWAIT);
+    if(n==0 || (n<0 && errno!=EAGAIN && errno!=EINTR)){desktop_player_bus_stop();return;}
+    if(n>0){
+        command[n]=0;
+        char verb[16];unsigned track,value;
+        if(sscanf(command,"%15s %u %u",verb,&track,&value)==3 && track && track==desktop_track_id && a->mu.count){
+            MediaCard *m=&a->mu.local;
+            if(!strcmp(verb,"seek") && value<=m->duration_ms){
+                a->media_seek_ms=value;player_local_control(a,A_QS_MEDIA_SEEK);
+            }else if(!strcmp(verb,"next"))player_local_control(a,A_QS_MEDIA_NEXT);
+            else if(!strcmp(verb,"previous"))player_local_control(a,A_QS_MEDIA_PREV);
+            else if(!strcmp(verb,"toggle") || (!strcmp(verb,"play")&&!m->playing) || (!strcmp(verb,"pause")&&m->playing))
+                player_local_control(a,A_QS_MEDIA_PLAY);
+            else if(!strcmp(verb,"stop")){
+                media_player_send(a,"stop\n");m->playing=false;a->mu.ended=true;a->mu.pip=a->mu.full=false;media_choose(a);
+            }else if(!strcmp(verb,"volume") && value<=100){
+                char line[24];snprintf(line,sizeof(line),"volume %u\n",value);a->mu.volume=(int)value;media_player_send(a,line);
+            }
+            desktop_next_publish=0;
+        }
+    }
+    if(a->now<desktop_next_publish)return;
+    MediaCard *m=&a->mu.local;
+    char packet[768],title[sizeof(m->title)];
+    copy(title,sizeof(title),m->title);
+    for(char *p=title;*p;p++)if(*p=='\n'||*p=='\r')*p=' ';
+    int length=snprintf(packet,sizeof(packet),"%u %u %u %u %u %u %u %u\n%s\n%s",
+        m->source?desktop_track_id:0,a->mu.ended?2u:(unsigned)m->playing,
+        media_position_of(a,m),m->duration_ms,(unsigned)(a->mu.count>0),
+        (unsigned)(a->mu.at+1<a->mu.count),(unsigned)a->mu.volume,(unsigned)desktop_seeked,title,m->subtitle);
+    if(length>0 && length<(int)sizeof(packet) && send(desktop_player_bus_fd,packet,(size_t)length,MSG_NOSIGNAL|MSG_DONTWAIT)>=0){
+        desktop_seeked=false;desktop_next_publish=a->now+500;
+    }
+}
+static void desktop_player_stop(App *a) {
+    desktop_player_bus_stop();
+    if (a->mu.player_fd>=0)close(a->mu.player_fd);
+    a->mu.player_fd=-1;
+    if(a->mu.shm){munmap(a->mu.shm,MEDIA_SHM_BYTES);a->mu.shm=NULL;}
+    desktop_stop_child(desktop_player_pid);desktop_player_pid=0;
+    a->mu.frame_seq=0;
+}
+static void desktop_player_tick(App *a) {
+    media_player_read(a);
+    desktop_player_bus_tick(a);
+    if(desktop_player_pid && a->mu.player_fd<0){
+        desktop_player_stop(a);a->mu.pending_play=false;a->mu.ended=true;
+        media_tell(a,"Native media player disconnected");
+    }
+    if(a->mu.local.playing)media_tick(a);
+}
+#endif
 static void media_pump(App*a){
     if(a->mu.web_changed){
         a->mu.web_changed=false;

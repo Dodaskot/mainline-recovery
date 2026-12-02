@@ -81,7 +81,7 @@ class UDisks:
                     if os.path.ismount(root):
                         identity = [info.st_dev, info.st_ino]
                     fs_mounted_ro |= bool(space.f_flag & os.ST_RDONLY)
-                    can_write = bool(identity and not fs_mounted_ro and os.access(root, os.W_OK))
+                    can_write = bool(identity and not fs_mounted_ro)
                     free = space.f_bavail * space.f_frsize
                 except OSError:
                     can_write = False

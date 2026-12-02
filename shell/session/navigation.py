@@ -16,8 +16,12 @@ gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell
 
 
+from keyboard import Keyboard
+
+
 class Navigation:
     def __init__(self, shell_pid):
+        self.keyboard = Keyboard()
         self.shell_pid = shell_pid
         self.shell_fd = os.pidfd_open(shell_pid)
         self.ready_file = Path(os.environ["XDG_RUNTIME_DIR"]) / "mainline-shell/shell.pid"
@@ -43,6 +47,8 @@ class Navigation:
             pass
 
     def go_home(self, *_):
+        if self.keyboard.shown:
+            self.keyboard.set_visible(False)
         result = subprocess.run(["swaymsg", "-q", 'workspace "1: Home"'], check=False)
         if result.returncode == 0:
             self.reset_home()
@@ -68,6 +74,7 @@ class Navigation:
         button.set_can_focus(False)
         button.set_size_request(96, 24)
         button.get_accessible().set_name("Home")
+        button.set_tooltip_text("Home · swipe right for keyboard, left to hide")
         button.connect("clicked", self.go_home)
         pill = Gtk.Box()
         pill.set_size_request(64, 5)
@@ -95,7 +102,10 @@ class Navigation:
         return window
 
     def drag_end(self, gesture, x, y):
-        if y <= -16 and -y > abs(x):
+        if abs(x) >= 24 and abs(x) > abs(y):
+            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+            self.keyboard.set_visible(x > 0)
+        elif y <= -16 and -y > abs(x):
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)
             self.go_home()
 
@@ -125,9 +135,13 @@ class Navigation:
                 Gtk.main_quit()
                 return
             event = json.loads(line)
-            if event.get("payload") == "mainline-home":
+            if event.get("payload") == "mainline-keyboard":
+                self.keyboard.set_visible(not self.keyboard.shown)
+            elif event.get("payload") == "mainline-home":
                 self.reset_home()
             elif event.get("change") == "focus" and (event.get("current") or {}).get("name") == "1: Home":
+                if self.keyboard.shown:
+                    self.keyboard.set_visible(False)
                 self.reset_home()
             self.refresh()
         except (GLib.Error, ValueError):
@@ -136,6 +150,7 @@ class Navigation:
         stream.read_line_async(GLib.PRIORITY_DEFAULT, None, self.event)
 
     def close(self):
+        self.keyboard.close()
         self.subscription.force_exit()
         self.subscription.wait(None)
         os.close(self.shell_fd)

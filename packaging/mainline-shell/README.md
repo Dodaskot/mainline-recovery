@@ -17,7 +17,11 @@ separate session. Installing the package adds that entry; it does not select
 it, change automatic login, or replace your current desktop.
 
 External applications open on the Apps workspace. Tap the bottom Home handle
-or drag upward from it to return from a fullscreen application. On a
+or drag upward from it to return from a fullscreen application. Swipe right on
+the handle to show the system keyboard for the focused app, and swipe left
+to hide it. **Super+K** toggles the keyboard. The session uses Squeekboard,
+with wvkbd on systems such as Ubuntu 24.04. Squeekboard also follows the
+user’s GNOME screen keyboard and input source preferences. On a
 touchpad, swipe up with three fingers for Home or sideways to switch
 applications. **Super+H** goes Home, **Super+A** opens Apps, **Super+Tab** and
 **Super+Shift+Tab** cycle applications, and **Super+F** toggles fullscreen.

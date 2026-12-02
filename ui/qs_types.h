@@ -34,7 +34,7 @@ enum { QS_SLIDER_NONE, QS_SLIDER_BRIGHTNESS, QS_SLIDER_TORCH, QS_SLIDER_VOLUME, 
 
 /* What plays, for the shade's card and the player's page: a local file of the player, or a page of the
  * browser (its media session). */
-enum { MEDIA_NONE, MEDIA_LOCAL, MEDIA_BROWSER };
+enum { MEDIA_NONE, MEDIA_LOCAL, MEDIA_BROWSER, MEDIA_MPRIS };
 typedef struct {
     int source;            /* MEDIA_* */
     bool playing, video;
@@ -65,7 +65,7 @@ typedef struct {
 
 /* The player and the link to the media service, as the interface keeps them (media_client.h). */
 #define MEDIA_QUEUE_MAX 96
-typedef struct { char name[192], volume[64], path[1024]; bool video; } MediaItem;
+typedef struct { char name[192], volume[64], path[1024]; uint64_t device_number, inode; bool video; } MediaItem;
 typedef struct {
     int svc_fd, player_fd;          /* -1 when not connected (initialize sets them) */
     uint8_t *shm;                   /* the player's pictures (shared memory it sent) */
@@ -89,6 +89,7 @@ typedef struct {
        small»): where each is taken this frame, and which one the finger holds: 0 none, 1 the volume, 2 the position */
     bool web_logged;   /* the page's playing as the log last said it */
     int vol_zone[4], seek_zone[4]; int slider_drag, seek_drag_x;   /* zones: x y w h */
+    bool pending_paused;
     bool pending_play;              /* a file is to start once the player is there */
     bool ended;                     /* the queue's last file played to its end: the player closed it */
     bool pip_resize; int resize_from_w, resize_from_x;  /* the window's corner grip in hand */

@@ -7,6 +7,7 @@ URL:            https://github.com/Dodaskot/mainline-recovery
 Source0:        mainline-shell-%{version}.tar.xz
 BuildRequires:  gcc
 BuildRequires:  make
+BuildRequires:  pkgconfig(libavformat) pkgconfig(libavcodec) pkgconfig(libavutil) pkgconfig(libswscale) pkgconfig(libswresample) pkgconfig(alsa)
 BuildRequires:  pkgconfig(wayland-client)
 BuildRequires:  pkgconfig(xkbcommon)
 BuildRequires:  pkgconfig(libdrm)
@@ -19,13 +20,19 @@ Requires:       /usr/bin/dbus-run-session
 Requires:       sway
 Requires:       swayidle
 Requires:       swaylock
+Requires:       squeekboard
+Requires:       wl-clipboard
 Requires:       gtk3
 Requires:       gtk-layer-shell
 Requires:       libglvnd-egl
 Requires:       libglvnd-gles
 Recommends:     mesa-dri-drivers
 Recommends:     udisks2
+Recommends:     polkit-kde
+Recommends:     xdg-desktop-portal-gtk
+Recommends:     xdg-desktop-portal-wlr
 Recommends:     foot
+Suggests:       gtklock >= 5
 Suggests:       NetworkManager-wifi
 Suggests:       bluez
 Suggests:       wireplumber
@@ -53,6 +60,7 @@ sh packaging/mainline-shell/stage.sh "%{buildroot}" /usr
 %{_bindir}/mainline-shell-session
 /usr/lib/mainline-shell/
 %{_datadir}/mainline-shell/
+%{_datadir}/xdg-desktop-portal/mainline-portals.conf
 %{_datadir}/applications/org.dodaskot.MainlineShell.desktop
 %{_datadir}/wayland-sessions/mainline-shell.desktop
 %{_datadir}/icons/hicolor/scalable/apps/mainline-shell.svg

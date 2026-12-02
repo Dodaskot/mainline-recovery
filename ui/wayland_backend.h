@@ -353,6 +353,9 @@ static void shell_wl_key_text(uint32_t key,bool pressed){
     if(!w->keys){key_event(a,key,1);return;}
     bool ctrl=xkb_state_mod_name_is_active(w->keys,XKB_MOD_NAME_CTRL,XKB_STATE_MODS_EFFECTIVE)>0;
     bool alt=xkb_state_mod_name_is_active(w->keys,XKB_MOD_NAME_ALT,XKB_STATE_MODS_EFFECTIVE)>0;
+    if(ctrl&&!alt&&(a->screen==FILE_EDIT||a->screen==FILE_TEXT)&&(key==KEY_C||key==KEY_V)){
+        clipboard_start(a,key==KEY_V);return;
+    }
     uint32_t cp=xkb_state_key_get_utf32(w->keys,key+8);
     bool special=key==KEY_ENTER||key==KEY_KPENTER||key==KEY_BACKSPACE||key==KEY_TAB||key==KEY_ESC||
         key==KEY_LEFT||key==KEY_RIGHT||key==KEY_UP||key==KEY_DOWN||key==KEY_HOME||key==KEY_END||
@@ -662,7 +665,7 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
             }
             tap_action(a,A_NAV_HOME);a->dirty=true;
         }
-        notices_tick(a);controls_tick(a);desktop_tick(a);poll_job(a);photo_pump(a);terminal_pump(a);tick_inertia(a,a->now);
+        clipboard_tick(a);notices_tick(a);controls_tick(a);desktop_tick(a);poll_job(a);desktop_player_tick(a);photo_pump(a);terminal_pump(a);tick_inertia(a,a->now);
         if(w->repeat_at&&a->now>=w->repeat_at){shell_wl_key_text(w->repeat_key,true);w->repeat_at=a->now+(unsigned)(1000/(w->repeat_rate?w->repeat_rate:25));}
         if(a->nav_settle_end){if(a->now>=a->nav_settle_end)a->nav_settle_end=0;a->dirty=true;}
         if(a->kb_bubble_until){if(a->now>=a->kb_bubble_until){a->kb_bubble_until=0;a->kb_bubble_cp=0;}a->dirty=true;}
@@ -685,7 +688,7 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
     }
     if(smoke_frames)printf("{\"ok\":%s,\"backend\":\"%s\",\"submitted\":%u,\"frame_callbacks\":%u,\"buffer_releases\":%u,\"buffer_scale\":%d,\"windows\":%d,\"gpu\":%s}\n",
         !rc&&w->callbacks>=smoke_frames?"true":"false",w->layer_surface?"layer-shell":"xdg-shell",w->submitted,w->callbacks,w->released,w->scale,wayland_window_count(),gg.ready?"true":"false");
-    notices_disconnect();photo_stop_decoder(a);controls_stop();gg_client_stop(false);desktop_shutdown(a);shell_wl_close();
+    clipboard_stop();notices_disconnect();desktop_player_stop(a);photo_stop_decoder(a);controls_stop();gg_client_stop(false);desktop_shutdown(a);shell_wl_close();
     free(a->tr.from);free(a->tr.to);a->tr.from=a->tr.to=NULL;
     return rc;
 }

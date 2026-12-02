@@ -10,8 +10,11 @@ static struct {
     pid_t pid;
     unsigned requests;
     uint64_t read_at;
-    bool visible, wifi_hardware, muted;
+    bool visible, wifi_hardware, muted, rotation_available, rotation_enabled;
     char adapter[128], backlight[128];
+    MediaCard remote;
+    char media_token[65];
+    bool media_previous, media_next, media_play, media_pause, media_seek, media_raise;
 } controls = {.fd = -1};
 
 static bool desktop_sound_muted(void) { return controls.muted; }
@@ -20,10 +23,60 @@ static bool control_object(const Json *j, int index) {
     return index >= 0 && j->tokens[index].type == J_OBJECT;
 }
 
+static void desktop_media_choose(App *a) {
+    const MediaCard *local = &a->mu.local;
+    a->media = local->source && (local->playing || !controls.remote.playing) ? *local : controls.remote;
+}
+
+static bool desktop_media_allowed(const App *a,int action) {
+    if (a->media.source == MEDIA_LOCAL) {
+        if (action == A_QS_MEDIA_SEEK) return a->media.duration_ms > 0;
+        if (action == A_QS_MEDIA_NEXT) return a->mu.at + 1 < a->mu.count;
+        return a->mu.count > 0;
+    }
+    switch (action) {
+    case A_QS_MEDIA_PREV: return controls.media_previous;
+    case A_QS_MEDIA_NEXT: return controls.media_next;
+    case A_QS_MEDIA_PLAY: return controls.media_play || controls.media_pause;
+    case A_QS_MEDIA_SEEK: return controls.media_seek;
+    case A_QS_MEDIA_OPEN: return controls.media_raise;
+    default: return false;
+    }
+}
+
+static void desktop_media_accept(App *a, const Json *j) {
+    /* The gesture belongs to the card drawn at pointer-down. The worker
+       checks its token again before sending anything to a player. */
+    if (a->pointer_down && a->qs.visible && a->qs.press >= A_QS_MEDIA_PREV &&
+        a->qs.press <= A_QS_MEDIA_SEEK) return;
+    int media = json_get(j, 0, "media");
+    controls.remote = (MediaCard){0};
+    jstring(j, media, "token", controls.media_token, sizeof(controls.media_token));
+    controls.media_previous = json_bool(j, json_get(j, media, "previous"), false);
+    controls.media_next = json_bool(j, json_get(j, media, "next"), false);
+    controls.media_play = json_bool(j, json_get(j, media, "play"), false);
+    controls.media_pause = json_bool(j, json_get(j, media, "pause"), false);
+    controls.media_seek = json_bool(j, json_get(j, media, "seek"), false);
+    controls.media_raise = json_bool(j, json_get(j, media, "raise_player"), false);
+    if (!control_object(j, media) || !controls.media_token[0]) {desktop_media_choose(a);return;}
+    controls.remote.source = MEDIA_MPRIS;
+    controls.remote.playing = json_bool(j, json_get(j, media, "playing"), false);
+    controls.remote.position_ms = json_uint(j, json_get(j, media, "position"), 0);
+    controls.remote.duration_ms = json_uint(j, json_get(j, media, "duration"), 0);
+    controls.remote.position_at = json_bool(j, json_get(j, media, "unit_rate"), false) ? a->now : 0;
+    jstring(j, media, "title", controls.remote.title, sizeof(controls.remote.title));
+    jstring(j, media, "subtitle", controls.remote.subtitle, sizeof(controls.remote.subtitle));
+    desktop_media_choose(a);
+}
+
 static void controls_accept(App *a, const Json *j) {
     int wifi = json_get(j, 0, "wifi"), bt = json_get(j, 0, "bluetooth");
     int battery = json_get(j, 0, "battery"), sound = json_get(j, 0, "sound");
     int light = json_get(j, 0, "light");
+    int rotation=json_get(j,0,"rotation");
+    controls.rotation_available=control_object(j,rotation);
+    controls.rotation_enabled=json_bool(j,json_get(j,rotation,"enabled"),false);
+    desktop_media_accept(a, j);
     a->wifi_known = true;
     a->wifi_available = control_object(j, wifi);
     controls.wifi_hardware = json_bool(j, json_get(j, wifi, "hardware"), false);
@@ -77,6 +130,39 @@ static bool controls_send(App *a, const char *request) {
     return true;
 }
 
+static void desktop_media_control(App *a, int action) {
+    if (!desktop_media_allowed(a,action)) return;
+    if (a->media.source == MEDIA_LOCAL) {
+        if (action == A_QS_MEDIA_OPEN) {qs_close(a);tap_action(a,A_PLAYER);}
+        else media_card_control(a,action);
+        return;
+    }
+    if (!controls.media_token[0]) return;
+    const char *verb;
+    char request[128];
+    switch (action) {
+    case A_QS_MEDIA_PLAY: verb = a->media.playing ? "pause" : "play"; break;
+    case A_QS_MEDIA_NEXT: verb = "next"; break;
+    case A_QS_MEDIA_PREV: verb = "previous"; break;
+    case A_QS_MEDIA_OPEN: verb = "raise_player"; break;
+    case A_QS_MEDIA_SEEK:
+        snprintf(request, sizeof(request), "media seek %s %u", controls.media_token, a->media_seek_ms);
+        controls_send(a, request);
+        return;
+    default: return;
+    }
+    snprintf(request, sizeof(request), "media %s %s", verb, controls.media_token);
+    if (controls_send(a, request) && action == A_QS_MEDIA_OPEN) qs_close(a);
+}
+
+static void desktop_rotation_button(App*a){
+    button(a,(Rect){28,1380,664,78},controls.rotation_available?"Auto-rotate display":"Auto-rotate unavailable",
+           D_ROTATION,controls.rotation_available,controls.rotation_enabled,0);
+}
+static void desktop_rotation_switch(App*a){
+    if(controls.rotation_available)controls_send(a,controls.rotation_enabled?"rotation off":"rotation on");
+}
+
 static void controls_stop(void) {
     if (controls.fd >= 0) close(controls.fd);
     controls.fd = -1;
@@ -107,6 +193,7 @@ static void controls_start(App *a) {
 
 static void controls_tick(App *a) {
     if (controls.fd < 0) return;
+    if (a->media.source == MEDIA_MPRIS) media_tick(a);
     char data[16384];
     ssize_t count = recv(controls.fd, data, sizeof(data)-1, MSG_DONTWAIT | MSG_TRUNC);
     if (count == 0 || (count < 0 && errno != EAGAIN && errno != EINTR)) {
@@ -144,6 +231,8 @@ static void desktop_shade_tap(App *a, int id) {
         if (!a->sound_available) {toast(a, "Audio output unavailable"); break;}
         controls_send(a, controls.muted ? "mute off" : "mute on"); break;
     case A_QS_TORCH: toast(a, "Flashlight unavailable"); break;
+    case A_QS_MEDIA_OPEN: case A_QS_MEDIA_NEXT: case A_QS_MEDIA_PREV: case A_QS_MEDIA_PLAY:
+        desktop_media_control(a, id); break;
     case A_QS_OUTPUT: desktop_action(a, D_SOUND); break;
     case A_NAV_BACK: qs_close(a); break;
     default: desktop_action(a, id); break;
@@ -153,6 +242,13 @@ static void desktop_shade_tap(App *a, int id) {
 
 static void desktop_shade_slide(App *a, unsigned percent, bool done) {
     char request[256];
+    if (a->qs.slider == QS_SLIDER_SEEK && desktop_media_allowed(a,A_QS_MEDIA_SEEK)) {
+        if (done) {
+            a->media_seek_ms = (uint32_t)((uint64_t)a->media.duration_ms * percent / 100u);
+            desktop_media_control(a, A_QS_MEDIA_SEEK);
+        }
+        return;
+    }
     if (a->qs.slider == QS_SLIDER_VOLUME && a->sound_available) {
         a->sound_volume = (int)percent;
         snprintf(request, sizeof(request), "volume %u", percent);

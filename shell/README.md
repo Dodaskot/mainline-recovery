@@ -31,8 +31,8 @@ tracks the available desktop evidence. [Component register](../docs/mainline-she
   cleanup, without a recovery storage lease.
 - The shared photo viewer decodes files from the selected directory, supports
   zoom and rotation and saves an image as wallpaper. The theme editor and
-  importer use the current user's XDG configuration. Other media formats use
-  the host's default applications.
+  importer use the current user's XDG configuration. The shared Player
+  opens local media through FFmpeg and the shade controls MPRIS players.
 - Quick Settings reads NetworkManager, BlueZ, UPower and WirePlumber state and
   sends supported control changes to the corresponding service. The file
   browser uses UDisks2 for removable volumes.
@@ -42,8 +42,8 @@ tracks the available desktop evidence. [Component register](../docs/mainline-she
   pacman. Installation adds a selectable session; it does not change the
   existing login choice.
 
-The inherited internal keyboard works in the shell's own editor/terminal. It
-is not yet a system keyboard for other GTK/Qt programs. Existing internal
+The dedicated session provides a system keyboard through Squeekboard or wvkbd.
+The shared editor exchanges UTF-8 through the Wayland clipboard. Existing internal
 recent-page cards and external toplevel windows are different data sources.
 
 ## Native packages

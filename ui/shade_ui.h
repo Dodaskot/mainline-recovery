@@ -55,7 +55,7 @@ static bool qs_capture(App*a){
     web_sync_pixels(a);
     /* Windows 7's look: its window over the page, the page as it is (the owner's mock-ups, 2026-11-29); else blurred.
        The frame as it is shown: with the GPU's glass, the helper's (frame_shown) */
-    {const uint32_t*shown=frame_shown(a);
+    {const uint32_t*shown=transition_source(a);
      if(w7_on())memcpy(a->qs.backdrop,shown,(size_t)NW*NH*sizeof(uint32_t));
      else canvas_blur(a->qs.backdrop,shown);}
     return true;
@@ -135,19 +135,27 @@ static void qs_media_card(App*a,int y,bool full){
     icon(a,m->video?ICON_VIDEO:ICON_MUSIC,48+34,y+22+34,52,ui_theme->tile_ink[3]);
     const char*title=m->title[0]?m->title:tr("Nothing plays");  /* tr() keeps raw text as it is */
     raw_text(true);ellipsis(a,188,y+40,250,1,TEXT,title);ellipsis(a,188,y+86,250,0,MUTED,m->subtitle);raw_text(false);
+    bool prev=true,play=true,next=true,open=true,seek=m->duration_ms>0;
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){
+        prev=desktop_media_allowed(a,A_QS_MEDIA_PREV);play=desktop_media_allowed(a,A_QS_MEDIA_PLAY);
+        next=desktop_media_allowed(a,A_QS_MEDIA_NEXT);open=desktop_media_allowed(a,A_QS_MEDIA_OPEN);
+        seek=desktop_media_allowed(a,A_QS_MEDIA_SEEK);
+    }
+#endif
     int cx=560;
-    surface(a,(Rect){452,y+44,72,72},36,PANEL,A_QS_MEDIA_PREV);icon(a,ICON_PREV,466,y+58,44,TEXT);register_button(a,(Rect){446,y+38,84,84},A_QS_MEDIA_PREV,true,0);
-    gradient(a,(Rect){cx-36,y+44,72,72},36,ORANGE,ORANGE);if(pressed(a,A_QS_MEDIA_PLAY))veil(a,(Rect){cx-36,y+44,72,72},36,0xffffffu,30);
-    icon(a,m->playing?ICON_PAUSE:ICON_PLAY,cx-22,y+58,44,ON_ORANGE);register_button(a,(Rect){cx-42,y+38,84,84},A_QS_MEDIA_PLAY,true,0);
-    surface(a,(Rect){604,y+44,72,72},36,PANEL,A_QS_MEDIA_NEXT);icon(a,ICON_NEXT,618,y+58,44,TEXT);register_button(a,(Rect){598,y+38,84,84},A_QS_MEDIA_NEXT,true,0);
-    register_button(a,(Rect){28,y,400,h-(full?60:0)},A_QS_MEDIA_OPEN,true,0);
+    surface(a,(Rect){452,y+44,72,72},36,PANEL,A_QS_MEDIA_PREV);icon(a,ICON_PREV,466,y+58,44,prev?TEXT:MUTED);register_button(a,(Rect){446,y+38,84,84},A_QS_MEDIA_PREV,prev,0);
+    gradient(a,(Rect){cx-36,y+44,72,72},36,play?ORANGE:PANEL2,play?ORANGE:PANEL2);if(pressed(a,A_QS_MEDIA_PLAY))veil(a,(Rect){cx-36,y+44,72,72},36,0xffffffu,30);
+    icon(a,m->playing?ICON_PAUSE:ICON_PLAY,cx-22,y+58,44,play?ON_ORANGE:MUTED);register_button(a,(Rect){cx-42,y+38,84,84},A_QS_MEDIA_PLAY,play,0);
+    surface(a,(Rect){604,y+44,72,72},36,PANEL,A_QS_MEDIA_NEXT);icon(a,ICON_NEXT,618,y+58,44,next?TEXT:MUTED);register_button(a,(Rect){598,y+38,84,84},A_QS_MEDIA_NEXT,next,0);
+    register_button(a,(Rect){28,y,400,h-(full?60:0)},A_QS_MEDIA_OPEN,open,0);
     if(full){
         uint32_t position=media_card_position(a);char left[24],right[24];qs_time(left,sizeof(left),position);qs_time(right,sizeof(right),m->duration_ms);
         text(a,48,y+h-56,0,MUTED,left);text(a,672-text_width(right,0),y+h-56,0,MUTED,right);
         int x0=128,x1=592-text_width(right,0)+80;if(x1>600)x1=600;
         rounded(a,(Rect){x0,y+h-46,x1-x0,10},5,PANEL2);
         if(m->duration_ms){int k=x0+(int)((uint64_t)position*(uint64_t)(x1-x0)/m->duration_ms);if(k>x1)k=x1;rounded(a,(Rect){x0,y+h-46,k-x0,10},5,ORANGE);vector_circle(a,k,y+h-41,13,13,ORANGE);}
-        register_button(a,(Rect){x0-20,y+h-76,x1-x0+40,64},A_QS_MEDIA_SEEK,m->duration_ms>0,0);
+        register_button(a,(Rect){x0-20,y+h-76,x1-x0+40,64},A_QS_MEDIA_SEEK,seek,0);
     }
 }
 static void qs_job_card(App*a,int y){
@@ -173,7 +181,12 @@ static void render_shade(App*a){
     int h=(int)(a->qs.height+.5f);if(h<1)return;
     /* The panel and what it holds are drawn where they stand when open; the edge only shows more of them. */
     a->clip_active=true;a->clip=(Rect){0,0,CW,h};
-    rounded(a,(Rect){0,-60,CW,h+60},44,PANEL2);veil(a,(Rect){0,-60,CW,h+60},44,BG,90);
+    Rect sheet={0,-60,CW,h+60};
+    /* The captured page is already the backdrop. A sheet submitted as a
+       button paints its interior over the rims of the controls it contains. */
+    if(gg_mode&&gg_modern())gg_pane(a,sheet,44,false,PANEL2,110u,0);
+    else rounded(a,sheet,44,PANEL2);
+    veil(a,sheet,44,BG,90);
     qs_status_line(a);
     text(a,32,100,3,TEXT,"Quick Settings");
     surface(a,(Rect){CW-98,96,66,66},33,PANEL,A_QS_GEAR);icon(a,ICON_GEAR,CW-86,108,42,TEXT);register_button(a,(Rect){CW-104,90,78,78},A_QS_GEAR,true,0);
@@ -241,7 +254,15 @@ static unsigned int qs_slider_percent(int x){if(x<=76)return 0;if(x>=644)return 
 static void qs_slide(App*a,int x,bool done){
     unsigned int p=qs_slider_percent(x);
 #ifdef MAINLINE_SHELL
-    if(desktop_mode){desktop_shade_slide(a,p,done);return;}
+    if(desktop_mode){
+        if(a->qs.slider==QS_SLIDER_SEEK){
+            char duration[24];qs_time(duration,sizeof(duration),a->media.duration_ms);
+            int end=672-text_width(duration,0);
+            if(end>600)end=600;
+            if(end>128)p=x<=128?0u:(x>=end?100u:(unsigned int)((x-128)*100/(end-128)));
+        }
+        desktop_shade_slide(a,p,done);return;
+    }
 #endif
     switch(a->qs.slider){
     case QS_SLIDER_BRIGHTNESS:{unsigned int percent=p<1?1:p;a->display_preview_percent=percent;

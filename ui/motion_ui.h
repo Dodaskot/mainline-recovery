@@ -57,7 +57,7 @@ typedef struct{
     pthread_t thread;pthread_mutex_t lock;int wake;  /* wake: an eventfd, readable when the thread has news */
     /* under the lock */
     bool on,quit;float up[3],lux;MotionSampleStamp sample;
-    FILE*apply_trace; /* replay only; written/closed while holding lock */
+    bool trace_retired;FILE*apply_trace; /* replay only; written/closed while holding lock */
 }Motion;
 static Motion motion={.buffer=-1,.wake=-1,.lock=PTHREAD_MUTEX_INITIALIZER,.mount={1,0,0,0,1,0,0,0,1},.lux_scale=1.f,.up={0,0,1},.lux=-1.f};
 static MotionSampleStamp motion_applied;static unsigned int motion_applied_light_stamp;
@@ -256,8 +256,11 @@ static FILE*motion_trace_open(const char*path){
 }
 static void motion_replay_finish(MotionReplay*r,const char*why){
     if(!r->active)return;
-    pthread_mutex_lock(&motion.lock);FILE*apply=motion.apply_trace;motion.apply_trace=NULL;pthread_mutex_unlock(&motion.lock);
-    if(apply)fclose(apply);
+    pthread_mutex_lock(&motion.lock);
+    /* The final publication can still be queued on the UI eventfd. Keep the
+       descriptor with that generation until it is consumed or superseded. */
+    motion.trace_retired=true;
+    pthread_mutex_unlock(&motion.lock);
     if(r->trace)fclose(r->trace);
     if(motion_same_control(r))unlink(r->control);
     fprintf(stderr,"[recovery-ui:imu] replay end generation=%llu reason=%s delivered=%zu/%zu max_jitter_ns=%llu; returning to sensor source\n",
@@ -277,7 +280,10 @@ static bool motion_replay_begin(MotionReplay*r){
     if(!r->trace||!apply){if(r->trace)fclose(r->trace);if(apply)fclose(apply);free(r->samples);r->samples=NULL;if(motion_same_control(r))unlink(r->control);fprintf(stderr,"[recovery-ui:imu] rejected raw replay: trace files unavailable\n");return false;}
     fprintf(r->trace,"generation,seq,sample_ns,observed_ns,jitter_ns,source,accel_x_raw,accel_y_raw,accel_z_raw,accel_scale,illuminance_raw,lux_scale,up_x,up_y,up_z,calm_x,calm_y,calm_z,lux,power,als_consumed,published,rest\n");
     fprintf(apply,"generation,seq,sample_ns,observed_ns,apply_ns,azimuth,elevation,power,light_changed\n");
-    pthread_mutex_lock(&motion.lock);motion.apply_trace=apply;pthread_mutex_unlock(&motion.lock);
+    pthread_mutex_lock(&motion.lock);
+    if(motion.apply_trace)fclose(motion.apply_trace);
+    motion.apply_trace=apply;motion.trace_retired=false;
+    pthread_mutex_unlock(&motion.lock);
     r->active=true;motion_buffer_stop();
     fprintf(stderr,"[recovery-ui:imu] raw replay generation=%llu count=%zu rate=100 start_ns=%llu mount=%.0f,%.0f,%.0f;%.0f,%.0f,%.0f;%.0f,%.0f,%.0f raw_csv=%s apply_csv=%s\n",
         (unsigned long long)r->generation,r->count,(unsigned long long)r->start_ns,
@@ -351,12 +357,17 @@ static void*motion_main(void*unused){
 
 /* Whether the light is to follow the phone now. */
 static bool motion_wanted(const App*a){
-    return a->glass_motion&&ui_effects==FX_MAX&&motion.started&&!(a->display_blank_known&&a->display_blanked)&&!a->soft_blanked;
+    return a->glass_motion&&(ui_effects==FX_MAX||gg_readable())&&motion.started&&!(a->display_blank_known&&a->display_blanked)&&!a->soft_blanked;
 }
 /* The light as the settings and the phone's sensors make it now. */
 static void motion_take(App*a){
     float up[3],lux;MotionSampleStamp sample;
-    pthread_mutex_lock(&motion.lock);memcpy(up,motion.up,sizeof(up));lux=motion.lux;sample=motion.sample;pthread_mutex_unlock(&motion.lock);
+    pthread_mutex_lock(&motion.lock);
+    memcpy(up,motion.up,sizeof(up));lux=motion.lux;sample=motion.sample;
+    if(sample.source==MOTION_SOURCE_RAW_REPLAY&&(!motion.apply_trace||
+       (motion.trace_retired&&motion_applied.generation==sample.generation&&motion_applied.seq==sample.seq))){
+        pthread_mutex_unlock(&motion.lock);return;
+    }
     float az,el;motion_light(up,glass_light.azimuth,glass_light.height,&az,&el);
     unsigned int before=glass_live.stamp;
     glass_live_set(az,el,glass_light.power*motion_power(lux));
@@ -365,10 +376,12 @@ static void motion_take(App*a){
     bool view_changed=gg.ready&&gg_mode&&sample.source!=MOTION_SOURCE_NONE&&
         (fabsf(sample.up[0]-motion_applied.up[0])>.0001f||fabsf(sample.up[1]-motion_applied.up[1])>.0001f);
     sample.apply_ns=motion_ns();motion_applied=sample;motion_applied_light_stamp=glass_live.stamp;
-    pthread_mutex_lock(&motion.lock);
     if(motion.apply_trace&&sample.source==MOTION_SOURCE_RAW_REPLAY)fprintf(motion.apply_trace,"%llu,%llu,%llu,%llu,%llu,%.9g,%.9g,%.9g,%d\n",
         (unsigned long long)sample.generation,(unsigned long long)sample.seq,(unsigned long long)sample.sample_ns,(unsigned long long)sample.observed_ns,(unsigned long long)sample.apply_ns,
         (double)glass_live.azimuth,(double)glass_live.height_exact,(double)glass_live.power_exact,glass_live.stamp!=before);
+    if(motion.trace_retired&&motion.apply_trace){
+        fclose(motion.apply_trace);motion.apply_trace=NULL;motion.trace_retired=false;
+    }
     pthread_mutex_unlock(&motion.lock);
     if(glass_live.stamp!=before||view_changed){
         /* with the GPU's glass only the helper draws again (gg_light_dirty); else the page is drawn again */
@@ -416,7 +429,7 @@ static void motion_start(App*a){
 static void motion_stop(void){
     if(!motion.started)return;
     pthread_mutex_lock(&motion.lock);motion.quit=true;pthread_mutex_unlock(&motion.lock);
-    pthread_join(motion.thread,NULL);
+    pthread_join(motion.thread,NULL);if(motion.apply_trace){fclose(motion.apply_trace);motion.apply_trace=NULL;motion.trace_retired=false;}
     motion.started=false;
     if(motion.wake>=0){close(motion.wake);motion.wake=-1;}
 }

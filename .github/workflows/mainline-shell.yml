@@ -43,13 +43,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential pkg-config \
             libwayland-dev libxkbcommon-dev libdrm-dev wayland-protocols \
             python3 python3-gi gir1.2-glib-2.0 gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
-            sway swayidle swaylock dbus-daemon weston grim
+            sway swayidle swaylock wvkbd wl-clipboard dbus-daemon weston grim foot
       - name: Check desktop policy, file transactions, user PTY and Wayland input
         env:
           PYTHONNOUSERSITE: '1'
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
-          /usr/bin/python3 -B shell/tests/run_desktop_policy.py
+          /usr/bin/python3 -B shell/tests/run_desktop_policy.py --clipboard
           /usr/bin/python3 -B shell/tests/test_controls.py
           dbus-run-session -- /usr/bin/python3 -B shell/tests/test_udisks.py
           dbus-run-session -- /usr/bin/python3 -B shell/tests/test_notifications.py
@@ -172,7 +172,7 @@ jobs:
           Includes a separate Sway session and native package files. This is not a feature-complete
           Plasma Mobile or Android replacement. No recovery image, flashing service, or system
           display-manager configuration is installed. See the UI audit and package manifest.
-          These files do not establish APT/DNF/pacman repositories or an AUR publication.
+          Signed APT, DNF and pacman channels and installation instructions are available on the [package branch](https://github.com/Dodaskot/mainline-recovery/tree/mainline-shell-packages). Each channel publishes its version and public key.
           EOF
           gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Mainline Shell development preview" --notes-file notes.md release/*

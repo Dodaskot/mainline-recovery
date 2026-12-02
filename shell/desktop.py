@@ -18,6 +18,7 @@ import subprocess
 import sys
 import unicodedata
 
+from locker import lock
 from common import ShellError, atomic_json, require, result_error, runtime_directory
 
 
@@ -81,7 +82,7 @@ def catalog(query="", page=0, limit=512):
             "truncated": len(matches) > len(items),
             "user": pwd.getpwuid(os.getuid()).pw_name, "os": os_name,
             "capabilities": {"applications": True, "user_files": True, "user_terminal": True,
-                             "external_locker": bool(shutil.which("swaylock")),
+                             "external_locker": bool(shutil.which("swaylock") or shutil.which("gtklock")),
                              "notification_server": False, "system_keyboard": False}}
 
 
@@ -137,17 +138,6 @@ def open_file(volume_id, expected_token, path):
         application_workspace()
         require(gio().AppInfo.launch_default_for_uri(uri, None), 'LAUNCH_FAILED', 'No application could open this file')
     return {'ok': True, 'mode': 'desktop', 'operation': 'open-file'}
-
-
-def lock():
-    executable = shutil.which("swaylock")
-    require(executable, "LOCKER_UNAVAILABLE", "Install swaylock to lock the Wayland session")
-    # A compositor session locker authenticates through PAM. The recovery
-    # password page is deliberately not treated as a desktop security boundary.
-    run = subprocess.run([executable, "--daemonize"], stdin=subprocess.DEVNULL,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=15, check=False)
-    require(run.returncode == 0, "LOCK_FAILED", "The compositor did not accept session locking")
-    return {"ok": True, "mode": "desktop", "operation": "lock"}
 
 
 def main(argv=None):

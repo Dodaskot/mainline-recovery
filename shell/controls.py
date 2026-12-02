@@ -11,6 +11,9 @@ import sys
 
 from gi.repository import Gio, GLib
 
+import orientation
+from mpris import Mpris
+
 NM = "org.freedesktop.NetworkManager"
 NM_PATH = "/org/freedesktop/NetworkManager"
 BLUEZ = "org.bluez"
@@ -22,6 +25,12 @@ UNAVAILABLE = (GLib.Error, OSError, ValueError, subprocess.SubprocessError)
 
 
 class Controls:
+    def __init__(self):
+        self.players = Mpris()
+
+    def media(self):
+        return self.players.snapshot()
+
     def call(self, service, path, interface, method, params=None, *, write=False):
         bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
         flags = Gio.DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION if write else Gio.DBusCallFlags.NO_AUTO_START
@@ -103,9 +112,12 @@ class Controls:
             return None
         return {"percent": round(float(m[1]) * 100), "muted": bool(m[2])}
 
+    def rotation(self):
+        return orientation.session_state()
+
     def snapshot(self):
         state = {}
-        for read in (self.wifi, self.bluetooth, self.battery, self.light, self.sound):
+        for read in (self.wifi, self.bluetooth, self.battery, self.light, self.sound, self.media, self.rotation):
             try:
                 state[read.__name__] = read()
             except UNAVAILABLE:
@@ -118,7 +130,13 @@ class Controls:
         if len(words) < 2:
             raise ValueError("Incomplete control request")
         key, value, *target = words
-        if key == "wifi" and value in ("on", "off") and not target:
+        if key == "rotation" and value in ("on", "off") and not target:
+            if not self.rotation():
+                raise ValueError("No accelerometer and active built-in display")
+            orientation.atomic_json(orientation.config_file(), {"enabled": value == "on"})
+        elif key == "media":
+            self.players.change(words[1:])
+        elif key == "wifi" and value in ("on", "off") and not target:
             state = self.wifi()
             if not state or not state["hardware"]:
                 raise ValueError("Wi-Fi hardware unavailable")

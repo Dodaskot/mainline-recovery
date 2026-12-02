@@ -68,8 +68,8 @@ static void terminal_glyph(App*a,int x,int y,uint32_t cp,uint32_t color,bool bol
     const Glyph*g=&terminal_glyphs[lo];
     if(!g->w||!g->h)return;
     Bounds b=canvas_bounds(a);const uint8_t*alpha=terminal_font_alpha+g->off;
-    canvas_mask(a->pixels,b,nx(x)+g->x,nx(y)+g->y,g->w,g->h,alpha,color);
-    if(bold)canvas_mask(a->pixels,b,nx(x)+g->x+1,nx(y)+g->y,g->w,g->h,alpha,color);
+    canvas_text_mask(a->pixels,b,nx(x)+g->x,nx(y)+g->y,g->w,g->h,alpha,color);
+    if(bold)canvas_text_mask(a->pixels,b,nx(x)+g->x+1,nx(y)+g->y,g->w,g->h,alpha,color);
 }
 static void terminal_draw_grid(App*a){
     Rect view=terminal_viewport();gradient(a,(Rect){28,232,664,528},24,terminal_scheme_bg(),terminal_scheme_bg());

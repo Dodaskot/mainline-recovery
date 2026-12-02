@@ -120,10 +120,101 @@ static void photo_theme_test(App*a){
     puts("PASS Files -> pinned PPM -> decoded pixels -> rotate/zoom -> wallpaper -> XDG reload");
 }
 
+static void native_player_test(App *a) {
+    a->preview=false;
+    assert(shell_wl_paths(a)&&desktop_initialize(a));await_catalog(a);
+    tap_action(a,A_FILES);assert(await_job(a)&&a->screen==FILE_VOLUMES);
+    int home=-1;
+    for(int i=0;i<a->volume_count;i++)if(!strcmp(a->volumes[i].id,"home"))home=i;
+    assert(home>=0);
+    tap_action(a,A_FS_VOLUME_ITEM+home);
+    assert(await_job(a)&&a->screen==FILE_BROWSER);
+    int movie=-1;
+    for(int i=0;i<a->file_count;i++)if(!strcmp(a->files[i].name,"demo.mkv"))movie=i;
+    assert(movie>=0&&a->files[movie].inode);
+    tap_action(a,A_FS_ENTRY+movie);
+    assert(a->screen==PLAYER&&a->mu.count==1&&desktop_player_pid>0);
+    uint64_t deadline=milliseconds()+10000;
+    while(!a->mu.frame_seq&&milliseconds()<deadline){
+        a->now=milliseconds();desktop_player_tick(a);
+        if(a->mu.video)media_frame_size(a,96,64);
+        (void)poll(NULL,0,10);
+    }
+    assert(a->mu.local.playing&&a->mu.video&&a->mu.frame_seq&&a->mu.shm);
+    assert(a->mu.local.duration_ms>=5000);
+    assert(player_blit(a,0,0,96,64,(Rect){0,0,96,64}));
+    assert(a->media.source==MEDIA_LOCAL);
+    tap_action(a,A_PL_PLAY);
+    deadline=milliseconds()+2000;
+    while(a->mu.local.playing&&milliseconds()<deadline){a->now=milliseconds();desktop_player_tick(a);(void)poll(NULL,0,10);}
+    assert(!a->mu.local.playing);
+    tap_action(a,A_PL_FULL);assert(a->mu.full);
+    tap_action(a,A_PL_EXIT_FULL);assert(!a->mu.full);
+    char original[PATH_LEN],replacement[PATH_LEN];
+    assert(snprintf(original,sizeof(original),"%s/demo.mkv",a->volumes[home].mountpoint)<(int)sizeof(original));
+    assert(snprintf(replacement,sizeof(replacement),"%s/replacement",a->volumes[home].mountpoint)<(int)sizeof(replacement));
+    assert(rename(replacement,original)==0);
+    tap_action(a,A_PL_ITEM);
+    assert(!strcmp(a->mu.error,tr("This file cannot be opened")));
+    desktop_player_stop(a);assert(!desktop_player_pid&&a->mu.player_fd<0&&!a->mu.shm);
+    puts("PASS Files -> checked FD -> FFmpeg video -> shared Player frame, pause, fullscreen, stale file refusal and decoder shutdown");
+}
+static void mpris_card_test(App *a){
+    char snapshot[]="{\"media\":{\"token\":\"test-track\",\"title\":\"Quiet\",\"subtitle\":\"Artist\","
+                    "\"duration\":30000,\"position\":2000,\"unit_rate\":true,\"playing\":true,"
+                    "\"pause\":true,\"seek\":true,\"previous\":false,\"next\":true}}";
+    Json j;
+    JsonToken tokens[40];
+    assert(json_parse(&j,snapshot,tokens,40)>0);
+    a->now=1000;
+    desktop_media_accept(a,&j);
+    assert(a->media.source==MEDIA_MPRIS&&!strcmp(a->media.title,"Quiet")&&a->media.playing);
+    int pair[2];
+    assert(socketpair(AF_UNIX,SOCK_SEQPACKET|SOCK_CLOEXEC,0,pair)==0);
+    controls.fd=pair[0];
+    a->button_count=0;
+    qs_media_card(a,300,true);
+    assert(test_button(a,A_QS_MEDIA_SEEK)->enabled&&test_button(a,A_QS_MEDIA_PLAY)->enabled);
+    assert(!test_button(a,A_QS_MEDIA_PREV)->enabled&&!test_button(a,A_QS_MEDIA_OPEN)->enabled);
+    char request[128]={0};
+    desktop_shade_tap(a,A_QS_MEDIA_PLAY);
+    assert(recv(pair[1],request,sizeof(request)-1,MSG_DONTWAIT)>0&&!strcmp(request,"media pause test-track"));
+    a->qs.slider=QS_SLIDER_SEEK;
+    qs_slide(a,364,true);
+    memset(request,0,sizeof(request));
+    assert(recv(pair[1],request,sizeof(request)-1,MSG_DONTWAIT)>0&&!strcmp(request,"media seek test-track 15000"));
+    a->qs.visible=true;a->qs.press=A_QS_MEDIA_NEXT;a->pointer_down=true;
+    assert(json_parse(&j,"{}",tokens,40)>0);
+    desktop_media_accept(a,&j);
+    assert(a->media.source==MEDIA_MPRIS);
+    a->pointer_down=false;a->qs.visible=false;a->qs.press=0;a->qs.slider=QS_SLIDER_NONE;
+    desktop_media_accept(a,&j);
+    assert(!media_card_shown(a)&&!desktop_media_allowed(a,A_QS_MEDIA_PLAY));
+    close(pair[0]);close(pair[1]);controls.fd=-1;controls.requests=0;
+}
+static void clipboard_test(App*a,const char*operation){
+    a->screen=FILE_EDIT;
+    bool paste=strcmp(operation,"copy")!=0;
+    const char*before=paste?"ab":"З оболонки\n";
+    copy(a->fs_text,sizeof(a->fs_text),before);
+    a->fs_length=strlen(before);a->fs_cursor=1;
+    tap_action(a,paste?D_PASTE_TEXT:D_COPY_TEXT);
+    assert(clipboard.pid);
+    if(!strcmp(operation,"leave"))screen(a,HOME);
+    uint64_t deadline=milliseconds()+6000;
+    while(clipboard.pid&&milliseconds()<deadline){clipboard_tick(a);usleep(2000);}
+    assert(!clipboard.pid);
+    if(!strcmp(operation,"paste"))assert(a->fs_dirty&&!strcmp(a->fs_text,"aІнший клієнт\nb"));
+    if(!strcmp(operation,"leave")||!strcmp(operation,"oversize"))assert(!a->fs_dirty&&!strcmp(a->fs_text,"ab"));
+}
 int main(int argc,char **argv){
     App *a=calloc(1,sizeof(*a));assert(a);initialize(a);desktop_mode=true;
     a->preview=true;a->device=false;a->allow_power=false;a->animate=false;
+    if(argc==3&&!strcmp(argv[1],"--clipboard")){clipboard_test(a,argv[2]);free(a->pixels);free(a);return 0;}
     if(argc==2&&!strcmp(argv[1],"--photo-theme")){photo_theme_test(a);free(a->ph.pixels);free(a->pixels);free(a);return 0;}
+    if(argc==2&&!strcmp(argv[1],"--player")){
+        native_player_test(a);free(a->pixels);free(a);return 0;
+    }
     if(argc==4&&!strcmp(argv[1],"--launcher")){
         launcher_test(a,argv[2],argv[3]);free(a->pixels);free(a);return 0;
     }
@@ -131,6 +222,7 @@ int main(int argc,char **argv){
         int result=terminal_response(a,argc,argv);free(a->pixels);free(a);return result;
     }
     assert(argc==2&&private_workdir(argv[1]));
+    mpris_card_test(a);
     const struct {int action;enum Screen screen;int view;} departures[]={
         {A_NAV_HOME,HOME,0},{D_APPS,HOME,1},{D_TASKS,HOME,2},{A_NAV_TERMINAL,HOME,2},
         {D_SETTINGS,TOOLS,-1},{A_TAB+TAB_OVERVIEW,HOME,0},{A_TAB+TAB_SYSTEMS,HOME,1},{A_TAB+TAB_TOOLS,TOOLS,-1}};

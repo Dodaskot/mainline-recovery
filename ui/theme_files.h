@@ -60,9 +60,22 @@ static inline bool theme_file_ui(const ThemeFile*f){return (f->header.flags&THEM
 static inline bool theme_file_terminal(const ThemeFile*f){return (f->header.flags&THEME_FLAG_TERMINAL)!=0;}
 static bool theme_text_ends(const char*s,size_t size){return memchr(s,0,size)!=NULL;}
 
+/* Bits 6..7 store the material. Bit 15 distinguishes an explicit generic
+   material from editor files written before materials were recorded. */
+#define THEME_MATERIAL_SET (1u<<15)
+static enum GlassMaterial theme_file_material(const ThemeFileHeader*h){
+    if(h->flags&THEME_MATERIAL_SET)return (enum GlassMaterial)((h->flags>>6)&3u);
+    if((h->flags&THEME_FLAG_AERO)||strncmp(h->code,"custom-",7))return MATERIAL_GENERIC;
+    for(unsigned int i=1;i<THEME_COUNT;i++){
+        unsigned matches=0;
+        for(int k=0;k<6;k++)matches+=h->tile_fill[k]==themes[i].tile_fill[k];
+        if(matches>=4)return themes[i].material;
+    }
+    return MATERIAL_GENERIC;
+}
 static void theme_file_fill(ThemeFile*f){
     const ThemeFileHeader*h=&f->header;const uint32_t*c=h->colors;
-    f->theme=(Theme){.code=h->code,.name=h->name,.bg=c[0],.panel=c[1],.panel2=c[2],.line=c[3],.edge=c[4],.text=c[5],.muted=c[6],.accent=c[7],.container=c[8],.container_edge=c[9],
+    f->theme=(Theme){.material=theme_file_material(h),.code=h->code,.name=h->name,.bg=c[0],.panel=c[1],.panel2=c[2],.line=c[3],.edge=c[4],.text=c[5],.muted=c[6],.accent=c[7],.container=c[8],.container_edge=c[9],
         .on_accent=c[10],.icon_fill=c[11],.knob=c[12],.green=c[13],.red=c[14],.blue=c[15],.purple=c[16],.danger=c[17],.toast_fill=c[18],.toast_text=c[19],.shadow=c[20],
         .hero_top=c[21],.hero_bottom=c[22],.hero_text=c[23],.hero_sub=c[24],.terminal_bg=h->terminal_bg,.terminal_fg=h->terminal_fg,
         .terminal_palette=(h->flags&THEME_FLAG_TERMINAL)?h->palette:((h->flags&THEME_FLAG_LIGHT)?terminal_light_palette:NULL),

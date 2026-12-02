@@ -3,11 +3,13 @@
 set -u
 libdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 idle_pid=
+agent_pid=
 navigation_pid=
 notifications_pid=
+rotation_pid=
 ui_pid=
 cleanup() {
-    for pid in "$navigation_pid" "$idle_pid" "$notifications_pid" "$ui_pid"; do
+    for pid in "$rotation_pid" "$navigation_pid" "$agent_pid" "$idle_pid" "$notifications_pid" "$ui_pid"; do
         if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || :; fi
     done
     wait
@@ -15,18 +17,47 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 0' HUP TERM INT
 
+# D-Bus-activated GTK applications and portals need the new compositor's
+# socket even on a private nested bus. A nested session never imports into
+# the outer desktop's systemd user manager.
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    set -- WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE
+    if [ -n "${DISPLAY:-}" ]; then set -- "$@" DISPLAY; fi
+    if [ "${MAINLINE_SHELL_NESTED:-0}" = 0 ]; then set -- --systemd "$@"; fi
+    dbus-update-activation-environment "$@" || :
+fi
+
 if [ "${MAINLINE_SHELL_NESTED:-0}" = 0 ]; then
-    if command -v dbus-update-activation-environment >/dev/null 2>&1; then
-        dbus-update-activation-environment --systemd WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE || :
+    # Debian multiarch, Fedora libexec and Arch's lib paths differ.
+    for agent in /usr/lib/polkit-kde-authentication-agent-1 \
+                 /usr/libexec/polkit-kde-authentication-agent-1 \
+                 /usr/lib/*/libexec/polkit-kde-authentication-agent-1 \
+                 /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 \
+                 /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 \
+                 /usr/libexec/polkit-gnome-authentication-agent-1; do
+        if [ -x "$agent" ]; then
+            "$agent" &
+            agent_pid=$!
+            break
+        fi
+    done
+    if [ -z "$agent_pid" ]; then
+        echo 'Mainline Shell: install a Polkit graphical authentication agent to authorize system actions.' >&2
     fi
-    if command -v swayidle >/dev/null && command -v swaylock >/dev/null; then
-        # --daemonize returns only when the compositor has acquired the lock.
-        lock_command='swaylock --daemonize --color 101525'
+fi
+
+if command -v swayidle >/dev/null && { command -v swaylock >/dev/null || command -v gtklock >/dev/null; }; then
+    # --daemonize returns only when the compositor has acquired the lock.
+    lock_command='mainline-shell --lock'
+    if [ "${MAINLINE_SHELL_NESTED:-0}" = 0 ]; then
         swayidle -w timeout 300 "$lock_command" lock "$lock_command" before-sleep "$lock_command" &
-        idle_pid=$!
     else
-        echo 'Mainline Shell: install swayidle and swaylock for idle and pre-sleep locking.' >&2
+        # The outer login session owns logind and physical sleep events.
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/dev/null swayidle -w timeout 300 "$lock_command" &
     fi
+    idle_pid=$!
+else
+    echo 'Mainline Shell: install swayidle and swaylock for idle and pre-sleep locking.' >&2
 fi
 
 # This supervisor belongs to the dedicated compositor. Nested sessions have
@@ -35,6 +66,11 @@ MAINLINE_SHELL_NOTIFICATIONS_SOCKET="$XDG_RUNTIME_DIR/mainline-shell/notificatio
 export MAINLINE_SHELL_NOTIFICATIONS_SOCKET
 python3 -B "$libdir/notifications.py" &
 notifications_pid=$!
+
+MAINLINE_SHELL_ROTATION_STATE="$XDG_RUNTIME_DIR/mainline-shell/rotation-$$.json"
+export MAINLINE_SHELL_ROTATION_STATE
+python3 -B "$libdir/orientation.py" &
+rotation_pid=$!
 
 failures=0
 while :; do

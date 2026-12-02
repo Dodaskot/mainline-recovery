@@ -50,7 +50,7 @@ static bool editor_begin(App*a){
     free(a->editor_pixels);a->editor_pixels=NULL;free(a->editor_pictures);a->editor_pictures=NULL;a->editor_pictures_size=0;
     const Theme*t=ui_theme;ThemeFileHeader*d=&a->editor;memset(d,0,sizeof(*d));
     memcpy(d->magic,"A22XTHM1",8);
-    d->flags=THEME_FLAG_UI|(t->bento?THEME_FLAG_BENTO:0)|(t->blur<<8)|t->tile_style;
+    d->flags=THEME_FLAG_UI|THEME_MATERIAL_SET|((unsigned)t->material<<6)|(t->bento?THEME_FLAG_BENTO:0)|(t->blur<<8)|t->tile_style;
     copy(d->name,sizeof(d->name),te_label("My theme","Моя тема","Mein Thema"));
     for(unsigned int i=0;i<theme_file_count;i++){
         const ThemeFile*file=&theme_files[i];

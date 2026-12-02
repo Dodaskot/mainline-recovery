@@ -15,6 +15,9 @@ static uint32_t media_card_position(const App*a){return media_position_of(a,&a->
 /* The shade's card: what plays; when nothing does, what played last. The player and the browser
    keep their own (a->mu.local, a->mu.web). */
 static void media_choose(App*a){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){desktop_media_choose(a);return;}
+#endif
     const MediaCard*l=&a->mu.local,*w=&a->mu.web,*pick;
     if(l->source&&l->playing)pick=l;
     else if(w->source&&w->playing)pick=w;
@@ -25,6 +28,9 @@ static void media_choose(App*a){
 }
 static void player_command(App*a,const char*command,uint32_t value);
 static void media_card_control(App*a,int action){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode && a->media.source==MEDIA_MPRIS){desktop_media_control(a,action);return;}
+#endif
     if(a->media.source==MEDIA_NONE)return;
     if(action==A_QS_MEDIA_PLAY){a->media.position_ms=media_card_position(a);a->media.position_at=a->now;a->media.playing=!a->media.playing;
         player_command(a,a->media.playing?"play":"pause",0);}

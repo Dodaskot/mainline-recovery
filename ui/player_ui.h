@@ -127,7 +127,11 @@ static void render_player(App*a){
     /* the recovery's volume, the one of the keys and Quick Settings (2026-11-29, a tester, #19: the two moved apart);
        the player's own gain only where there is no sound card's */
     {int vol=a->sound_available?a->sound_volume:(a->mu.volume?a->mu.volume:80);
-     Rect v={48,cy,624,92};rounded(a,v,26,PANEL2);icon(a,vol==0?ICON_MUTE:ICON_SPEAKER,68,cy+24,44,TEXT);text(a,128,cy+28,0,TEXT,sound_volume_label());char p[12];snprintf(p,sizeof(p),"%d%%",vol);text(a,652-text_width(p,0),cy+28,0,MUTED,p);
+     const char *label=sound_volume_label();
+#ifdef MAINLINE_SHELL
+     if(desktop_mode){vol=a->mu.volume;label="Player volume";}
+#endif
+     Rect v={48,cy,624,92};rounded(a,v,26,PANEL2);icon(a,vol==0?ICON_MUTE:ICON_SPEAKER,68,cy+24,44,TEXT);text(a,128,cy+28,0,TEXT,label);char p[12];snprintf(p,sizeof(p),"%d%%",vol);text(a,652-text_width(p,0),cy+28,0,MUTED,p);
      int x0=332,x1=560,k=x0+(x1-x0)*vol/100;if(!w7_trackbar(a,x0,x1,cy+45,k,true,false)){rounded(a,(Rect){x0,cy+40,x1-x0,10},5,PANEL);rounded(a,(Rect){x0,cy+40,k-x0,10},5,ORANGE);vector_circle(a,k,cy+45,13,13,ORANGE);}
      register_button(a,(Rect){x0-20,cy,x1-x0+40,92},A_PL_VOLUME,true,0);a->mu.drag_dy=x0;a->mu.drag_dx=x1;
      /* the finger's zone: the row's height and more, from just after the label to the percent */
@@ -137,7 +141,11 @@ static void render_player(App*a){
      gradient(a,(Rect){64,cy+16,64,64},32,ORANGE_DARK,ORANGE_DARK);icon(a,bt?ICON_HEADPHONES:ICON_SPEAKER,76,cy+28,40,ORANGE);
      glass_close_inlay(a,o,(Rect){64,cy+16,64,64});
      const char*label=player_output_label(a);  /* translated before raw text is on: tr() keeps raw text as it is */
-     raw_text(true);ellipsis(a,148,cy+16,460,1,TEXT,label);raw_text(false);text(a,148,cy+60,0,MUTED,bt?"Bluetooth":"This phone");
+     raw_text(true);ellipsis(a,148,cy+16,460,1,TEXT,label);raw_text(false);text(a,148,cy+60,0,MUTED,bt?"Bluetooth":
+#ifdef MAINLINE_SHELL
+        desktop_mode?"System audio":
+#endif
+        "This phone");
      icon(a,ICON_CHEVRON,622,cy+30,32,MUTED);register_button(a,o,A_PL_OUTPUT,true,0);}
     y=card.y+card.h+20;
     /* The queue: what is shown is this tab's part of it. */
@@ -284,6 +292,12 @@ static bool pip_pointer(App*a,bool down,int x,int y){
 static void player_volume(App*a,int x){
     int x0=a->mu.drag_dy,x1=a->mu.drag_dx;if(x1<=x0)return;
     int v=(x-x0)*100/(x1-x0);if(v<0)v=0;if(v>100)v=100;
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){
+        a->mu.volume=v;
+        char line[24];snprintf(line,sizeof(line),"volume %d\n",v);media_player_send(a,line);a->dirty=true;return;
+    }
+#endif
     if(a->sound_available){sound_set(a,v);return;}
     a->mu.volume=v?v:1;
     char line[24];snprintf(line,sizeof(line),"volume %d\n",v);media_player_send(a,line);a->dirty=true;
