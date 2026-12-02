@@ -1,6 +1,6 @@
 # Mainline Shell development packages
 
-Version 0.1.1 provides a windowed Wayland preview and a selectable Sway session. This channel contains native packages built by the project. Each target directory is a signed package repository. [Source and release](https://github.com/Dodaskot/mainline-recovery/releases/tag/shell-v0.1.1-preview-5e081af4)
+Version 0.1.2 provides a windowed Wayland preview and a selectable Sway session. This channel contains native packages built by the project. Each target directory is a signed package repository. [Source and release](https://github.com/Dodaskot/mainline-recovery/releases/tag/shell-v0.1.2-preview-bd5b90a3)
 
 The repository key fingerprint is `AF8F A89C 6EF2 4A2C C551 E6BE B527 FBF7 9771 9246`. Fetch the public key and compare its full fingerprint before configuring trust.
 
