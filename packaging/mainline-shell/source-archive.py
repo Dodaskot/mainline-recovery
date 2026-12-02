@@ -28,6 +28,8 @@ def selected(name: str) -> bool:
             'aur/PKGBUILD', 'aur/.SRCINFO', 'aur-kit.py', 'debian/control', 'debian/rules',
             'debian/changelog', 'debian/copyright', 'debian/source/format',
         }
+    if name == 'shell/preview/android_gravity.c':
+        return True
     if name.startswith('shell/'):
         return '__pycache__' not in p.parts and (p.suffix in ('.py', '.md', '.json', '.sh') or p.parts[1] == 'session')
     if name.startswith('docs/mainline-shell'):

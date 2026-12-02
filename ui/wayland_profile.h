@@ -8,7 +8,7 @@
 
 typedef struct {
     struct wp_presentation_feedback *feedback;
-    uint64_t input_ns, commit_ns;
+    uint64_t input_ns, commit_ns, motion_observed_ns;
     unsigned serial;
 } ShellPresentationSample;
 
@@ -17,6 +17,7 @@ static struct {
     clockid_t clock;
     struct wp_presentation *presentation;
     uint64_t input_ns, draw_ns;
+    uint64_t motion_generation,motion_seq;
     ShellPresentationSample samples[8];
 } shell_profile;
 
@@ -55,6 +56,8 @@ static void profile_presented(void *data, struct wp_presentation_feedback *feedb
                 s->serial, flags, (at-s->commit_ns)/1000);
         if (s->input_ns && at >= s->input_ns)
             fprintf(stderr, " dispatch_us=%" PRIu64, (at-s->input_ns)/1000);
+        if (s->motion_observed_ns && at >= s->motion_observed_ns)
+            fprintf(stderr, " motion_observed_us=%" PRIu64, (at-s->motion_observed_ns)/1000);
         fputc('\n', stderr);
     }
     profile_clear(s);
@@ -69,6 +72,15 @@ static const struct wp_presentation_feedback_listener profile_feedback_listener 
     .sync_output=profile_output, .presented=profile_presented, .discarded=profile_discarded
 };
 static void profile_commit(struct wl_surface *surface, unsigned serial) {
+    MotionSampleStamp sample=motion_frame_source();
+    uint64_t observed=0;
+    if(sample.observed_ns&&(sample.generation!=shell_profile.motion_generation||sample.seq!=shell_profile.motion_seq)){
+        shell_profile.motion_generation=sample.generation;shell_profile.motion_seq=sample.seq;
+        observed=sample.observed_ns;
+        fprintf(stderr,"shell-profile motion-sample frame=%u azimuth=%.3f elevation=%.3f source=%s generation=%" PRIu64 " seq=%" PRIu64 "\n",
+                serial,(double)glass_live.azimuth,(double)glass_live.height_exact,
+                glass_trace_source(sample.source),(uint64_t)sample.generation,(uint64_t)sample.seq);
+    }
     if (!shell_profile.presentation || !shell_profile.have_clock) return;
     for (size_t i=0; i<sizeof(shell_profile.samples)/sizeof(shell_profile.samples[0]); ++i) {
         ShellPresentationSample *s = &shell_profile.samples[i];
@@ -77,6 +89,7 @@ static void profile_commit(struct wl_surface *surface, unsigned serial) {
         if (!s->feedback) break;
         s->serial = serial; s->input_ns = shell_profile.input_ns;
         s->commit_ns = profile_now(shell_profile.clock);
+        s->motion_observed_ns=shell_profile.clock==CLOCK_MONOTONIC?observed:0;
         wp_presentation_feedback_add_listener(s->feedback, &profile_feedback_listener, s);
         break;
     }

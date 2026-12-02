@@ -38,6 +38,16 @@ setup)
         rm -f -- "$native"
         trap - EXIT
     fi
+    gravity_source=$(dirname -- "$0")/android_gravity.c
+    if [ -f "$gravity_source" ] && command -v clang >/dev/null; then
+        native=$(mktemp "${TMPDIR:?}/gravity.XXXXXXXX")
+        trap 'rm -f -- "$native"' EXIT
+        if clang --target=aarch64-linux-android30 -O2 -std=c11 "$gravity_source" -landroid -o "$native" && "$native" --probe >/dev/null; then
+            copy_guest_script "$native" /usr/local/lib/mainline-android-preview/gravity.android
+        fi
+        rm -f -- "$native"
+        trap - EXIT
+    fi
     supervisor=$(dirname -- "$0")/../session/session-start
     if [ -f "$supervisor" ]; then
         copy_guest_script "$supervisor" /usr/local/lib/mainline-android-preview/session-start
@@ -109,6 +119,8 @@ guest-start)
     export XDG_RUNTIME_DIR WLR_BACKENDS=wayland WLR_RENDERER=pixman GIO_USE_VFS=local NO_AT_BRIDGE=1 MAINLINE_SHELL_ANDROID_PREVIEW=1
     native=/usr/local/lib/mainline-android-preview/glass_gpu.android
     if [ -x "$native" ]; then export MAINLINE_SHELL_GPU="${MAINLINE_SHELL_GPU:-$native}"; fi
+    gravity=/usr/local/lib/mainline-android-preview/gravity.android
+    if [ -x "$gravity" ]; then export MAINLINE_SHELL_GRAVITY_HELPER="${MAINLINE_SHELL_GRAVITY_HELPER-$gravity}"; fi
     unset WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK
     state="$HOME/.cache/mainline-android-preview"
     install -d -m700 "$state"

@@ -185,13 +185,16 @@ typedef struct{
 static void motion_filter_reset(MotionFilter*f){
     memset(f,0,sizeof(*f));f->up[2]=f->calm[2]=f->told_up[2]=1.f;f->first=true;f->lux=f->lux_raw=f->told_power=-1.f;
 }
+static void motion_filter_vector(MotionFilter*f,const float s[3],float take,float slow,const MotionSampleStamp*sample){
+    if(f->first){memcpy(f->up,s,sizeof(f->up));memcpy(f->calm,s,sizeof(f->up));f->first=false;}
+    else{for(int i=0;i<3;i++){f->up[i]+=(s[i]-f->up[i])*take;f->calm[i]+=(s[i]-f->calm[i])*slow;}motion_unit(f->up);motion_unit(f->calm);}
+    f->last=*sample;memcpy(f->last.up,f->up,sizeof(f->up));
+}
 static void motion_filter_sample(MotionFilter*f,float x,float y,float z,bool buffered,const MotionSampleStamp*sample){
     float s[3];motion_axes(x,y,z,s);
     float take=buffered?1.f-expf(-1.f/((float)MOTION_RATE*MOTION_SETTLE_S)):MOTION_SMOOTH;
     float slow=buffered?1.f-expf(-1.f/((float)MOTION_RATE*MOTION_CALM_S)):MOTION_SMOOTH*.3f;
-    if(f->first){memcpy(f->up,s,sizeof(s));memcpy(f->calm,s,sizeof(s));f->first=false;}
-    else{for(int i=0;i<3;i++){f->up[i]+=(s[i]-f->up[i])*take;f->calm[i]+=(s[i]-f->calm[i])*slow;}motion_unit(f->up);motion_unit(f->calm);}
-    f->last=*sample;memcpy(f->last.up,f->up,sizeof(f->up));
+    motion_filter_vector(f,s,take,slow,sample);
 }
 /* Production ALS cadence and smoothing also apply to replay raw light counts. */
 static bool motion_filter_lux(MotionFilter*f,float raw,uint64_t now){
@@ -433,4 +436,7 @@ static void motion_stop(void){
     motion.started=false;
     if(motion.wake>=0){close(motion.wake);motion.wake=-1;}
 }
+#ifdef MAINLINE_SHELL
+#include "desktop_motion.h"
+#endif
 #endif

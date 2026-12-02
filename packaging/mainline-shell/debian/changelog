@@ -1,3 +1,11 @@
+mainline-shell (0.1.5-1) unstable; urgency=medium
+
+  * Add optional tilt-responsive glass for Wayland sessions with a readable accelerometer.
+  * Let desktop users switch between the software and GPU glass renderers in Settings.
+  * Isolate nested accessibility buses and identify mounted Home and root directories in Files.
+
+ -- Dodaskot <86083703+Dodaskot@users.noreply.github.com>  Wed, 02 Dec 2026 11:42:33 +0100
+
 mainline-shell (0.1.4-1) unstable; urgency=medium
 
   * Save edited text to a new file and verify its contents on readback.

@@ -86,6 +86,13 @@ power-off, disabling rotation or ending the session releases the sensor.
 The user-session adapters query the Linux services and display available
 capabilities for the current hardware.
 
+In Settings → Glass, **Light follows the phone** uses the display accelerometer to
+move the reflection with the device. The native Linux session reads IIO axes
+without changing the kernel buffer or its owner. On Sway, covering the whole
+shell, locking it or powering the display off suspends sampling. A stationary
+surface can check its visibility without uploading an image. With the GPU
+enabled, a change in lighting reuses the already uploaded scene.
+
 On an Ubuntu 24.04 KVM seat, a locally built 0.1.2 DEB drove Restart and Power off through the shell's confirmation dialogs. QEMU recorded a guest reset, a return to greetd with a new boot ID and a guest shutdown. A separate Bluetooth test on the 0.1.1 package with the corrected workers used BlueZ and two virtual HCI controllers for discovery, numeric pairing, reconnection, a 28-byte encrypted GATT read and bond removal.
 
 On a physical OnePlus 15, signed APT upgraded the rootless Debian ARM64 preview from 0.1.3-1 to 0.1.4-1. The native Android EGL helper used Adreno 840. Frames from the outer Termux:X11 display at 1272×2772 show Home, Files volume and folder tiles, and Quick Settings. Navigation was exercised with a synthetic pointer in Sway. [Qualification matrix](../docs/mainline-shell-readiness.uk.md)
@@ -112,7 +119,7 @@ on that distribution or on the phone.
 Install Termux and the Termux:X11 Android app. In Termux, run the following
 from a checkout of this branch. Setup creates the separate Debian 13 arm64
 environment `mainline-shell-trixie` and installs the signed package by name.
-Setup installs the companion Termux:X11 CLI. From the source checkout it also builds the glass helper against Android EGL with Termux Clang.
+Setup installs the companion Termux:X11 CLI. From the source checkout, Termux Clang builds the native EGL helper and probes the Android gravity sensor. A successful gravity probe enables **Light follows the phone** in the preview. To add this support to an existing installation, run setup from the updated source checkout and restart the preview.
 
 ```sh
 sh shell/preview/termux.sh setup

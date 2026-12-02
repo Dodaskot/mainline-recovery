@@ -10,7 +10,10 @@ typedef enum {
     MOTION_SOURCE_NONE=0,
     MOTION_SOURCE_IIO=1,
     MOTION_SOURCE_SYSFS=2,
-    MOTION_SOURCE_RAW_REPLAY=3
+    MOTION_SOURCE_RAW_REPLAY=3,
+    /* Value 4 is reserved for the glass trace light sweep. */
+    MOTION_SOURCE_ANDROID_GRAVITY=5,
+    MOTION_SOURCE_SYSFS_PROCESSED=6
 } MotionSource;
 typedef struct {
     uint64_t generation,seq,sample_ns,observed_ns,apply_ns;

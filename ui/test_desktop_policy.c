@@ -609,14 +609,14 @@ int main(int argc,char **argv){
     assert(snprintf(desktop_state.config_path,sizeof(desktop_state.config_path),"%s/settings.json",argv[1])<(int)sizeof(desktop_state.config_path));
     assert(theme_select(a,themes[2].code));ui_terminal=&terminal_schemes[3];ui_language=2;
     ui_effects=FX_COUNT-1;a->nav_mode=NAV_BUTTONS;a->animation=ANIM_OFF;
-    glass_setting_set(0,glass_ranges[0].initial);glass_mirror_wanted=false;
+    glass_setting_set(0,glass_ranges[0].initial);glass_mirror_wanted=false;a->glass_motion=false;
     desktop_prefs_save(a);assert(!desktop_state.config_failed);
     struct stat saved;assert(stat(desktop_state.config_path,&saved)==0&&S_ISREG(saved.st_mode)&&!(saved.st_mode&0077));
     assert(theme_select(a,themes[0].code));ui_terminal=&terminal_schemes[0];ui_language=0;
-    ui_effects=0;a->nav_mode=NAV_GESTURES;glass_mirror_wanted=true;
+    ui_effects=0;a->nav_mode=NAV_GESTURES;glass_mirror_wanted=true;a->glass_motion=true;
     desktop_prefs_load(a);
     assert(ui_theme==&themes[2]&&ui_terminal==&terminal_schemes[3]&&ui_language==2);
-    assert(ui_effects==FX_COUNT-1&&a->nav_mode==NAV_BUTTONS&&!glass_mirror_wanted);
+    assert(ui_effects==FX_COUNT-1&&a->nav_mode==NAV_BUTTONS&&!glass_mirror_wanted&&!a->glass_motion);
     /* Explicit safe policy: unsupported recovery actions never start a helper. */
     const int maintenance[]={A_BACKUP,A_RESTORE,A_REBOOT,A_FS_MOUNT_RW,A_FS_FORMAT_EXT4,A_USB_FILES};
     for(unsigned n=0;n<sizeof(maintenance)/sizeof(*maintenance);n++){

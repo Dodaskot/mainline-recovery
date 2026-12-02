@@ -30,7 +30,13 @@ typedef struct {
     char title[256],app_id[192];
     bool active;uint32_t id;
 } ShellWlWindow;
-typedef struct {struct wl_output*handle;uint32_t name;int scale;bool entered;} ShellWlOutput;
+typedef struct {
+    struct wl_output *handle;
+    uint32_t name;
+    int scale,transform;
+    char connector[64];
+    bool entered;
+} ShellWlOutput;
 typedef struct {
     App *app;
     ShellLayout layout;
@@ -50,6 +56,10 @@ typedef struct {
     struct xdg_toplevel *xdg_toplevel;
     struct zwlr_layer_surface_v1 *layer_surface;
     struct wl_callback *frame;
+    struct wl_callback *motion_probe;
+    uint64_t last_visible,frame_requested,probe_requested;
+    int motion_transform;
+    bool motion_visible;
     struct xkb_context *xkb;
     struct xkb_keymap *keymap;
     struct xkb_state *keys;
@@ -187,7 +197,8 @@ static void shell_wl_scale_update(void){
     if(scale!=w->scale){w->scale=scale;if(w->app)w->app->dirty=true;}
 }
 static void shell_wl_output_geometry(void*data,struct wl_output*output,int32_t x,int32_t y,int32_t pw,int32_t ph,int32_t subpixel,const char*make,const char*model,int32_t transform){
-    (void)data;(void)output;(void)x;(void)y;(void)pw;(void)ph;(void)subpixel;(void)make;(void)model;(void)transform;
+    (void)output;(void)x;(void)y;(void)pw;(void)ph;(void)subpixel;(void)make;(void)model;
+    ShellWlOutput *o=data;o->transform=transform;
 }
 static void shell_wl_output_mode(void*data,struct wl_output*output,uint32_t flags,int32_t width,int32_t height,int32_t refresh){
     (void)data;(void)output;(void)flags;(void)width;(void)height;(void)refresh;
@@ -196,9 +207,20 @@ static void shell_wl_output_done(void*data,struct wl_output*output){(void)data;(
 static void shell_wl_output_scale(void*data,struct wl_output*output,int32_t scale){
     (void)output;ShellWlOutput*o=data;o->scale=scale<1?1:scale>8?8:scale;shell_wl_scale_update();
 }
+static void shell_wl_output_name(void *data,struct wl_output *output,const char *name){
+    (void)output;ShellWlOutput *o=data;copy(o->connector,sizeof(o->connector),name);
+}
+static void shell_wl_output_description(void *data,struct wl_output *output,const char *description){
+    (void)data;(void)output;(void)description;
+}
 static const struct wl_output_listener shell_wl_output_listener={
-    .geometry=shell_wl_output_geometry,.mode=shell_wl_output_mode,.done=shell_wl_output_done,.scale=shell_wl_output_scale
+    .geometry=shell_wl_output_geometry,.mode=shell_wl_output_mode,.done=shell_wl_output_done,.scale=shell_wl_output_scale,
+    .name=shell_wl_output_name,.description=shell_wl_output_description
 };
+static void shell_wl_release_output(struct wl_output *output){
+    if(wl_output_get_version(output)>=WL_OUTPUT_RELEASE_SINCE_VERSION)wl_output_release(output);
+    else wl_output_destroy(output);
+}
 static void shell_wl_surface_enter(void*data,struct wl_surface*surface,struct wl_output*output){
     (void)data;(void)surface;
     for(int n=0;n<MS_WL_OUTPUTS;n++)if(shell_wl.outputs[n].handle==output)shell_wl.outputs[n].entered=true;
@@ -245,8 +267,60 @@ static ShellWlBuffer*shell_wl_buffer(void){
 }
 static void shell_wl_frame_done(void*data,struct wl_callback*callback,uint32_t time){
     (void)data;(void)time;wl_callback_destroy(callback);shell_wl.frame=NULL;shell_wl.ready=true;shell_wl.callbacks++;
+    shell_wl.last_visible=milliseconds();
 }
 static const struct wl_callback_listener shell_wl_frame_listener={.done=shell_wl_frame_done};
+
+static void shell_wl_motion_probe_done(void *data,struct wl_callback *callback,uint32_t time){
+    (void)time;ShellWayland *w=data;wl_callback_destroy(callback);
+    w->motion_probe=NULL;w->last_visible=milliseconds();
+}
+static const struct wl_callback_listener shell_wl_motion_listener={.done=shell_wl_motion_probe_done};
+
+/* A panel-mounted sensor cannot uniquely orient a surface spanning outputs. */
+static const ShellWlOutput *shell_wl_motion_output(const ShellWayland *w){
+    const ShellWlOutput *panel=NULL;
+    unsigned outputs=0;
+    for(int i=0;i<MS_WL_OUTPUTS;i++){
+        const ShellWlOutput *o=&w->outputs[i];
+        if(o->name)outputs++;
+        if(!o->entered)continue;
+        if(panel||g_str_has_prefix(o->connector,"HDMI-")||g_str_has_prefix(o->connector,"DP-")||
+           g_str_has_prefix(o->connector,"DVI-")||g_str_has_prefix(o->connector,"VGA-"))return NULL;
+        panel=o;
+    }
+    /* With multiple advertised displays, only Sway's internal-panel connector
+     * names associate this surface with the chassis. A single virtual output
+     * also serves rootless Android and nested compositor sessions. */
+    if(panel&&outputs>1&&!g_str_has_prefix(panel->connector,"eDP-")&&
+       !g_str_has_prefix(panel->connector,"LVDS-")&&!g_str_has_prefix(panel->connector,"DSI-"))return NULL;
+    return panel;
+}
+static void shell_wl_motion(App *a){
+    ShellWayland *w=&shell_wl;
+    const ShellWlOutput *panel=shell_wl_motion_output(w);
+    bool lit=ui_effects==FX_MAX||(gg.ready&&gg_readable());
+    bool want=panel&&w->configured&&a->glass_motion&&lit&&glass_theme_profile()!=0&&!a->locked;
+    int transform=panel?panel->transform:WL_OUTPUT_TRANSFORM_NORMAL;
+    if(want&&desktop_motion_present()){
+        /* Sway withholds callbacks for a covered, locked or powered-off surface.
+         * During a still pose one callback-only commit checks visibility without
+         * rendering pixels. A pending callback also wakes us when visibility returns. */
+        uint64_t now=milliseconds();
+        if(!w->frame&&!w->motion_probe&&now-w->last_visible>=700){
+            w->motion_probe=wl_surface_frame(w->surface);
+            wl_callback_add_listener(w->motion_probe,&shell_wl_motion_listener,w);
+            w->probe_requested=now;wl_surface_commit(w->surface);
+        }
+        bool frame_overdue=w->frame&&now-w->frame_requested>=450;
+        bool probe_overdue=w->motion_probe&&now-w->probe_requested>=450;
+        want=w->last_visible&&!frame_overdue&&!probe_overdue;
+    }
+    if(shell_profile.enabled&&(want!=w->motion_visible||transform!=w->motion_transform))
+        fprintf(stderr,"shell-profile motion gate=%d transform=%d\n",want,transform);
+    w->motion_visible=want;w->motion_transform=transform;
+    desktop_motion_tick(a,want,transform);
+}
 static bool shell_wl_size(int width,int height){
     ShellWayland*w=&shell_wl;
     if(width<=0)width=w->width;
@@ -514,7 +588,7 @@ static void shell_wl_global(void*data,struct wl_registry*r,uint32_t name,const c
     else if(!strcmp(interface,wl_output_interface.name)){
         for(int n=0;n<MS_WL_OUTPUTS;n++)if(!w->outputs[n].handle){
             ShellWlOutput*o=&w->outputs[n];o->name=name;o->scale=1;
-            o->handle=wl_registry_bind(r,name,&wl_output_interface,version<2?version:2);
+            o->handle=wl_registry_bind(r,name,&wl_output_interface,version<4?version:4);
             wl_output_add_listener(o->handle,&shell_wl_output_listener,o);break;
         }
     }
@@ -539,7 +613,7 @@ static void shell_wl_global_remove(void*data,struct wl_registry*r,uint32_t name)
         w->repeat_at=0;w->pointer_pressed=false;w->app->mouse_down=false;w->app->mouse_shown=false;w->app->hw_mods=0;
         shell_wl_touch_cancel(NULL,NULL);if(w->compose)xkb_compose_state_reset(w->compose);
     }
-    for(int n=0;n<MS_WL_OUTPUTS;n++)if(w->outputs[n].handle&&w->outputs[n].name==name){wl_output_destroy(w->outputs[n].handle);memset(&w->outputs[n],0,sizeof(w->outputs[n]));shell_wl_scale_update();}
+    for(int n=0;n<MS_WL_OUTPUTS;n++)if(w->outputs[n].handle&&w->outputs[n].name==name){shell_wl_release_output(w->outputs[n].handle);memset(&w->outputs[n],0,sizeof(w->outputs[n]));shell_wl_scale_update();}
     if(name==w->compositor_name||name==w->shm_name||(name==w->wm_name&&w->xdg_surface))w->closed=true;
 }
 static const struct wl_registry_listener shell_wl_registry_listener={.global=shell_wl_global,.global_remove=shell_wl_global_remove};
@@ -607,7 +681,7 @@ static bool shell_wl_wait(int timeout){
     /* The AT-SPI bridge receives requests on GLib's main context. Include
      * those descriptors in the same wait as Wayland so an idle screen can
      * answer assistive clients immediately, without periodic busy polling. */
-    enum { shell_fds=4, local_capacity=16 };
+    enum { shell_fds=5, local_capacity=16 };
     GPollFD local[shell_fds+local_capacity],*fds=local;
     GMainContext *context=g_main_context_default();
     bool acquired=g_main_context_acquire(context);
@@ -627,6 +701,7 @@ static bool shell_wl_wait(int timeout){
     fds[1]=(GPollFD){w->app->job.pid?w->app->job.fdout:-1,G_IO_IN,0};
     fds[2]=(GPollFD){w->app->job.pid?w->app->job.fderr:-1,G_IO_IN,0};
     fds[3]=(GPollFD){w->app->web_fd,G_IO_IN,0};
+    fds[4]=(GPollFD){desktop_motion_fd(),G_IO_IN,0};
     int rc=g_poll(fds,(guint)count+shell_fds,timeout);
     bool ok=rc>=0||errno==EINTR;
     if(rc>0&&(fds[0].revents&G_IO_IN))ok=wl_display_read_events(w->display)>=0;
@@ -641,14 +716,15 @@ static bool shell_wl_wait(int timeout){
     if(fds!=local)g_free(fds);
     return ok&&wl_display_dispatch_pending(w->display)>=0;
 }
-static bool shell_wl_present(App*a){
+static bool shell_wl_present(App*a,bool light_only){
     ShellWayland*w=&shell_wl;
     if(!w->configured||!w->ready||w->frame)return true;
     ShellWlBuffer*b=shell_wl_buffer();if(!b){a->dirty=true;return errno==EAGAIN;}
     uint64_t start_ns=shell_profile.enabled?profile_now(CLOCK_MONOTONIC):0,read_ns=start_ns,copy_ns=start_ns;
     const uint32_t*pixels=a->pixels;size_t stride=NW;
     if(gg_mode&&gg.ready){
-        if(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT)){
+        unsigned flags=light_only?GG_OUT:GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT;
+        if(gg_client_frame(a,flags)){
             if(start_ns)read_ns=profile_now(CLOCK_MONOTONIC);
             pixels=gg.out;stride=GG_STRIDE;gg_synced=true;
         }else{fprintf(stderr,"mainline-shell: GPU helper failed; CPU material fallback\n");render(a);pixels=a->pixels;}
@@ -659,11 +735,12 @@ static bool shell_wl_present(App*a){
     else if(!compose_native_stride(pixels,stride,b->pixels,b->width,b->height,w->vx*w->scale,w->vy*w->scale,w->vw*w->scale,w->vh*w->scale))return false;
     if(start_ns){
         uint64_t composed=profile_now(CLOCK_MONOTONIC);
-        fprintf(stderr,"shell-profile submit frame=%u draw_us=%" PRIu64 " helper_us=%" PRIu64 " copy_us=%" PRIu64 " compose_us=%" PRIu64 "\n",
-            w->submitted+1,(start_ns-shell_profile.draw_ns)/1000,(read_ns-start_ns)/1000,(copy_ns-read_ns)/1000,(composed-copy_ns)/1000);
+        fprintf(stderr,"shell-profile submit frame=%u draw_us=%" PRIu64 " helper_us=%" PRIu64 " copy_us=%" PRIu64 " compose_us=%" PRIu64 " light_only=%d\n",
+            w->submitted+1,(start_ns-shell_profile.draw_ns)/1000,(read_ns-start_ns)/1000,(copy_ns-read_ns)/1000,(composed-copy_ns)/1000,light_only);
         profile_commit(w->surface,w->submitted+1);
     }
     w->frame=wl_surface_frame(w->surface);wl_callback_add_listener(w->frame,&shell_wl_frame_listener,w);
+    w->frame_requested=milliseconds();
     if(w->compositor_version>=3)wl_surface_set_buffer_scale(w->surface,w->scale);
     wl_surface_attach(w->surface,b->buffer,0,0);
     if(w->compositor_version>=4)wl_surface_damage_buffer(w->surface,0,0,b->width,b->height);
@@ -697,6 +774,7 @@ static bool shell_wl_paths(App*a){
 static void shell_wl_close(void){
     ShellWayland*w=&shell_wl;
     if(w->frame)wl_callback_destroy(w->frame);
+    if(w->motion_probe)wl_callback_destroy(w->motion_probe);
     for(int n=0;n<MS_WL_BUFFERS;n++)shell_wl_buffer_free(&w->buffers[n]);
     for(int n=0;n<MS_WL_WINDOWS;n++)if(w->windows[n].handle)zwlr_foreign_toplevel_handle_v1_destroy(w->windows[n].handle);
     if(w->layer_surface)zwlr_layer_surface_v1_destroy(w->layer_surface);
@@ -713,7 +791,7 @@ static void shell_wl_close(void){
     if(w->shm)wl_shm_destroy(w->shm);
     profile_close();
     if(w->compositor)wl_compositor_destroy(w->compositor);
-    for(int n=0;n<MS_WL_OUTPUTS;n++)if(w->outputs[n].handle)wl_output_destroy(w->outputs[n].handle);
+    for(int n=0;n<MS_WL_OUTPUTS;n++)if(w->outputs[n].handle)shell_wl_release_output(w->outputs[n].handle);
     if(w->registry)wl_registry_destroy(w->registry);
     if(w->display){wl_display_flush(w->display);wl_display_disconnect(w->display);}
     if(w->compose)xkb_compose_state_unref(w->compose);
@@ -742,15 +820,16 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
     }
     char gpu_path[PATH_LEN];const char*lib=getenv("MAINLINE_SHELL_LIBDIR");if(!lib||!*lib)lib="/usr/lib/mainline-shell";
     if(!gpu_helper){gpu_helper=getenv("MAINLINE_SHELL_GPU");if(!gpu_helper||!*gpu_helper){snprintf(gpu_path,sizeof(gpu_path),"%s/glass_gpu",lib);gpu_helper=gpu_path;}}
-    if(strcmp(gpu_helper,"0")&&access(gpu_helper,X_OK)==0){
-        if(!gg_client_start(gpu_helper,gpu_libs,-1))fprintf(stderr,"mainline-shell: GPU unavailable; CPU material fallback\n");
-    }else fprintf(stderr,"mainline-shell: CPU material (GPU helper disabled or unavailable)\n");
+    desktop_gpu_helper=gpu_helper;desktop_gpu_libs=gpu_libs;
+    if(desktop_gpu_available())desktop_gpu_apply(a);
+    else fprintf(stderr,"mainline-shell: CPU material (GPU helper disabled or unavailable)\n");
     signal(SIGINT,on_signal);signal(SIGTERM,on_signal);signal(SIGUSR1,shell_wl_signal);
     a->screen=HOME;a->dirty=true;a->now=milliseconds();a->last_activity=a->now;
     a->tr.from=malloc((size_t)NW*NH*sizeof(uint32_t));a->tr.to=malloc((size_t)NW*NH*sizeof(uint32_t));a->animate=a->animation!=ANIM_OFF&&a->tr.from&&a->tr.to;
     notices.session=layer&&getenv("MAINLINE_SHELL_NOTIFICATIONS_SOCKET");
     controls_start(a,layer);
     accessible_start(a);
+    desktop_motion_start();
     uint64_t began=a->now;int rc=0;
     while(a->running&&!w->closed&&!stop_signal){
         /* Discard input which finished without scheduling a repaint, such
@@ -786,12 +865,17 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
         hold_tick(a);
         {int minute=(int)(time(NULL)/60);if(minute!=a->clock_minute){a->clock_minute=minute;a->dirty=true;}}
         if(smoke_frames&&w->submitted<smoke_frames)a->dirty=true;
-        if(w->configured&&w->ready&&!w->frame&&a->dirty){
+        shell_wl_motion(a);
+        if(w->configured&&w->ready&&!w->frame&&(a->dirty||gg_light_dirty)){
+            bool light_only=gg_light_dirty&&!a->dirty&&gg_mode&&gg.ready&&gg_synced&&!a->tr.active&&!a->tr.armed;
             if(shell_profile.enabled)shell_profile.draw_ns=profile_now(CLOCK_MONOTONIC);
-            if(a->tr.armed)transition_start(a);
-            if(!a->tr.active||!transition_frame(a,a->now))render(a);
-            accessible_sync(a);
-            if(!shell_wl_present(a)){rc=1;break;}
+            if(!light_only){
+                if(a->tr.armed)transition_start(a);
+                if(!a->tr.active||!transition_frame(a,a->now))render(a);
+                accessible_sync(a);
+            }
+            gg_light_dirty=false;
+            if(!shell_wl_present(a,light_only)){rc=1;break;}
             if(a->tr.active)a->dirty=true;
         }
         if(smoke_frames&&w->callbacks>=smoke_frames)break;
@@ -800,9 +884,11 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
     }
     if(smoke_frames)printf("{\"ok\":%s,\"backend\":\"%s\",\"submitted\":%u,\"frame_callbacks\":%u,\"buffer_releases\":%u,\"buffer_scale\":%d,\"windows\":%d,\"gpu\":%s}\n",
         !rc&&w->callbacks>=smoke_frames?"true":"false",w->layer_surface?"layer-shell":"xdg-shell",w->submitted,w->callbacks,w->released,w->scale,wayland_window_count(),gg.ready?"true":"false");
+    desktop_motion_stop();
     accessible_stop();
     web_close(a);desktop_stop_child(a->web_pid);
     clipboard_stop();notices_disconnect();desktop_player_stop(a);photo_stop_decoder(a);controls_stop();gg_client_stop(false);desktop_shutdown(a);shell_wl_close();
+    desktop_gpu_helper=NULL;desktop_gpu_libs=NULL;
     free(a->tr.from);free(a->tr.to);a->tr.from=a->tr.to=NULL;
     return rc;
 }

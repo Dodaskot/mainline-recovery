@@ -1,5 +1,5 @@
 Name:           mainline-shell
-Version:        0.1.4
+Version:        0.1.5
 Release:        1%{?dist}
 Summary:        Recovery UI adapted to Wayland (development preview)
 License:        MIT AND OFL-1.1 AND Apache-2.0 AND Bitstream-Vera
@@ -74,6 +74,11 @@ sh packaging/mainline-shell/stage.sh "%{buildroot}" /usr
 %license %{_datadir}/licenses/mainline-shell/
 
 %changelog
+* Wed Dec 02 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.5-1
+- Add optional tilt-responsive glass for Wayland sessions with a readable accelerometer.
+- Let desktop users switch between the software and GPU glass renderers in Settings.
+- Isolate nested accessibility buses and identify mounted Home and root directories in Files.
+
 * Wed Dec 02 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.4-1
 - Save edited text to a new file and verify its contents on readback.
 - Localize launcher controls and preserve desktop application names.

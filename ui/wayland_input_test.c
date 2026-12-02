@@ -27,7 +27,25 @@ static void test_padded_composition(void){
     }
     free(padded);free(dense);
 }
+static void test_motion_outputs(void){
+    ShellWayland w={0};
+    ShellWlOutput *first=&w.outputs[0],*second=&w.outputs[1];
+    first->name=1;first->entered=true;
+    copy(first->connector,sizeof(first->connector),"WL-1");
+    assert(shell_wl_motion_output(&w)==first);
+    second->name=2;
+    assert(!shell_wl_motion_output(&w));
+    copy(first->connector,sizeof(first->connector),"eDP-1");
+    assert(shell_wl_motion_output(&w)==first);
+    second->entered=true;
+    assert(!shell_wl_motion_output(&w));
+    first->entered=false;first->name=0;
+    copy(second->connector,sizeof(second->connector),"HDMI-A-1");
+    assert(!shell_wl_motion_output(&w));
+}
+
 int main(void){
+    test_motion_outputs();
     test_padded_composition();
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);desktop_mode=true;
     shell_wl.app=a;shell_wl.width=540;shell_wl.height=1200;
@@ -51,7 +69,7 @@ int main(void){
     shell_wl_touch_cancel(NULL,NULL);assert(!a->pointer_down&&!a->pointer_requires_release&&!shell_wl.touch_count);
     shell_wl.configured=shell_wl.ready=true;a->dirty=false;
     for(int n=0;n<MS_WL_BUFFERS;n++)shell_wl.buffers[n].busy=true;
-    assert(shell_wl_present(a)&&a->dirty); /* no loss of a rendered-but-not-committed frame */
+    assert(shell_wl_present(a,false)&&a->dirty); /* no loss of a rendered-but-not-committed frame */
     for(int n=0;n<MS_WL_BUFFERS;n++)shell_wl.buffers[n].busy=false;
     shell_wl.repeat_at=123; shell_wl_keyboard_repeat(NULL,NULL,0,500);assert(!shell_wl.repeat_at);
     shell_wl.windows[0].handle=(void*)1;shell_wl.windows[0].id=14;

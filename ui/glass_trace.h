@@ -30,6 +30,8 @@ static uint64_t glass_trace_ns(void){return glass_trace_clock(CLOCK_MONOTONIC);}
 static bool glass_trace_active(void){return glass_trace.active;}
 static const char*glass_trace_control(void){const char*p=getenv("A22X_RECOVERY_GLASS_TRACE_CONTROL");return p&&*p?p:"/run/a22x-recovery/glass-trace";}
 static const char*glass_trace_source(uint32_t s){
+    if(s==MOTION_SOURCE_ANDROID_GRAVITY)return "android-gravity";
+    if(s==MOTION_SOURCE_SYSFS_PROCESSED)return "sysfs-processed";
     return s==GLASS_SOURCE_IIO?"iio-raw":s==GLASS_SOURCE_SYSFS?"sysfs-raw":s==GLASS_SOURCE_RAW_REPLAY?"synthetic-raw-imu":s==GLASS_SOURCE_LIGHT_SWEEP?"synthetic-light-bypass-imu":"settings";
 }
 static GlassFrameStamp glass_trace_freeze(uint32_t serial,uint32_t kind,bool light_only,float az,float el,float power,MotionSampleStamp motion,bool sweep,GlassRenderStamp cpu){

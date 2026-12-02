@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 pkgname=mainline-shell
-pkgver=0.1.4
+pkgver=0.1.5
 pkgrel=1
 pkgdesc='Recovery UI adapted to Wayland; development preview with a Sway session'
 arch=('x86_64' 'aarch64')

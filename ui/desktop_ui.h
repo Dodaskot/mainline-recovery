@@ -58,6 +58,8 @@ static void desktop_prefs_load(App*a){
         for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,(int)json_uint(&j,json_get(&j,0,keys[k]),glass_setting(k)));
         glass_style_set((int)json_uint(&j,json_get(&j,0,"glass_style"),GLASS_REAL));
         glass_mirror_wanted=json_bool(&j,json_get(&j,0,"glass_mirror"),1);
+        a->glass_gpu=json_bool(&j,json_get(&j,0,"glass_gpu"),true);
+        a->glass_motion=json_bool(&j,json_get(&j,0,"glass_motion"),true);
     }free(data);
 }
 /* Keep only the selected wallpaper for the system locker. A compositor
@@ -86,8 +88,8 @@ static void desktop_prefs_save(App*a){
     if(!desktop_state.config_path[0])return;
     desktop_lock_wallpaper(a);
     char data[1024];int length=snprintf(data,sizeof(data),
-        "{\"schema\":\"mainline.shell.settings.v1\",\"theme\":\"%s\",\"effects\":%u,\"language\":%u,\"navigation\":%d,\"animation\":%u,\"terminal_scheme\":\"%s\",\"glass_light\":%d,\"glass_height\":%d,\"glass_power\":%d,\"glass_dispersion\":%d,\"glass_style\":%d,\"glass_mirror\":%s,\"notification_palette\":[%u,%u,%u],\"lock_palette\":[%u,%u,%u,%u,%u]}\n",
-        ui_theme->code,ui_effects,ui_language,a->nav_mode,(unsigned)a->animation,ui_terminal->code,glass_setting(0),glass_setting(1),glass_setting(2),glass_setting(3),glass_light.style,glass_mirror_wanted?"true":"false",ui_theme->panel,ui_theme->text,ui_theme->grad_top,ui_theme->bg,ui_theme->panel,ui_theme->text,ui_theme->accent,ui_theme->on_accent);
+        "{\"schema\":\"mainline.shell.settings.v1\",\"theme\":\"%s\",\"effects\":%u,\"language\":%u,\"navigation\":%d,\"animation\":%u,\"terminal_scheme\":\"%s\",\"glass_light\":%d,\"glass_height\":%d,\"glass_power\":%d,\"glass_dispersion\":%d,\"glass_style\":%d,\"glass_mirror\":%s,\"glass_motion\":%s,\"glass_gpu\":%s,\"notification_palette\":[%u,%u,%u],\"lock_palette\":[%u,%u,%u,%u,%u]}\n",
+        ui_theme->code,ui_effects,ui_language,a->nav_mode,(unsigned)a->animation,ui_terminal->code,glass_setting(0),glass_setting(1),glass_setting(2),glass_setting(3),glass_light.style,glass_mirror_wanted?"true":"false",a->glass_motion?"true":"false",a->glass_gpu?"true":"false",ui_theme->panel,ui_theme->text,ui_theme->grad_top,ui_theme->bg,ui_theme->panel,ui_theme->text,ui_theme->accent,ui_theme->on_accent);
     if(length<0||(size_t)length>=sizeof(data)||!strcmp(data,desktop_state.last_config))return;
     char temporary[PATH_LEN];if(snprintf(temporary,sizeof(temporary),"%s.%ld.tmp",desktop_state.config_path,(long)getpid())>=(int)sizeof(temporary))return;
     int fd=open(temporary,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);bool ok=fd>=0;
@@ -176,7 +178,7 @@ static bool desktop_initialize(App*a){
     if(snprintf(desktop_state.config_path,sizeof(desktop_state.config_path),"%s/settings.json",directory)>=(int)sizeof(desktop_state.config_path))return false;
     copy(desktop_state.os_name,sizeof(desktop_state.os_name),"Linux");
     a->device=false;a->allow_power=false;a->locked=false;
-    a->bt.known=true;a->bt.available=false;a->sound_available=false;a->glass_motion=false;
+    a->bt.known=true;a->bt.available=false;a->sound_available=false;
     a->battery[0]=0; /* Battery detection is optional and must come from the host, never sample data. */
     if(snprintf(desktop_theme_dir,sizeof(desktop_theme_dir),"%s/themes",directory)>=(int)sizeof(desktop_theme_dir))return false;
     theme_folders[0]=NULL;theme_folders[1]=desktop_theme_dir;theme_files_scan();
@@ -475,8 +477,19 @@ static bool desktop_action(App*a,int id){
     }
     if(id==A_QS_TERMINAL){a->qs.visible=false;action_run(a,A_TERMINAL);return true;}
     if(id==A_BACK&&a->screen==HOME&&desktop_state.view){desktop_show(a,0);return true;}
-    if(id==A_GLASS_MOTION){toast(a,"Motion sensing is unavailable in this session");return true;}
-    if(id==A_GLASS_RESET){for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,glass_ranges[k].initial);glass_style_set(GLASS_REAL);glass_mirror_wanted=true;a->dirty=true;return true;}
+    if(id==A_GLASS_GPU){
+        if(desktop_gpu_available()){
+            a->glass_gpu=!gg.ready;
+            desktop_gpu_apply(a);
+            desktop_prefs_save(a);
+        }
+        return true;
+    }
+    if(id==A_GLASS_MOTION){
+        if(desktop_motion_present()){a->glass_motion=!a->glass_motion;a->dirty=true;}
+        return true;
+    }
+    if(id==A_GLASS_RESET){for(int k=0;k<GLASS_SETTING_COUNT;k++)glass_setting_set(k,glass_ranges[k].initial);glass_style_set(GLASS_REAL);glass_mirror_wanted=true;a->glass_motion=true;a->dirty=true;return true;}
     if(id>=A_FS_ENTRY&&id<A_FS_ENTRY+a->file_count){
         if(a->fs_select)return false;
         FileEntry*e=&a->files[id-A_FS_ENTRY];
