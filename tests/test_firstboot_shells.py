@@ -311,6 +311,14 @@ class Shells(unittest.TestCase):
         self.assertEqual(run(''), 'gdm=[]')
         self.assertEqual(run('GDMSESSION=a22x-phosh'), 'gdm=[phosh]')
         self.assertEqual(run('A22X_SIGNED_IN=1'), 'gdm=[phosh]')
+        self.stub('loginctl', '#!/bin/sh\n'
+                  '[ "$*" = "show-session self -p Service --value" ] || exit 1\n'
+                  '[ -n "$PHOSH_TEST_LOGIN_SERVICE" ] || exit 1\n'
+                  'printf "%s\\n" "$PHOSH_TEST_LOGIN_SERVICE"\n')
+        self.assertEqual(run('PHOSH_TEST_LOGIN_SERVICE=sddm'), 'gdm=[phosh]')
+        self.assertEqual(run('PHOSH_TEST_LOGIN_SERVICE=sddm-autologin'), 'gdm=[]')
+        self.assertEqual(run('PHOSH_TEST_LOGIN_SERVICE=login'), 'gdm=[]')
+        self.assertEqual(run(''), 'gdm=[]')
 
     def test_language_and_clock_of_the_recovery(self):
         self.write('etc/locale.gen', '#en_US.UTF-8 UTF-8\n#uk_UA.UTF-8 UTF-8\n')

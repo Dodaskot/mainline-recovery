@@ -1148,10 +1148,13 @@ phosh_shell() {
 export MESA_LOADER_DRIVER_OVERRIDE=$(/usr/bin/a22x-gpu-driver 2>/dev/null || echo kmsro) XWAYLAND_NO_GLAMOR=1
 # greetd, unlike a full display manager, does not describe the session to its applications.
 export XDG_CURRENT_DESKTOP=Phosh:GNOME XDG_SESSION_DESKTOP=phosh XDG_SESSION_TYPE=wayland DESKTOP_SESSION=phosh
-# Phosh locks itself at start unless a login screen started it (GDMSESSION=phosh). Phrog and GDM
-# name the session by its file (a22x-phosh), the text login marks it: the password was just given
-# (2026-11-09). Automatic sign-in sets neither, and Phosh's own lock screen asks for it.
-[ -z "${GDMSESSION:-}${A22X_SIGNED_IN:-}" ] || export GDMSESSION=phosh
+# Phosh expects GDMSESSION=phosh after graphical authentication. GDM and Phrog supply
+# GDMSESSION and the text greeter supplies A22X_SIGNED_IN. SDDM's interactive PAM service
+# is sddm. Its automatic sign-in uses the separate sddm-autologin service.
+if [ -n "${GDMSESSION:-}${A22X_SIGNED_IN:-}" ] ||
+   [ "$(loginctl show-session self -p Service --value 2>/dev/null)" = sddm ]; then
+    export GDMSESSION=phosh
+fi
 mark=/tmp/a22x-session-$(id -u)
 if [ -f "$mark" ] && [ $(( $(date +%s) - $(cat "$mark") )) -lt 30 ]; then
     export WLR_RENDERER=pixman
