@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Open two loopback pages with the C browser and verify their actual Wayland pixels."""
+"""Exercise WebKit links, tab history and downloads through the C interface on Wayland."""
 import argparse
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -37,10 +37,19 @@ class Page(BaseHTTPRequestHandler):
             self.server.release.wait(24)
             self.wfile.write(PAYLOAD[len(PAYLOAD)//2:])
             return
-        color = '#327844' if self.path == '/next' else '#1266a4'
-        link = '/file' if self.path == '/next' else '/next'
-        html = (f'<!doctype html><title>Wayland browser test</title><body style="margin:0;background:{color}">'
-                f'<a style="display:block;width:100vw;height:100vh;color:white" href="{link}">Follow link</a>')
+        pages = {
+            '/': ('Start', '#1266a4', '<a href="/next">Continue</a>'),
+            '/next': ('Article', '#327844', '<a href="/reference" target="_blank">Open reference</a>'
+                      '<a href="/file">Download file</a>'),
+            '/reference': ('Reference', '#a65432', '<a href="/detail">Reference detail</a>'),
+            '/detail': ('Detail', '#9c812e', '<p>Reference detail</p>'),
+        }
+        if self.path not in pages:
+            self.send_error(404)
+            return
+        title, color, body = pages[self.path]
+        html = (f'<!doctype html><title>{title}</title><style>body{{margin:0;background:{color}}}'
+                f'a{{display:block;height:50vh;color:white}}</style>{body}')
         self.send_response(200)
         self.send_header('Content-type', 'text/html; charset=utf-8')
         self.end_headers()
@@ -99,8 +108,17 @@ def exercise(artifacts, work, server):
 
             def page_visible(name, color):
                 with Image.open(capture(name)) as frame:
-                    colors = frame.convert('RGB').getcolors(frame.width * frame.height)
-                return any(rgb == color and count > 15000 for count, rgb in colors)
+                    # A grid thumbnail contains the same pixels as its page.
+                    area = frame.width * frame.height
+                    return any(rgb == color and count > area // 2
+                               for count, rgb in frame.convert('RGB').getcolors(area))
+
+            def grid_visible(name, expected):
+                with Image.open(capture(name)) as frame:
+                    image = frame.convert('RGB')
+                    # The card interiors carry the thumbnail of each WebKit view.
+                    right = expected[1] if expected[1] is not None else image.getpixel((370, 700))
+                    return [image.getpixel((x, 280)) for x in (160, 370)] == [expected[0], right]
 
             time.sleep(1.2)
             tap(180, 1110)
@@ -116,6 +134,39 @@ def exercise(artifacts, work, server):
             tap(250, 500)
             wait_for(lambda: '/next' in server.requests, 'link opened by pointer', shell)
             wait_for(lambda: page_visible('second', (50, 120, 68)), 'second WebKit frame', shell, 14)
+            def show_grid():
+                tap(586, 130)
+                time.sleep(.45)
+
+            def choose_card(x):
+                show_grid()
+                tap(x, 400)
+
+            def history(x):
+                tap(670, 130)
+                time.sleep(.45)
+                tap(x, 150)
+
+            tap(250, 500)
+            wait_for(lambda: page_visible('linked-tab', (166, 84, 50)), 'link opened in WebKit', shell)
+            tap(250, 500)
+            wait_for(lambda: page_visible('linked-detail', (156, 129, 46)), 'linked tab detail', shell)
+            choose_card(165)
+            wait_for(lambda: page_visible('restored-article', (50, 120, 68)), 'original tab restored', shell)
+            history(360)
+            wait_for(lambda: page_visible('article-back', (18, 102, 164)), 'original tab Back', shell)
+            history(495)
+            wait_for(lambda: page_visible('article-forward', (50, 120, 68)), 'original tab Forward', shell)
+            choose_card(530)
+            wait_for(lambda: page_visible('restored-detail', (156, 129, 46)), 'second tab restored', shell)
+            history(360)
+            wait_for(lambda: page_visible('reference-back', (166, 84, 50)), 'second tab Back', shell)
+            show_grid()
+            wait_for(lambda: grid_visible('two-tabs', [(50, 120, 68), (166, 84, 50)]), 'two live cards', shell)
+            tap(658, 228)  # close the selected second card
+            wait_for(lambda: grid_visible('one-tab', [(50, 120, 68), None]), 'one surviving card', shell)
+            tap(165, 400)
+            wait_for(lambda: page_visible('after-tab-close', (50, 120, 68)), 'surviving tab', shell)
             Atspi.init()
             app = wait_for(lambda: child(Atspi.get_desktop(0), 'Mainline Shell', Atspi.Role.APPLICATION),
                            'shell accessibility tree', shell)
@@ -123,7 +174,7 @@ def exercise(artifacts, work, server):
                 return child(app, name, Atspi.Role.FRAME)
             # Pause the HTTP response halfway so staged bytes and the progress
             # screen can be inspected before the public filename appears.
-            tap(250,500)
+            tap(250,1100)
             wait_for(lambda: any(p.stat().st_size for p in folder.glob('.mainline-browser-part-*/*')),
                      'private partial download', shell)
             assert not (folder/'Report (1).bin').exists()
@@ -151,7 +202,8 @@ def exercise(artifacts, work, server):
             return {'download_name': result.name, 'bytes': len(PAYLOAD), 'sha256': hashlib.sha256(PAYLOAD).hexdigest(),
                     'partial_hidden': True, 'existing_preserved': True, 'opened_in_files': True,
                     'native_page_render': True, 'backend': 'WebKitGTK 4.1 on Wayland',
-                    'requests': server.requests, 'pixel_colors': ['1266a4', '327844']}
+                    'requests': server.requests, 'pixel_colors': ['1266a4', '327844', 'a65432', '9c812e'],
+                    'link_opened_in_new_tab': True, 'independent_tab_history': True, 'closed_linked_tab': True}
         finally:
             server.release.set()
             if pointer:

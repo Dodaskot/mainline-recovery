@@ -401,9 +401,70 @@ static void desktop_typography_test(App *a)
     assert(!a->desktop_editor);
     puts("PASS system fonts, bidi, wrapped ellipsis, editor RTL hit testing, grapheme deletion, Tab and Space");
 }
+static const GgPane *desktop_action_pane(App *a,int action){
+    const Button *b=test_button(a,action);
+    assert(b&&b->enabled);
+    Rect r=b->r;
+    for(int i=0;i<gg_count;i++){
+        const GgPane *p=&gg.panes[i];
+        if(p->box[0]==nx(r.x)&&p->box[1]==nx(r.y)&&p->box[2]==nx(r.x+r.w)&&p->box[3]==nx(r.y+r.h))
+            return p;
+    }
+    return NULL;
+}
+
+static void desktop_glass_test(App *a,const char *helper){
+    const char *profiles[]={"daylight","aurora","amoled"};
+    const int home[]={D_APPS,D_TASKS,A_FILES,A_TERMINAL,D_BROWSER,D_SETTINGS,D_MEDIA,A_THEME};
+    desktop_state.count=1;desktop_state.total=1;desktop_state.matched=1;
+    DesktopApp *entry=&desktop_state.apps[0];
+    copy(entry->name,sizeof(entry->name),"Test launcher");
+    entry->has_icon=true;
+    for(int i=0;i<DESKTOP_ICON_PX*DESKTOP_ICON_PX;i++){
+        entry->icon[i*4]=180;entry->icon[i*4+1]=60;entry->icon[i*4+2]=36;entry->icon[i*4+3]=255;
+    }
+    assert(gg_client_start(helper,NULL,-1));
+    glass_style_set(GLASS_REAL);
+    for(size_t t=0;t<sizeof(profiles)/sizeof(*profiles);t++){
+        assert(theme_select(a,profiles[t]));
+        for(unsigned effects=FX_BALANCED;effects<=FX_MAX;effects++){
+            ui_effects=effects;
+            a->screen=HOME;desktop_state.view=0;render(a);
+            const GgPane *reference=desktop_action_pane(a,D_MEDIA);
+            assert(reference&&reference->kind==GG_INLAID_BUTTON);
+            for(size_t i=0;i<sizeof(home)/sizeof(*home);i++){
+                const GgPane *pane=desktop_action_pane(a,home[i]);
+                assert(pane&&pane->kind==reference->kind&&pane->body==reference->body);
+            }
+            assert(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT));
+            for(int keyboard=0;keyboard<=1;keyboard++){
+                desktop_state.view=1;desktop_state.search_keyboard=keyboard;render(a);
+                const GgPane *pane=desktop_action_pane(a,D_APP);
+                assert(pane&&pane->kind==GG_INLAID_BUTTON);
+                assert(desktop_action_pane(a,D_SEARCH)->kind==GG_INLAID_BUTTON);
+                if(effects==FX_MAX){
+                    const Rect box=test_button(a,D_APP)->r;
+                    int x=nx(box.x+(keyboard?24:40)),y=nx(box.y+(keyboard?34:38));
+                    assert((gg.under[(size_t)y*GG_STRIDE+x]>>24)>192);
+                    assert((a->pixels[(size_t)y*NW+x]>>24)==255);
+                }
+                assert(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT));
+            }
+            desktop_state.search_keyboard=false;
+            a->screen=TOOLS;render(a);assert(desktop_action_pane(a,A_GLASS)->kind==GG_INLAID_BUTTON);
+            assert(gg_client_frame(a,GG_UPLOAD_FRAME|GG_UPLOAD_UNDER|GG_NEW_PANES|GG_OUT));
+        }
+    }
+    ui_effects=FX_OFF;a->screen=HOME;desktop_state.view=0;render(a);
+    assert(!gg_mode&&!gg_count&&!glass_inlay);
+    gg_client_stop(false);
+    puts("PASS desktop glass across three profiles, Balanced and Maximum, icon underlay and effects off");
+}
+
 int main(int argc,char **argv){
     App *a=calloc(1,sizeof(*a));assert(a);initialize(a);desktop_mode=true;
     a->preview=true;a->device=false;a->allow_power=false;a->animate=false;
+    if(argc==3&&!strcmp(argv[1],"--glass")){desktop_glass_test(a,argv[2]);free(a->pixels);free(a);return 0;}
     if(argc==3&&!strcmp(argv[1],"--browser-fallback")){browser_fallback_test(a,argv[2]);free(a->pixels);free(a);return 0;}
     if(argc==2&&!strcmp(argv[1],"--archives")){archive_ui_test(a);free(a->pixels);free(a);return 0;}
     if(argc==2&&!strcmp(argv[1],"--typography")){desktop_typography_test(a);free(a->pixels);free(a);return 0;}

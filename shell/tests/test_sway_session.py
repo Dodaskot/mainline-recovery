@@ -331,6 +331,31 @@ def exercise(artifacts, binary, portals=False, idle_lock=False):
                 checks.append("pointer click above fullscreen client returned Home and preserved fullscreen")
                 snap("home.png")
                 wait_for(lambda: notification_state()['banner'] is None, 'expired banner', session)
+                # Compare the title against the same shell opened through its Applications tile.
+                from gi.repository import GdkPixbuf
+                def heading(name):
+                    snap(name)
+                    frame=GdkPixbuf.Pixbuf.new_from_file(str(artifacts/name))
+                    crop=frame.new_subpixbuf(63,62,310,36)
+                    return tuple(bytes(crop.get_pixels()[y*crop.get_rowstride():y*crop.get_rowstride()+310*crop.get_n_channels()]) for y in range(36))
+                home_title=heading('edge-home.png')
+                pointer.click(162,372)
+                time.sleep(.65)
+                apps_title=heading('edge-apps-reference.png')
+                assert apps_title!=home_title
+                command('workspace "2: Apps"')
+                time.sleep(.45)
+                pointer.move(95,955)
+                pointer.send('press')
+                pointer.move(98,900)
+                pointer.move(99,715)
+                pointer.send('release')
+                wait_for(lambda: visible()=='1: Home', 'swipe from fullscreen', session)
+                wait_for(lambda: heading('edge-apps.png')==apps_title,'Applications after fullscreen swipe',session)
+                assert view()['fullscreen_mode']==1
+                checks.append('bottom swipe above fullscreen opened Applications and kept the external client')
+                command('exec swaymsg -q -t send_tick mainline-home')
+                time.sleep(.45)
                 # The 720x1600 canvas is centered at x=54 in the 540x960 output.
                 pointer.move(180, 8)
                 pointer.send('press')

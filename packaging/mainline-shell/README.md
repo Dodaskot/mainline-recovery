@@ -20,13 +20,12 @@ setup, **Open in system browser** sends the current address or search to your
 default HTTP or HTTPS handler. You can also choose it from the browser menu.
 The Downloads page saves attachments to your XDG Downloads folder and can reveal a completed file in Files.
 
-External applications open on the Apps workspace. Tap the bottom Home handle
-or drag upward from it to return from a fullscreen application. Swipe right on
+External applications open on the Apps workspace. Tap the bottom handle to go Home. Swipe up from the lower edge to open the application launcher, including above fullscreen applications. Swipe right on
 the handle to show the system keyboard for the focused app, and swipe left
 to hide it. **Super+K** toggles the keyboard. The session supports Squeekboard, wvkbd and a bundled virtual keyboard with English and Ukrainian layouts. Squeekboard also follows the
 user’s GNOME screen keyboard and input source preferences. On a
-touchpad, swipe up with three fingers for Home or sideways to switch
-applications. **Super+H** goes Home, **Super+A** opens Apps, **Super+Tab** and
+touchpad, swipe up with three fingers for the launcher or sideways to switch
+applications. **Super+H** goes Home, **Super+A** shows the workspace of running applications, **Super+Tab** and
 **Super+Shift+Tab** cycle applications, and **Super+F** toggles fullscreen.
 **Super+L** locks the session. A dedicated login also starts the five-minute
 idle lock. Settings offers Suspend when logind permits it and the session’s swayidle process holds the pre-sleep delay inhibitor. The compositor locks before sleep and the PAM locker handles unlock after resume.

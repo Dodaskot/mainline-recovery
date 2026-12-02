@@ -27,6 +27,17 @@ setup)
     if ! proot-distro login "$guest" -- /bin/true 2>/dev/null; then
         proot-distro install debian:trixie --name "$guest"
     fi
+    sources=$(dirname -- "$0")/../../ui/gpu
+    if [ -f "$sources/glass_gpu.c" ]; then
+        command -v clang >/dev/null || pkg install -y clang
+        native=$(mktemp "${TMPDIR:?}/glass-gpu.XXXXXXXX")
+        trap 'rm -f -- "$native"' EXIT
+        if clang --target=aarch64-linux-android30 -O2 -std=c11 -DMAINLINE_SHELL "$sources/glass_gpu.c" -o "$native" -ldl -lm && "$native" --probe; then
+            copy_guest_script "$native" /usr/local/lib/mainline-android-preview/glass_gpu.android
+        fi
+        rm -f -- "$native"
+        trap - EXIT
+    fi
     supervisor=$(dirname -- "$0")/../session/session-start
     if [ -f "$supervisor" ]; then
         copy_guest_script "$supervisor" /usr/local/lib/mainline-android-preview/session-start
@@ -95,7 +106,9 @@ guest-start)
     [ "$(id -u)" != 0 ] || { echo "Start as the Debian preview user." >&2; exit 1; }
     : "${DISPLAY:?The Android X11 display is required}"
     XDG_RUNTIME_DIR=$(mktemp -d /tmp/ms-wayland.XXXXXXXX)
-    export XDG_RUNTIME_DIR WLR_BACKENDS=wayland WLR_RENDERER=pixman MAINLINE_SHELL_GPU=0 GIO_USE_VFS=local NO_AT_BRIDGE=1 MAINLINE_SHELL_ANDROID_PREVIEW=1
+    export XDG_RUNTIME_DIR WLR_BACKENDS=wayland WLR_RENDERER=pixman GIO_USE_VFS=local NO_AT_BRIDGE=1 MAINLINE_SHELL_ANDROID_PREVIEW=1
+    native=/usr/local/lib/mainline-android-preview/glass_gpu.android
+    if [ -x "$native" ]; then export MAINLINE_SHELL_GPU="${MAINLINE_SHELL_GPU:-$native}"; fi
     unset WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK
     state="$HOME/.cache/mainline-android-preview"
     install -d -m700 "$state"

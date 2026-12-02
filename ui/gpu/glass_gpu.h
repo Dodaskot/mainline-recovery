@@ -180,7 +180,11 @@ typedef struct{
 #define GG_ATTRS 7u
 static const size_t gg_attr_offset[GG_ATTRS]={0,16,32,48,64,80,96};
 static bool gg_load(Gg*g){
+#ifdef __ANDROID__
+    g->egl_lib=dlopen("libEGL.so",RTLD_NOW|RTLD_LOCAL);g->gl_lib=dlopen("libGLESv3.so",RTLD_NOW|RTLD_LOCAL);
+#else
     g->egl_lib=dlopen("libEGL.so.1",RTLD_NOW|RTLD_LOCAL);g->gl_lib=dlopen("libGLESv2.so.2",RTLD_NOW|RTLD_LOCAL);
+#endif
     if(!g->egl_lib||!g->gl_lib){snprintf(g->error,sizeof(g->error),"no EGL/GLES library: %s",dlerror());return false;}
 #define GG_FN(ret,name,args) if(!(gg_##name=(ret(*)args)dlsym(g->egl_lib,#name))){snprintf(g->error,sizeof(g->error),"%s missing",#name);return false;}
     GG_EGL_FNS
@@ -1314,7 +1318,14 @@ static void gg_lower_setup(Gg *g){
 static bool gg_start_shared(Gg*g,int w,int h,int stride,int memfd,uint64_t first,uint64_t slot){
     memset(g,0,sizeof(*g));g->w=w;g->h=h;g->stride=stride;g->flip=1.f;for(int k=0;k<(int)GG_SLOTS;k++)g->shared_fd[k]=-1;
     if(!gg_load(g))return false;
-    g->display=gg_eglGetPlatformDisplay(GG_EGL_PLATFORM_SURFACELESS_MESA,NULL,NULL);GgEGLint maj,min;
+#ifdef __ANDROID__
+    /* Android exposes the app's vendor driver through EGL_DEFAULT_DISPLAY. */
+    GgEGLDisplay (*default_display)(void*)=(GgEGLDisplay(*)(void*))dlsym(g->egl_lib,"eglGetDisplay");
+    if(default_display)g->display=default_display(NULL);
+#else
+    g->display=gg_eglGetPlatformDisplay(GG_EGL_PLATFORM_SURFACELESS_MESA,NULL,NULL);
+#endif
+    GgEGLint maj,min;
     if(!g->display||!gg_eglInitialize(g->display,&maj,&min)){snprintf(g->error,sizeof(g->error),"no EGL display (0x%x)",(unsigned)gg_eglGetError());g->display=NULL;return false;}
     gg_eglBindAPI(GG_EGL_OPENGL_ES_API);
     GgEGLint want[]={GG_EGL_RENDERABLE_TYPE,GG_EGL_OPENGL_ES3_BIT,GG_EGL_SURFACE_TYPE,GG_EGL_PBUFFER_BIT,GG_EGL_NONE},count=0;GgEGLConfig cfg=NULL;

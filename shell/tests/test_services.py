@@ -308,6 +308,17 @@ class OwnedSessionTest(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(self.runtime.stat().st_mode), 0o755)
         self.runtime.chmod(0o700)
 
+    def test_android_preview_uses_the_host_lock(self):
+        for nested, android, expected in [('1','1',False),('0','1',True),('1','0',True)]:
+            with self.subTest(nested=nested, android=android), mock.patch.dict(os.environ, {
+                    'MAINLINE_SHELL_NESTED': nested, 'MAINLINE_SHELL_ANDROID_PREVIEW': android}), \
+                    mock.patch.object(desktop.shutil, 'which', return_value='/usr/bin/swaylock'):
+                self.assertEqual(desktop.session_capabilities()['external_locker'], expected)
+                if not expected:
+                    with self.assertRaises(common.ShellError) as caught:
+                        desktop.lock()
+                    self.assertEqual(caught.exception.code, 'ANDROID_SCREEN_LOCK')
+
     def test_unknown_application_never_executes(self):
         with mock.patch.object(desktop, 'applications', return_value={}), mock.patch.object(subprocess, 'run') as command:
             with self.assertRaises(common.ShellError) as caught: desktop.launch('missing.desktop;touch anything')

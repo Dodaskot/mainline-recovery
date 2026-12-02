@@ -37,6 +37,7 @@ static bool web_page_shown(const App*a);
 static bool web_float_visible(const App*a);
 #ifdef MAINLINE_SHELL
 #include "desktop_downloads.h"
+static void web_tab_new(App*a);
 #endif
 static void web_close(App *a){
     if(a->web_fd>=0){close(a->web_fd);a->web_fd=-1;}
@@ -224,6 +225,17 @@ static void web_control_message(App *a,char *msg,ssize_t n){
         if(end==msg+n&&ack==a->web_tab_request)a->web_tab_ack=a->web_tab_request;
         return;
     }
+#ifdef MAINLINE_SHELL
+    if(desktop_mode&&msg[0]=='Q'){
+        /* WebKit has a related view ready. Only the tab which received the
+           user's click may create its card, even if the request arrived late. */
+        char expected[24];snprintf(expected,sizeof(expected),"Q%u",a->web_tab_request);
+        bool open=!strcmp(msg,expected)&&a->web_tab_ack==a->web_tab_request&&
+            web_page_shown(a)&&!a->web_menu&&a->web_tab_count<WEB_TABS;
+        if(web_send(a,open?"q1":"q0")&&open)web_tab_new(a);
+        return;
+    }
+#endif
     /* The session acknowledges each selection only after leaving the previous
      * target. Downloads and general engine status remain global. */
     if(a->web_tab_ack!=a->web_tab_request&&strchr("UWHKVML",msg[0]))return;

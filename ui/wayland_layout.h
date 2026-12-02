@@ -23,20 +23,26 @@ static ShellLayout layout_home(const App *a,int width,int height){
     bool home=a->screen==HOME;
     bool apps=home&&desktop_state.view==1&&!desktop_state.search_keyboard;
     bool tasks=home&&desktop_state.view==2;
-    bool settings=a->screen==TOOLS;
+    bool settings=a->screen==TOOLS,display=a->screen==DISPLAY_SETTINGS;
     bool volumes=a->screen==FILE_VOLUMES;
     bool files=volumes||a->screen==FILE_BROWSER;
-    if(!(home&&desktop_state.view==0)&&!apps&&!tasks&&!settings&&!files)return layout;
+    if(!(home&&desktop_state.view==0)&&!apps&&!tasks&&!settings&&!display&&!files)return layout;
     const int columns=1464;
     int list_top=volumes?VOLUME_LIST_TOP:FILE_LIST_TOP;
     int list_bottom=volumes?VOLUME_LIST_BOTTOM-volume_shift(a):file_list_bottom(a);
-    int total=apps?1000:settings?1080:tasks?950:files?MAX(1040,list_bottom-list_top+38):938;
+    int total=apps?1000:settings?1080:display?940:tasks?950:files?MAX(1040,list_bottom-list_top+38):938;
     double scale=fmin((double)(width-16)/columns,(double)(height-8)/total);
     int ox=(width-(int)lround(columns*scale))/2,oy=(height-(int)lround(total*scale))/2;
     if(files){
         layout_group(&layout,0,list_top,0,0,scale,ox,oy);
         layout_group(&layout,list_top,list_bottom-list_top,744,18,scale,ox,oy);
         layout_group(&layout,list_bottom,CH-list_bottom,0,total-(CH-list_bottom)-20,scale,ox,oy);
+        return layout;
+    }
+    if(display){
+        layout_group(&layout,0,740,0,0,scale,ox,oy);
+        layout_group(&layout,740,652,744,40,scale,ox,oy);
+        layout_group(&layout,1400,200,0,740,scale,ox,oy);
         return layout;
     }
     if(settings){

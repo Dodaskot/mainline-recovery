@@ -11,6 +11,11 @@ import tempfile
 from common import require, runtime_directory
 
 
+def android_owns_lock():
+    return (os.environ.get("MAINLINE_SHELL_NESTED") == "1"
+            and os.environ.get("MAINLINE_SHELL_ANDROID_PREVIEW") == "1")
+
+
 def lock_palette():
     config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     try:
@@ -65,6 +70,8 @@ def gtk_lock(executable, runtime, wallpaper, colors):
 
 
 def lock():
+    require(not android_owns_lock(), "ANDROID_SCREEN_LOCK",
+            "Use the Android power button to lock this phone")
     runtime = runtime_directory()
     wallpaper = runtime / "lock-wallpaper.png"
     colors = lock_palette()

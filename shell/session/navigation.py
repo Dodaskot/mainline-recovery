@@ -37,12 +37,12 @@ class Navigation:
         self.events.read_line_async(GLib.PRIORITY_DEFAULT, None, self.event)
         self.refresh()
 
-    def reset_home(self):
+    def select_page(self, signum=signal.SIGUSR2):
         # The renderer publishes its pid after installing SIGUSR2. The pidfd
         # refers only to the child created by this session's supervisor.
         try:
             if self.ready_file.read_text().strip() == str(self.shell_pid):
-                signal.pidfd_send_signal(self.shell_fd, signal.SIGUSR2)
+                signal.pidfd_send_signal(self.shell_fd, signum)
         except (OSError, ValueError):
             pass
 
@@ -51,7 +51,7 @@ class Navigation:
             self.keyboard.set_visible(False)
         result = subprocess.run(["swaymsg", "-q", 'workspace "1: Home"'], check=False)
         if result.returncode == 0:
-            self.reset_home()
+            self.select_page()
 
     def create_handle(self, monitor):
         window = Gtk.Window()
@@ -65,7 +65,8 @@ class Navigation:
         GtkLayerShell.set_namespace(window, "mainline-navigation")
         GtkLayerShell.set_layer(window, GtkLayerShell.Layer.OVERLAY)
         GtkLayerShell.set_monitor(window, monitor)
-        GtkLayerShell.set_anchor(window, GtkLayerShell.Edge.BOTTOM, True)
+        for edge in (GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
+            GtkLayerShell.set_anchor(window, edge, True)
         GtkLayerShell.set_exclusive_zone(window, -1)
         GtkLayerShell.set_keyboard_mode(window, GtkLayerShell.KeyboardMode.NONE)
 
@@ -74,7 +75,7 @@ class Navigation:
         button.set_can_focus(False)
         button.set_size_request(96, 24)
         button.get_accessible().set_name("Home")
-        button.get_accessible().set_description("Swipe right for keyboard, left to hide")
+        button.get_accessible().set_description("Swipe up for applications, right for keyboard, left to hide")
         button.connect("clicked", self.go_home)
         pill = Gtk.Box()
         pill.set_size_request(64, 5)
@@ -107,7 +108,11 @@ class Navigation:
             self.keyboard.set_visible(x > 0)
         elif y <= -16 and -y > abs(x):
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)
-            self.go_home()
+            if self.keyboard.shown:
+                self.keyboard.set_visible(False)
+            # Workspace focus is delivered before the tick on the same IPC stream.
+            subprocess.run(["swaymsg", "-q", 'workspace "1: Home"'], check=True)
+            subprocess.run(["swaymsg", "-q", "-t", "send_tick", "mainline-launcher"], check=True)
 
     def refresh(self):
         info = subprocess.run(["swaymsg", "-r", "-t", "get_outputs"],
@@ -137,12 +142,14 @@ class Navigation:
             event = json.loads(line)
             if event.get("payload") == "mainline-keyboard":
                 self.keyboard.set_visible(not self.keyboard.shown)
+            elif event.get("payload") == "mainline-launcher":
+                self.select_page(signal.SIGRTMIN)
             elif event.get("payload") == "mainline-home":
-                self.reset_home()
+                self.select_page()
             elif event.get("change") == "focus" and (event.get("current") or {}).get("name") == "1: Home":
                 if self.keyboard.shown:
                     self.keyboard.set_visible(False)
-                self.reset_home()
+                self.select_page()
             self.refresh()
         except (GLib.Error, ValueError):
             Gtk.main_quit()

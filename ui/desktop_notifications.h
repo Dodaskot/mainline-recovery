@@ -105,7 +105,8 @@ static void notices_render(App *a){
     button(a,(Rect){444,230,248,84},"Clear history",NOTICE_CLEAR,notices.total>0,false,0);
     for(int i=0;i<notices.count;i++){
         row=&notices.rows[i];int y=348+i*216;
-        Rect box={28,y,664,198};surface(a,box,24,PANEL,NOTICE_ROW+i);
+        Rect box={28,y,664,198};desktop_tile_surface(a,box,24,NOTICE_ROW+i);
+        glass_close_inlay(a,box,(Rect){0});
         raw_text(true);
         ellipsis(a,52,y+16,388,0,ORANGE,row->app);
         ellipsis(a,460,y+16,208,0,MUTED,row->time);

@@ -7,6 +7,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -138,6 +139,44 @@ class DeviceControls(unittest.TestCase):
                     with patch.dict(os.environ, {"MAINLINE_SHELL_SESSION":"0"}):
                         with self.assertRaises(ValueError): self.backend.change(["power", "logout"])
         self.assertEqual(writes, [("Reboot", (True,), True)])
+
+    def test_switch_user_requires_live_seat_and_completed_lock(self):
+        seat = "/org/freedesktop/DisplayManager/Seat3"
+        login = {"Active": True, "Remote": False, "Seat": ("seat3", "/seat3")}
+        capability = {"CanSwitch": True}
+        actions = []
+
+        def properties(service, path, interface):
+            if service == controls.LOGIN:
+                return login
+            self.assertEqual((service, path, interface), (controls.DISPLAY_MANAGER, seat, controls.DISPLAY_MANAGER + ".Seat"))
+            return capability
+
+        def call(service, path, interface, method, params=None, *, write=False):
+            if write:
+                self.assertEqual((service, path), (controls.DISPLAY_MANAGER, seat))
+                actions.append(method)
+            return ("yes",)
+
+        with tempfile.TemporaryDirectory() as work, socket.socket(socket.AF_UNIX) as compositor:
+            name = str(Path(work) / "sway.sock")
+            compositor.bind(name)
+            env = {"MAINLINE_SHELL_SESSION": "1", "MAINLINE_SHELL_NESTED": "0", "SWAYSOCK": name,
+                   "XDG_SEAT": "seat3", "XDG_SEAT_PATH": seat}
+            with patch.dict(os.environ, env), patch.object(self.backend, "properties", side_effect=properties), \
+                 patch.object(self.backend, "call", side_effect=call), patch.object(controls.shutil, "which", return_value="/bin/swaylock"), \
+                 patch.object(controls, "lock", side_effect=lambda: actions.append("lock")):
+                self.backend.change(["power", "switch"])
+                self.assertEqual(actions, ["lock", "SwitchToGreeter"])
+                with patch.object(controls, "lock", side_effect=controls.ShellError("LOCK_FAILED", "Lock failed")):
+                    with self.assertRaises(controls.ShellError): self.backend.change(["power", "switch"])
+                capability["CanSwitch"] = False
+                with self.assertRaises(ValueError): self.backend.change(["power", "switch"])
+                capability["CanSwitch"] = True
+                for override in ({"XDG_SEAT": "seat0"}, {"MAINLINE_SHELL_NESTED": "1"}):
+                    with patch.dict(os.environ, override), self.assertRaises(ValueError):
+                        self.backend.change(["power", "switch"])
+                self.assertEqual(actions, ["lock", "SwitchToGreeter"])
 
     def test_worker_session_read_and_bad_request(self):
         parent, child = socket.socketpair(type=socket.SOCK_SEQPACKET)

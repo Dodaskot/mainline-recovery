@@ -18,7 +18,7 @@ import subprocess
 import sys
 import unicodedata
 
-from locker import lock
+from locker import android_owns_lock, lock
 from common import ShellError, atomic_json, require, result_error, runtime_directory
 
 
@@ -55,14 +55,15 @@ def session_capabilities():
     notices = os.environ.get("MAINLINE_SHELL_NOTIFICATIONS_SOCKET")
     bundled = Path(os.environ.get("MAINLINE_SHELL_LIBDIR") or "/usr/lib/mainline-shell") / "mainline-shell-keyboard"
     return {"applications": True, "user_files": True, "user_terminal": True,
-            "external_locker": bool(shutil.which("swaylock") or shutil.which("gtklock")),
+            "external_locker": not android_owns_lock() and bool(shutil.which("swaylock") or shutil.which("gtklock")),
             "notification_server": dedicated and bool(notices and Path(notices).is_socket()),
             "system_keyboard": dedicated and (os.access(bundled, os.X_OK) or
                                  bool(shutil.which("squeekboard") or shutil.which("wvkbd-mobintl")))}
 
 
-def catalog(query="", page=0, limit=512):
+def catalog(query="", page=0, limit=512, icons=False):
     require(page >= 0 and 1 <= limit <= 512, "INVALID_PAGE", "Choose a valid application page")
+    require(not icons or limit <= 8, "INVALID_PAGE", "Icon pages contain up to eight applications")
     apps = applications()
     terms = search_text(query).split()
     matches = []
@@ -79,10 +80,19 @@ def catalog(query="", page=0, limit=512):
     page = min(page, max(0, (len(matches) - 1) // limit))
     offset = page * limit
     items = []
+    theme = None
     for identifier, app in matches[offset:offset + limit]:
         icon = app.get_icon()
-        items.append({"id": identifier, "name": app.get_display_name(),
-                      "description": app.get_description() or "", "icon": icon.to_string() if icon else ""})
+        item = {"id": identifier, "name": app.get_display_name(), "description": app.get_description() or "",
+                "icon": icon.to_string() if icon else ""}
+        if icon and icons:
+            from launcher_icons import icon_theme, raster
+            if theme is None:
+                theme = icon_theme()
+            pixels = raster(theme, icon)
+            if pixels:
+                item["icon_rgba"] = pixels
+        items.append(item)
     os_name = "Linux"
     try:
         import platform
@@ -180,6 +190,7 @@ def main(argv=None):
     parser.add_argument("--output", type=Path)
     commands = parser.add_subparsers(dest="operation", required=True)
     command = commands.add_parser("catalog")
+    command.add_argument("--icons", action="store_true")
     command.add_argument("--query", default="")
     command.add_argument("--page", type=int, default=0)
     command.add_argument("--limit", type=int, default=512)
@@ -192,7 +203,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         runtime_directory()
-        if args.operation == "catalog": value = catalog(args.query, args.page, args.limit)
+        if args.operation == "catalog": value = catalog(args.query, args.page, args.limit, args.icons)
         elif args.operation == "launch": value = launch(args.app_id)
         elif args.operation == "role": value = role(args.name)
         elif args.operation == "open-browser": value = open_browser(args.address)

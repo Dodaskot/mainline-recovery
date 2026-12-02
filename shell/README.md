@@ -86,7 +86,7 @@ capabilities for the current hardware.
 
 On an Ubuntu 24.04 KVM seat, a locally built 0.1.2 DEB drove Restart and Power off through the shell's confirmation dialogs. QEMU recorded a guest reset, a return to greetd with a new boot ID and a guest shutdown. A separate Bluetooth test on the 0.1.1 package with the corrected workers used BlueZ and two virtual HCI controllers for discovery, numeric pairing, reconnection, a 28-byte encrypted GATT read and bond removal.
 
-On a OnePlus 15, rootless Debian ARM64 under Termux upgraded from 0.1.1 to 0.1.2 through the signed APT channel. The saved 1280×1024 Home frame came from the running 0.1.1 client. A full Linux seat on the phone and visual confirmation by the user remain open. [Hardware and test conditions](../docs/mainline-shell-readiness.uk.md)
+On a OnePlus 15, rootless Debian ARM64 under Termux upgraded from 0.1.1 to 0.1.2 through the signed APT channel. The user tested the portrait session on the phone. The Android-native glass helper subsequently opened the Adreno 840 driver from the Debian session. [Hardware and test conditions](../docs/mainline-shell-readiness.uk.md)
 
 The compositor supplies frame feedback through the presentation-time protocol.
 The renderer samples its strided GPU buffer directly into released Wayland
@@ -110,7 +110,7 @@ on that distribution or on the phone.
 Install Termux and the Termux:X11 Android app. In Termux, run the following
 from a checkout of this branch. Setup creates the separate Debian 13 arm64
 environment `mainline-shell-trixie` and installs the signed package by name.
-The first command also installs its companion Termux:X11 CLI.
+Setup installs the companion Termux:X11 CLI. From the source checkout it also builds the glass helper against Android EGL with Termux Clang.
 
 ```sh
 sh shell/preview/termux.sh setup

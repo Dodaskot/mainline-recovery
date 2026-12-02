@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -12,6 +13,8 @@ import sys
 from gi.repository import Gio, GLib
 
 from bluez import Bluetooth
+from common import ShellError
+from locker import lock
 from wireless import Wireless, ssid_label
 import orientation
 import monitor_light
@@ -22,9 +25,10 @@ NM_PATH = "/org/freedesktop/NetworkManager"
 BLUEZ = "org.bluez"
 POWER = "org.freedesktop.UPower"
 LOGIN = "org.freedesktop.login1"
+DISPLAY_MANAGER = "org.freedesktop.DisplayManager"
 PROPS = "org.freedesktop.DBus.Properties"
 SINK = "@DEFAULT_AUDIO_SINK@"
-UNAVAILABLE = (GLib.Error, OSError, ValueError, subprocess.SubprocessError)
+UNAVAILABLE = (GLib.Error, OSError, ValueError, ShellError, subprocess.SubprocessError)
 
 
 class Controls:
@@ -130,6 +134,13 @@ class Controls:
                 for action, method in (("restart", "CanReboot"), ("off", "CanPowerOff")):
                     permission, = self.call(LOGIN, path, LOGIN + ".Manager", method)
                     available[action] = permission in ("yes", "challenge")
+                # The display manager supplies the seat object for this login.
+                seat = os.environ.get("XDG_SEAT_PATH", "")
+                if (seat and GLib.Variant.is_object_path(seat)
+                        and os.environ.get("XDG_SEAT") == session["Seat"][0]
+                        and (shutil.which("swaylock") or shutil.which("gtklock"))):
+                    if self.properties(DISPLAY_MANAGER, seat, DISPLAY_MANAGER + ".Seat").get("CanSwitch"):
+                        available["switch"] = True
         except UNAVAILABLE:
             pass  # Logging out of this compositor also works without logind.
         return available
@@ -139,6 +150,11 @@ class Controls:
             raise ValueError("This session action is unavailable")
         if action == "logout":
             subprocess.run(["swaymsg", "-q", "exit"], check=True, timeout=5)
+        elif action == "switch":
+            # Keep applications running behind the acquired compositor lock.
+            lock()
+            self.call(DISPLAY_MANAGER, os.environ["XDG_SEAT_PATH"], DISPLAY_MANAGER + ".Seat",
+                      "SwitchToGreeter", write=True)
         else:
             method = {"restart": "Reboot", "off": "PowerOff"}[action]
             self.call(LOGIN, "/org/freedesktop/login1", LOGIN + ".Manager", method,
@@ -209,7 +225,7 @@ class Controls:
             if not self.rotation():
                 raise ValueError("No accelerometer and active built-in display")
             orientation.atomic_json(orientation.config_file(), {"enabled": value == "on"})
-        elif key == "power" and value in ("logout", "restart", "off") and not target:
+        elif key == "power" and value in ("logout", "restart", "off", "switch") and not target:
             self.change_power(value)
         elif words == ["sleep", "suspend"]:
             if not self.sleep():

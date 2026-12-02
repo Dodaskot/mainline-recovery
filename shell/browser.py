@@ -40,6 +40,9 @@ class Browser:
         self.snapshot_pending = False
         self.tabs = {}
         self.current = None
+        self.revision = None
+        self.pending_window = None
+        self.next_tab_view = None
         self.touch = None
         self.desktop = False
         self.keep = True
@@ -109,6 +112,33 @@ class Browser:
             self.send('L%d' % view.is_loading())
             self.damage()
 
+    def configure(self, view):
+        view.get_settings().set_hardware_acceleration_policy(Web.HardwareAccelerationPolicy.NEVER)
+        view.set_zoom_level(WIDTH/980 if self.desktop else SCALE)
+        view.connect('notify::title', self.state)
+        view.connect('load-changed', self.state)
+        view.connect('notify::uri', self.state)
+        view.connect('decide-policy', self.policy)
+        view.connect('permission-request', lambda _v, req: (req.deny(), True)[1])
+        view.connect('web-process-terminated', lambda *_: self.send('SPage process stopped. Reload the page.'))
+        view.connect('create', self.create_window)
+
+    def create_window(self, opener, action):
+        if opener != self.current or not self.visible or not action.is_user_gesture():
+            return None
+        if len(self.tabs) >= MAX_TABS:
+            self.send('SClose a tab first: 12 is the most.')
+            return None
+        if self.pending_window is not None or self.next_tab_view is not None:
+            return None
+        # Keep WebKit's original navigation, including the request method and
+        # opener relationship. The C tab switcher assigns every tab its ID.
+        child = Web.WebView.new_with_related_view(opener)
+        self.configure(child)
+        self.pending_window = child
+        child.connect('ready-to-show', lambda _view, revision: self.send('Q' + revision), self.revision)
+        return child
+
     def select(self, text):
         revision, ident, fallback = text.split(' ', 2)
         if not (revision.isdecimal() and ident.isdecimal()):
@@ -116,20 +146,17 @@ class Browser:
         if ident not in self.tabs:
             if len(self.tabs) >= MAX_TABS:
                 raise ValueError('Close a tab first')
-            view = Web.WebView.new_with_context(self.context)
-            view.get_settings().set_hardware_acceleration_policy(Web.HardwareAccelerationPolicy.NEVER)
-            view.set_zoom_level(WIDTH/980 if self.desktop else SCALE)
-            view.connect('notify::title', self.state)
-            view.connect('load-changed', self.state)
-            view.connect('notify::uri', self.state)
-            view.connect('decide-policy', self.policy)
-            view.connect('permission-request', lambda _v, req: (req.deny(), True)[1])
-            view.connect('web-process-terminated', lambda *_: self.send('SPage process stopped. Reload the page.'))
+            view = self.next_tab_view
+            self.next_tab_view = None
+            if view is None:
+                view = Web.WebView.new_with_context(self.context)
+                self.configure(view)
             self.stack.add_named(view, ident)
             self.tabs[ident] = view
             view.show()
             if fallback:
                 view.load_uri(address(fallback))
+        self.revision = revision
         self.current = self.tabs[ident]
         self.stack.set_visible_child(self.current)
         self.current.grab_focus()
@@ -143,10 +170,6 @@ class Browser:
             if uri != 'about:blank' and urlsplit(uri).scheme not in ('http', 'https'):
                 decision.ignore()
                 self.send('SThis address cannot be opened here')
-                return True
-            if kind == Web.PolicyDecisionType.NEW_WINDOW_ACTION:
-                decision.ignore()
-                view.load_uri(uri)
                 return True
         if kind == Web.PolicyDecisionType.RESPONSE and not decision.is_mime_type_supported():
             decision.download()
@@ -181,6 +204,13 @@ class Browser:
             self.visible = text == '1'
             if self.visible:
                 self.damage()
+        elif op == 'q' and self.pending_window is not None:
+            if text == '1':
+                # The next packet selects the new native card.
+                self.next_tab_view = self.pending_window
+            else:
+                self.pending_window.destroy()
+            self.pending_window = None
         elif op == 'I':
             self.select(text)
         elif op == 'L':

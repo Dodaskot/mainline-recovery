@@ -1,3 +1,10 @@
+mainline-shell (0.1.3-1) unstable; urgency=medium
+
+  * Add display mode selection and scale previews with rollback.
+  * Update application icons, session navigation and rendering.
+
+ -- Dodaskot <86083703+Dodaskot@users.noreply.github.com>  Wed, 02 Dec 2026 08:59:03 +0100
+
 mainline-shell (0.1.2-1) unstable; urgency=medium
 
   * Add native downloads, desktop power actions and display information.

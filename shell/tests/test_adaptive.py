@@ -14,6 +14,10 @@ import time
 
 from test_sway_session import ROOT, VirtualPointer, wait_for
 
+import gi
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+
 
 def point(width,height,apps,x,y):
     height_units=1000 if apps else 938
@@ -60,11 +64,25 @@ def run(artifacts,gpu):
         conf=work/'config';profile=conf/'mainline-shell';profile.mkdir(parents=True,mode=0o700)
         (profile/'settings.json').write_text('{"theme":"daylight","animation":0}')
         apps=work/'data/applications';apps.mkdir(parents=True)
+        icons = work/'data/icons/hicolor'
+        (icons/'72x72/apps').mkdir(parents=True)
+        (icons/'index.theme').write_text('[Icon Theme]\nName=hicolor\nDirectories=72x72/apps\n'
+            '[72x72/apps]\nSize=72\nContext=Applications\nType=Fixed\n')
+        themed = icons/'72x72/apps/mainline-test-launcher.png'
+        local = work/'Mainline test icon.png'
+        for file, color in [(themed,0xc529b7ff),(local,0x1acd8aff)]:
+            pixbuf=GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB,True,8,48,32)
+            pixbuf.fill(color)
+            pixbuf.savev(str(file),'png',[],[])
         for i in range(8):
-            (apps/f'app{i}.desktop').write_text(f'[Desktop Entry]\nType=Application\nName=Application {i}\nExec=/usr/bin/touch {work}/launched{i}\n')
+            icon={0:'mainline-test-launcher',2:str(local)}.get(i,'missing-mainline-application')
+            (apps/f'app{i}.desktop').write_text(f'[Desktop Entry]\nType=Application\nName=Application {i}\nIcon={icon}\nExec=/usr/bin/touch {work}/launched{i}\n')
         folder=work/'000 Adaptive fixture';folder.mkdir()
         (folder/'inside.txt').write_text('inside')
         empty=work/'empty';empty.mkdir()
+        for name in ('mime','glycin-loaders'):
+            resource=Path('/usr/share')/name
+            if resource.is_dir():(empty/name).symlink_to(resource)
         config=work/'sway.conf';config.write_text('output * mode 1280x720\nseat seat0 fallback true\n'
             'for_window [app_id="^adaptive-"] move to workspace number 2\n')
         env=dict(os.environ,XDG_RUNTIME_DIR=str(runtime),XDG_CONFIG_HOME=str(conf),HOME=str(work),
@@ -103,16 +121,37 @@ def run(artifacts,gpu):
                         return hashlib.sha256(path.read_bytes()).hexdigest()
                     time.sleep(.65)
                     home=shot('home')
-                    click(*(point(width,height,False,744+170,20+115) if wide else portrait_point(width,height,180,618)))
+                    # Drag from the physical lower edge, including letterboxed orientations.
+                    pointer.send(f'move {width//2} {height-2} {width} {height}')
+                    pointer.send('press')
+                    pointer.send(f'move {width//2} {height*2//3} {width} {height}')
+                    pointer.send('release')
                     time.sleep(.85)
-                    catalog=shot('apps')
+                    # The GPU glass transmits and tints the pixels below its surface.
+                    # Sample both known icon centers so a generic fallback cannot pass.
+                    def rendered_icons():
+                        shot('apps')
+                        image=GdkPixbuf.Pixbuf.new_from_file(str(artifacts/(label+'-apps.png')))
+                        pixels=image.get_pixels()
+                        for index, rgb in [(0,(197,41,183)),(2,(26,205,138))]:
+                            x,y=(point(width,height,True,(744 if index else 0)+78,392)
+                                 if wide else portrait_point(width,height,78,392+(index//2)*226))
+                            px=x*image.get_width()//width;py=y*image.get_height()//height
+                            offset=py*image.get_rowstride()+px*image.get_n_channels()
+                            color=pixels[offset:offset+3]
+                            if any(abs(actual-wanted)>(60 if gpu else 0) for actual,wanted in zip(color,rgb)):
+                                return False
+                        return True
+                    wait_for(rendered_icons,'themed and absolute application icons',shell)
+                    catalog=hashlib.sha256((artifacts/(label+'-apps.png')).read_bytes()).hexdigest()
                     assert home!=catalog
+
                     click(*(point(width,height,True,744+165,336+110) if wide else portrait_point(width,height,180,680)))
                     marker=work/'launched2'
                     wait_for(marker.exists,'third desktop entry launched',shell)
                     marker.unlink()
                     records.append({'case':label,'size':[width,height],'scale':scale,'home_png':home,'apps_png':catalog,
-                                    'action':'GIO launched third desktop entry'})
+                                    'icons':'themed and absolute file icon pixels matched','action':'GIO launched third desktop entry'})
                     # Dedicated Home request returns to the first view.
                     shell.send_signal(signal.SIGUSR2)
                     time.sleep(.35)

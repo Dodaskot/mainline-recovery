@@ -1,6 +1,6 @@
 pkgbase = mainline-shell-git
 	pkgdesc = Recovery UI adapted to Wayland; development preview with a Sway session
-	pkgver = 0.1.2
+	pkgver = 0.1.3
 	pkgrel = 1
 	url = https://github.com/Dodaskot/mainline-recovery
 	arch = x86_64
@@ -29,6 +29,7 @@ pkgbase = mainline-shell-git
 	depends = glib2
 	depends = dbus
 	depends = sway
+	depends = wlr-randr
 	depends = swayidle
 	depends = swaylock
 	depends = wl-clipboard

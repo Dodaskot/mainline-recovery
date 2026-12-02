@@ -663,12 +663,13 @@ typedef struct {
 #ifdef MAINLINE_SHELL
 /* Display/session adapters live outside the recovery startup path. */
 static bool desktop_mode;
-enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION, D_SUSPEND, D_TRASH_RESTORE, D_SYSTEM_BROWSER, D_LOGOUT };
+enum { D_NOTIFICATIONS=52500, D_COPY_TEXT=52520, D_PASTE_TEXT, D_ROTATION, D_SUSPEND, D_TRASH_RESTORE, D_SYSTEM_BROWSER, D_LOGOUT, D_SWITCH_USER };
 static void desktop_rotation_button(App*a);
 static void desktop_rotation_switch(App*a);
 static void desktop_suspend(App*a);
 static void desktop_power_render(App *a);
 static bool desktop_power_action(App *a,int id);
+static void desktop_display_render(App *a);
 static void desktop_system_render(App *a);
 static bool desktop_system_action(App *a,int id);
 static void clipboard_start(App *a,bool paste);
@@ -5710,6 +5711,9 @@ static void display_mode_button(App*a,Rect r,const char*label,int action,bool re
     if(active&&a->button_count&&a->buttons[a->button_count-1].action==action)a->buttons[a->button_count-1].enabled=false;
 }
 static void render_display(App*a){
+#ifdef MAINLINE_SHELL
+    if(desktop_mode){desktop_display_render(a);return;}
+#endif
     heading(a,"Display","Refresh rate, screen timeout and brightness.",true);
     rounded(a,(Rect){28,226,664,296},24,PANEL);text(a,52,246,0,ORANGE,"CURRENT DISPLAY MODE");
     /* The requested rate shows at once, so nothing on the page changes while the panel switches. */
@@ -10741,7 +10745,13 @@ static bool nav_gesture(App*a,bool down,int x,int y,uint64_t now){
         int kind=a->gesture;bool ready=a->gesture_ready,terminal=a->gesture_terminal;
         a->nav_settle_kind=kind;a->nav_settle_amount=nav_amount(a);a->nav_settle_end=now+NAV_SETTLE_MS;
         a->gesture=GESTURE_NONE;a->gesture_ready=a->gesture_terminal=false;a->pointer_down=false;a->dirty=true;
-        if(ready){a->pressed_rect=(Rect){CW/2-60,CH-180,120,120};a->pressed_glyph=0;tap_action(a,kind==GESTURE_BACK?A_NAV_BACK:(terminal?A_NAV_TERMINAL:A_NAV_HOME));}
+        if(ready){
+            a->pressed_rect=(Rect){CW/2-60,CH-180,120,120};a->pressed_glyph=0;
+#ifdef MAINLINE_SHELL
+            if(desktop_mode&&kind==GESTURE_BOTTOM){desktop_action(a,A_TAB+TAB_SYSTEMS);return true;}
+#endif
+            tap_action(a,kind==GESTURE_BACK?A_NAV_BACK:(terminal?A_NAV_TERMINAL:A_NAV_HOME));
+        }
         return true;
     }
     if(!down||a->pointer_down||a->nav_mode!=NAV_GESTURES||!nav_open(a))return false;

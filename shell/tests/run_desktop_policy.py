@@ -77,6 +77,12 @@ def main():
              '-Wno-format-truncation', '-DMAINLINE_SHELL', '-I' + str(build), '-I' + str(UI),
              UI / 'test_desktop_policy.c', UI / 'json_min.c', *sources, '-o', binary,
              '-lm', '-pthread', *flags])
+        if '--glass' in sys.argv:
+            helper = build / 'glass-gpu'
+            run([*shlex.split(os.environ.get('CC', 'cc')), '-std=c11', '-O2', '-DMAINLINE_SHELL',
+                 UI / 'gpu/glass_gpu.c', '-o', helper, '-ldl', '-lm'])
+            run([binary, '--glass', helper])
+            return 0
         run([binary, '--typography'])
         if '--typography' in sys.argv:
             return 0

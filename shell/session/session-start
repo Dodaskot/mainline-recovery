@@ -76,6 +76,8 @@ export MAINLINE_SHELL_ROTATION_STATE
 python3 -B "$libdir/orientation.py" &
 rotation_pid=$!
 
+python3 -B "$libdir/display_settings.py" --restore
+
 failures=0
 while :; do
     started=$(date +%s)

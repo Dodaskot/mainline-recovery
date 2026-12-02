@@ -6,7 +6,7 @@
 #ifndef A22X_SHELLS_UI_H
 #define A22X_SHELLS_UI_H
 
-/* The shells are the desktops after "As in image" and "Console" (systems_desktops[2..7]). */
+/* The shells are the desktops after "As in image" and "Console" (systems_desktops[2..8]). */
 #define SHELLS_FIRST 2u
 #define SHELLS_COUNT (SYSTEMS_DESKTOPS-SHELLS_FIRST)
 static const char*const greeter_ids[]={"auto","phrog","text","gdm","sddm","lightdm"};
@@ -56,7 +56,7 @@ static void shells_summary(const App*a,char*out,size_t size){
 }
 static void render_systems_shells(App*a){
     heading(a,"Shells and sign-in","Add shells and choose how the phone signs in.",true);
-    rounded(a,(Rect){28,226,664,372},18,PANEL);text(a,52,246,0,ORANGE,"ALSO INSTALL");
+    rounded(a,(Rect){28,226,664,454},18,PANEL);text(a,52,246,0,ORANGE,"ALSO INSTALL");
     char line[160];snprintf(line,sizeof(line),T("Main shell: %s"),tr(systems_desktop_labels[a->systems_desktop<SYSTEMS_DESKTOPS?a->systems_desktop:0]));
     ellipsis(a,52,282,610,0,MUTED,line);
     unsigned int mask=shells_extra(a);
@@ -65,17 +65,17 @@ static void render_systems_shells(App*a){
         button(a,(Rect){52+(int)(i%3)*212,330+(int)(i/3)*88,192,76},systems_desktop_labels[n],A_SHELL_ITEM+(int)i,
                ui_free(a)&&shell_available(a,n)&&!main_shell,main_shell||((mask>>n)&1u),0);
     }
-    wrapped(a,52,512,610,0,MUTED,systems_image_debian(a)?"Each shell is installed with its packages; the sign-in screen switches between them.":
+    wrapped(a,52,598,610,0,MUTED,systems_image_debian(a)?"Each shell is installed with its packages; the sign-in screen switches between them.":
             "Each shell is installed with its packages. Sxmo and Lomiri come from Debian and Ubuntu.",2);
-    rounded(a,(Rect){28,614,664,500},18,PANEL);text(a,52,634,0,ORANGE,"SIGN-IN SCREEN");
+    rounded(a,(Rect){28,694,664,500},18,PANEL);text(a,52,714,0,ORANGE,"SIGN-IN SCREEN");
     unsigned int chosen=shells_greeter(a);
     for(unsigned int g=0;g<GREETERS;g++)
-        button(a,(Rect){52+(int)(g%2)*320,676+(int)(g/2)*88,296,76},greeter_labels[g],A_GREETER_ITEM+(int)g,ui_free(a),g==chosen,0);
-    int note=wrapped(a,52,948,610,0,TEXT,greeter_note(a,chosen),4);
+        button(a,(Rect){52+(int)(g%2)*320,756+(int)(g/2)*88,296,76},greeter_labels[g],A_GREETER_ITEM+(int)g,ui_free(a),g==chosen,0);
+    int note=wrapped(a,52,1028,610,0,TEXT,greeter_note(a,chosen),4);
     /* GNOME Shell disables its lock screen unless GDM started the session ("Screen Lock disabled:
        Screen Locking requires the GNOME display manager", Ubuntu 26.04 with SDDM, 2026-11-09). */
     bool gnome=a->systems_desktop==3u||((shells_extra(a)>>3)&1u);
-    if(gnome&&chosen!=3u)wrapped(a,52,948+note+8,610,0,ORANGE,"GNOME locks its screen only when GDM signs in.",2);
+    if(gnome&&chosen!=3u)wrapped(a,52,1028+note+8,610,0,ORANGE,"GNOME locks its screen only when GDM signs in.",2);
     button(a,(Rect){28,1330,664,108},"Next",A_SHELLS_NEXT,ui_free(a),true,0);
 }
 static bool shells_action(App*a,int id){

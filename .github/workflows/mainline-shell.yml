@@ -65,6 +65,7 @@ jobs:
           dbus-run-session -- /usr/bin/python3 -B shell/tests/test_notifications.py
           dbus-run-session -- /usr/bin/python3 -B shell/tests/test_orientation.py
           /usr/bin/python3 -B shell/tests/test_adaptive.py --artifacts "$RUNNER_TEMP/mainline-shell-session/adaptive"
+          /usr/bin/python3 -B shell/tests/test_display_settings.py --artifacts "$RUNNER_TEMP/mainline-shell-session/display"
           /usr/bin/python3 -B shell/tests/test_sway_session.py --artifacts "$RUNNER_TEMP/mainline-shell-session"
           MAINLINE_SHELL_OSK=builtin /usr/bin/python3 -B shell/tests/test_sway_session.py --artifacts "$RUNNER_TEMP/mainline-shell-session/builtin-keyboard"
           make -C ui wayland-input-test CFLAGS='-O0 -Wall -Wextra -Werror -Wno-format-truncation'

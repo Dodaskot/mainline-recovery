@@ -11,7 +11,7 @@ static struct {
     unsigned requests;
     uint64_t read_at;
     bool visible, wifi_hardware, muted, rotation_available, rotation_enabled, suspend_available;
-    bool logout_available, restart_available, poweroff_available;
+    bool logout_available, restart_available, poweroff_available, switch_user_available;
     char adapter[128], backlight[128], drag_backlight[128], light_model[128];
     MediaCard remote;
     char media_token[65];
@@ -85,6 +85,7 @@ static void controls_accept(App *a, const Json *j) {
     int light = json_get(j, 0, "light");
     int rotation=json_get(j,0,"rotation");
     int power=json_get(j,0,"power");
+    controls.switch_user_available=json_bool(j,json_get(j,power,"switch"),false);
     controls.logout_available=json_bool(j,json_get(j,power,"logout"),false);
     controls.restart_available=json_bool(j,json_get(j,power,"restart"),false);
     controls.poweroff_available=json_bool(j,json_get(j,power,"off"),false);
@@ -210,6 +211,7 @@ static void desktop_power_render(App *a){
     button(a,(Rect){28,668,664,102},"Restart",A_REBOOT,controls.restart_available,false,0);
     button(a,(Rect){28,794,664,102},"Power off",A_SHUTDOWN,controls.poweroff_available,false,0);
     button(a,(Rect){28,930,664,102},"System information",A_SYSTEM,true,false,0);
+    if(controls.switch_user_available)button(a,(Rect){28,1056,664,102},"Switch user",D_SWITCH_USER,true,false,0);
 }
 
 static bool desktop_power_action(App *a,int id){
@@ -219,6 +221,10 @@ static bool desktop_power_action(App *a,int id){
         return true;
     }
     if(a->screen!=POWER&&a->screen!=POWER_MENU&&a->screen!=POWER_CONFIRM)return false;
+    if(a->screen==POWER&&id==D_SWITCH_USER&&controls.switch_user_available){
+        controls_send(a,"power switch");
+        return true;
+    }
     if(id==A_BACK||id==A_MENU_CLOSE){
         screen(a,a->screen==POWER_CONFIRM?POWER:TOOLS);
         return true;

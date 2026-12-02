@@ -72,7 +72,7 @@ typedef struct {
     int pid_fd;
 } ShellWayland;
 static ShellWayland shell_wl={.touch_id=-1,.pid_fd=-1};
-static volatile sig_atomic_t shell_wl_toggle, shell_wl_home;
+static volatile sig_atomic_t shell_wl_toggle, shell_wl_home, shell_wl_apps;
 
 static bool shell_wl_is_ours(const ShellWlWindow *w){
     return !strcmp(w->app_id,"org.dodaskot.MainlineShell");
@@ -261,6 +261,14 @@ static bool shell_wl_size(int width,int height){
 }
 static bool shell_wl_position(double x,double y,int*px,int*py){
     ShellWayland*w=&shell_wl;
+    /* The gesture begins at the physical output edge, including letterbox margins.
+       Keep its coordinates continuous while it crosses reflowed content. */
+    if(w->width>0&&w->height>0&&x>=0&&x<w->width&&
+       ((y>=w->height-12&&y<w->height)||w->app->gesture==GESTURE_BOTTOM)){
+        *px=(int)(x*CW/w->width);
+        *py=(int)(fmax(0,fmin(w->height-1,y))*CH/w->height);
+        return true;
+    }
     if(w->layout.count){
         if(layout_position(&w->layout,x,y,px,py))return true;
         *px=(int)(fmax(0,fmin(w->width-1,x))*CW/w->width);
@@ -664,7 +672,8 @@ static bool shell_wl_present(App*a){
     int rc=wl_display_flush(w->display);return rc>=0||errno==EAGAIN;
 }
 static void shell_wl_signal(int sig){
-    if(sig==SIGUSR2)shell_wl_home=1;
+    if(sig==SIGRTMIN)shell_wl_apps=1;
+    else if(sig==SIGUSR2)shell_wl_home=1;
     else shell_wl_toggle=1;
 }
 static bool shell_wl_paths(App*a){
@@ -721,7 +730,7 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
     if(!shell_wl_open(a,layer)){desktop_shutdown(a);shell_wl_close();return 1;}
     ShellWayland*w=&shell_wl;
     if(layer){
-        signal(SIGUSR2,shell_wl_signal);
+        signal(SIGUSR2,shell_wl_signal);signal(SIGRTMIN,shell_wl_signal);
         snprintf(w->pid_path,sizeof(w->pid_path),"%s/shell.pid",a->workdir);
         w->pid_fd=open(w->pid_path,O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600);
         struct stat st;
@@ -753,6 +762,9 @@ static int wayland_run(App*a,bool layer,unsigned smoke_frames,const char*gpu_hel
         if(smoke_frames&&a->now-began>20000u){fprintf(stderr,"mainline-shell: smoke timeout, submitted=%u callbacks=%u\n",w->submitted,w->callbacks);rc=1;break;}
         if(shell_wl_home){
             shell_wl_home=0;wayland_home_hide();tap_action(a,A_NAV_HOME);a->dirty=true;
+        }
+        if(shell_wl_apps){
+            shell_wl_apps=0;wayland_home_hide();desktop_show(a,1);
         }
         if(shell_wl_toggle){
             shell_wl_toggle=0;

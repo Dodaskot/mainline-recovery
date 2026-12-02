@@ -1,5 +1,5 @@
 Name:           mainline-shell
-Version:        0.1.2
+Version:        0.1.3
 Release:        1%{?dist}
 Summary:        Recovery UI adapted to Wayland (development preview)
 License:        MIT AND OFL-1.1 AND Apache-2.0 AND Bitstream-Vera
@@ -20,6 +20,7 @@ Requires:       python3-gobject
 Requires:       /usr/bin/gio
 Requires:       /usr/bin/dbus-run-session
 Requires:       sway
+Requires:       wlr-randr
 Requires:       swayidle
 Requires:       swaylock
 Requires:       zstd
@@ -74,6 +75,10 @@ sh packaging/mainline-shell/stage.sh "%{buildroot}" /usr
 %license %{_datadir}/licenses/mainline-shell/
 
 %changelog
+* Wed Dec 02 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.3-1
+- Add display mode selection and scale previews with rollback.
+- Update application icons, session navigation and rendering.
+
 * Wed Dec 02 2026 Dodaskot <86083703+Dodaskot@users.noreply.github.com> - 0.1.2-1
 - Add native downloads, desktop power actions, display information and adaptive pages.
 
