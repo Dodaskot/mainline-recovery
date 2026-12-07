@@ -175,8 +175,14 @@ def main():
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--ui', type=Path, help='Optional final-stage regular executable aarch64 UI; requires --ui-sha256')
     ap.add_argument('--ui-sha256', help='Exact SHA-256 pin of --ui; the pair replaces only bin/recovery-ui')
+    ap.add_argument('--filesystem-sha256', help='Install filesystem.py from this checkout, pinned by SHA-256')
     args = ap.parse_args()
     final_ui = ui_overlay_input(args.ui, args.ui_sha256)
+    fs_entry = 'opt/a22x-recovery/filesystem.py'
+    fs_data = None
+    if args.filesystem_sha256 is not None:
+        fs_data = (Path(__file__).resolve().parents[1] / 'filesystem.py').read_bytes()
+        b.require(sha(fs_data) == args.filesystem_sha256, 'Filesystem backend SHA-256 mismatch')
     base = args.base.read_bytes()
     b.require(len(base) == b.PARTITION_SIZE and sha(base) == args.base_sha256, 'Base image pin')
     page, parts, _ = b.parse(base)
@@ -317,6 +323,8 @@ def main():
     ui_change = overlay_ui(entries, final_ui)
     if ui_change is not None:
         changed['bin/recovery-ui'] = ui_change
+    if fs_data is not None:
+        replace(fs_entry, fs_data)
 
     # The builder's home is always scrubbed, not only when asked (2026-11-22 audit: beta19's records
     # kept /home/<builder>/... where --scrub was not given).
@@ -357,6 +365,9 @@ def main():
         b.require(sha(byname['bin/recovery-ui'][2]) == ui_change['after'], 'Pinned UI changed during sanitization')
         build['ui_binary_sha256'] = ui_change['after']
         build['public_beta']['ui_overlay'] = ui_change
+    if fs_data is not None:
+        b.require(sha(byname[fs_entry][2]) == args.filesystem_sha256, 'Pinned filesystem backend changed during sanitization')
+        build['public_beta']['filesystem_backend_sha256'] = args.filesystem_sha256
     build_text = scrub_text(json.dumps(build, indent=2, sort_keys=True) + '\n')
     replace('etc/a22x-recovery/build.json', build_text.encode())
 
