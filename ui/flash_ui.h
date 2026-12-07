@@ -181,11 +181,11 @@ static void render_flash(App*a){
     /* Each partition with a tinted icon, as on the home page; the note follows the last row. */
     static const struct{const char*label;int glyph;unsigned int tone;}looks[]={{"boot",A_OS,0},{"dtbo",ICON_TUNE,3},{"vbmeta",ICON_LOCK,5},
         {"super",A_STORAGE,4},{"prism",ICON_PHONE,1},{"optics",ICON_PHONE,1},{"recovery",A_RESTORE,2}};
-    int y=244;bool inside=false;for(unsigned int n=0;n<a->flash_target_count;n++)inside=inside||a->flash_targets[n].logical;
+    int y=244;
     for(unsigned int n=0;n<a->flash_target_count;n++){
         FlashTarget*t=&a->flash_targets[n];if(t->logical)continue;
-        /* With logical partitions, super opens its own page: the whole image or one inside (2026-11-10). */
-        int action=inside&&!strcmp(t->label,"super")?A_FLASH_SUPER:A_FLASH_TARGET+(int)n,glyph=ICON_FLASH;unsigned int tone=0;Rect r={28,y,664,100};char size[64];human_bytes(t->bytes,size,sizeof(size));
+        /* A temporarily unavailable logical inventory still opens the partition chooser. */
+        int action=!strcmp(t->label,"super")?A_FLASH_SUPER:A_FLASH_TARGET+(int)n,glyph=ICON_FLASH;unsigned int tone=0;Rect r={28,y,664,100};char size[64];human_bytes(t->bytes,size,sizeof(size));
         for(size_t k=0;k<sizeof(looks)/sizeof(looks[0]);k++)if(!strncmp(t->label,looks[k].label,strlen(looks[k].label))){glyph=looks[k].glyph;tone=looks[k].tone;break;}
         surface(a,r,24,PANEL,action);
         gradient(a,(Rect){r.x+18,y+20,60,60},30,ui_theme->tile_fill[tone],ui_theme->tile_fill[tone]);icon(a,glyph,r.x+30,y+32,36,ui_theme->tile_ink[tone]);
@@ -203,6 +203,14 @@ static void render_flash(App*a){
 static void render_flash_super(App*a){
     heading(a,"super","The whole image, or one Android partition inside it.",true);
     int y=244;char size[64],line[160];
+    bool logical=false;
+    for(unsigned int n=0;n<a->flash_target_count;n++)logical|=a->flash_targets[n].logical;
+    if(!a->flash_known||!logical||a->flash_reason[0]){
+        const char*reason=a->job.pid?"Reading partitions...":(a->flash_reason[0]?a->flash_reason:"Partitions are unavailable.");
+        wrapped(a,40,y,640,1,MUTED,reason,3);y+=120;
+        button(a,(Rect){28,y,664,84},"Refresh inventory",A_REFRESH,ui_free(a),false,0);y+=108;
+        if(!a->flash_known)return;
+    }
     for(unsigned int n=0;n<a->flash_target_count;n++){
         FlashTarget*t=&a->flash_targets[n];if(!t->logical&&strcmp(t->label,"super"))continue;
         Rect r={28,y,664,112};surface(a,r,24,PANEL,A_FLASH_TARGET+(int)n);human_bytes(t->bytes,size,sizeof(size));
@@ -214,6 +222,7 @@ static void render_flash_super(App*a){
         ellipsis(a,122,y+60,380,0,MUTED,line);text(a,644-text_width(size,0),y+40,0,MUTED,size);icon(a,ICON_CHEVRON,646,y+39,30,MUTED);
         register_button(a,r,A_FLASH_TARGET+(int)n,ui_free(a),0);y+=124;
     }
+    if(!logical)return;
     char free_[64];human_bytes(a->flash_super_free,free_,sizeof(free_));snprintf(line,sizeof(line),T("Free in super: %s"),free_);text(a,40,y+10,0,MUTED,line);
     text_tile(a,y+60,0,MUTED,"Sparse or raw images. Each partition takes its image's size, as with fastboot: a larger one grows into the free space of super, a smaller one leaves the rest free.",5);
 }
@@ -347,8 +356,19 @@ static bool flash_action(App*a,int id){
         a->flash_from_updates=a->flash_after_targets=false;a->flash_after_label[0]=0;a->flash_known=false;screen(a,UPDATES);return true;}
     if(id==A_FLASH||(id==A_DONE&&a->result_return==FLASH)){a->flash_from_file=false;a->flash_from_updates=false;a->flash_after_targets=false;a->flash_after_label[0]=0;a->flash_restore=false;a->flash_pick=a->flash_review_valid=false;a->flash_known=false;a->flash_reason[0]=0;screen(a,FLASH);start_flash_job(a,J_FLASH_TARGETS);return true;}
     if(id==A_FLASH_SUPER&&a->screen==FLASH){screen(a,FLASH_SUPER);return true;}
+    if(id==A_REFRESH&&a->screen==FLASH_SUPER){
+        if(!a->job.pid){
+            a->flash_selected=-1;a->flash_known=false;a->flash_review_valid=false;
+            a->flash_reason[0]=0;start_flash_job(a,J_FLASH_TARGETS);a->dirty=true;
+        }
+        return true;
+    }
     if(id==A_BACK&&a->screen==FLASH_SUPER){screen(a,FLASH);return true;}
     if((a->screen==FLASH||a->screen==FLASH_SUPER)&&id>=A_FLASH_TARGET&&id<A_FLASH_TARGET+(int)a->flash_target_count){
+        const FlashTarget*t=&a->flash_targets[id-A_FLASH_TARGET];
+        if(a->screen==FLASH&&!strcmp(t->label,"super")){screen(a,FLASH_SUPER);return true;}
+        if(a->screen==FLASH&&t->logical)return true;
+        if(a->screen==FLASH_SUPER&&(!a->flash_known||(!t->logical&&strcmp(t->label,"super"))))return true;
         a->flash_selected=id-A_FLASH_TARGET;
         if(a->flash_from_file){flash_chosen(a);return true;}
         a->flash_pick=true;a->volume_scroll=0;a->fs_inventory_destination=FILE_VOLUMES;screen(a,FILE_VOLUMES);start_files_job(a,J_FS_INVENTORY);return true;

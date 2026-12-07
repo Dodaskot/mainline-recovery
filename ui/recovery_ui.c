@@ -12503,6 +12503,25 @@ static int test_torch(void){
 /* 2026-11-13: a long press selects, taps add and remove, select all, delete the selected; a full hold acts with the finger still down. */
 /* Files -> selected image -> partition -> review -> verified result is a distinct
  * origin from Install -> Flash. Responses below are fixtures, never a device write. */
+static int test_flash_super_inventory(void){
+    App*a=calloc(1,sizeof(*a));assert(a);initialize(a);a->preview=true;
+    screen(a,FLASH);a->flash_known=true;a->flash_selected=-1;a->flash_target_count=1;
+    copy(a->flash_targets[0].label,sizeof(a->flash_targets[0].label),"super");
+    copy(a->flash_reason,sizeof(a->flash_reason),"super is busy");
+    a->flash_from_file=true;copy(a->flash_origin_entry.name,sizeof(a->flash_origin_entry.name),"product.img");
+    render(a);assert(test_button(a,A_FLASH_SUPER)&&!test_button(a,A_FLASH_TARGET));
+    action_run(a,A_FLASH_SUPER);assert(a->screen==FLASH_SUPER&&a->flash_selected==-1&&!a->flash_review_valid);
+    render(a);assert(test_button(a,A_REFRESH)&&test_button(a,A_FLASH_TARGET));
+    action_run(a,A_REFRESH);assert(!a->flash_known&&a->flash_from_file&&a->screen==FLASH_SUPER);
+    action_run(a,A_FLASH_TARGET);assert(a->flash_selected==-1);
+    Json j;JsonToken tokens[80];
+    const char*inventory="{\"targets\":[{\"label\":\"super\"},{\"label\":\"super/product\",\"logical\":true}]}";
+    assert(json_parse(&j,inventory,tokens,80)>0);complete_flash_job(a,&j,J_FLASH_TARGETS,true);
+    assert(a->flash_known&&!strcmp(a->flash_origin_entry.name,"product.img"));
+    render(a);assert(test_button(a,A_FLASH_TARGET+1));
+    action_run(a,A_FLASH_TARGET+1);assert(!strcmp(flash_target_label(a),"super/product")&&!a->flash_review_valid);
+    free(a->pixels);free(a);return 1;
+}
 static int test_flash_file_return(void){
     App*a=calloc(1,sizeof(*a));assert(a);initialize(a);a->preview=true;
     a->volume_count=1;a->volume_index=0;a->volumes[0].mounted=true;
@@ -14092,7 +14111,7 @@ static int self_test(void){
     }
     theme_apply(a,0);tests++;
     ui_language=1;assert(strcmp(tr("Settings"),"Settings")&&!strcmp(tr("no such text"),"no such text"));raw_text(true);assert(!strcmp(tr("Settings"),"Settings"));raw_text(false);ui_language=0;assert(!strcmp(tr("Settings"),"Settings"));tests++;
-    tests+=test_player_sliders_follow_a_finger();tests+=test_player_told_the_output_chosen_before_it_ran();tests+=test_headphone_keys_play_and_pause();tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_glass_pacing();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
+    tests+=test_player_sliders_follow_a_finger();tests+=test_player_told_the_output_chosen_before_it_ran();tests+=test_headphone_keys_play_and_pause();tests+=test_hidden_poll();tests+=test_usb_cable_once();tests+=test_progress_pacing();tests+=test_flash_super_inventory();tests+=test_flash_file_return();tests+=test_linux_plan_guards();tests+=test_settings_reset();tests+=test_screenshot_keys();tests+=test_hw_keyboard();tests+=test_mouse();tests+=test_mouse_reports();tests+=test_flash_payload();tests+=test_status_sleep_and_amoled();tests+=test_busy_offer();tests+=test_android_log();tests+=test_updates_page();tests+=test_torch();tests+=test_web_activity();tests+=test_battery();tests+=test_reset_request();tests+=test_zip_queue();tests+=test_files_select();tests+=test_linux_data();tests+=test_switch_and_kinds();tests+=test_review_fixes();tests+=test_first_boot_progress();tests+=test_file_details();tests+=test_android_variants();tests+=test_gsi_keep_data();tests+=test_zip_root_app();tests+=test_linux_stages();tests+=test_nofbe_choice();tests+=test_system_live();tests+=test_display_without_blanking();tests+=test_media_parts();tests+=test_shell();tests+=test_web_overlays();tests+=test_recents_keep_browser();tests+=test_operation_exit();tests+=test_files_beside();tests+=test_web_float();tests+=test_shade_over_video();tests+=test_brightness_release();tests+=test_glass_pacing();tests+=test_home_groups_and_effects();tests+=test_photos();tests+=test_animation_choice();tests+=test_glass_settings();tests+=test_aero_and_photo_background();tests+=test_w7_windows();tests+=test_theme_pictures();free(a->pixels);free(a);printf("{\"ok\":true,\"ui_self_tests\":%d,\"device_io\":false}\n",tests);return 0;
 }
 static bool await_job(App*a){
     uint64_t deadline=milliseconds()+60000;
