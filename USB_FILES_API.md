@@ -115,6 +115,12 @@ Private service receipts and a bounded responder log remain in RAM.
 
 ## Packaging and verification
 
+When rebuilding the A22x #164 kernel, apply
+`kernel/patches/musb-gadget-zlp-pio.patch` to its kernel source before building
+`Image`. MUSB sends empty USB packets through the endpoint FIFO. Requests
+with a payload keep their existing DMA eligibility. The responder can then
+terminate a file transfer on a USB packet boundary using normal MTP framing.
+
 The overlay contains `/bin/umtprd`, `/bin/a22x-mtp-sandbox` and
 `/etc/a22x-recovery/usb-files-runtime.json` (schema `a22x.usb-files.runtime.v1`,
 `responder`/`sandbox` objects with exact path and SHA-256). Both binaries are

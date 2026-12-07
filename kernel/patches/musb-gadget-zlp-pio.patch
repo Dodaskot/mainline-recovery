@@ -1,0 +1,12 @@
+--- a/drivers/usb/musb/musb_gadget.c
++++ b/drivers/usb/musb/musb_gadget.c
+@@ -38,7 +38,8 @@
+ 
+ 	request->map_state = UN_MAPPED;
+ 
+-	if (!is_dma_capable() || !musb_ep->dma)
++	/* A zero-length packet uses the FIFO and has no payload to map. */
++	if (!request->request.length || !is_dma_capable() || !musb_ep->dma)
+ 		return;
+ 
+ 	/* Check if DMA engine can handle this request.
