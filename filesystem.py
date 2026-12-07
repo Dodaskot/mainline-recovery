@@ -269,17 +269,50 @@ def android_data_unencrypted(root):
     return checked >= 2
 
 
-def check_admitted(volume, external):
-    """The volumes a check may repair are the ones that may be formatted, unmounted."""
+def check_admitted(volume, external, *, repair=False):
+    """Admit only recognized, offline volumes."""
     if not external and volume.get('id') not in FORMAT_INTERNAL:
-        fail('CHECK_FORBIDDEN', 'Only removable storage, userdata and cache can be checked and repaired')
+        fail('CHECK_FORBIDDEN', 'Only removable storage, userdata and cache can be checked')
     if volume.get('mounted'):
         fail('VOLUME_MOUNTED', 'Unmount the volume before checking it')
+    if volume.get('reason_code') == 'PARTITION_HAS_BLOCK_HOLDERS' or volume.get('decrypt_state') == 'session_unmounted':
+        fail('VOLUME_MOUNTED_ELSEWHERE', 'The partition is already used by another block mapping')
     if volume.get('fs_type') not in CHECK_TYPES:
-        fail('UNSUPPORTED_FILESYSTEM', 'This recovery checks and repairs ext2, ext3, ext4, F2FS, FAT and exFAT')
-    if volume.get('fscrypt_feature') and volume.get('fs_type') == 'f2fs':
-        # Android's own data: Android checks it itself at every start, with the fsck made for it.
+        fail('UNSUPPORTED_FILESYSTEM', 'This recovery checks ext2, ext3, ext4, F2FS, FAT and exFAT')
+    if volume.get('fscrypt_feature') and (volume.get('id') == 'userdata' or volume.get('fs_type') == 'f2fs'):
         fail('CHECK_FORBIDDEN', "Android's encrypted data is checked by Android itself at its start")
+    if repair and volume.get('block_read_only'):
+        fail('READ_ONLY_FILESYSTEM', 'The volume is read-only')
+
+
+def run_fsck_readonly(path, fs_type, tools=None):
+    """Use only the filesystem checker’s documented no-write mode."""
+    tools = {'ext': E2FSCK, 'f2fs': FSCK_F2FS, 'vfat': FSCK_FAT, 'exfat': FSCK_EXFAT, **(tools or {})}
+    kind = 'ext' if fs_type in EXT_TYPES else fs_type
+    options = {'ext': ('-f', '-n'), 'f2fs': ('--dry-run', '-N'),
+               'vfat': ('-n',), 'exfat': ('-n',)}
+    if kind not in options:
+        fail('UNSUPPORTED_FILESYSTEM', 'This filesystem has no read-only check')
+    tool = tools[kind]
+    if not os.access(tool, os.X_OK):
+        fail('CHECK_UNAVAILABLE', 'This build of the recovery has no check for this filesystem', tool=tool)
+    try:
+        done = subprocess.run([tool, *options[kind], str(path)], stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                              errors='replace', timeout=600)
+    except subprocess.TimeoutExpired:
+        fail('CHECK_TIMEOUT', 'The read-only filesystem check timed out')
+    rc, output = done.returncode, done.stdout[-600:]
+    if rc == 0:
+        state = 'clean'
+    elif (4 <= rc < 8 and kind != 'vfat') or (rc == 1 and kind == 'f2fs'):
+        state = 'issues'
+    elif rc == 1 and kind == 'vfat':
+        # dosfstools also uses 1 when a check could not complete.
+        state = 'incomplete'
+    else:
+        fail('CHECK_FAILED', 'The filesystem could not be checked', exit_code=rc, output=output)
+    return {'result': state, 'exit_code': rc, 'output': output}
 
 
 def run_e2fsck(path, tool=E2FSCK):
@@ -876,14 +909,16 @@ class FixtureContext(BaseContext):
         return {'volume': self.volume(ident), 'checked': volume['fs_type'], 'result': 'unchanged', 'check': 'clean',
                 'bytes_before': 0, 'bytes_after': 0, 'output': ''}
 
-    def check(self, ident, confirmed=False, expected=None):
-        self.confirm(confirmed)
+    def check(self, ident, expected=None, *, repair=False, confirmed=False):
+        if repair:
+            self.confirm(confirmed)
         volume = self.volume(ident, expected)
-        check_admitted(volume, ident.startswith(('sdcard', 'usb-')))
-        state = self.state()
-        state[ident] = {**state.get(ident, {}), 'checked': volume['fs_type']}
-        atomic_state(self.state_path, state)
-        return {'volume': self.volume(ident), 'checked': volume['fs_type'], 'result': 'clean', 'exit_code': 0, 'output': ''}
+        check_admitted(volume, ident.startswith(('sdcard', 'usb-')), repair=repair)
+        if repair:
+            state = self.state()
+            state[ident] = {**state.get(ident, {}), 'checked': volume['fs_type']}
+            atomic_state(self.state_path, state)
+        return {'volume': volume, 'checked': volume['fs_type'], 'result': 'clean', 'exit_code': 0, 'output': ''}
 
     @staticmethod
     def kept(state, ident):
@@ -1452,16 +1487,25 @@ class DeviceContext(BaseContext):
         os.sync()
         return {'volume': self.volume(ident), 'checked': volume['fs_type'], **result}
 
-    def check(self, ident, confirmed=False, expected=None):
-        """Check and repair one unmounted ext2/3/4 volume, as TWRP's "Repair file system"."""
-        self.confirm(confirmed)
+    def check(self, ident, expected=None, *, repair=False, confirmed=False):
+        """Check an offline filesystem; repair requires an explicit confirmation."""
+        if repair:
+            self.confirm(confirmed)
         volume = self.volume(ident, expected)
-        check_admitted(volume, volume.get('external') is True)
+        check_admitted(volume, volume.get('external') is True, repair=repair)
         if any(m['devno'] == volume['device'] for m in all_namespace_mounts()) or block_claimed(volume['path']):
-            fail('VOLUME_MOUNTED_ELSEWHERE', 'The partition is mounted in another namespace')
-        result = run_fsck(volume['path'], volume['fs_type'])
-        os.sync()
-        return {'volume': self.volume(ident), 'checked': volume['fs_type'], **result}
+            fail('VOLUME_MOUNTED_ELSEWHERE', 'The partition is mounted or in use in another namespace')
+        volume = self.volume(ident, volume['volume_token'])
+        check_admitted(volume, volume.get('external') is True, repair=repair)
+        if repair:
+            result = run_fsck(volume['path'], volume['fs_type'])
+            os.sync()
+            volume = self.volume(ident)
+        else:
+            result = run_fsck_readonly(volume['path'], volume['fs_type'])
+            if result['result'] == 'clean' and volume.get('needs_recovery'):
+                result['result'] = 'incomplete'
+        return {'volume': volume, 'checked': volume['fs_type'], **result}
 
     def unmount(self, ident, expected=None):
         volume = self.volume(ident, expected)
@@ -2711,11 +2755,12 @@ def parser():
     authorize.add_argument('--android-user', type=int, default=0)
     revoke = commands.add_parser('format-cancel')
     revoke.add_argument('--format-authorization', required=True)
-    for name in ('check', 'resize', 'wipe'):
-        repair = commands.add_parser(name)
-        repair.add_argument('--volume', required=True)
-        repair.add_argument('--expected-volume-token')
-        repair.add_argument('--confirm', action='store_true')
+    for name in ('check', 'repair', 'resize', 'wipe'):
+        check = commands.add_parser(name)
+        check.add_argument('--volume', required=True)
+        check.add_argument('--expected-volume-token')
+        if name != 'check':
+            check.add_argument('--confirm', action='store_true')
     dalvik = commands.add_parser('wipe-dalvik')
     dalvik.add_argument('--volume', choices=('userdata',), required=True)
     dalvik.add_argument('--expected-volume-token', required=True)
@@ -2963,7 +3008,9 @@ def dispatch(context, args):
             return delete_many(context, v, args.path, everything, names, args.confirm, expected,
                                expected_selection=args.expected_selection_sha256)
         if action == 'check':
-            return context.check(v, args.confirm, expected)
+            return context.check(v, expected)
+        if action == 'repair':
+            return context.check(v, expected, repair=True, confirmed=args.confirm)
         if action == 'resize':
             return context.resize(v, args.confirm, expected)
         if action == 'list':

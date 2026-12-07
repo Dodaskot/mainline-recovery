@@ -51,7 +51,7 @@ def main():
     previews.mkdir(exist_ok=True)
     binary = os.environ.get("A22X_UI_BINARY", str(UI / "a22x-recovery-ui"))
     with tempfile.TemporaryDirectory(prefix="ui-files-fixtures-", dir=UI) as temp:
-        for operation in ("files-roundtrip", "files-stale-write", "files-large-read"):
+        for operation in ("files-roundtrip", "files-stale-write", "files-large-read", "files-repair-review", "files-check"):
             root = Path(temp) / operation
             data, work = fixture(root)
             original = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -83,6 +83,11 @@ def main():
                 assert (out / "один/всередині.txt").read_text(encoding="utf-8") == "x\n"
                 state = json.loads((root / ".filesystem-state.json").read_text())
                 assert not state["userdata"]["mounted"], state
+            if operation == "files-repair-review":
+                assert not (root / ".filesystem-state.json").exists(), "review or short hold changed storage state"
+            if operation == "files-check":
+                state = json.loads((root / ".filesystem-state.json").read_text())
+                assert state == {"userdata": {"checked": "ext4"}}, state
             reports.append({"workflow": operation, "exit": result.returncode,
                             "expected_rejection": expected_code != 0,
                             "other_files_unchanged": True, "text_stage_cleaned": True,

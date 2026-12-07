@@ -1205,23 +1205,83 @@ class BlockReadOnlyGuardTest(unittest.TestCase):
 class CheckRepairTest(FilesystemFixtureSupport):
     """TWRP's "Repair file system": e2fsck on an unmounted ext2/3/4 volume the helper may format."""
     def test_fixture_admission(self):
-        self.cli('check', '--volume', 'sdcard-p1', '--confirm', ok=False)  # mounted
+        self.assertEqual(self.cli('check', '--volume', 'sdcard-p1', ok=False)['error']['code'], 'VOLUME_MOUNTED')
         self.config['volumes'][1]['mounted'] = False
         self.config['volumes'].append({'id': 'usb-1', 'path': 'volumes/sd', 'fs_type': 'exfat', 'mounted': False, 'read_only': False})
         self.config['volumes'].append({'id': 'usb-2', 'path': 'volumes/sd', 'fs_type': 'vfat', 'mounted': False, 'read_only': False})
         self.config['volumes'].append({'id': 'system', 'path': 'volumes/data', 'fs_type': 'ext4', 'mounted': False, 'read_only': True})
         self.write_config()
-        self.assertEqual(self.cli('check', '--volume', 'sdcard-p1', ok=False)['error']['code'], 'CONFIRMATION_REQUIRED')
-        done = self.cli('check', '--volume', 'sdcard-p1', '--confirm')
+        self.assertEqual(self.cli('check', '--volume', 'sdcard-p1', '--confirm', ok=False)['error']['code'], 'INVALID_ARGUMENT')
+        self.assertEqual(self.cli('repair', '--volume', 'sdcard-p1', ok=False)['error']['code'], 'CONFIRMATION_REQUIRED')
+        self.assertEqual(self.cli('repair', '--volume', 'sdcard-p1', '--confirm',
+                                  '--expected-volume-token', '0' * 64, ok=False)['error']['code'], 'VOLUME_CHANGED')
+        done = self.cli('check', '--volume', 'sdcard-p1')
         self.assertEqual((done['checked'], done['result'], done['exit_code']), ('ext4', 'clean', 0))
-        # 2026-11-20: exFAT is checked too (fsck.exfat); an EROFS image never is.
-        self.assertEqual(self.cli('check', '--volume', 'usb-1', '--confirm')['checked'], 'exfat')
+        self.assertFalse((self.root / '.filesystem-state.json').exists())
+        self.assertEqual(self.cli('repair', '--volume', 'sdcard-p1', '--confirm')['checked'], 'ext4')
+        self.assertEqual(self.cli('check', '--volume', 'usb-1')['checked'], 'exfat')
         self.assert_error('UNSUPPORTED_FILESYSTEM', fs.check_admitted, {'id': 'usb-9', 'mounted': False, 'fs_type': 'btrfs'}, True)
-        self.assertEqual(self.cli('check', '--volume', 'system', '--confirm', ok=False)['error']['code'], 'CHECK_FORBIDDEN')
-        # 2026-11-13: F2FS and FAT are checked too; Android's encrypted F2FS is left to Android.
-        self.assertEqual(self.cli('check', '--volume', 'usb-2', '--confirm')['checked'], 'vfat')
+        self.assertEqual(self.cli('check', '--volume', 'system', ok=False)['error']['code'], 'CHECK_FORBIDDEN')
+        self.assertEqual(self.cli('check', '--volume', 'usb-2')['checked'], 'vfat')
         fs.check_admitted({'id': 'userdata', 'mounted': False, 'fs_type': 'f2fs', 'fscrypt_feature': False}, False)
-        self.assert_error('CHECK_FORBIDDEN', fs.check_admitted, {'id': 'userdata', 'mounted': False, 'fs_type': 'f2fs', 'fscrypt_feature': True}, False)
+        for fs_type in ('ext4', 'f2fs'):
+            self.assert_error('CHECK_FORBIDDEN', fs.check_admitted,
+                              {'id': 'userdata', 'mounted': False, 'fs_type': fs_type, 'fscrypt_feature': True}, False)
+
+    def test_current_and_claimed_devices_are_refused_before_any_tool_runs(self):
+        from unittest.mock import patch
+        context = fs.DeviceContext.__new__(fs.DeviceContext)
+        volume = {'id': 'sdcard-p1', 'path': '/synthetic-device', 'device': '8:5',
+                  'volume_token': 'a' * 64, 'external': True, 'mounted': False, 'fs_type': 'ext4'}
+        for extra, mounts, claimed, code in (
+            ({'mounted': True}, [], False, 'VOLUME_MOUNTED'),
+            ({'reason_code': 'PARTITION_HAS_BLOCK_HOLDERS'}, [], False, 'VOLUME_MOUNTED_ELSEWHERE'),
+            ({'decrypt_state': 'session_unmounted'}, [], False, 'VOLUME_MOUNTED_ELSEWHERE'),
+            ({}, [{'devno': '8:5', 'mountpoint': '/'}], False, 'VOLUME_MOUNTED_ELSEWHERE'),
+            ({}, [], True, 'VOLUME_MOUNTED_ELSEWHERE'),
+        ):
+            with self.subTest(extra=extra, mounts=mounts, claimed=claimed), \
+                    patch.object(context, 'volume', return_value=volume | extra), \
+                    patch.object(fs, 'all_namespace_mounts', return_value=mounts), \
+                    patch.object(fs, 'block_claimed', return_value=claimed), \
+                    patch.object(fs, 'run_fsck') as repair, patch.object(fs, 'run_fsck_readonly') as check:
+                self.assert_error(code, context.check, 'sdcard-p1')
+                with self.assertRaises(fs.FilesystemError) as error:
+                    context.check('sdcard-p1', repair=True, confirmed=True)
+                self.assertEqual(error.exception.code, code)
+                check.assert_not_called()
+                repair.assert_not_called()
+        with patch.object(context, 'volume', return_value=volume | {'needs_recovery': True}), \
+                patch.object(fs, 'all_namespace_mounts', return_value=[]), \
+                patch.object(fs, 'block_claimed', return_value=False), \
+                patch.object(fs, 'run_fsck_readonly', return_value={'result': 'clean'}):
+            self.assertEqual(context.check('sdcard-p1')['result'], 'incomplete')
+
+    def test_readonly_tools_leave_actual_filesystem_images_unchanged(self):
+        import hashlib
+        import shutil
+        import subprocess
+        filesystems = (
+            ('ext', 'ext4', 'mkfs.ext4', ('-q', '-F'), 'e2fsck', 16),
+            ('f2fs', 'f2fs', 'mkfs.f2fs', ('-q', '-f'), 'fsck.f2fs', 128),
+            ('vfat', 'vfat', 'mkfs.fat', (), 'fsck.fat', 16),
+            ('exfat', 'exfat', 'mkfs.exfat', (), 'fsck.exfat', 32),
+        )
+        for kind, fs_type, mkfs, options, checker, mib in filesystems:
+            with self.subTest(filesystem=fs_type):
+                tool = shutil.which(checker)
+                if not tool or not shutil.which(mkfs):
+                    self.skipTest(f'{mkfs} or {checker} is unavailable')
+                image = self.root / f'check-{fs_type}.img'
+                with image.open('wb') as stream:
+                    stream.truncate(mib << 20)
+                subprocess.run([mkfs, *options, image], check=True, capture_output=True)
+                with image.open('rb') as stream:
+                    before = hashlib.file_digest(stream, 'sha256').hexdigest()
+                result = fs.run_fsck_readonly(image, fs_type, {kind: tool})
+                self.assertEqual(result['result'], 'clean', result)
+                with image.open('rb') as stream:
+                    self.assertEqual(hashlib.file_digest(stream, 'sha256').hexdigest(), before)
 
     def test_f2fs_and_fat_tools_by_their_exit_codes(self):
         tools = {}
@@ -1254,7 +1314,7 @@ class CheckRepairTest(FilesystemFixtureSupport):
         self.assert_error('CHECK_ERRORS_LEFT', fs.run_fsck, '/dev/z', 'exfat', {'exfat': tools['left']})
 
     def test_mounted_volume_is_refused_with_its_reason(self):
-        result = self.cli('check', '--volume', 'userdata', '--confirm', ok=False)
+        result = self.cli('check', '--volume', 'userdata', ok=False)
         self.assertEqual(result['error']['code'], 'VOLUME_MOUNTED')
 
     def test_real_e2fsck_repairs_then_reports_clean_and_refuses_garbage(self):
@@ -1272,7 +1332,12 @@ class CheckRepairTest(FilesystemFixtureSupport):
         # A wrong link count on the root directory is an error e2fsck must repair.
         subprocess.run([debugfs, '-w', '-R', 'set_inode_field <2> links_count 7', str(image)], check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        before = image.read_bytes()
+        result = fs.run_fsck_readonly(image, 'ext4', {'ext': e2fsck})
+        self.assertEqual(result['result'], 'issues', result)
+        self.assertEqual(image.read_bytes(), before)
         repaired = fs.run_e2fsck(image, tool=e2fsck)
+        self.assertNotEqual(image.read_bytes(), before)
         self.assertEqual(repaired['result'], 'repaired', repaired)
         self.assertIn(repaired['exit_code'], (1, 2))
         self.assertEqual(fs.run_e2fsck(image, tool=e2fsck)['result'], 'clean')

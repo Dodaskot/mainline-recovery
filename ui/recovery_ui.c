@@ -147,7 +147,7 @@ enum Action { A_BACK=1,A_BACKUP,A_RESTORE,A_VERIFY,A_STORAGE,A_SYSTEM,A_POWER,A_
     A_TERMINAL=500,A_TERM_REFRESH,A_TERM_START,A_TERM_CLOSE,A_TERM_LIVE,A_TERM_TAB,A_TERM_ESCAPE,A_TERM_INTERRUPT,A_TERM_EOF,A_TERM_LEFT,A_TERM_UP,A_TERM_DOWN,A_TERM_RIGHT,
     A_SYSTEMS=600,A_SYS_REFRESH,A_SYS_FILES,A_SYS_IMPORT,A_SYS_USE_MANIFEST,A_SYS_CANCEL_PICK,A_SYS_PLAN_CONFIRM,A_SYS_PLAN_PREV,A_SYS_PLAN_NEXT,A_SYS_RESUME,A_SYS_ROLLBACK,A_SYS_RECOVER_CONFIRM,A_SYS_REMOVE,A_SYS_REMOVE_CONFIRM,A_SYS_SLOT=700,
     A_INSTALL=800,A_INSTALL_REFRESH,A_INSTALL_BOOT,A_INSTALL_STOCK,A_INSTALL_SOURCE,A_INSTALL_BACKUP,A_INSTALL_REVIEW,A_INSTALL_USE_SOURCE,A_INSTALL_CANCEL_PICK,A_INSTALL_PATH_PREV,A_INSTALL_PATH_NEXT,A_INSTALL_CONFIRM,A_INSTALL_FILES,A_INSTALL_RESULT_DONE,A_INSTALL_POWER,A_INSTALL_PENDING=900,
-    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_PHOTO,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_GLASS=5546,A_GLASS_RESET,A_GLASS_MOTION,A_GLASS_MIRROR,A_GLASS_DOWN=5550/*..5553*/,A_GLASS_UP=5554/*..5557*/,A_GLASS_STYLE=5558/*..5559*/,A_GLASS_GPU=5560/*..5559*/,A_W7_MIN=5560,A_W7_MAX,A_W7_CLOSE,A_W7_START,A_W7_TASK=5570/*..5573*/,A_W7_DESK=5575/*..5578*/,A_W7_MENU=5580/*..5596*/,A_W7_TRAY=5597,A_W7_SHOW_DESKTOP=5598,A_W7_COLOR=5660,A_W7_SWATCH=5661/*..5676*/,A_W7_INTENSITY=5677,A_W7_COLOR_SAVE,A_W7_COLOR_CANCEL,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_TERMINAL,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
+    A_FS_VOLUME_ITEM=1000,A_FS_ENTRY=2000,A_FS_ENTRY_MENU=2100,A_KB_KEY=3000,A_OS=5000,A_TIMEOUT=5010,A_SYS_DESKTOP=5020,A_SYS_ACCOUNT_KEEP=5030,A_SYS_ACCOUNT_NEW,A_SYS_SETUP_NEXT,A_SYS_FIELD_USER,A_SYS_FIELD_PASS,A_FLASH=5070,A_FS_FORMAT_EXT4=5040,A_FS_FORMAT_VFAT,A_FS_FORMAT_F2FS,A_FS_CHECK,A_FS_RESIZE,A_FS_FORMAT_EXFAT,A_FS_REPAIR,A_JOB_CANCEL=5050,A_JOB_KEEP,A_JOB_CANCEL_YES,A_LOCK_SET=5060,A_LOCK_CLEAR,A_FLASH_TARGET=5200,A_FLASH_CONFIRM=5220,A_FLASH_CANCEL_PICK,A_RESTORE_IMAGE,A_LANGUAGE,A_LANGUAGE_ITEM=5240,A_VIBRATION=5260,A_TZ_DOWN=5270,A_TZ_UP,A_THEME=5280,A_TERMINAL_THEME=5300,A_USB_EJECT=5330,A_ANIMATIONS=5340,A_ANIMATION_ITEM=5350,A_LOCK_MODE=5360,A_ACCESS_TOGGLE=5370,A_ACCESS_ALLOW,A_ACCESS_DENY,A_THEME_ITEM=5400,A_TERMINAL_THEME_ITEM=5440,A_THEME_ADD=5480,A_TERMINAL_ADD,A_THEME_USE,A_THEME_RESTORE,A_THEME_CANCEL_PICK,A_LOCK_KEYBOARD,A_THEME_PHOTO,A_THEME_REMOVE=5500,A_NAV_MODE=5520,A_NAV_BACK=5530,A_NAV_HOME,A_NAV_TERMINAL,A_MENU_CLOSE,A_EFFECTS=5540/*..5542*/,A_WEB_KEEP=5545,A_GLASS=5546,A_GLASS_RESET,A_GLASS_MOTION,A_GLASS_MIRROR,A_GLASS_DOWN=5550/*..5553*/,A_GLASS_UP=5554/*..5557*/,A_GLASS_STYLE=5558/*..5559*/,A_GLASS_GPU=5560/*..5559*/,A_W7_MIN=5560,A_W7_MAX,A_W7_CLOSE,A_W7_START,A_W7_TASK=5570/*..5573*/,A_W7_DESK=5575/*..5578*/,A_W7_MENU=5580/*..5596*/,A_W7_TRAY=5597,A_W7_SHOW_DESKTOP=5598,A_W7_COLOR=5660,A_W7_SWATCH=5661/*..5676*/,A_W7_INTENSITY=5677,A_W7_COLOR_SAVE,A_W7_COLOR_CANCEL,A_SYS_WIFI=5600,A_SYS_WIFI_CLEAR,A_SYS_SCRIPT,A_SYS_SCRIPT_CLEAR,A_SYS_USE_SCRIPT,A_SYS_FIELD_SSID,A_SYS_FIELD_WIFI_PASS,A_SYS_APP=5880,A_SYS_MOUNT=5640,A_SYS_MOUNT_RO,A_SYS_MOUNT_RW,A_SYS_MOUNT_CANCEL,A_SYS_DONE_RESTART=5650,A_SYS_DONE_SYSTEMS,A_SYS_DONE_HOME,ICON_LINUX=5100,A_QS_WIFI=9500,A_QS_BT,A_QS_TORCH,A_QS_SOUND,A_QS_TERMINAL,A_QS_GEAR,A_QS_BRIGHTNESS,A_QS_TORCH_BAR,A_QS_VOLUME,A_QS_MEDIA_PREV,A_QS_MEDIA_PLAY,A_QS_MEDIA_NEXT,A_QS_MEDIA_OPEN,A_QS_MEDIA_SEEK,A_QS_JOB,A_QS_BROWSER,A_QS_OUTPUT,A_PLAYER=9540,A_PL_TAB=9541/*..9542*/,A_PL_PLAY=9543,A_PL_PREV,A_PL_NEXT,A_PL_SHUFFLE,A_PL_REPEAT,A_PL_SEEK,A_PL_VOLUME,A_PL_OUTPUT,A_PL_ADD,A_PL_FULL,A_PL_EXIT_FULL,A_PL_SHOW_CONTROLS,A_PL_CLOSE_PIP,A_PL_OUT_CLOSE,A_PL_OUT_ITEM=9560/*..9584*/,A_FS_PLAY=9590,A_FS_ENQUEUE=9591,A_TAB=9610/*..9613*/,A_JOB_OPEN=9620,A_JOB_COLLAPSE,A_JOB_DETAILS,A_HOME_SYSTEM=9630/*..9635*/,A_HOME_TOOL=9640/*..9659*/,A_BLUETOOTH=9700,A_BT_TOGGLE,A_BT_SCAN,A_BT_CONNECT,A_BT_FORGET,A_BT_SHEET_CLOSE,A_BT_PAIR_YES,A_BT_PAIR_NO,A_BT_DEVICE=9710/*..9733*/,A_BT_DISCONNECT=9740/*..9763*/,A_PL_ITEM=10000/*..10095*/,A_PL_REMOVE=10100/*..10195*/,A_PH_ITEM=10200/*..10295*/,A_PH_REMOVE=10300/*..10395*/,
     A_PH_BACK=10400,A_PH_PREV,A_PH_NEXT,A_PH_ROTATE,A_PH_ZOOM,A_PH_INFO,A_PH_SLIDE,A_PH_QUEUE,A_PH_FULL,A_PH_TAB,A_PH_VIEW,A_PH_TAP,A_PH_BACKGROUND,
     ICON_BLUETOOTH=9800,ICON_GEAR,ICON_SUN,ICON_SPEAKER,ICON_MUTE,ICON_PLAY,ICON_PAUSE,ICON_PREV,ICON_NEXT,ICON_MUSIC,ICON_VIDEO,ICON_HEADPHONES,ICON_KEYBOARD_BT,ICON_MOUSE,ICON_EARBUDS,ICON_SPEAKER_BOX,ICON_SHUFFLE,ICON_REPEAT,ICON_EXPAND,ICON_CLOSE,ICON_QUEUE,ICON_PHONE_BT,ICON_PHONE,ICON_FLASH,ICON_CHEVRON,ICON_BACK,ICON_TUNE,ICON_LANGUAGE,ICON_VIBRATE,ICON_DISPLAY,ICON_CLOCK,ICON_LOCK,ICON_THEME,ICON_USB,ICON_KEYBOARD,ICON_ERASE,ICON_TRASH,ICON_NAV,ICON_WIFI,ICON_BROWSER,ICON_TORCH,ICON_OVERVIEW,ICON_CHECK,ICON_CPU,ICON_RAM,ICON_THERMO,ICON_LEAF,ICON_SHIELD,ICON_INFO,ICON_ANDROID,ICON_IMAGE,ICON_ROTATE,ICON_ZOOM,
     /* a theme may draw these as icons of their own (aero_ui.h); drawn otherwise as the icon each stands in for */
@@ -189,7 +189,7 @@ _Static_assert(A_ROOT<A_CATALOG_CATEGORY,"the Android actions numbered on from A
 _Static_assert(A_ROOT_PREPARE<A_LD_PREV+100,"actions numbered after A_LD_PREV");
 enum JobKind { J_NONE,J_INVENTORY,J_LIST,J_BACKUP_PLAN,J_RESTORE_PLAN,J_BACKUP,J_VERIFY,J_RESTORE,J_STORAGE_INVENTORY,J_MOUNT,J_UMOUNT,
     J_FS_INVENTORY,J_FS_MOUNT,J_FS_UNMOUNT,J_FS_LIST,J_FS_READ,J_FS_WRITE,J_FS_MKDIR,J_FS_RENAME,J_FS_COPY,J_FS_DELETE,
-    J_FS_STAT,J_FS_CHMOD,J_FS_CHOWN,J_FS_RESOLVE,J_FS_COPY_TREE,J_FS_FORMAT,J_FS_CHECK,J_FS_RESIZE,J_TOOLS_STATUS,J_TOOLS_EXPORT,J_DISPLAY_STATUS,J_DISPLAY_SET,J_WIPE_PLAN,J_WIPE,J_USB_STATUS,J_USB_START,J_USB_STOP,
+    J_FS_STAT,J_FS_CHMOD,J_FS_CHOWN,J_FS_RESOLVE,J_FS_COPY_TREE,J_FS_FORMAT,J_FS_CHECK,J_FS_REPAIR,J_FS_RESIZE,J_TOOLS_STATUS,J_TOOLS_EXPORT,J_DISPLAY_STATUS,J_DISPLAY_SET,J_WIPE_PLAN,J_WIPE,J_USB_STATUS,J_USB_START,J_USB_STOP,
     J_TERM_STATUS,J_TERM_START,J_TERM_READ,J_TERM_WRITE,J_TERM_RESIZE,J_TERM_STOP,J_SYS_STATUS,J_SYS_IMPORT_PLAN,J_SYS_SWITCH_PLAN,J_SYS_IMPORT,J_SYS_SWITCH,J_SYS_RECOVER,J_SYS_REMOVE,
     J_INSTALL_STATUS,J_INSTALL_BOOT_PLAN,J_INSTALL_STOCK_PLAN,J_INSTALL_RESUME_PLAN,J_INSTALL_EXECUTE,J_FLASH_TARGETS,J_FLASH_CHECK,J_FLASH_WRITE,J_FLASH_MEMBERS,J_FLASH_STAGE,J_USB_SYNC,J_USB_BACKUP,J_USB_EJECT,J_SYS_ACCOUNT_USER,J_SYS_ACCOUNT_PASS,J_SYS_WIFI_SSID,J_SYS_WIFI_PASS,J_LOCK_ENTER,J_LOCK_SET,J_LOCK_OLD,J_LOCK_CONFIRM,J_LOCK_ACCESS,J_SYSINFO,J_THEME_IMPORT,J_THEME_REMOVE,J_THEME_RESTORE,
     J_WIFI_STATUS,J_WIFI_SCAN,J_WIFI_CONNECT,J_WIFI_DISCONNECT,J_WIFI_FORGET,J_WIFI_SSID,J_WIFI_PASS,J_CATALOG,J_CATALOG_CHECK,J_PKG_SEARCH,J_PKG_QUERY,J_ID_LIST,J_ID_BACKUP,J_ID_BACKUPS,J_ID_RESTORE,J_ID_DELETE,J_CHARGER,J_IMAGES,J_IMAGES_DOWNLOAD,J_IMAGES_DELETE,J_APLAN_SHOW,J_APLAN_PREPARE,J_APLAN_FORGET,J_WIPE_CACHE,J_WIPE_DALVIK,J_SAMSUNG_INSPECT,J_SAMSUNG_INSTALL,J_ANDROID_RESET,J_STOCK_BOOT,J_SAMSUNG_UNPACK,J_ROOT_LIST,J_ROOT_INSTALL,J_ROOT_PREPARE,J_ZIP_INSPECT,J_ZIP_RUN,J_BACKUP_RENAME,J_BACKUP_DELETE,J_CARD_LIST,J_CARD_APPLY,
@@ -5156,7 +5156,7 @@ static void reset_browser(App*a){a->fs_select=a->fs_select_all=false;a->fs_sel_c
 static const char*files_operation_title(int kind){
     switch(kind){case J_FS_MOUNT:return "Enable writes";case J_FS_WRITE:return "Save text";case J_FS_MKDIR:return "New folder";
     case J_FS_RENAME:return "Rename";case J_FS_COPY:return "Copy file";case J_FS_COPY_TREE:return "Copy folder";
-    case J_FS_CHMOD:return "Permissions";case J_FS_CHOWN:return "Owner and group";case J_FS_DELETE:return "Delete";case J_FS_DELETE_MANY:return "Delete selected";case J_ARCHIVE_PACK:return "Archive";case J_ARCHIVE_UNPACK:return "Extract here";case J_FS_CHECK:return "Check and repair";case J_FS_RESIZE:return "Grow to fill";default:return "File operation";}
+    case J_FS_CHMOD:return "Permissions";case J_FS_CHOWN:return "Owner and group";case J_FS_DELETE:return "Delete";case J_FS_DELETE_MANY:return "Delete selected";case J_ARCHIVE_PACK:return "Archive";case J_ARCHIVE_UNPACK:return "Extract here";case J_FS_CHECK:return "Check filesystem";case J_FS_REPAIR:return "Repair filesystem";case J_FS_RESIZE:return "Grow to fill";default:return "File operation";}
 }
 /* PATH in WIDTH: as it is, or its end after "…" (the folder one is in matters more than where it starts). */
 static void path_tail(const char*path,int width,char*out,size_t size){
@@ -5338,13 +5338,13 @@ static void render_file_volume(App*a){
         }else{
             button(a,(Rect){28,1000,664,80},"Mount read-only",A_FS_MOUNT_RO,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&can_mount,true,0);
             button(a,(Rect){28,1092,664,76},"Mount with write access",A_FS_MOUNT_RW,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&can_rw,false,0);
-            /* Like the file system repair and resize in TWRP: e2fsck and resize2fs for ext2/3/4; since
-               2026-11-13 fsck.f2fs and fsck.fat check and repair F2FS and FAT (not Android's encrypted data). */
             bool ext=!strcmp(v->fs_type,"ext4")||!strcmp(v->fs_type,"ext3")||!strcmp(v->fs_type,"ext2");int y=1180;
-            bool checked=ext||!strcmp(v->fs_type,"vfat")||!strcmp(v->fs_type,"exfat")||(!strcmp(v->fs_type,"f2fs")&&v->write_supported);
-            button(a,(Rect){28,y,664,76},checked?"Hold: check and repair":"Check and repair: not for this filesystem",A_FS_CHECK,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested)&&checked,false,checked?2000:0);y+=88;
-            if(ext){button(a,(Rect){28,y,664,76},"Hold: grow to fill the partition",A_FS_RESIZE,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested),false,2000);y+=88;}
+            bool checkable=(ext||!strcmp(v->fs_type,"vfat")||!strcmp(v->fs_type,"exfat")||!strcmp(v->fs_type,"f2fs"))
+                &&!v->decrypt_supported&&v->mountable;
             bool free_fs=!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested;
+            button(a,(Rect){28,y,320,76},"Check (read-only)",A_FS_CHECK,free_fs&&checkable,true,0);
+            button(a,(Rect){372,y,320,76},"Review repair",A_FS_REPAIR,free_fs&&checkable&&v->write_supported,false,0);y+=88;
+            if(ext){button(a,(Rect){28,y,664,76},"Hold: grow to fill the partition",A_FS_RESIZE,(!a->job.pid&&!a->android_format_cancel_grant[0]&&!a->android_cancel_requested),false,2000);y+=88;}
             if(external_volume(v)){
                 /* A card or a stick in any filesystem the recovery makes (2026-11-20, the owner): a hold on one erases it. */
                 format_choices(a,y,76,free_fs,4000);
@@ -6049,7 +6049,9 @@ static bool backup_password_sent(const App*a){return a->backup_password[0]&&a->b
 static void render_file_confirmation(App*a){
     FileRequest*q=&a->fs_pending;if(q->kind==J_FS_FORMAT&&!strcmp(q->volume,"userdata")){render_android_format_confirmation(a);return;}heading(a,files_operation_title(q->kind),"Review the exact target before continuing.",true);
     rounded(a,(Rect){28,240,664,420},24,PANEL);text(a,52,264,0,ORANGE,"VOLUME");raw_text(true);wrapped(a,52,306,606,1,TEXT,q->volume,2);raw_text(false);
-    text(a,52,394,0,ORANGE,q->kind==J_FS_MOUNT?"ACCESS":"PATH");confirmation_path(a,52,436,606,q->kind==J_FS_MOUNT?tr("Read and write"):q->path,a->fs_confirm_page,7);
+    bool repair=q->kind==J_FS_REPAIR;
+    text(a,52,394,0,ORANGE,repair?"FILESYSTEM":(q->kind==J_FS_MOUNT?"ACCESS":"PATH"));
+    confirmation_path(a,52,436,606,repair?q->mode:(q->kind==J_FS_MOUNT?tr("Read and write"):q->path),a->fs_confirm_page,7);
     if(q->kind==J_FS_RENAME||q->kind==J_FS_COPY||q->kind==J_FS_COPY_TREE){text(a,40,712,0,ORANGE,"DESTINATION");confirmation_path(a,40,754,640,q->destination,a->fs_confirm_page,6);if(q->kind==J_FS_COPY||q->kind==J_FS_COPY_TREE){raw_text(true);ellipsis(a,40,936,640,0,MUTED,q->destination_volume);raw_text(false);}}
     if(q->kind==J_FS_CHMOD){text(a,40,712,0,ORANGE,"NEW MODE / OCTAL");text(a,40,766,2,TEXT,q->mode);}
     if(q->kind==J_FS_CHOWN){char owner[96];snprintf(owner,sizeof(owner),T("UID %s  /  GID %s"),q->uid,q->gid);text(a,40,712,0,ORANGE,"NEW OWNER");text(a,40,766,1,TEXT,owner);}
@@ -6079,15 +6081,16 @@ static void render_file_confirmation(App*a){
         q->kind==J_ARCHIVE_UNPACK?"Extracts into a new folder beside the archive, named after it. Nothing outside that folder is written.":
         q->kind==J_FS_DELETE_MANY?"Deletes the selected files, and the selected folders with everything in them. There is no undo.":
         q->kind==J_FS_DELETE?"This deletes the selected file or empty folder. There is no undo.":
+        repair?"Repair writes to this filesystem. Damaged files may be lost. Back up anything readable before proceeding.":
         (q->kind==J_FS_WRITE?(q->create?"Create this text file. An existing file will not be overwritten.":"Replace this file only if its contents still match the version you opened."):
         (q->kind==J_FS_MOUNT?"Write access allows changes on this volume. Nothing is formatted.":
         (q->kind==J_FS_CHMOD||q->kind==J_FS_CHOWN?"Change only this exact entry if it still matches the version you inspected. This action is not recursive.":"The destination must be a new name. Existing files will not be replaced.")));
-    if(q->kind!=J_ARCHIVE_PACK||confirmation_pages(q)<=1)wrapped(a,40,q->kind==J_ARCHIVE_PACK?1210:1050,640,q->kind==J_ARCHIVE_PACK?0:1,q->kind==J_FS_DELETE||q->kind==J_FS_DELETE_MANY?RED:(sealed?ORANGE:MUTED),note,q->kind==J_ARCHIVE_PACK?3:4);
+    if(q->kind!=J_ARCHIVE_PACK||confirmation_pages(q)<=1)wrapped(a,40,q->kind==J_ARCHIVE_PACK?1210:1050,640,q->kind==J_ARCHIVE_PACK?0:1,q->kind==J_FS_DELETE||q->kind==J_FS_DELETE_MANY||repair?RED:(sealed?ORANGE:MUTED),note,q->kind==J_ARCHIVE_PACK?3:4);
     unsigned int pages=confirmation_pages(q);
     if(pages>1){char label[48];snprintf(label,sizeof(label),T("Path %u / %u"),a->fs_confirm_page+1,pages);button(a,(Rect){28,1224,180,64},"Previous",A_FS_CONFIRM_PREV,a->fs_confirm_page>0,false,0);centered(a,(Rect){224,1224,272,64},0,MUTED,label);button(a,(Rect){512,1224,180,64},"Next",A_FS_CONFIRM_NEXT,a->fs_confirm_page+1<pages,false,0);}
     bool erase=q->kind==J_FS_DELETE||q->kind==J_FS_DELETE_MANY;
     bool android_write=q->kind==J_FS_MOUNT&&!strcmp(q->volume,"userdata")&&current_volume(a)&&!current_volume(a)->mounted&&current_volume(a)->credential_required;
-    const char*confirm=android_write?(T("Confirm write access")):(erase?"Hold 1 second to delete":"Hold 1 second to confirm");
+    const char*confirm=repair?"Hold 2 seconds to repair":android_write?(T("Confirm write access")):(erase?"Hold 1 second to delete":"Hold 1 second to confirm");
     bool measured=q->kind!=J_FS_DELETE_MANY||a->fs_delete_known;
     button(a,(Rect){28,1330+foot_drop(a),664,108},confirm,A_FS_CONFIRM,ui_free(a)&&measured&&a->fs_confirm_page+1>=pages,true,android_write?0:(erase?3000:2000));
 }
@@ -6539,7 +6542,7 @@ static const char*job_name(int kind){
     if(kind>J_USB_EJECT)return "";
     const char*n[]={"","inventory","list","backup-plan","restore-plan","backup","verify","restore","inventory","mount","umount",
         "files-inventory","files-mount","files-unmount","files-list","files-read","files-write","files-mkdir","files-rename","files-copy","files-delete",
-        "files-stat","files-chmod","files-chown","files-resolve","files-copy-tree","files-format","files-check","files-resize","diagnostic-status","diagnostic-export","display-status","display-set","wipe-plan","wipe","usb-status","usb-start","usb-stop",
+        "files-stat","files-chmod","files-chown","files-resolve","files-copy-tree","files-format","files-check","files-repair","files-resize","diagnostic-status","diagnostic-export","display-status","display-set","wipe-plan","wipe","usb-status","usb-start","usb-stop",
         "terminal-status","terminal-start","terminal-read","terminal-write","terminal-resize","terminal-stop","systems-status","systems-import-plan","systems-switch-plan","systems-import","systems-switch","systems-recover","systems-remove",
         "install-status","install-boot-plan","install-stock-plan","install-resume-plan","install-execute","flash-targets","flash-check","flash-write","flash-members","flash-payload-stage","usb-sync","usb-backup","usb-eject"};
     _Static_assert(sizeof(n)/sizeof(n[0])==J_USB_EJECT+1,"native job names must match JobKind");
@@ -6700,7 +6703,7 @@ static const char*filesystem_verb(int kind){
     if(kind==J_ANDROID_FORMAT_CANCEL)return "format-cancel";
     if(kind==J_ANDROID_PREPARE)return "prepare-android";
     if(kind==J_ANDROID_CANCEL)return "cancel-android-unlock";
-    const char*verbs[]={"inventory","mount","unmount","list","read","write","mkdir","rename","copy","delete","stat","chmod","chown","resolve","copy-tree","format","check","resize"};
+    const char*verbs[]={"inventory","mount","unmount","list","read","write","mkdir","rename","copy","delete","stat","chmod","chown","resolve","copy-tree","format","check","repair","resize"};
     if(kind==J_FS_DELETE_MANY)return "delete-many";
     if(kind==J_FS_DELETE_PREVIEW)return "preview-delete";
     if(kind==J_ARCHIVE_PACK)return "pack";
@@ -6805,7 +6808,7 @@ static bool start_files_request(App*a,const FileRequest*request){
         if(a->android_fd>=64){FileVolume*v=current_volume(a);if(!v){close(a->android_fd);a->android_fd=0;return false;}snprintf(android_fd_arg,sizeof(android_fd_arg),"%d",a->android_fd);snprintf(android_user_arg,sizeof(android_user_arg),"%u",v->android_user_id);args[n++]="--android-user";args[n++]=android_user_arg;args[n++]="--credential-fd";args[n++]=android_fd_arg;}}
 
     else if(q.kind==J_FS_FORMAT){args[n++]="--fs";args[n++]=q.mode;if(q.authorization[0]){args[n++]="--format-authorization";args[n++]=q.authorization;}args[n++]="--confirm";}
-    else if(q.kind==J_FS_CHECK||q.kind==J_FS_RESIZE)args[n++]="--confirm";
+    else if(q.kind==J_FS_REPAIR||q.kind==J_FS_RESIZE)args[n++]="--confirm";
     else if(q.kind==J_FS_DELETE_MANY||q.kind==J_FS_DELETE_PREVIEW){
         args[n++]="--path";args[n++]=q.path;args[n++]="--selection-file";args[n++]=q.text_file;
         if(q.kind==J_FS_DELETE_MANY){
@@ -6818,7 +6821,7 @@ static bool start_files_request(App*a,const FileRequest*request){
         args[n++]="--destination-volume";args[n++]=q.destination_volume;args[n++]="--expected-destination-volume-token";args[n++]=q.destination_token;
         args[n++]="--destination";args[n++]=q.destination;args[n++]="--confirm";backup_password_args(a,args,&n,true);}
     else if(q.kind==J_ARCHIVE_UNPACK){args[n++]="--path";args[n++]=q.path;args[n++]="--confirm";backup_password_args(a,args,&n,false);}
-    else if(q.kind>=J_FS_LIST){
+    else if(q.kind>=J_FS_LIST&&q.kind<=J_FS_COPY_TREE){
         args[n++]="--path";args[n++]=q.path;
         if(q.kind==J_FS_LIST){
             args[n++]="--offset";args[n++]=offset;args[n++]="--limit";args[n++]=limit;
@@ -7160,7 +7163,7 @@ static bool parse_file_text(App*a,const Json*j){
 static enum Screen file_error_return(int kind){
     if(kind==J_FS_WRITE)return FILE_EDIT;
     if(kind==J_FS_INVENTORY)return FILE_VOLUMES;
-    if(kind==J_ANDROID_FORMAT_AUTH||kind==J_ANDROID_FORMAT_CANCEL||kind==J_ANDROID_PREPARE||kind==J_ANDROID_CANCEL||kind==J_FS_MOUNT||kind==J_FS_UNMOUNT||kind==J_FS_FORMAT||kind==J_FS_CHECK||kind==J_FS_RESIZE)return FILE_VOLUME;
+    if(kind==J_ANDROID_FORMAT_AUTH||kind==J_ANDROID_FORMAT_CANCEL||kind==J_ANDROID_PREPARE||kind==J_ANDROID_CANCEL||kind==J_FS_MOUNT||kind==J_FS_UNMOUNT||kind==J_FS_FORMAT||kind==J_FS_CHECK||kind==J_FS_REPAIR||kind==J_FS_RESIZE)return FILE_VOLUME;
     if(kind==J_FS_LIST||kind==J_FS_DELETE_PREVIEW||kind==J_FS_DELETE_MANY)return FILE_BROWSER;
     if(kind==J_FS_READ)return FILE_BROWSER;
     if(kind==J_FS_MKDIR||kind==J_FS_RENAME||kind==J_FS_COPY||kind==J_FS_COPY_TREE||kind==J_FS_CHMOD||kind==J_FS_CHOWN)return FILE_PROMPT;
@@ -7359,9 +7362,15 @@ static int complete_files_job(App*a,const Json*j,int kind){
         if(!strcmp(a->fs_request.volume,"userdata"))android_format_finish(a);
         /* 2026-11-08: without the refresh the progress page stayed after a finished format. */
         copy(a->fs_status,sizeof(a->fs_status),"Formatted");if(a->fs_inventory_destination!=WIPE_VOLUME)a->fs_inventory_destination=FILE_VOLUME;reset_browser(a);return J_FS_INVENTORY;
-    }else if(kind==J_FS_CHECK){
+    }else if(kind==J_FS_CHECK||kind==J_FS_REPAIR){
         char result[16];jstring(j,0,"result",result,sizeof(result));
-        copy(a->fs_status,sizeof(a->fs_status),!strcmp(result,"repaired")?"Check: errors repaired":"Check: no errors found");
+        const char*status=NULL;
+        if(!strcmp(result,"clean"))status="Check: no errors found";
+        else if(kind==J_FS_REPAIR&&!strcmp(result,"repaired"))status="Check: errors repaired";
+        else if(kind==J_FS_CHECK&&!strcmp(result,"issues"))status="Check: errors found";
+        else if(kind==J_FS_CHECK&&!strcmp(result,"incomplete"))status="Check did not complete";
+        if(!status){files_problem(a,"INVALID_CHECK_RESULT","The filesystem checker did not report a recognized result.",FILE_VOLUME);return J_NONE;}
+        copy(a->fs_status,sizeof(a->fs_status),status);
         a->fs_inventory_destination=FILE_VOLUME;reset_browser(a);return J_FS_INVENTORY;
     }else if(kind==J_FS_RESIZE){
         char result[16],size[32];jstring(j,0,"result",result,sizeof(result));human_bytes(json_uint(j,json_get(j,0,"bytes_after"),0),size,sizeof(size));
@@ -8517,6 +8526,11 @@ static bool files_action(App*a,int id){
     case A_FS_UNMOUNT:start_files_job(a,J_FS_UNMOUNT);return true;
     case A_FS_FORMAT_EXT4:case A_FS_FORMAT_VFAT:case A_FS_FORMAT_F2FS:case A_FS_FORMAT_EXFAT:{FileRequest q=file_request(a,J_FS_FORMAT);copy(q.mode,sizeof(q.mode),format_name(id));if(!strcmp(q.volume,"userdata"))android_format_start(a,q.mode,false,FILE_VOLUME);else start_files_request(a,&q);return true;}
     case A_FS_CHECK:case A_FS_RESIZE:{FileRequest q=file_request(a,id==A_FS_CHECK?J_FS_CHECK:J_FS_RESIZE);start_files_request(a,&q);return true;}
+    case A_FS_REPAIR:{
+        FileVolume*v=current_volume(a);if(!v||v->mounted||!v->write_supported)return true;
+        FileRequest q=file_request(a,J_FS_REPAIR);copy(q.mode,sizeof(q.mode),v->fs_type);
+        confirm_file_request(a,q,FILE_VOLUME);return true;}
+
     case A_FS_UP:if(strcmp(a->fs_path,"/")&&(!a->fs_open_root[0]||strcmp(a->fs_path,a->fs_open_root))){parent_path(a->fs_path);reset_browser(a);start_files_job(a,J_FS_LIST);}return true;
     case A_FS_REFRESH:a->fs_inventory_destination=a->screen==FILE_BROWSER?FILE_BROWSER:(a->screen==FILE_VOLUME?FILE_VOLUME:FILE_VOLUMES);start_files_job(a,J_FS_INVENTORY);return true;
     case A_FS_READ:open_selected_file(a);return true;
@@ -12778,9 +12792,13 @@ static int test_switch_and_kinds(void){
      a->repository_count=0;a->repository_base=0;a->storage_known=false;screen(a,HOME);}
     /* A card or a stick is erased as exFAT, FAT32, ext4 or F2FS; a cache only as ext4 or F2FS. */
     {FileVolume*v=&a->volumes[0];memset(v,0,sizeof(*v));a->volume_count=1;a->volume_index=0;
-     copy(v->id,sizeof(v->id),"sdcard-p2");copy(v->token,sizeof(v->token),"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");copy(v->fs_type,sizeof(v->fs_type),"exfat");v->mountable=true;
+     copy(v->id,sizeof(v->id),"sdcard-p2");copy(v->token,sizeof(v->token),"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");copy(v->fs_type,sizeof(v->fs_type),"exfat");v->mountable=v->write_supported=true;
      copy(a->volume_id,sizeof(a->volume_id),v->id);a->screen=FILE_VOLUME;render(a);
      assert(test_button(a,A_FS_FORMAT_EXFAT)&&test_button(a,A_FS_FORMAT_F2FS)&&test_button(a,A_FS_FORMAT_VFAT)&&test_button(a,A_FS_FORMAT_EXT4)&&test_button(a,A_FS_CHECK)->enabled);
+     assert(test_button(a,A_FS_REPAIR)&&test_button(a,A_FS_REPAIR)->enabled&&test_button(a,A_FS_CHECK)->hold_ms==0);
+     v->mounted=true;render(a);assert(!test_button(a,A_FS_CHECK)&&!test_button(a,A_FS_REPAIR));
+     v->mounted=false;v->write_supported=false;render(a);
+     assert(test_button(a,A_FS_CHECK)->enabled&&!test_button(a,A_FS_REPAIR)->enabled);
      assert(!strcmp(format_name(A_FS_FORMAT_EXFAT),"exfat")&&!strcmp(format_name(A_FS_FORMAT_VFAT),"vfat"));
      a->volume_count=0;a->volume_index=-1;a->volume_id[0]=0;screen(a,HOME);}
     /* Mounting at start (2026-11-20, the owner and a tester): Settings opens its page; the groups
@@ -14164,6 +14182,18 @@ static bool workflow_files(App*a,const char*what){
     a->fs_inventory_destination=FILE_VOLUMES;FS_CHECK(start_files_job(a,J_FS_INVENTORY)&&await_job(a)&&a->successful);
     int userdata=-1;for(int n=0;n<a->volume_count;n++)if(!strcmp(a->volumes[n].id,"userdata"))userdata=n;FS_CHECK(userdata>=0);
     FS_CHECK(test_press(a,A_FS_VOLUME_ITEM+userdata,50));FS_CHECK(a->screen==FILE_VOLUME);
+    if(!strcmp(what,"files-check")||!strcmp(what,"files-repair-review")){
+        FS_CHECK(test_press(a,A_FS_CHECK,50)&&await_job(a)&&a->successful&&a->screen==FILE_VOLUME);
+        FS_CHECK(!strcmp(a->fs_status,"Check: no errors found"));
+        FS_CHECK(test_press(a,A_FS_REPAIR,50)&&a->screen==FILE_CONFIRM&&!a->job.pid
+                 &&a->fs_pending.kind==J_FS_REPAIR&&!strcmp(a->fs_pending.volume,"userdata"));
+        FS_CHECK(test_press(a,A_FS_CONFIRM,999)&&a->screen==FILE_CONFIRM&&!a->job.pid);
+        if(!strcmp(what,"files-repair-review"))return true;
+        FS_CHECK(test_press(a,A_BACK,50)&&a->screen==FILE_VOLUME&&!a->job.pid);
+        FS_CHECK(test_press(a,A_FS_REPAIR,50)&&a->screen==FILE_CONFIRM&&!a->job.pid);
+        FS_CHECK(test_press(a,A_FS_CONFIRM,2000)&&await_job(a)&&a->successful&&a->screen==FILE_VOLUME);
+        return true;
+    }
     FS_CHECK(test_press(a,A_FS_MOUNT_RO,50)&&await_job(a)&&a->successful&&a->screen==FILE_BROWSER);
     FS_CHECK(!files_writable(a)&&!test_press(a,A_FS_NEW_FILE,50)&&!test_press(a,A_FS_MKDIR,50));
     if(!strcmp(what,"files-fling-60")||!strcmp(what,"files-fling-90")){
@@ -14476,7 +14506,7 @@ static void sample_system(App*a){
     a->sys_summary_count=4;for(unsigned int n=0;n<4;n++){SysRow*r=&a->sys_summary[n];copy(r->label,sizeof(r->label),summary[n].label);copy(r->value,sizeof(r->value),summary[n].value);copy(r->unit,sizeof(r->unit),summary[n].unit);}
 }
 static void usage(FILE*f){fputs("A22x native recovery UI\n  --device | --fixture-root DIR\n  --repository DIR (repeat up to 6) --backend FILE --python FILE\n  --workdir PRIVATE_DIR --fb /dev/fb0 --input /dev/input/eventN\n  --storage-helper FILE (device mode; Python helper inventory|mount|umount)\n  --filesystem-helper FILE (mount/browser/editor backend)\n  --management-helper FILE (USB SSH status and diagnostic export)\n  --display-helper FILE (reported panel refresh status and 60/90 Hz selection)\n  --usb-files-helper FILE (explicit mounted-volume MTP sharing)\n  --terminal-helper FILE (explicit local PTY shell)\n  --distro-helper FILE (reviewed ARM64 bundle install and system switch)\n  --install-helper FILE (reviewed BOOT / fixed stock image installer)\n  --profile-render (log aggregate kinetic frame costs)\n  --allow-power-actions (exit 200=system, 201=off, 202=recovery, 203=Download)\n  --preview home|backup|plan|device-restore|restore|storage|system|files|file-browser|file-editor|file-confirm|file-locked|file-info|file-symlink|file-permissions|power|download-confirm|tools|tools-export|display|display-unavailable|file-scroll|volume-scroll|editor-scroll|text-scroll|linux-prepare|linux-plan|linux-space-blocked|linux-wipe|linux-restore|usb-files|usb-active|usb-unavailable|terminal|terminal-unicode|terminal-scroll|terminal-ready|terminal-close|systems|systems-scroll|systems-unmounted|systems-pending|systems-import|systems-switch|systems-resume|systems-manifest\n  --press ACTION (with --preview: that control's action held down)\n"
-        "  --light AZIMUTH[,HEIGHT[,POWER]] (with --preview: where the glass's light stands, degrees; as the phone's turn would put it)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n",f);}
+        "  --light AZIMUTH[,HEIGHT[,POWER]] (with --preview: where the glass's light stands, degrees; as the phone's turn would put it)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-check|files-repair-review|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n",f);}
 int main(int argc,char**argv){
     App*a=calloc(1,sizeof(*a));if(!a)return 1;initialize(a);bool benchmark=false,benchmark_motion=false;int preview_press=0;const char*gpu_helper=NULL,*gpu_libs=NULL,*preview_light=NULL;const char*preview_name=NULL,*render_path=NULL,*workflow_name=NULL,*boot_theme=NULL,*splash_pictures=NULL;
     for(int n=1;n<argc;n++){
