@@ -186,8 +186,7 @@
     <string name="file_sha_note">SHA-256 %1$s: compárelo con el SHA256SUMS de la versión.</string>
     <string name="file_boot_warning">Esta imagen se escribe en BOOT: el teléfono arrancará lo que contiene, no el Android que tiene ahora.</string>
     <string name="file_not_image">Este archivo no es una imagen de recovery ni de boot.</string>
-    <string name="file_not_a22x_recovery">Esta imagen de recovery no tiene el formato del A22x, así que no se escribe.</string>
-    <string name="file_boot_unusual">Su cabecera difiere del formato habitual de boot del A22x: escríbala solo si sabe que arranca en este teléfono.</string>
+    <string name="file_not_a22x">No se pudo identificar esta imagen de arranque o recuperación como compatible con el Galaxy A22 5G.</string>
     <string name="file_other_partition">Esta imagen es para otra partición distinta de recovery o boot.</string>
     <string name="file_wrong_size">Esta imagen no tiene el tamaño de la partición de este teléfono.</string>
     <string name="file_damaged">Los datos de arranque verificado de esta imagen están dañados.</string>

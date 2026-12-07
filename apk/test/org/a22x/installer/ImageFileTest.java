@@ -36,8 +36,33 @@ public final class ImageFileTest {
         System.arraycopy(command, 0, data, 64, command.length);
         int end = PAGE + aligned(KERNEL) + aligned(RAMDISK);
         h.putInt(1632, recovery ? DTBO : 0).putLong(1636, recovery ? end + dtboShift : 0).putInt(1644, 1660);
-        h.putInt(1648, DTB).putLong(1652, 0x47c80000L);
+        tree(data, "Samsung Galaxy A22 5G (SM-A226B)", "samsung,a22x\0mediatek,mt6833");
         return data;
+    }
+
+    private static void tree(byte[] data, String model, String compatible) {
+        ByteBuffer h = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
+        int start = PAGE + aligned(h.getInt(8)) + aligned(h.getInt(16)) + aligned(h.getInt(1632));
+        ByteBuffer f = ByteBuffer.allocate(DTB);
+        f.position(56);
+        f.putInt(1).putInt(0); // root BEGIN_NODE and padded empty name
+        property(f, model, 0);
+        property(f, compatible, 6);
+        f.putInt(2).putInt(9); // END_NODE, FDT_END
+        int strings = f.position();
+        f.put("model\0compatible\0".getBytes(StandardCharsets.US_ASCII));
+        int end = f.position();
+        f.position(0);
+        f.putInt(0xd00dfeed).putInt(end).putInt(56).putInt(strings)
+                .putInt(40).putInt(17).putInt(16).putInt(0).putInt(end - strings).putInt(strings - 56);
+        System.arraycopy(f.array(), 0, data, start, end);
+        h.putInt(1648, end).putLong(1652, 0x47c80000L);
+    }
+
+    private static void property(ByteBuffer f, String value, int name) {
+        byte[] raw = (value + "\0").getBytes(StandardCharsets.US_ASCII);
+        f.putInt(3).putInt(raw.length).putInt(name).put(raw);
+        f.position((f.position() + 3) & ~3);
     }
 
     /** avbtool's footer at the end of DATA, with one hash descriptor naming PARTITION. */
@@ -70,8 +95,7 @@ public final class ImageFileTest {
 
     private static String inspect(File file) throws IOException {
         try (RandomAccessFile image = new RandomAccessFile(file, "r")) {
-            ImageFile.Result r = ImageFile.inspect(image);
-            return r.target + (r.unusual ? " unusual" : "");
+            return ImageFile.inspect(image);
         } catch (ImageFile.Problem problem) {
             return "problem:" + problem.code;
         }
@@ -86,15 +110,25 @@ public final class ImageFileTest {
         check(inspect(dir, "ra.img", footer(image(r, true, board, 0), "recovery", -1)).equals("recovery"), "a recovery image with AVB");
         check(inspect(dir, "rb.img", footer(image(r, true, board, 0), "boot", -1)).equals("problem:" + ImageFile.OTHER_PARTITION),
                 "a recovery image whose AVB names boot");
-        check(inspect(dir, "rx.img", image(r, true, "OTHERBOARD", 0)).equals("problem:" + ImageFile.NOT_A22X_RECOVERY),
+        check(inspect(dir, "rx.img", image(r, true, "OTHERBOARD", 0)).equals("problem:" + ImageFile.NOT_A22X_IMAGE),
                 "a recovery image of another board");
-        check(inspect(dir, "rs.img", image(r, true, board, PAGE)).equals("problem:" + ImageFile.NOT_A22X_RECOVERY),
+        check(inspect(dir, "rs.img", image(r, true, board, PAGE)).equals("problem:" + ImageFile.NOT_A22X_IMAGE),
                 "a recovery DTBO not right after the ramdisk");
         check(inspect(dir, "b.img", image(20 << 20, false, board, 0)).equals("boot"), "a raw boot image without AVB, smaller than BOOT");
         check(inspect(dir, "ba.img", footer(image(b, false, board, 0), "boot", -1)).equals("boot"), "a boot image with AVB");
         byte[] v0 = image(20 << 20, false, board, 0);
         ByteBuffer.wrap(v0).order(ByteOrder.LITTLE_ENDIAN).putInt(40, 0);
-        check(inspect(dir, "b0.img", v0).equals("boot unusual"), "a boot image of another header version");
+        check(inspect(dir, "b0.img", v0).equals("problem:" + ImageFile.NOT_A22X_IMAGE), "unqualified header version");
+        byte[] foreign = image(20 << 20, false, "OTHERBOARD", 0);
+        tree(foreign, "MT6833", "mediatek,MT6833");
+        check(inspect(dir, "bf.img", foreign).equals("problem:" + ImageFile.NOT_A22X_IMAGE), "same SoC, foreign board");
+        byte[] foreignDtb = image(20 << 20, false, board, 0);
+        tree(foreignDtb, "Another Samsung model", "samsung,another-phone\0mediatek,mt6833");
+        check(inspect(dir, "fd.img", footer(foreignDtb, "boot", -1)).equals("problem:" + ImageFile.NOT_A22X_IMAGE),
+                "A22x header and boot AVB label cannot override the foreign DT");
+        byte[] stock = image(20 << 20, false, board, 0);
+        tree(stock, "MT6833", "mediatek,MT6833");
+        check(inspect(dir, "stock.img", stock).equals("boot"), "Samsung stock DT and exact A22x board");
         check(inspect(dir, "big.img", image(36 << 20, false, board, 0)).equals("problem:" + ImageFile.WRONG_SIZE), "larger than BOOT");
         byte[] other = image(20 << 20, false, board, 0);
         other[0] = 'V';

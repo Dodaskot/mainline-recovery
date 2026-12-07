@@ -186,8 +186,7 @@
     <string name="file_sha_note">SHA-256 %1$s: порівняйте з SHA256SUMS випуску.</string>
     <string name="file_boot_warning">Цей образ записується в BOOT: телефон запускатиме те, що в ньому, а не теперішній Android.</string>
     <string name="file_not_image">Цей файл не є образом recovery чи boot.</string>
-    <string name="file_not_a22x_recovery">Цей образ recovery не має будови A22x, тому його не записано.</string>
-    <string name="file_boot_unusual">Його заголовок відрізняється від звичайної будови boot A22x: записуйте, лише якщо знаєте, що він запускається на цьому телефоні.</string>
+    <string name="file_not_a22x">Не вдалося підтвердити, що цей образ завантаження або відновлення призначено для Galaxy A22 5G.</string>
     <string name="file_other_partition">Цей образ призначено для іншого розділу, не recovery і не boot.</string>
     <string name="file_wrong_size">Розмір цього образу не дорівнює розміру розділу цього телефона.</string>
     <string name="file_damaged">Дані перевіреного завантаження цього образу пошкоджені.</string>

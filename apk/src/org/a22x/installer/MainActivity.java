@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
     private File chosenFile;
     private String chosenName, chosenTarget, chosenSha, chosenProblem;
     private long chosenSize;
-    private boolean withFile, readingFile, chosenUnusual;
+    private boolean withFile, readingFile;
     private AppUpdate.Release latestApp;
     private boolean appChecked, appChecking;
     // The date of the home page, as the recovery's heading shows it. No clock: Android's own
@@ -898,8 +898,11 @@ public class MainActivity extends Activity {
         if (chosenFile != null && !readingFile) button(content, getString(R.string.file_choose_other), false, this::pickImage);
         if (withFile && fileReady) {
             content.addView(label(getString(R.string.file_sha_note, chosenSha), 13f, p.muted, false));
-            if ("boot".equals(chosenTarget)) content.addView(label(getString(R.string.file_boot_warning), 13.5f, p.red, true));
-            if (chosenUnusual) content.addView(label(getString(R.string.file_boot_unusual), 13.5f, p.red, false));
+            if ("boot".equals(chosenTarget)) {
+                TextView warning = label(getString(R.string.file_boot_warning), 13.5f, p.red, true);
+                warning.setPadding(0, 0, 0, dp(6));
+                content.addView(warning);
+            }
         }
         if (!compat.compatible) content.addView(label(getString(R.string.not_this_phone), 13.5f, p.red, true));
         TextView note = label(getString(R.string.confirm_backup, BACKUPS), 13, p.muted, false);
@@ -912,7 +915,22 @@ public class MainActivity extends Activity {
             final File ownFile = withFile && fileReady ? chosenFile : null;
             final String fileTarget = chosenTarget, fileSha = chosenSha;
             final long fileSize = chosenSize;
+            final String fileName = chosenName;
             Runnable perform = () -> background(() -> {
+                if (ownFile != null) {
+                    try (RandomAccessFile staged = new RandomAccessFile(ownFile, "r")) {
+                        if (staged.length() != fileSize || !fileTarget.equals(ImageFile.inspect(staged))) {
+                            say(getString(R.string.file_damaged));
+                            return;
+                        }
+                    } catch (ImageFile.Problem e) {
+                        say(fileProblem(e.code));
+                        return;
+                    } catch (java.io.IOException e) {
+                        say(getString(R.string.file_damaged));
+                        return;
+                    }
+                }
                 for (Payload.Image item : chosen) {
                     say(getString(R.string.working) + " " + item.label);
                     try {
@@ -946,10 +964,14 @@ public class MainActivity extends Activity {
                 }
                 say(getString(R.string.done_flash, fileTarget, saved));
             });
-            // a recovery is asked about first, the app's own or one from a file (its name and SHA-256)
-            if (withRecovery || (ownFile != null && "recovery".equals(fileTarget))) {
-                String what = withRecovery ? getString(R.string.confirm_recovery, recovery.version)
-                        : getString(R.string.confirm_recovery, chosenName + "\nSHA-256 " + fileSha.substring(0, 16) + "…");
+            if (withRecovery || ownFile != null) {
+                String what = withRecovery ? getString(R.string.confirm_recovery, recovery.version) : "";
+                if (ownFile != null) {
+                    if (!what.isEmpty()) what += "\n\n";
+                    what += getString(R.string.option_file_chosen, fileName, fileTarget, mib(fileSize))
+                            + "\n" + getString(R.string.file_sha_note, fileSha);
+                    if ("boot".equals(fileTarget)) what += "\n\n" + getString(R.string.file_boot_warning);
+                }
                 new AlertDialog.Builder(this)
                         .setTitle(R.string.confirm_title)
                         .setMessage(what + "\n\n" + getString(R.string.confirm_backup, BACKUPS))
@@ -987,7 +1009,6 @@ public class MainActivity extends Activity {
             final String name = displayName(uri);
             File file = new File(getFilesDir(), "chosen.img");
             String sha = null, target = null, problem = null;
-            boolean unusual = false;
             long size = 0;
             try {
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -1007,9 +1028,7 @@ public class MainActivity extends Activity {
                 for (byte b : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", b & 0xff));
                 sha = hex.toString();
                 try (RandomAccessFile image = new RandomAccessFile(file, "r")) {
-                    ImageFile.Result found = ImageFile.inspect(image);
-                    target = found.target;
-                    unusual = found.unusual;
+                    target = ImageFile.inspect(image);
                 }
             } catch (ImageFile.Problem e) {
                 problem = fileProblem(e.code);
@@ -1021,7 +1040,6 @@ public class MainActivity extends Activity {
                 file.delete();
             }
             final String shaFound = sha, targetFound = target, problemFound = problem;
-            final boolean unusualFound = unusual;
             final long sizeFound = size;
             runOnUiThread(() -> {
                 chosenFile = file;
@@ -1030,7 +1048,6 @@ public class MainActivity extends Activity {
                 chosenTarget = targetFound;
                 chosenProblem = problemFound;
                 chosenSize = sizeFound;
-                chosenUnusual = unusualFound;
                 readingFile = false;
                 withFile = problemFound == null;
                 if (withFile && "recovery".equals(targetFound)) withRecovery = false;
@@ -1042,7 +1059,7 @@ public class MainActivity extends Activity {
     private String fileProblem(String code) {
         switch (code) {
             case ImageFile.NOT_BOOT_IMAGE: return getString(R.string.file_not_image);
-            case ImageFile.NOT_A22X_RECOVERY: return getString(R.string.file_not_a22x_recovery);
+            case ImageFile.NOT_A22X_IMAGE: return getString(R.string.file_not_a22x);
             case ImageFile.OTHER_PARTITION: return getString(R.string.file_other_partition);
             case ImageFile.WRONG_SIZE: return getString(R.string.file_wrong_size);
             default: return getString(R.string.file_damaged);
@@ -1077,6 +1094,9 @@ public class MainActivity extends Activity {
     }
 
     private static String mib(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1 << 20) return String.format(Locale.ROOT, "%d KiB", (bytes + 1023) >> 10);
+        if (bytes % (1 << 20) != 0 && bytes < 10L << 20) return String.format(Locale.ROOT, "%.1f MiB", bytes / 1048576.0);
         return String.format(Locale.ROOT, "%d MiB", bytes >> 20);
     }
 
