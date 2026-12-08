@@ -484,10 +484,13 @@ Changes only this entry. No recursive mode changes.
 Changes only this entry. The kernel may clear setuid, setgid or file capabilities when ownership changes.
 Charging
 Charging screen
+Check (read-only)
 Check and repair
 Check and repair: not for this filesystem
 Check backup integrity
 Check data preservation
+Check did not complete
+Check filesystem
 Check for updates
 Check if it suits this phone
 Check it before you rely on it.
@@ -495,6 +498,7 @@ Check it, or write it back to the phone.
 Check that the device shows the same code
 Check the current data state
 Check TWRP / OrangeFox backup
+Check: errors found
 Check: errors repaired
 Check: no errors found
 checked against the catalog
@@ -1024,6 +1028,7 @@ Hold 1 second: restore Android
 Hold 2 seconds to format
 Hold 2 seconds to install
 Hold 2 seconds to install stock
+Hold 2 seconds to repair
 Hold 2 seconds to update
 Hold 2 seconds: erase and partition
 Hold 2 seconds: erase data, install root
@@ -1510,6 +1515,7 @@ Only BOOT is kept
 Only cache is wiped this way. Erase other volumes in Files
 Only files of these kinds: 
 Only media with 512-byte sectors are partitioned here
+Only removable storage, userdata and cache can be checked
 Only systemd distributions are supported by the current device adapter
 Only the name changes: its files stay as they are.
 Only this choice is saved. The unlocked session ends when recovery restarts.
@@ -1797,6 +1803,8 @@ Removed themes are back
 Rename
 Rename the backup
 Renamed
+Repair filesystem
+Repair writes to this filesystem. Damaged files may be lost. Back up anything readable before proceeding.
 Repeat the password
 Replace this file only if its contents still match the version you opened.
 Required kernel, firmware or device adapter file differs
@@ -1855,6 +1863,7 @@ Review installation
 Review its current journal before doing anything else. New installations are blocked.
 Review module change
 Review offline plan
+Review repair
 Review restore
 Review Resume
 Review Rollback
@@ -2292,6 +2301,7 @@ The file is on cache:
 The file name does not name the firmware version; BOOT is still checked for this phone
 The file on storage has not been changed.
 The file type could not be recognized
+The filesystem checker did not report a recognized result.
 The filesystem could not be checked
 The filesystem could not be created
 The filesystem could not be resized
@@ -2440,7 +2450,9 @@ The partition does not match the backup after writing
 The partition does not match the backup after writing. Restore it again
 The partition does not match the image after writing
 The partition grows from %s to %s inside super.
+The partition is already used by another block mapping
 The partition is in use
+The partition is mounted or in use in another namespace
 The partition is mounted. Unmount it in Files before writing
 The partition is not on the internal eMMC
 The partition is not the one that was written
@@ -2495,6 +2507,7 @@ The private RAM work directory is unavailable.
 The protection of this data could not be verified. Formatting is blocked.
 The ramdisk does not unpack to its end: the image is damaged or incomplete
 The ramdisk does not unpack: the image is damaged or incomplete
+The read-only filesystem check timed out
 The recovery settings are damaged. The password cannot be checked, so the recovery stays locked.
 The recovery settings could not be read. The password cannot be checked, so the recovery stays locked.
 The recovery's own folder stays
@@ -2576,6 +2589,7 @@ The vendor's fstab is changed to ask for no encryption: anyone holding the phone
 the video window
 The volume changed while this page was open. Refreshing its current state. Review it before trying again.
 The volume has too little free space for the backup
+The volume is read-only
 The volume ran out of space while the archive was written
 THE WAY BACK
 The way back: this system's own image, checked first
@@ -2632,6 +2646,7 @@ This BOOT already has another root: flash the stock BOOT back first (Remove root
 This BOOT already has another root: remove it first.
 This build has no GPU renderer
 This build of the recovery has no APatch
+This build of the recovery has no check for this filesystem
 This can pass: storage may be busy for a moment. Try again.
 This card is no longer attached
 This compression is not supported
@@ -2664,6 +2679,7 @@ This file is not a ZIP or a tar
 This file is not an A22x recovery image
 This file is not an Android boot image
 This filesystem has no qualified POSIX permissions interface
+This filesystem has no read-only check
 This filesystem is not offered for files
 This firmware cannot be installed
 This firmware has no BOOT for this phone
@@ -2711,6 +2727,7 @@ This plan expired. Return and review it again.
 This recovery and the Linux BOOT
 This recovery and the Linux BOOT, from the internet.
 This recovery checks and repairs ext2, ext3 and ext4 only
+This recovery checks ext2, ext3, ext4, F2FS, FAT and exFAT
 This recovery does not know every choice of the plan.
 This recovery has no Wi-Fi driver.
 This recovery has no zstd to pack or unpack the archive

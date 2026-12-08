@@ -1461,6 +1461,9 @@ msgstr "Wird geladen"
 msgid "Charging screen"
 msgstr "Ladebildschirm"
 
+msgid "Check (read-only)"
+msgstr "Nur prüfen"
+
 msgid "Check and repair"
 msgstr "Prüfen und reparieren"
 
@@ -1472,6 +1475,12 @@ msgstr "Sicherung auf Fehler prüfen"
 
 msgid "Check data preservation"
 msgstr "Datenerhalt prüfen"
+
+msgid "Check did not complete"
+msgstr "Prüfung nicht abgeschlossen"
+
+msgid "Check filesystem"
+msgstr "Dateisystem prüfen"
 
 msgid "Check for updates"
 msgstr "Nach Updates suchen"
@@ -1493,6 +1502,9 @@ msgstr "Aktuellen Datenzustand prüfen"
 
 msgid "Check TWRP / OrangeFox backup"
 msgstr "TWRP- / OrangeFox-Sicherung prüfen"
+
+msgid "Check: errors found"
+msgstr "Prüfung: Fehler gefunden"
 
 msgid "Check: errors repaired"
 msgstr "Prüfung: Fehler behoben"
@@ -3081,6 +3093,9 @@ msgstr "2 Sekunden halten zum Installieren"
 msgid "Hold 2 seconds to install stock"
 msgstr "2 Sekunden halten: Stock installieren"
 
+msgid "Hold 2 seconds to repair"
+msgstr "Zum Reparieren 2 s halten"
+
 msgid "Hold 2 seconds to update"
 msgstr "2 Sekunden halten zum Aktualisieren"
 
@@ -4539,6 +4554,9 @@ msgstr "Nur Dateien dieser Arten: "
 msgid "Only media with 512-byte sectors are partitioned here"
 msgstr "Hier werden nur Medien mit 512-Byte-Sektoren partitioniert"
 
+msgid "Only removable storage, userdata and cache can be checked"
+msgstr "Nur Wechseldatenträger, userdata und cache können geprüft werden"
+
 msgid "Only systemd distributions are supported by the current device adapter"
 msgstr "Der aktuelle Geräteadapter unterstützt nur Distributionen mit systemd"
 
@@ -5400,6 +5418,12 @@ msgstr "Sicherung umbenennen"
 msgid "Renamed"
 msgstr "Umbenannt"
 
+msgid "Repair filesystem"
+msgstr "Dateisystem reparieren"
+
+msgid "Repair writes to this filesystem. Damaged files may be lost. Back up anything readable before proceeding."
+msgstr "Die Reparatur ändert das Dateisystem. Beschädigte Dateien können verloren gehen. Sichern Sie zuerst alle lesbaren Daten."
+
 msgid "Repeat the password"
 msgstr "Passwort wiederholen"
 
@@ -5573,6 +5597,9 @@ msgstr "Moduländerung prüfen"
 
 msgid "Review offline plan"
 msgstr "Offline-Plan prüfen"
+
+msgid "Review repair"
+msgstr "Reparatur ansehen"
 
 msgid "Review restore"
 msgstr "Wiederherstellung prüfen"
@@ -6885,6 +6912,9 @@ msgstr "Die Datei im Speicher wurde nicht geändert."
 msgid "The file type could not be recognized"
 msgstr "Der Dateityp wurde nicht erkannt"
 
+msgid "The filesystem checker did not report a recognized result."
+msgstr "Die Dateisystemprüfung lieferte ein unbekanntes Ergebnis."
+
 msgid "The filesystem could not be checked"
 msgstr "Das Dateisystem konnte nicht geprüft werden"
 
@@ -7329,8 +7359,14 @@ msgstr "Die Partition stimmt nach dem Schreiben nicht mit dem Image überein"
 msgid "The partition grows from %s to %s inside super."
 msgstr "Die Partition wächst in super von %s auf %s."
 
+msgid "The partition is already used by another block mapping"
+msgstr "Die Partition wird bereits von einer anderen Blockgerätezuordnung verwendet"
+
 msgid "The partition is in use"
 msgstr "Die Partition wird verwendet"
+
+msgid "The partition is mounted or in use in another namespace"
+msgstr "Die Partition ist eingehängt oder wird in einem anderen Namensraum verwendet"
 
 msgid "The partition is mounted. Unmount it in Files before writing"
 msgstr "Die Partition ist eingehängt. Hängen Sie sie vor dem Schreiben unter Dateien aus"
@@ -7493,6 +7529,9 @@ msgstr "Die Ramdisk lässt sich nicht bis zum Ende entpacken: Das Image ist besc
 
 msgid "The ramdisk does not unpack: the image is damaged or incomplete"
 msgstr "Die Ramdisk lässt sich nicht entpacken: Das Image ist beschädigt oder unvollständig"
+
+msgid "The read-only filesystem check timed out"
+msgstr "Die Zeit für die schreibgeschützte Dateisystemprüfung ist abgelaufen"
 
 msgid "The recovery settings are damaged. The password cannot be checked, so the recovery stays locked."
 msgstr "Die Recovery-Einstellungen sind beschädigt. Das Passwort kann nicht geprüft werden, daher bleibt Recovery gesperrt."
@@ -7737,6 +7776,9 @@ msgstr "Das Volume wurde geändert, während diese Seite geöffnet war. Der aktu
 msgid "The volume has too little free space for the backup"
 msgstr "Der Datenträger hat zu wenig freien Platz für die Sicherung"
 
+msgid "The volume is read-only"
+msgstr "Das Volume ist schreibgeschützt"
+
 msgid "The volume ran out of space while the archive was written"
 msgstr "Dem Datenträger ging beim Schreiben des Archivs der Platz aus"
 
@@ -7905,6 +7947,9 @@ msgstr "Dieser Build hat keinen GPU-Renderer"
 msgid "This build of the recovery has no APatch"
 msgstr "Dieser Build des Recovery enthält kein APatch"
 
+msgid "This build of the recovery has no check for this filesystem"
+msgstr "Diesem Recovery fehlt das Prüfprogramm für dieses Dateisystem"
+
 msgid "This can pass: storage may be busy for a moment. Try again."
 msgstr "Das kann vorübergehen: der Speicher ist vielleicht kurz belegt. Erneut versuchen."
 
@@ -8000,6 +8045,9 @@ msgstr "Diese Datei ist kein Android-Boot-Image"
 
 msgid "This filesystem has no qualified POSIX permissions interface"
 msgstr "Dieses Dateisystem hat keine geprüfte POSIX-Rechteschnittstelle"
+
+msgid "This filesystem has no read-only check"
+msgstr "Dieses Dateisystem unterstützt keine schreibgeschützte Prüfung"
 
 msgid "This filesystem is not offered for files"
 msgstr "Dieses Dateisystem wird für Dateien nicht angeboten"
@@ -8141,6 +8189,9 @@ msgstr "Dieses Recovery und der Linux-BOOT aus dem Internet."
 
 msgid "This recovery checks and repairs ext2, ext3 and ext4 only"
 msgstr "Dieses Recovery prüft und repariert nur ext2, ext3 und ext4"
+
+msgid "This recovery checks ext2, ext3, ext4, F2FS, FAT and exFAT"
+msgstr "Dieses Recovery prüft ext2, ext3, ext4, F2FS, FAT und exFAT"
 
 msgid "This recovery does not know every choice of the plan."
 msgstr "Dieses Recovery kennt nicht jede Auswahl des Plans."

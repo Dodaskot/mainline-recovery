@@ -27,6 +27,15 @@ BACKEND_TEXT = {# media_service.py: why the player and Bluetooth did not start (
                 'Not enough free memory for the player and Bluetooth',
                 # filesystem.py: why a file's permissions cannot be changed on exFAT or FAT (2026-11-27, on the phone).
                 'This filesystem has no qualified POSIX permissions interface',
+                # filesystem.py: checking an unmounted volume and reviewing repairs.
+                'Only removable storage, userdata and cache can be checked',
+                'The partition is already used by another block mapping',
+                'This recovery checks ext2, ext3, ext4, F2FS, FAT and exFAT',
+                'The volume is read-only',
+                'This filesystem has no read-only check',
+                'This build of the recovery has no check for this filesystem',
+                'The read-only filesystem check timed out',
+                'The partition is mounted or in use in another namespace',
                 'BOOT holds no Linux kernel for this phone. Flash a Linux BOOT image first: Install, Flash a partition, boot',  # distro.py boot_identity (2026-11-11)
                 # android_gsi.py OLD_KERNEL_WARNING (2026-11-12).
                 "This is Android 15 or newer. Google's own builds need kernel 4.19 and restart for ever on this phone's Android kernel 4.14; ROMs made for older phones (Treble GSIs) start.",

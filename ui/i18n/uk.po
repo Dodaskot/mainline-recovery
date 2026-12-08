@@ -1461,6 +1461,9 @@ msgstr "Заряджається"
 msgid "Charging screen"
 msgstr "Екран зарядки"
 
+msgid "Check (read-only)"
+msgstr "Перевірити без змін"
+
 msgid "Check and repair"
 msgstr "Перевірка й виправлення"
 
@@ -1472,6 +1475,12 @@ msgstr "Перевірка цілісності копії"
 
 msgid "Check data preservation"
 msgstr "Перевірити збереження даних"
+
+msgid "Check did not complete"
+msgstr "Перевірку не завершено"
+
+msgid "Check filesystem"
+msgstr "Перевірка файлової системи"
 
 msgid "Check for updates"
 msgstr "Перевірити оновлення"
@@ -1493,6 +1502,9 @@ msgstr "Перевірте поточний стан даних"
 
 msgid "Check TWRP / OrangeFox backup"
 msgstr "Перевірити копію TWRP / OrangeFox"
+
+msgid "Check: errors found"
+msgstr "Перевірка: знайдено помилки"
 
 msgid "Check: errors repaired"
 msgstr "Перевірка: помилки виправлено"
@@ -3081,6 +3093,9 @@ msgstr "Утримуйте 2 секунди, щоб встановити"
 msgid "Hold 2 seconds to install stock"
 msgstr "Утримуйте 2 с, щоб встановити сток"
 
+msgid "Hold 2 seconds to repair"
+msgstr "Утримуйте 2 с для виправлення"
+
 msgid "Hold 2 seconds to update"
 msgstr "Утримуйте 2 с, щоб оновити"
 
@@ -4539,6 +4554,9 @@ msgstr "Лише файли цих видів: "
 msgid "Only media with 512-byte sectors are partitioned here"
 msgstr "Тут розбиваються лише носії із секторами по 512 байтів"
 
+msgid "Only removable storage, userdata and cache can be checked"
+msgstr "Перевіряти можна лише знімні носії та розділи userdata і cache"
+
 msgid "Only systemd distributions are supported by the current device adapter"
 msgstr "Поточний адаптер пристрою підтримує лише дистрибутиви з systemd"
 
@@ -5400,6 +5418,12 @@ msgstr "Перейменувати копію"
 msgid "Renamed"
 msgstr "Перейменовано"
 
+msgid "Repair filesystem"
+msgstr "Виправлення файлової системи"
+
+msgid "Repair writes to this filesystem. Damaged files may be lost. Back up anything readable before proceeding."
+msgstr "Виправлення змінить файлову систему. Пошкоджені файли можуть бути втрачені. Спершу зробіть копію всього, що ще можна прочитати."
+
 msgid "Repeat the password"
 msgstr "Повторіть пароль"
 
@@ -5573,6 +5597,9 @@ msgstr "Перевірити зміну модуля"
 
 msgid "Review offline plan"
 msgstr "Переглянути офлайн-план"
+
+msgid "Review repair"
+msgstr "Виправлення…"
 
 msgid "Review restore"
 msgstr "Переглянути відновлення"
@@ -6885,6 +6912,9 @@ msgstr "Файл на носії не змінено."
 msgid "The file type could not be recognized"
 msgstr "Тип файла не розпізнано"
 
+msgid "The filesystem checker did not report a recognized result."
+msgstr "Засіб перевірки файлової системи повернув невідомий результат."
+
 msgid "The filesystem could not be checked"
 msgstr "Файлову систему не вдалося перевірити"
 
@@ -7329,8 +7359,14 @@ msgstr "Розділ не збігається з образом після за
 msgid "The partition grows from %s to %s inside super."
 msgstr "Розділ збільшиться з %s до %s усередині super."
 
+msgid "The partition is already used by another block mapping"
+msgstr "Розділ уже використовує інше відображення блочного пристрою"
+
 msgid "The partition is in use"
 msgstr "Розділ використовується"
+
+msgid "The partition is mounted or in use in another namespace"
+msgstr "Розділ змонтовано або він використовується в іншому просторі імен"
 
 msgid "The partition is mounted. Unmount it in Files before writing"
 msgstr "Розділ змонтовано. Розмонтуйте його у Файлах перед записом"
@@ -7493,6 +7529,9 @@ msgstr "Ramdisk не розпаковується до кінця: образ п
 
 msgid "The ramdisk does not unpack: the image is damaged or incomplete"
 msgstr "Ramdisk не розпаковується: образ пошкоджений або неповний"
+
+msgid "The read-only filesystem check timed out"
+msgstr "Час перевірки файлової системи без запису вичерпано"
 
 msgid "The recovery settings are damaged. The password cannot be checked, so the recovery stays locked."
 msgstr "Налаштування recovery пошкоджені. Пароль не можна перевірити, тому recovery лишається заблокованим."
@@ -7737,6 +7776,9 @@ msgstr "Розділ змінився, поки ця сторінка була �
 msgid "The volume has too little free space for the backup"
 msgstr "На томі замало вільного місця для копії"
 
+msgid "The volume is read-only"
+msgstr "Том доступний лише для читання"
+
 msgid "The volume ran out of space while the archive was written"
 msgstr "Під час запису архіву на томі скінчилося місце"
 
@@ -7905,6 +7947,9 @@ msgstr "У цій збірці немає GPU-рендерера"
 msgid "This build of the recovery has no APatch"
 msgstr "У цій збірці рекавері немає APatch"
 
+msgid "This build of the recovery has no check for this filesystem"
+msgstr "У цій збірці recovery немає засобу перевірки цієї файлової системи"
+
 msgid "This can pass: storage may be busy for a moment. Try again."
 msgstr "Це може минути: сховище буває зайняте на мить. Спробуйте ще раз."
 
@@ -8000,6 +8045,9 @@ msgstr "Це не завантажувальний образ Android"
 
 msgid "This filesystem has no qualified POSIX permissions interface"
 msgstr "Ця файлова система не має перевіреного інтерфейсу дозволів POSIX"
+
+msgid "This filesystem has no read-only check"
+msgstr "Ця файлова система не підтримує перевірку без запису"
 
 msgid "This filesystem is not offered for files"
 msgstr "Ця файлова система не пропонується для файлів"
@@ -8141,6 +8189,9 @@ msgstr "Цей recovery і Linux BOOT з інтернету."
 
 msgid "This recovery checks and repairs ext2, ext3 and ext4 only"
 msgstr "Цей recovery перевіряє й виправляє лише ext2, ext3 і ext4"
+
+msgid "This recovery checks ext2, ext3, ext4, F2FS, FAT and exFAT"
+msgstr "Це recovery перевіряє ext2, ext3, ext4, F2FS, FAT та exFAT"
 
 msgid "This recovery does not know every choice of the plan."
 msgstr "Ця recovery знає не всі варіанти з плану."
