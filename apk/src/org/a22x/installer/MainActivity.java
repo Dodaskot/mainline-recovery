@@ -869,13 +869,16 @@ public class MainActivity extends Activity {
         }
         option(getString(R.string.option_recovery, recovery.version, mib(recovery.size)), getString(R.string.sha, recovery.sha256.substring(0, 12)),
                 "restore", withRecovery, () -> {
+                    if (readingFile) return;
                     withRecovery = !withRecovery;
-                    if (withRecovery && "recovery".equals(chosenTarget)) withFile = false;
+                    if (withRecovery) withFile = false;
                     refresh();
                 });
         option(getString(R.string.option_boot, boot.version, mib(boot.size)), getString(R.string.sha, boot.sha256.substring(0, 12)), "install",
                 withBoot, () -> {
+                    if (readingFile) return;
                     withBoot = !withBoot;
+                    if (withBoot) withFile = false;
                     refresh();
                 });
         if (withBoot) content.addView(label(getString(R.string.boot_warning), 13.5f, p.muted, false));
@@ -892,7 +895,10 @@ public class MainActivity extends Activity {
                 return;
             }
             withFile = !withFile;
-            if (withFile && "recovery".equals(chosenTarget)) withRecovery = false;
+            if (withFile) {
+                withRecovery = false;
+                withBoot = false;
+            }
             refresh();
         });
         if (chosenFile != null && !readingFile) button(content, getString(R.string.file_choose_other), false, this::pickImage);
@@ -982,7 +988,7 @@ public class MainActivity extends Activity {
                 perform.run();
             }
         });
-        enable(install, compat.compatible && (withRecovery || withBoot || (withFile && fileReady)));
+        enable(install, !readingFile && compat.compatible && (withRecovery || withBoot || (withFile && fileReady)));
     }
 
     private void pickImage() {
@@ -1003,6 +1009,9 @@ public class MainActivity extends Activity {
         if (request != PICK_IMAGE || result != RESULT_OK || data == null || data.getData() == null || readingFile) return;
         final Uri uri = data.getData();
         readingFile = true;
+        // A system picker result replaces the bundled selection, even if the image is rejected.
+        withRecovery = false;
+        withBoot = false;
         withFile = false;
         refresh();
         new Thread(() -> {
@@ -1050,7 +1059,6 @@ public class MainActivity extends Activity {
                 chosenSize = sizeFound;
                 readingFile = false;
                 withFile = problemFound == null;
-                if (withFile && "recovery".equals(targetFound)) withRecovery = false;
                 refresh();
             });
         }).start();
