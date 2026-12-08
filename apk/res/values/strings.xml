@@ -189,6 +189,7 @@
     <string name="file_not_image">This file is not a recovery or boot image.</string>
     <string name="file_not_a22x">This boot or recovery image could not be identified as a Galaxy A22 5G image.</string>
     <string name="file_other_partition">This image is for another partition than recovery or boot.</string>
+    <string name="file_full_size">You can inspect this image. Writing %1$s requires an image exactly %2$s long.</string>
     <string name="file_wrong_size">This image does not have the size of this phone\'s partition.</string>
     <string name="file_damaged">The verified boot data of this image is damaged.</string>
 </resources>

@@ -188,6 +188,7 @@
     <string name="file_not_image">Ce fichier n’est pas une image recovery ou boot.</string>
     <string name="file_not_a22x">Cette image de démarrage ou de récupération n’a pas pu être identifiée comme destinée au Galaxy A22 5G.</string>
     <string name="file_other_partition">Cette image est destinée à une autre partition que recovery ou boot.</string>
+    <string name="file_full_size">Vous pouvez examiner cette image. Pour écrire sur %1$s, sa taille doit être exactement de %2$s.</string>
     <string name="file_wrong_size">Cette image n’a pas la taille de la partition de ce téléphone.</string>
     <string name="file_damaged">Les données de démarrage vérifié de cette image sont endommagées.</string>
 </resources>

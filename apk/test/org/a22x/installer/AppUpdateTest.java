@@ -15,6 +15,10 @@ public final class AppUpdateTest {
         check(AppUpdate.newer("0.7.0", "0.6.999"), "newer minor");
         check(AppUpdate.newer("1.0.0", "0.6.235") && AppUpdate.newer("v1.0.0", "0.6.206") && !AppUpdate.newer("0.6.235", "1.0.0"), "1.0.0 after 0.6");
         check(!AppUpdate.newer("nightly", "0.6.1"), "no version");
+        check(AppUpdate.newer("1.1.1", "1.1.0-beta74-r9"), "higher versionCode after a beta");
+        check(!AppUpdate.newer("1.1.0", "1.1.0-beta74-r9"), "stable with lower versionCode");
+        check(!AppUpdate.newer("1.1.0-r9", "1.1.0-beta74-r9"), "same versionCode");
+        check(!AppUpdate.newer("1.1.1-beta1", "1.1.0-beta74-r9"), "stable channel only");
         String reply = "{\"tag_name\":\"v0.6.201\",\"assets\":["
                 + "{\"name\":\"recovery-a22x-0.6.201.img\",\"size\":41943040,\"digest\":\"sha256:" + repeat('a') + "\","
                 + "\"browser_download_url\":\"https://github.com/Dodaskot/mainline-recovery/releases/download/v0.6.201/recovery-a22x-0.6.201.img\"},"

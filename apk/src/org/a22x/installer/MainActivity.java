@@ -60,6 +60,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -143,6 +144,8 @@ public class MainActivity extends Activity {
     // An image file the owner chose on the install page (2026-11-20, a tester: betas without dd):
     // copied into the app's own files with its SHA-256, its partition read from the image itself.
     private static final int PICK_IMAGE = 4105;
+    private static final AtomicBoolean installing = new AtomicBoolean();
+    private boolean destroyed;
     private File chosenFile;
     private String chosenName, chosenTarget, chosenSha, chosenProblem;
     private long chosenSize;
@@ -696,8 +699,16 @@ public class MainActivity extends Activity {
 
     /** Run WORK off the interface thread after root was granted. */
     private void background(final Runnable work) {
+        background(false, work);
+    }
+
+    private void background(final boolean install, final Runnable work) {
         if (!compat.compatible) {
             say(getString(R.string.compat_bad));
+            return;
+        }
+        if (install && !installing.compareAndSet(false, true)) {
+            say(getString(R.string.working));
             return;
         }
         busy++;
@@ -709,13 +720,19 @@ public class MainActivity extends Activity {
                 }
                 if (!prefs().getBoolean(KEY_ROOT_GRANTED, false)) {
                     prefs().edit().putBoolean(KEY_ROOT_GRANTED, true).apply();
-                    keepBoot(this);
+                    if (!install) keepBoot(this);
                 }
                 work.run();
             } catch (Exception e) {
                 say(getString(R.string.failed, String.valueOf(e.getMessage())));
             } finally {
-                runOnUiThread(() -> busy--);
+                runOnUiThread(() -> {
+                    busy--;
+                    if (install) {
+                        installing.set(false);
+                        if (destroyed && chosenFile != null) chosenFile.delete();
+                    }
+                });
             }
         }).start();
     }
@@ -889,10 +906,11 @@ public class MainActivity extends Activity {
                 });
         if (withBoot) content.addView(label(getString(R.string.boot_warning), 13.5f, p.muted, false));
         final boolean fileReady = chosenFile != null && chosenProblem == null && !readingFile;
-        String fileTitle = chosenFile == null ? getString(R.string.option_file)
+        final boolean fileWritable = fileReady && chosenSize == Scripts.partitionSize(chosenTarget);
+        String fileTitle = chosenName == null ? getString(R.string.option_file)
                 : getString(R.string.option_file_chosen, chosenName, chosenTarget != null ? chosenTarget : "?", mib(chosenSize));
         String fileNote = readingFile ? getString(R.string.file_reading)
-                : chosenFile == null ? getString(R.string.option_file_note)
+                : chosenName == null ? getString(R.string.option_file_note)
                 : chosenProblem != null ? chosenProblem : getString(R.string.sha, chosenSha.substring(0, 12));
         option(fileTitle, fileNote, "files", withFile && fileReady, () -> {
             if (readingFile) return;
@@ -907,9 +925,12 @@ public class MainActivity extends Activity {
             }
             refresh();
         });
-        if (chosenFile != null && !readingFile) button(content, getString(R.string.file_choose_other), false, this::pickImage);
+        if (chosenName != null && !readingFile) button(content, getString(R.string.file_choose_other), false, this::pickImage);
         if (withFile && fileReady) {
             content.addView(label(getString(R.string.file_sha_note, chosenSha), 13f, p.muted, false));
+            if (!fileWritable) {
+                content.addView(label(getString(R.string.file_full_size, chosenTarget, mib(Scripts.partitionSize(chosenTarget))), 13.5f, p.red, true));
+            }
             if ("boot".equals(chosenTarget)) {
                 TextView warning = label(getString(R.string.file_boot_warning), 13.5f, p.red, true);
                 warning.setPadding(0, 0, 0, dp(6));
@@ -924,14 +945,15 @@ public class MainActivity extends Activity {
             final List<Payload.Image> chosen = new ArrayList<>();
             if (withRecovery) chosen.add(recovery);
             if (withBoot) chosen.add(boot);
-            final File ownFile = withFile && fileReady ? chosenFile : null;
+            final File ownFile = withFile && fileWritable ? chosenFile : null;
             final String fileTarget = chosenTarget, fileSha = chosenSha;
             final long fileSize = chosenSize;
             final String fileName = chosenName;
-            Runnable perform = () -> background(() -> {
+            Runnable perform = () -> background(true, () -> {
                 if (ownFile != null) {
                     try (RandomAccessFile staged = new RandomAccessFile(ownFile, "r")) {
-                        if (staged.length() != fileSize || !fileTarget.equals(ImageFile.inspect(staged))) {
+                        if (fileSize != Scripts.partitionSize(fileTarget) || staged.length() != fileSize
+                                || !fileTarget.equals(ImageFile.inspect(staged))) {
                             say(getString(R.string.file_damaged));
                             return;
                         }
@@ -994,10 +1016,14 @@ public class MainActivity extends Activity {
                 perform.run();
             }
         });
-        enable(install, !readingFile && compat.compatible && (withRecovery || withBoot || (withFile && fileReady)));
+        enable(install, !readingFile && compat.compatible && (withRecovery || withBoot || (withFile && fileWritable)));
     }
 
     private void pickImage() {
+        if (installing.get()) {
+            say(getString(R.string.working));
+            return;
+        }
         // Intent.ACTION_OPEN_DOCUMENT (API 19; the app runs from API 26, its compile stubs are older).
         Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT");
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -1013,6 +1039,10 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request != PICK_IMAGE || result != RESULT_OK || data == null || data.getData() == null || readingFile) return;
+        if (installing.get()) {
+            say(getString(R.string.working));
+            return;
+        }
         final Uri uri = data.getData();
         readingFile = true;
         // A system picker result replaces the bundled selection, even if the image is rejected.
@@ -1022,10 +1052,11 @@ public class MainActivity extends Activity {
         refresh();
         new Thread(() -> {
             final String name = displayName(uri);
-            File file = new File(getFilesDir(), "chosen.img");
+            File file = null;
             String sha = null, target = null, problem = null;
             long size = 0;
             try {
+                file = File.createTempFile("picked-", ".img", getCacheDir());
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 long limit = Math.max(Scripts.RECOVERY_PARTITION, Scripts.BOOT_PARTITION);
                 try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(file)) {
@@ -1039,6 +1070,7 @@ public class MainActivity extends Activity {
                     }
                     out.getFD().sync();
                 }
+                if (!file.setReadOnly()) throw new java.io.IOException("Staged image permissions");
                 StringBuilder hex = new StringBuilder();
                 for (byte b : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", b & 0xff));
                 sha = hex.toString();
@@ -1050,14 +1082,20 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 problem = getString(R.string.failed, String.valueOf(e.getMessage()));
             }
-            if (problem != null) {
-                //noinspection ResultOfMethodCallIgnored
+            if (problem != null && file != null) {
                 file.delete();
+                file = null;
             }
+            final File selected = file;
             final String shaFound = sha, targetFound = target, problemFound = problem;
             final long sizeFound = size;
             runOnUiThread(() -> {
-                chosenFile = file;
+                if (destroyed) {
+                    if (selected != null) selected.delete();
+                    return;
+                }
+                if (chosenFile != null) chosenFile.delete();
+                chosenFile = selected;
                 chosenName = name;
                 chosenSha = shaFound;
                 chosenTarget = targetFound;
@@ -1339,6 +1377,13 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         if (busy == 0) launcherIcon();
+    }
+
+    @Override
+    protected void onDestroy() {
+        destroyed = true;
+        if (!installing.get() && chosenFile != null) chosenFile.delete();
+        super.onDestroy();
     }
 
     private void restartPage() {

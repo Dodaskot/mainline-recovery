@@ -202,7 +202,7 @@ final class Scripts {
                         String... labels) {
         if (!java.util.Arrays.asList(labels).contains(label)) throw new IllegalArgumentException("label");
         if (!sha256.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("sha256");
-        if (partition < size || !platform.matches("[a-z0-9]{0,16}")) throw new IllegalArgumentException("partition");
+        if (size <= 0 || size != partition || !platform.matches("[a-z0-9]{0,16}")) throw new IllegalArgumentException("partition");
         String script = "T=" + label + "; IMG=" + Root.quote(image) + "; SIZE=" + size
                 + "; SHA=" + sha256 + "; BK=" + Root.quote(backupDir) + "; PSIZE=" + partition + "; PLAT=" + platform + "\n"
                 + "if [ -n \"$PLAT\" ]; then\n"
@@ -215,18 +215,32 @@ final class Scripts {
                 + "  [ -e \"$d\" ] && { dev=$(readlink -f \"$d\"); break; }\n"
                 + "done\n"
                 + "[ -n \"$dev\" ] && [ -b \"$dev\" ] || { echo A22X:ERROR NO_PARTITION; exit 10; }\n"
-                + SAVE_STOCK_BOOT + "keep_stock_boot\n"
                 + "psize=$(blockdev --getsize64 \"$dev\")\n"
                 + "[ \"$psize\" = \"$PSIZE\" ] || { echo \"A22X:ERROR NOT_THIS_PHONE $T $psize\"; exit 18; }\n"
-                + "[ \"$psize\" -ge \"$SIZE\" ] || { echo \"A22X:ERROR TOO_SMALL $psize\"; exit 11; }\n"
-                + "[ \"$(sha256sum \"$IMG\" | cut -d' ' -f1)\" = \"$SHA\" ] || { echo A22X:ERROR IMAGE_CHANGED; exit 12; }\n"
+                + "[ \"$SIZE\" = \"$psize\" ] && [ -f \"$IMG\" ] || { echo A22X:ERROR IMAGE_SIZE; exit 11; }\n"
+                + "exec 3< \"$IMG\"\n"
+                // Android's shell closes descriptor 3 in external commands. Each command reopens
+                // its inherited stdin to read the pinned inode from the start, including after a rename.
+                + "source=/proc/self/fd/0\n"
+                + "check_image() {\n"
+                + "  [ \"$(stat -Lc %s \"$source\" <&3)\" = \"$psize\" ] || { echo A22X:ERROR IMAGE_SIZE; exit 11; }\n"
+                + "  [ \"$(sha256sum \"$source\" <&3 | cut -d' ' -f1)\" = \"$SHA\" ] || { echo A22X:ERROR IMAGE_CHANGED; exit 12; }\n"
+                + "}\n"
+                + "check_image\n"
+                + SAVE_STOCK_BOOT
+                + "(keep_stock_boot)\n"
                 + "mkdir -p \"$BK\" || { echo A22X:ERROR BACKUP_FOLDER; exit 13; }\n"
-                + "copy=\"$BK/$T-$(date +%Y%m%d-%H%M%S).img\"\n"
+                + "copy=\"$BK/$T-$(date +%Y%m%d-%H%M%S)-$$.img\"\n"
+                + "(set -C; : > \"$copy\") 2>/dev/null || { echo A22X:ERROR BACKUP_EXISTS; exit 14; }\n"
                 + "cat \"$dev\" > \"$copy\" && sync || { rm -f \"$copy\"; echo A22X:ERROR BACKUP_FAILED; exit 14; }\n"
-                + "[ \"$(stat -c %s \"$copy\")\" = \"$psize\" ] || { echo A22X:ERROR BACKUP_SHORT; exit 15; }\n"
-                + "dd if=\"$IMG\" of=\"$dev\" bs=1048576 conv=fsync 2>/dev/null || { echo A22X:ERROR WRITE_FAILED; exit 16; }\n"
-                + "sync; echo 3 > /proc/sys/vm/drop_caches\n"
-                + "[ \"$(head -c \"$SIZE\" \"$dev\" | sha256sum | cut -d' ' -f1)\" = \"$SHA\" ] || { echo A22X:ERROR READBACK_MISMATCH; exit 17; }\n"
+                + "[ \"$(stat -c %s \"$copy\")\" = \"$psize\" ] || { rm -f \"$copy\"; echo A22X:ERROR BACKUP_SHORT; exit 15; }\n"
+                + "old=$(sha256sum \"$dev\" | cut -d' ' -f1)\n"
+                + "[ -n \"$old\" ] && [ \"$(sha256sum \"$copy\" | cut -d' ' -f1)\" = \"$old\" ] || { rm -f \"$copy\"; echo A22X:ERROR BACKUP_MISMATCH; exit 15; }\n"
+                + "[ \"$(blockdev --getsize64 \"$dev\")\" = \"$psize\" ] || { echo A22X:ERROR TARGET_CHANGED; exit 18; }\n"
+                + "check_image\n"
+                + "dd if=\"$source\" of=\"$dev\" bs=1048576 conv=fsync <&3 2>/dev/null || { echo \"A22X:ERROR WRITE_FAILED $copy\"; exit 16; }\n"
+                + "blockdev --flushbufs \"$dev\" || { echo \"A22X:ERROR FLUSH_FAILED $copy\"; exit 17; }\n"
+                + "[ \"$(sha256sum \"$dev\" | cut -d' ' -f1)\" = \"$SHA\" ] || { echo \"A22X:ERROR READBACK_MISMATCH $copy\"; exit 17; }\n"
                 + "echo \"A22X:OK $copy\"\n";
         return script;
     }

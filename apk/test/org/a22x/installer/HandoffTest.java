@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 package org.a22x.installer;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -103,7 +106,13 @@ public final class HandoffTest {
         check(s.indexOf("[ \"$psize\" = \"$PSIZE\" ]") >= 0 && s.indexOf("[ \"$psize\" = \"$PSIZE\" ]") < backup && backup < write,
                 "exact size before the backup and the write");
         check(s.contains("PSIZE=41943040") && s.contains("PLAT=mt6833") && s.contains("tr 'A-Z' 'a-z'"), "A22x values");
-        int keep = s.indexOf("keep_stock_boot\n", s.indexOf("NO_PARTITION"));
+        int keep = s.indexOf("(keep_stock_boot)\n");
+        int sourceCheck = s.indexOf("\ncheck_image\n");
+        check(sourceCheck >= 0 && sourceCheck < keep && s.lastIndexOf("\ncheck_image\n") < write
+                && s.lastIndexOf("\ncheck_image\n") > backup, "source checked before either backup and again before write");
+        check(s.indexOf("BACKUP_MISMATCH") < write && s.indexOf("BACKUP_MISMATCH") > backup, "backup digest checked");
+        check(s.indexOf("blockdev --flushbufs") > write && s.lastIndexOf("sha256sum \"$dev\"") > write,
+                "readback hashes the whole flushed partition");
         check(keep > s.indexOf("NOT_THIS_PHONE platform") && keep < backup && keep < write, "stock BOOT kept on cache before the write");
         check(s.contains("a22x-recovery/saved-boot") && s.contains("\"kind\": \"android\"") && s.contains("-j44 -N4"), "the recovery's saved-boot form");
         check(Scripts.partitionSize("boot") == 33554432L, "boot size");
@@ -114,11 +123,55 @@ public final class HandoffTest {
             // refused while building the script
         }
         try {
+            Scripts.flash("boot", "/data/raw.img", Scripts.BOOT_PARTITION - 4096, sha, "/sdcard/A22x", Scripts.BOOT_PARTITION, "", "boot");
+            check(false, "a short BOOT payload must remain inspect-only");
+        } catch (IllegalArgumentException expected) {
+            // No write script can be generated for a partial image.
+        }
+        check(Scripts.flash("boot", "/data/boot.img", Scripts.BOOT_PARTITION, sha, "/sdcard/A22x", Scripts.BOOT_PARTITION,
+                "", "boot").contains("A22X:OK"), "full-sized BOOT can be written");
+        try {
             Scripts.flash("super", "/data/x.img", 1L, sha, "/sdcard/A22x", 2L, "", "recovery", "boot");
             check(false, "a partition the app never writes");
         } catch (IllegalArgumentException expected) {
             // refused while building the script
         }
+    }
+
+    /** Run the write path with ordinary files. External commands close fd 3 as on Android. */
+    private static void flashContents() throws Exception {
+        Path dir = Files.createTempDirectory("a22x-flash");
+        Path devices = Files.createDirectories(dir.resolve("by-name"));
+        Path target = devices.resolve("recovery"), image = dir.resolve("image"), backups = dir.resolve("backups");
+        byte[] before = new byte[8192], after = new byte[8192];
+        Arrays.fill(before, (byte) 0x55);
+        Arrays.fill(after, (byte) 0x21);
+        Files.write(target, before);
+        Files.write(image, Arrays.copyOf(after, after.length - 1));
+        StringBuilder hash = new StringBuilder();
+        for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(after)) hash.append(String.format("%02x", b & 0xff));
+        String script = Scripts.flash("recovery", image.toString(), after.length, hash.toString(), backups.toString(), before.length, "", "recovery")
+                .replace("/dev/block/", Root.quote(dir.toString()) + "/")
+                .replace("[ -b \"$dev\" ]", "[ -f \"$dev\" ]");
+        String commands = "set -u\nblockdev() { case \"$1\" in --getsize64) stat -c %s \"$2\";; --flushbufs) return 0;; *) return 1;; esac; }\n"
+                + "stat() { command stat \"$@\" 3<&-; }\nsha256sum() { command sha256sum \"$@\" 3<&-; }\n"
+                + "dd() { command dd \"$@\" 3<&-; }\nsync() { :; }\n";
+        String[] result = shell(commands + script);
+        check(result[0].contains("A22X:ERROR IMAGE_SIZE") && !Files.exists(backups)
+                && Arrays.equals(Files.readAllBytes(target), before), "short input leaves target and backups untouched");
+        Files.write(image, after);
+        result = shell(commands + script);
+        check(result[0].contains("A22X:OK ") && Arrays.equals(Files.readAllBytes(target), after),
+                "complete partition replaced and read back: " + result[0] + result[1]);
+        java.io.File[] saved = backups.toFile().listFiles();
+        check(saved != null && saved.length == 1 && Arrays.equals(Files.readAllBytes(saved[0].toPath()), before),
+                "rollback image equals original partition");
+        Files.delete(saved[0].toPath());
+        Files.delete(backups);
+        Files.delete(image);
+        Files.delete(target);
+        Files.delete(devices);
+        Files.delete(dir);
     }
 
     /** The Linux BOOT handed to the recovery (2026-11-11): kept on cache in the recovery's own form,
@@ -236,6 +289,7 @@ public final class HandoffTest {
                 && !Handoff.scriptNameAllowed("x.txt") && !Handoff.scriptNameAllowed(".hidden.sh"), "script names");
         compat();
         flashGuards();
+        flashContents();
         keepLinuxBoot();
         plan();
         System.out.println("{\"ok\":true,\"checks\":" + checks + "}");

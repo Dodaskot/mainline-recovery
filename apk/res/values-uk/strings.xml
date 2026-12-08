@@ -188,6 +188,7 @@
     <string name="file_not_image">Цей файл не є образом recovery чи boot.</string>
     <string name="file_not_a22x">Не вдалося підтвердити, що цей образ завантаження або відновлення призначено для Galaxy A22 5G.</string>
     <string name="file_other_partition">Цей образ призначено для іншого розділу, не recovery і не boot.</string>
+    <string name="file_full_size">Цей образ можна переглянути. Для запису в розділ %1$s потрібен образ розміром рівно %2$s.</string>
     <string name="file_wrong_size">Розмір цього образу не дорівнює розміру розділу цього телефона.</string>
     <string name="file_damaged">Дані перевіреного завантаження цього образу пошкоджені.</string>
 </resources>

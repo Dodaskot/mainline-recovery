@@ -21,6 +21,8 @@ import java.util.regex.Pattern;
 final class AppUpdate {
     static final String API = "https://api.github.com/repos/Dodaskot/mainline-recovery/releases/latest";
     static final Pattern ASSET = Pattern.compile("(?:mainline-recovery|a22x-recovery)-installer-([0-9]+)\\.([0-9]+)\\.([0-9]+)(?:-r([0-9]+))?\\.apk");
+    // build.sh gives beta and stable builds of the same base and app revision the same versionCode.
+    private static final Pattern INSTALLED_BETA = Pattern.compile("^(v?[0-9]+\\.[0-9]+\\.[0-9]+)-beta[0-9]+(-r[0-9]+)?$");
     static final long LIMIT = 256L << 20;
 
     static final class Release {
@@ -41,7 +43,8 @@ final class AppUpdate {
 
     /** Whether PUBLISHED is a newer version than INSTALLED. */
     static boolean newer(String published, String installed) {
-        long[] a = key(published), b = key(installed);
+        String installedBase = installed == null ? "" : INSTALLED_BETA.matcher(installed.trim()).replaceFirst("$1$2");
+        long[] a = key(published), b = key(installedBase);
         if (a == null || b == null) return false;
         for (int i = 0; i < 4; i++) if (a[i] != b[i]) return a[i] > b[i];
         return false;
