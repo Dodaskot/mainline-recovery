@@ -192,7 +192,7 @@ public class MainActivity extends Activity {
         theme = theme(this);
         p = new Palette(theme);
         windowColors();
-        compat = Compat.judge(facts());
+        compat = deviceCompatibility();
         images = loadImages();
         choice.locale = Plan.locale(Locale.getDefault().getLanguage());
         choice.timezone = TimeZone.getDefault().getID();
@@ -207,14 +207,13 @@ public class MainActivity extends Activity {
         root.addView(toast, lp);
         setContentView(root);
         open(this::home);
-        // Android's BOOT kept on cache by itself, at every start of the app (2026-11-12: on a fresh
-        // install the flag "root granted" was not set yet, so nothing was kept): root is asked for,
-        // as every page of this app needs it, and the answer is remembered.
-        new Thread(() -> {
-            if (!Root.available()) return;
-            prefs().edit().putBoolean(KEY_ROOT_GRANTED, true).apply();
-            keepBoot(this);
-        }).start();
+        // A previously authorized A22 keeps its automatic BOOT backup. Opening the picker
+        // on a new installation or a different phone has no privileged side effects.
+        if (compat.compatible && prefs().getBoolean(KEY_ROOT_GRANTED, false)) {
+            new Thread(() -> {
+                if (Root.available()) keepBoot(this);
+            }).start();
+        }
     }
 
     /** Keep Android's BOOT on cache (RecoveryStore.keepBootAuto) and remember the answer. */
@@ -697,6 +696,10 @@ public class MainActivity extends Activity {
 
     /** Run WORK off the interface thread after root was granted. */
     private void background(final Runnable work) {
+        if (!compat.compatible) {
+            say(getString(R.string.compat_bad));
+            return;
+        }
         busy++;
         new Thread(() -> {
             try {
@@ -704,7 +707,10 @@ public class MainActivity extends Activity {
                     say(getString(R.string.root_missing));
                     return;
                 }
-                prefs().edit().putBoolean(KEY_ROOT_GRANTED, true).apply();
+                if (!prefs().getBoolean(KEY_ROOT_GRANTED, false)) {
+                    prefs().edit().putBoolean(KEY_ROOT_GRANTED, true).apply();
+                    keepBoot(this);
+                }
                 work.run();
             } catch (Exception e) {
                 say(getString(R.string.failed, String.valueOf(e.getMessage())));
@@ -1639,7 +1645,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- what this phone is
 
     /** android.os.Build and getprop: no root, no serial number. */
-    private static Map<String, String> facts() {
+    static Compat.Result deviceCompatibility() {
         Map<String, String> facts = new HashMap<>();
         facts.put("model", Build.MODEL);
         facts.put("device", Build.DEVICE);
@@ -1661,6 +1667,6 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
             // android.os.Build alone still identifies the phone.
         }
-        return facts;
+        return Compat.judge(facts);
     }
 }
