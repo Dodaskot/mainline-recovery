@@ -33,7 +33,7 @@ class InstallPlan(unittest.TestCase):
 
     def plan(self, **changes):
         record = {'schema': 'a22x.install-plan.v1', 'source': 'android-app 0.6.139', 'created_utc': 1794306000,
-                  'system': {'catalog': 'ubuntu-24.04'}, 'erase_userdata': True, 'desktop': 'phosh',
+                  'system': {'catalog': 'ubuntu-26.04'}, 'erase_userdata': True, 'desktop': 'phosh',
                   'shells': ['gnome', 'phosh'], 'sign_in': 'auto', 'apps': ['calculator', 'ssh'],
                   'account': {'username': 'user', 'password_sha512': HASH}, 'locale': 'uk_UA',
                   'timezone': 'Europe/Kyiv', 'script': 'setup.sh'}
@@ -60,7 +60,7 @@ class InstallPlan(unittest.TestCase):
         self.assertEqual(code, 0, result)
         self.assertEqual((result['present'], result['valid'], result['sha256']), (True, True, digest))
         plan = result['plan']
-        self.assertEqual(plan['catalog'], 'ubuntu-24.04')
+        self.assertEqual(plan['catalog'], 'ubuntu-26.04')
         self.assertEqual(plan['image']['name'], 'Ubuntu Server')
         self.assertEqual(plan['shells'], ['gnome'])  # the main shell is not "more"
         self.assertEqual(plan['apps'], ['ssh', 'calculator'])  # in the installer's order

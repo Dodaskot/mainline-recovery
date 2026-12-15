@@ -77,28 +77,6 @@
    }
   },
   {
-   "id": "ubuntu-24.04",
-   "name": "Ubuntu Server",
-   "version": "24.04 LTS",
-   "family": "ubuntu",
-   "minimal": true,
-   "format": "tar",
-   "compression": "xz",
-   "factor": 5,
-   "url": "https://cloud-images.ubuntu.com/releases/noble/release-20261017/ubuntu-24.04-server-cloudimg-arm64-root.tar.xz",
-   "file": "ubuntu-24.04-server-cloudimg-arm64-root.tar.xz",
-   "size": 216215656,
-   "sha256": "b68ef0444ca56ce4f00ae7e8ccfb0c553ffbc92e4a1b14ed7dd8aa18c6d68652",
-   "source": {
-    "index": "https://cloud-images.ubuntu.com/releases/noble/",
-    "dir": "release-\\d{8}(?:\\.\\d+)?/",
-    "file": "ubuntu-24\\.04-server-cloudimg-arm64-root\\.tar\\.xz",
-    "sums": "SHA256SUMS",
-    "key": "ubuntu-cloud.asc",
-    "sums_sig": "SHA256SUMS.gpg"
-   }
-  },
-  {
    "id": "fedora-45",
    "name": "Fedora Cloud Base",
    "version": "45",
