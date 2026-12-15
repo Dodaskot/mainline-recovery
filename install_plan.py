@@ -5,7 +5,7 @@ The app writes a22x-recovery/install-plan.json on the cache volume beside handof
 restarts into the recovery:
 
     {"schema": "a22x.install-plan.v1", "source": "android-app 0.6.139", "created_utc": 1794306000,
-     "system": {"catalog": "ubuntu-24.04"}, "erase_userdata": true,
+     "system": {"catalog": "ubuntu-26.04"}, "erase_userdata": true,
      "desktop": "phosh", "shells": ["gnome"], "sign_in": "auto", "apps": ["ssh", "calculator"],
      "account": {"username": "user", "password_sha512": "$6$salt$hash"},
      "locale": "uk_UA", "timezone": "Europe/Kyiv", "script": "setup.sh"}
