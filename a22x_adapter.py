@@ -683,19 +683,25 @@ def adapt(root, args, meta):
         write_bytes(root, 'opt/a22x-conn/' + name, (args.helpers / name).read_bytes(), 0o755)
     write(root, 'opt/a22x-conn/conn-start.sh', (args.helpers / 'conn-start.sh').read_text(), 0o755)
     write(root, 'opt/a22x-conn/a22x-usbnet.sh', USB_SCRIPT, 0o755)
-    write(root, 'etc/systemd/system/a22x-wmt-launcher.service', LAUNCHER_UNIT)
-    write(root, 'etc/systemd/system/a22x-usbnet.service', USB_UNIT)
+    # Units a BOOT may bring too go to the vendor directory: a BOOT's own copy in /run then takes
+    # precedence, where one in /etc would hide it (2026-12-18: a BOOT that checks its units' layout
+    # refused a22x-usbnet, a22x-sram and a22x-wmt-launcher written here, and USB networking and
+    # Wi-Fi stayed off on the new system). Copies of earlier installations in /etc are removed.
+    for unit in ('a22x-wmt-launcher.service', 'a22x-usbnet.service', 'a22x-sram.service'):
+        remove(entry(root, 'etc/systemd/system/' + unit))
+    write(root, 'usr/lib/systemd/system/a22x-wmt-launcher.service', LAUNCHER_UNIT)
+    write(root, 'usr/lib/systemd/system/a22x-usbnet.service', USB_UNIT)
     link_unit(root, 'etc/systemd/system/multi-user.target.wants/a22x-usbnet.service',
-              '/etc/systemd/system/a22x-usbnet.service')
+              '/usr/lib/systemd/system/a22x-usbnet.service')
     write(root, 'etc/systemd/system/a22x-shutdown-splash.service', SHUTDOWN_SPLASH_UNIT)
     link_unit(root, 'etc/systemd/system/multi-user.target.wants/a22x-shutdown-splash.service',
               '/etc/systemd/system/a22x-shutdown-splash.service')
     write(root, 'opt/a22x-conn/a22x-sram', SRAM_GUARD, 0o755)
     write(root, 'usr/bin/a22x-reboot', REBOOT_TOOL, 0o755)
     write(root, 'usr/share/applications/a22x-recovery.desktop', RECOVERY_DESKTOP)
-    write(root, 'etc/systemd/system/a22x-sram.service', SRAM_UNIT)
+    write(root, 'usr/lib/systemd/system/a22x-sram.service', SRAM_UNIT)
     link_unit(root, 'etc/systemd/system/sysinit.target.wants/a22x-sram.service',
-              '/etc/systemd/system/a22x-sram.service')
+              '/usr/lib/systemd/system/a22x-sram.service')
     write(root, 'usr/lib/systemd/system-shutdown/a22x-sram', SRAM_SHUTDOWN, 0o755)
     write(root, 'etc/systemd/system/a22x-started.service', STARTED_UNIT)
     link_unit(root, 'etc/systemd/system/multi-user.target.wants/a22x-started.service',

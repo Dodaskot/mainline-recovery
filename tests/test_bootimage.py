@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """BOOT, dtbo and vbmeta judged by their contents instead of a hash list (2026-11-10)."""
 import gzip
+import lzma
 import hashlib
 from pathlib import Path
 import struct
@@ -121,6 +122,21 @@ class TestBoot(unittest.TestCase):
                          ('7.2.0-a22x+', True, 'match', True))
         self.assertEqual(info['android'], {'version': '12.0.0', 'patch_level': '2025-01'})
         self.assertEqual(bootimage.linux_release(data), '7.2.0-a22x+')
+
+    def test_a_boot_that_brings_its_own_kernel_modules_is_recognised(self):
+        own = '7.2.0-a22x-own'
+        dep = 'run/a22x/modules/%s/modules.dep' % own
+        direct = boot(kernel(own), ramdisk(extra={dep: b''}))
+        self.assertTrue(bootimage.ramdisk_carries_modules(direct, own))
+        self.assertFalse(bootimage.ramdisk_carries_modules(direct, '7.2.0-a22x+'))
+        # A loader ramdisk with the system as a nested archive.
+        nested = boot(kernel(own), ramdisk(extra={'a22x-runtime.cpio.xz': lzma.compress(cpio({dep: b''}))}))
+        self.assertTrue(bootimage.ramdisk_carries_modules(nested, own))
+        # Nothing of the kind, or a damaged image: not recognised.
+        self.assertFalse(bootimage.ramdisk_carries_modules(boot(kernel(own), ramdisk()), own))
+        self.assertFalse(bootimage.ramdisk_carries_modules(b'not a boot image', own))
+        broken = boot(kernel(own), ramdisk(extra={'a22x-runtime.cpio.xz': b'damaged'}))
+        self.assertFalse(bootimage.ramdisk_carries_modules(broken, own))
 
     def test_a_stock_boot_is_known_by_its_ramdisk_properties(self):
         props = {'ro.product.bootimage.device': 'a22x', 'ro.product.bootimage.model': 'SM-A226B'}

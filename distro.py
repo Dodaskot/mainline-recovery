@@ -443,6 +443,10 @@ def boot_identity_read(context):
     release = None if h.hexdigest() in ALLOWED_BOOTS else bootimage.linux_release(bytes(image))
     if h.hexdigest() not in ALLOWED_BOOTS:
         expected = platform_kernel_release(context)
+        # A Linux BOOT for this phone with another kernel build is admitted when it brings that
+        # kernel's modules itself: the new system then needs none of this recovery's (2026-12-18).
+        if release is not None and release != expected and bootimage.ramdisk_carries_modules(bytes(image), release):
+            expected = release
         # One sentence that says what to do (2026-11-11: with Android's kernel on BOOT the plan of a new
         # system stopped here at its last step, in English); what was looked for goes to the details.
         require(release is not None and release == expected, 'BOOT_PROFILE_MISMATCH',
@@ -4199,7 +4203,10 @@ def install_image_system(context, plan, confirmed=False):
                          'WIFI_SSID': entered.get('ssid', ''), 'WIFI_PASSWORD': entered.get('password', '')}
                 firstboot = ''.join('%s=%s\n' % (k, shlex.quote(v)) for k, v in lines.items())
             args = types.SimpleNamespace(
-                id=slot, platform=str(platform_root), platform_paths=paths + list(PLATFORM_EXTRAS),
+                # Older systems kept these phone files in /etc and /opt; a system whose BOOT brings them
+                # (in /run) has none, and its files are then not required (2026-12-18).
+                id=slot, platform=str(platform_root),
+                platform_paths=paths + [p for p in PLATFORM_EXTRAS if not current or os.path.lexists(platform_root / p)],
                 platform_optional=PLATFORM_OPTIONAL, helpers=helpers,
                 platform_fallback=optional_platform(context, stage_path / 'platform-optional'),
                 keep_firmware=False, console=desktop in ('console', 'phosh', 'gnome', 'plasma', 'xfce'),

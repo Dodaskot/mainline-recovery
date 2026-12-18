@@ -388,6 +388,50 @@ def ramdisk_info(blob):
     return {'compression': compression, 'verified': verified, 'props': props, 'magisk': magisk}
 
 
+def ramdisk_carries_modules(data, release):
+    """Whether the ramdisk of a BOOT image brings the kernel modules of RELEASE itself
+    (run/a22x/modules/RELEASE or lib/modules/RELEASE with its modules.dep): such a BOOT does not
+    need the modules that this recovery's platform files carry for its own kernel (2026-12-18: a
+    BOOT with its own kernel build and all its modules in the ramdisk could not take a second
+    system, because only the kernel release of the platform files was admitted)."""
+    try:
+        header = boot_header(data)
+    except Exception:
+        return False
+    offset, size = header['sections']['ramdisk']
+    blob = data[offset:offset + size]
+    if blob[:2] == b'\x1f\x8b':
+        stream = zlib.decompressobj(31)
+        try:
+            raw = stream.decompress(blob, RAMDISK_LIMIT)
+        except zlib.error:
+            return False
+    elif blob[:6] in (b'070701', b'070702'):
+        raw = blob
+    else:
+        return False
+    wanted = {('%s/modules/%s/modules.dep' % (base, release)).encode() for base in ('run/a22x', 'lib', 'usr/lib')}
+    if any(name.lstrip(b'./') in wanted for name in cpio_names(raw)):
+        return True
+    # A small loader ramdisk may carry the system as a nested archive (a22x-runtime.cpio.xz).
+    import lzma
+    nested = [n.decode('utf-8', 'replace').lstrip('./') for n in cpio_names(raw)
+              if n.endswith((b'.cpio.xz', b'.cpio.gz', b'.cpio')) and b'/' not in n.lstrip(b'./')]
+    for name, packed in cpio_files(raw, set(nested)).items():
+        try:
+            if name.endswith('.xz'):
+                inner = lzma.LZMADecompressor().decompress(packed, RAMDISK_LIMIT)
+            elif name.endswith('.gz'):
+                inner = zlib.decompressobj(31).decompress(packed, RAMDISK_LIMIT)
+            else:
+                inner = packed
+        except (lzma.LZMAError, zlib.error):
+            continue
+        if any(n.lstrip(b'./') in wanted for n in cpio_names(inner)):
+            return True
+    return False
+
+
 def device_of(trees, props, board=''):
     """Whether the image names this phone, only its SoC, or another phone."""
     models = [tree['model'] for tree in trees if tree.get('model')]
