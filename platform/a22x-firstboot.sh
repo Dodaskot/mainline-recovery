@@ -561,6 +561,25 @@ phone_build_needed() {
     esac
     [ "$(cat /opt/a22x-phoc/built-for 2>/dev/null)" != "$key" ]
 }
+# Phosh with the multi-SIM patches (2026-12-18, the owner): wherever Phosh is installed, whether
+# chosen here or brought by the image, its build from mainline-shell replaces the distribution's
+# Phosh, Calls, Chatty and Settings. Where no bundle exists, the distribution's Phosh stays.
+phosh_installed() {
+    command -v phosh >/dev/null 2>&1 || [ -x /usr/libexec/phosh ] || [ -x /usr/lib/phosh/phosh ] ||
+        dpkg-query -W -f='${db:Status-Status}' phosh 2>/dev/null | grep -qx installed ||
+        rpm -q phosh >/dev/null 2>&1 || pacman -Q phosh >/dev/null 2>&1
+}
+phone_ui() {
+    [ -f /opt/a22x-conn/build/a22x-phone-ui.sh ] || return 0
+    phosh_installed || return 0
+    sh /opt/a22x-conn/build/a22x-phone-ui.sh >> "$LOG" 2>&1
+    case $? in
+    0) say "Phosh with the multi-SIM fixes installed" ;;
+    1) say "no multi-SIM Phosh build for this system; the distribution's Phosh stays (see $LOG)" ;;
+    *) say "the multi-SIM Phosh build was not installed; the distribution's Phosh stays (see $LOG)" ;;
+    esac
+    return 0
+}
 build_for_phone() {
     # Phrog first from the project's package for this distribution and its Phosh (packaging/phrog,
     # built on GitHub's arm64 machines): nothing is built here when one matches (2026-11-22, the owner:
@@ -1882,6 +1901,10 @@ phone_build=
 if [ -z "$desktop_packages" ] && [ "$DESKTOP" = phosh ] && phone_build_needed; then
     phone_build=1
 fi
+# An image that brings Phosh (Mobian Phosh, Manjaro ARM Phosh) gets the multi-SIM build too.
+if [ -z "$desktop_packages" ] && [ -z "${OFFLINE:-}" ] && [ "$DESKTOP" != console ] && phosh_installed; then
+    phone_build=1
+fi
 if [ -n "$desktop_packages" ] || [ -n "${APPS:-}" ] || [ -n "${EXTRA_PACKAGES:-}" ]; then
     wifi || retry_later "Wi-Fi unavailable"
     swap_on || say "continuing without a temporary swap"
@@ -1900,12 +1923,15 @@ if [ -n "$desktop_packages" ] || [ -n "${APPS:-}" ] || [ -n "${EXTRA_PACKAGES:-}
     extra_packages >> "$LOG" 2>&1 || say "some packages were not installed; see $LOG"
     audio >> "$LOG" 2>&1
     if [ -n "$desktop_packages" ]; then
+        phone_ui
         build_for_phone
     elif [ -n "$phone_build" ]; then
-        if refresh pacman >> "$LOG" 2>&1; then
-            build_for_phone
+        # A rolling image is brought up to date first: the multi-SIM build needs current libraries.
+        if command -v pacman >/dev/null && ! refresh pacman >> "$LOG" 2>&1; then
+            say "the system could not be brought up to date, so phoc's fix and the multi-SIM Phosh are not installed; Phosh may not start (see $LOG)"
         else
-            say "the system could not be brought up to date, so phoc's fix for this phone is not built; Phosh may not start (see $LOG)"
+            phone_ui
+            build_for_phone
         fi
     fi
     swap_off
@@ -1913,15 +1939,16 @@ elif [ -n "$phone_build" ]; then
     # Nothing else needs the network: without it the system still gets its session, and says so.
     if wifi; then
         swap_on || say "continuing without a temporary swap"
-        say "building for this phone what the image's Phosh needs; this takes 5-10 minutes"
-        if refresh pacman >> "$LOG" 2>&1; then
-            build_for_phone
+        say "installing for this phone what the image's Phosh needs; this takes 5-20 minutes"
+        if command -v pacman >/dev/null && ! refresh pacman >> "$LOG" 2>&1; then
+            say "the system could not be brought up to date, so phoc's fix and the multi-SIM Phosh are not installed; Phosh may not start (see $LOG)"
         else
-            say "the system could not be brought up to date, so phoc's fix for this phone is not built; Phosh may not start (see $LOG)"
+            phone_ui
+            build_for_phone
         fi
         swap_off
     else
-        say "no network: phoc's fix for this phone is not built; Phosh may not start"
+        say "no network: phoc's fix and the multi-SIM Phosh for this phone are not installed"
     fi
 elif [ -f /etc/a22x/setup-script ]; then
     wifi || say "no network for the setup script"
