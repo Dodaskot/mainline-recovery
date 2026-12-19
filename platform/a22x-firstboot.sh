@@ -918,7 +918,8 @@ apps() {
 # Packages found by the search in recovery, by their names in this distribution (2026-11-08).
 # Programs the phone's modem stack runs, by package, for each package family (2026-12-19): the
 # firewall for mobile data (xtables-nft-multi), the call audio (pw-dump, pw-record, amixer, aplay,
-# arecord). Fedora Cloud has no iptables and no PipeWire tools. Only missing ones are installed.
+# arecord), and the access point catalogue. Fedora Cloud has none of them. Only missing ones are
+# installed.
 modem_package() {
     case "$1:$2" in
     xtables-nft-multi:dnf) echo iptables-nft ;;
@@ -933,9 +934,13 @@ modem_package() {
 modem_missing() {
     family=$(manager)
     [ -n "$family" ] || return 0
-    for program in xtables-nft-multi pw-dump pw-record amixer aplay arecord; do
-        PATH=/usr/sbin:/usr/bin:/sbin:/bin command -v "$program" >/dev/null 2>&1 || modem_package "$program" "$family"
-    done | sort -u | tr '\n' ' '
+    {
+        for program in xtables-nft-multi pw-dump pw-record amixer aplay arecord; do
+            PATH=/usr/sbin:/usr/bin:/sbin:/bin command -v "$program" >/dev/null 2>&1 || modem_package "$program" "$family"
+        done
+        # The operators' access point catalogue (Fedora Cloud has none, 2026-12-19).
+        [ -f /usr/share/mobile-broadband-provider-info/serviceproviders.xml ] || echo mobile-broadband-provider-info
+    } | sort -u | tr '\n' ' '
 }
 modem_packages() {
     missing=$(modem_missing)
