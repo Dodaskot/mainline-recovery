@@ -15,19 +15,23 @@ CONF=/etc/a22x/firstboot.conf
 # package took wlan0 from the Wi-Fi this script had joined, mid-download, and both then failed
 # (2026-11-09, Ubuntu 26.04 + Lomiri from SD). The reboot at the end starts everything. In
 # recovery's chroot the recovery writes this file itself.
-if [ -z "${A22X_CHROOT:-}" ] && [ -d /usr/sbin ] && [ ! -e /usr/sbin/policy-rc.d ] && [ ! -L /usr/sbin/policy-rc.d ]; then
+if [ -z "${A22X_CHROOT:-}" ] && [ -z "${A22X_MODEM_PACKAGES:-}" ] && [ -d /usr/sbin ] && [ ! -e /usr/sbin/policy-rc.d ] && [ ! -L /usr/sbin/policy-rc.d ]; then
     printf '#!/bin/sh\n# a22x-firstboot: no service starts while packages install.\nexit 101\n' > /usr/sbin/policy-rc.d
     chmod 755 /usr/sbin/policy-rc.d
     trap 'grep -q a22x-firstboot /usr/sbin/policy-rc.d 2>/dev/null && rm -f /usr/sbin/policy-rc.d' EXIT
 fi
-. "$CONF"
+# A22X_MODEM_PACKAGES=1: only the programs the modem needs, retried by a22x-modem-packages.timer
+# after the setup itself has finished and removed its configuration (2026-12-19).
+if [ -z "${A22X_MODEM_PACKAGES:-}" ] || [ -f "$CONF" ]; then
+    . "$CONF"
+fi
 LOG=/var/log/a22x-firstboot.log
 B=/opt/a22x-conn/busybox
 W=/opt/a22x-conn/wifi
 # A line of the setup goes once into its log and once to whoever runs it (the recovery reads them
 # for its progress), also from functions whose output already goes to the log (2026-11-09).
 exec 3>&1
-if [ -n "${A22X_CHROOT:-}" ]; then
+if [ -n "${A22X_CHROOT:-}" ] || [ -n "${A22X_MODEM_PACKAGES:-}" ]; then
     say() { echo "a22x-firstboot: $*" >> "$LOG"; echo "a22x-firstboot: $*" >&3; }
 else
     say() { echo "a22x-firstboot: $*" | tee -a "$LOG" > /dev/tty1; }
@@ -965,6 +969,31 @@ modem_packages() {
     [ -z "$failed" ]
 }
 
+# The programs the modem needs that could not be installed now (no network, a mirror that did
+# not answer: Manjaro ARM over a flaky Wi-Fi, 2026-12-19, left the phone without call audio) are
+# installed later by a timer: at each start and every 10 minutes, until none is missing. The
+# setup itself does not wait for them. The timer and its service remove themselves when done.
+MODEM_UNIT=/etc/systemd/system/a22x-modem-packages
+modem_retry_later() {
+    [ -n "$(modem_missing)" ] || return 0
+    [ -f /opt/a22x-conn/a22x-firstboot.sh ] || return 0
+    printf '%s\n' '[Unit]' 'Description=Install the programs the A22x modem needs' \
+        'After=network-online.target' 'Wants=network-online.target' '' '[Service]' 'Type=oneshot' \
+        'Environment=A22X_MODEM_PACKAGES=1' 'ExecStart=/bin/sh /opt/a22x-conn/a22x-firstboot.sh' \
+        > "$MODEM_UNIT.service"
+    printf '%s\n' '[Unit]' 'Description=Retry the programs the A22x modem needs' '' '[Timer]' \
+        'OnBootSec=2min' 'OnUnitActiveSec=10min' '' '[Install]' 'WantedBy=timers.target' \
+        > "$MODEM_UNIT.timer"
+    mkdir -p /etc/systemd/system/timers.target.wants
+    ln -sfn "$MODEM_UNIT.timer" /etc/systemd/system/timers.target.wants/a22x-modem-packages.timer
+    say "some programs the modem needs are missing: $(modem_missing)- installing them when the network is there"
+}
+modem_retry_done() {
+    rm -f /etc/systemd/system/timers.target.wants/a22x-modem-packages.timer "$MODEM_UNIT.timer" "$MODEM_UNIT.service"
+    systemctl daemon-reload 2>/dev/null
+    systemctl stop a22x-modem-packages.timer 2>/dev/null
+}
+
 extra_packages() {
     [ -n "${EXTRA_PACKAGES:-}" ] || return 0
     family=$(manager)
@@ -1896,6 +1925,14 @@ session() {
 
 # The resolver link as the system had it before the first run, kept across a retry: DHCP here
 # replaces it with a plain file, and a later run would read nothing (2026-11-13 review).
+if [ -n "${A22X_MODEM_PACKAGES:-}" ]; then
+    if [ -z "$(modem_missing)" ] || { modem_packages >> "$LOG" 2>&1 && [ -z "$(modem_missing)" ]; }; then
+        say "the programs the modem needs are installed"
+        modem_retry_done
+    fi
+    exit 0
+fi
+
 RESOLV_STATE=/var/lib/a22x-firstboot-resolv-link
 if [ -s "$RESOLV_STATE" ]; then
     resolv_link=$(cat "$RESOLV_STATE")
@@ -2020,6 +2057,7 @@ fi
 if [ -n "${A22X_CHROOT:-}" ]; then
     # The recovery puts the resolver back and unmounts; the system starts ready.
     rm -f "$CONF" /etc/a22x/wpa.conf /etc/NetworkManager/dispatcher.d/90-a22x-firstboot
+    modem_retry_later
     say "finished"
     exit 0
 fi
@@ -2029,6 +2067,7 @@ systemctl start a22x-wifi.service a22x-wifi-dhcp.service 2>/dev/null
 # DHCP above wrote a plain resolv.conf; the system's own resolver link comes back.
 [ -z "$resolv_link" ] || [ -L /etc/resolv.conf ] || ln -sfn "$resolv_link" /etc/resolv.conf
 rm -f "$CONF" "$RESOLV_STATE" /etc/a22x/wpa.conf /etc/NetworkManager/dispatcher.d/90-a22x-firstboot
+modem_retry_later
 say "finished"
 # exec replaces this shell, so its EXIT trap would not run: services may start again from here on
 # (2026-11-13 review: apt never started or restarted a service afterwards).
