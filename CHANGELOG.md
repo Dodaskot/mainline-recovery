@@ -4,6 +4,21 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta75 (2026-12-19)
+
+The same kernel, modules and interface as beta74; only the recovery's own installer files changed.
+
+### Fixed
+
+- **Linux installs beside any working A22x BOOT**: the recovery refused to start or install a second system when the BOOT already on the phone carried a kernel other than its own (`BOOT_PROFILE_MISMATCH`, then `POWER_REFUSED`). It now accepts any A22x Linux BOOT whose kernel and ramdisk it can read and keeps it. Checked on the phone with the kernel 7.2.0-a22x-camid-r1-e4bt: Debian, Arch Linux ARM, Mobian, Fedora, Ubuntu and Manjaro installed side by side.
+
+### Changed
+
+- **Ubuntu 24.04 is no longer offered**; Ubuntu 26.04 is.
+- **The first start installs what the phone's modem stack needs**, mapped to each distribution's package: the nftables firewall (`iptables-nft` on Fedora), PipeWire's tools (`pipewire-bin`, `pipewire-utils`, `pipewire-tools`), ALSA's tools, the mobile access point catalogue (`mobile-broadband-provider-info`) and, on Fedora, NetworkManager's modem plugin. Without them calls had no sound (Manjaro), mobile data had no access point list (Ubuntu) or NetworkManager did not see the modem (Fedora). Checked on the phone on all six systems.
+- **The first start tries again**: when a package cannot be downloaded (Wi-Fi without a name server, as on Manjaro), a timer retries 2 minutes after each start and every 10 minutes until the packages are in, then removes itself. Not yet checked on the phone.
+- **Phosh with two SIM cards**: where Phosh is installed, the first start installs the multi-SIM build of Phosh, GNOME Calls, Chatty and GNOME Settings from this project's `phone-ui` release when one exists for the system; until then the distribution's own Phosh stays.
+
 ## 1.1.0-beta46 (2026-11-29)
 
 ### Changed
