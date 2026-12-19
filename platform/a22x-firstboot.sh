@@ -916,6 +916,44 @@ apps() {
 }
 
 # Packages found by the search in recovery, by their names in this distribution (2026-11-08).
+# Programs the phone's modem stack runs, by package, for each package family (2026-12-19): the
+# firewall for mobile data (xtables-nft-multi), the call audio (pw-dump, pw-record, amixer, aplay,
+# arecord). Fedora Cloud has no iptables and no PipeWire tools. Only missing ones are installed.
+modem_package() {
+    case "$1:$2" in
+    xtables-nft-multi:dnf) echo iptables-nft ;;
+    xtables-nft-multi:*) echo iptables ;;
+    pw-dump:apt|pw-record:apt) echo pipewire-bin ;;
+    pw-dump:dnf|pw-record:dnf) echo pipewire-utils ;;
+    pw-dump:zypper|pw-record:zypper) echo pipewire-tools ;;
+    pw-dump:*|pw-record:*) echo pipewire ;;
+    amixer:*|aplay:*|arecord:*) echo alsa-utils ;;
+    esac
+}
+modem_missing() {
+    family=$(manager)
+    [ -n "$family" ] || return 0
+    for program in xtables-nft-multi pw-dump pw-record amixer aplay arecord; do
+        PATH=/usr/sbin:/usr/bin:/sbin:/bin command -v "$program" >/dev/null 2>&1 || modem_package "$program" "$family"
+    done | sort -u | tr '\n' ' '
+}
+modem_packages() {
+    missing=$(modem_missing)
+    [ -n "${missing% }" ] || return 0
+    family=$(manager)
+    refresh "$family" || return 1
+    say "installing what the modem needs: $missing"
+    failed=
+    for package in $missing; do
+        if available "$family" "$package" && install_one "$family" "$package"; then
+            say "package $package: installed"
+        else
+            say "package $package: not installed"; failed=1
+        fi
+    done
+    [ -z "$failed" ]
+}
+
 extra_packages() {
     [ -n "${EXTRA_PACKAGES:-}" ] || return 0
     family=$(manager)
@@ -1905,7 +1943,9 @@ fi
 if [ -z "$desktop_packages" ] && [ -z "${OFFLINE:-}" ] && [ "$DESKTOP" != console ] && phosh_installed; then
     phone_build=1
 fi
-if [ -n "$desktop_packages" ] || [ -n "${APPS:-}" ] || [ -n "${EXTRA_PACKAGES:-}" ]; then
+modem_needs=
+[ -n "${OFFLINE:-}" ] || [ -z "$(modem_missing)" ] || modem_needs=1
+if [ -n "$desktop_packages" ] || [ -n "${APPS:-}" ] || [ -n "${EXTRA_PACKAGES:-}" ] || [ -n "$modem_needs" ]; then
     wifi || retry_later "Wi-Fi unavailable"
     swap_on || say "continuing without a temporary swap"
     if [ -n "$desktop_packages" ]; then
@@ -1921,6 +1961,7 @@ if [ -n "$desktop_packages" ] || [ -n "${APPS:-}" ] || [ -n "${EXTRA_PACKAGES:-}
     [ -z "${APPS:-}" ] || say "installing apps: $APPS"
     apps >> "$LOG" 2>&1 || say "some apps were not installed; see $LOG"
     extra_packages >> "$LOG" 2>&1 || say "some packages were not installed; see $LOG"
+    modem_packages >> "$LOG" 2>&1 || say "some programs the modem needs were not installed; see $LOG"
     audio >> "$LOG" 2>&1
     if [ -n "$desktop_packages" ]; then
         phone_ui
