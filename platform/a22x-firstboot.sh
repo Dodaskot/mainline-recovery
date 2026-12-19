@@ -940,6 +940,12 @@ modem_missing() {
         done
         # The operators' access point catalogue (Fedora Cloud has none, 2026-12-19).
         [ -f /usr/share/mobile-broadband-provider-info/serviceproviders.xml ] || echo mobile-broadband-provider-info
+        # NetworkManager's modem plugin: a separate package on Fedora, without which mobile data
+        # never appears in NetworkManager (2026-12-19).
+        if [ "$family" = dnf ] && command -v NetworkManager >/dev/null 2>&1 &&
+           ! ls /usr/lib*/NetworkManager/*/libnm-device-plugin-wwan.so >/dev/null 2>&1; then
+            echo NetworkManager-wwan
+        fi
     } | sort -u | tr '\n' ' '
 }
 modem_packages() {
