@@ -3685,6 +3685,7 @@ PROVISION_SCRIPT = '/opt/a22x-conn/a22x-firstboot.sh'
 PROVISION_STEPS = (('start:', 0), ('installing the desktop', 1), ('installing apps', 2),
                    ('installing what the modem needs', 2), ('installing the phone programs', 3), ('building', 3),
                    ('running the setup script', 4), ('finished', 5))
+PROVISION_LAST = PROVISION_STEPS[-1][1]  # several lines may belong to one step of the interface
 PROVISION_ENV = {'PATH': '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': '/root', 'LANG': 'C.UTF-8',
                  'TERM': 'dumb', 'A22X_CHROOT': '1', 'DEBIAN_FRONTEND': 'noninteractive'}
 # The devices of the chroot: no block device, so no package script can reach a partition.
@@ -3715,7 +3716,7 @@ def provision_step(line, progress):
     text = line[len('a22x-firstboot: '):].strip()
     for marker, step in PROVISION_STEPS:
         if text.startswith(marker):
-            progress('image-provision', step, len(PROVISION_STEPS) - 1)
+            progress('image-provision', step, PROVISION_LAST)
             return
 
 
@@ -3880,7 +3881,7 @@ def provision(context, root, progress, runner=None, network=True, home=None):
         if network and not recovery_online():
             return {'provisioned': False, 'provision': 'first-start', 'provision_error': 'Recovery was not connected to Wi-Fi.'}
         runner = chroot_script
-    progress('image-provision', 0, len(PROVISION_STEPS) - 1)
+    progress('image-provision', 0, PROVISION_LAST)
     # The new root is a folder the recovery made (0700) and the archive's own "./" entry is not
     # applied: every user but root was denied "/". pacman downloads as its user alpm, which then
     # could not open its download folder ("Permission denied", 2026-11-09, Arch Linux ARM); apt

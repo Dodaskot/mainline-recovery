@@ -1205,11 +1205,11 @@ class TestCleanInstall(unittest.TestCase):
         progress = lambda phase, done=0, total=0: events.append((phase, done, total))
         for line in ('a22x-firstboot: start: desktop=sxmo shells=none sign-in=auto apps=none', 'Get:1 http://deb.debian.org trixie',
                      'a22x-firstboot: installing the desktop and apps; this takes 10-30 minutes',
+                     'a22x-firstboot: installing what the modem needs: pipewire', 'a22x-firstboot: installing the phone programs: Phosh, Calls, Chatty, Settings',
                      "a22x-firstboot: building phoc's wlroots fix for Phosh; this takes 5-10 minutes",
                      'a22x-firstboot: running the setup script (system debian, packages apt)', 'a22x-firstboot: finished'):
             d.provision_step(line, progress)
-        self.assertEqual(events, [('image-provision', 0, 5), ('image-provision', 1, 5), ('image-provision', 3, 5),
-                                  ('image-provision', 4, 5), ('image-provision', 5, 5)])
+        self.assertEqual(events, [('image-provision', n, 5) for n in (0, 1, 2, 3, 3, 4, 5)])
 
     def test_more_shells_and_the_sign_in_screen(self):
         options = d.image_options('phosh', 'new', 'user', '246810', 0, None, shells=['plasma', 'phosh', 'sxmo'], greeter='phrog')
