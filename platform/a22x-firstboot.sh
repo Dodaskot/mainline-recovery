@@ -1920,6 +1920,12 @@ session() {
     greeter "$login"
     shell_switch
     systemctl enable NetworkManager.service
+    # Bluetooth: Arch Linux ARM installs BlueZ with its service disabled, so the phone's adapter
+    # stayed unused and the shell offered no Bluetooth (2026-12-19, the owner's Arch). Enabled
+    # wherever BlueZ is installed; a distribution that already enables it is unchanged.
+    for unit in /usr/lib/systemd/system/bluetooth.service /lib/systemd/system/bluetooth.service; do
+        [ -f "$unit" ] && { systemctl enable bluetooth.service 2>/dev/null; break; }
+    done
     systemctl set-default graphical.target
 }
 
