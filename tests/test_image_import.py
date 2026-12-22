@@ -2132,6 +2132,64 @@ class LinuxBootTaken(unittest.TestCase):
         self.assertNotIn('write', d.boot_for_linux(self.f.context, fresh=True))
         self.assertFalse(d.status(self.f.context)['boot_outdated'])
 
+    def test_a_clean_installation_keeps_a_linux_boot_with_its_own_modules(self):
+        for release in ('7.2.0-a22x-own', self.RELEASE['release']):
+            for cached in (False, True):
+                with self.subTest(release=release, cached=cached):
+                    self.spec(linux_boot_release=self.RELEASE, boot_sha256=self.OLD['sha256'],
+                              linux_boot_cache=[self.RELEASE] if cached else [], offline=cached)
+                    current = dict(d.boot_identity(self.f.context), boot_sha256=self.OLD['sha256'],
+                                   kernel_release=release, carries_modules=True)
+                    with mock.patch.object(d, 'boot_identity', return_value=current):
+                        self.assertEqual(d.boot_for_linux(self.f.context, fresh=True), current)
+                        self.assertEqual(d.boot_for_linux(self.f.context), current)
+                        status = d.status(self.f.context)
+                        self.assertEqual((status['boot_linux'], status['boot_outdated'], status['boot_source']),
+                                         (True, False, ''))
+
+    def test_module_evidence_is_bound_to_the_actual_kernel_in_boot(self):
+        from test_bootimage import MAINLINE_TREE, boot, dt_table, kernel, ramdisk
+        image = Path(self.tmp.name) / 'boot.img'
+        block = mock.Mock(spec=['assert_recovery', 'device', 'partition', 'open_partition'])
+        block.device = {'identity': 'fixture'}
+        block.open_partition.side_effect = lambda part: image.open('rb')
+        platform = self.RELEASE['release']
+        other = '7.2.0-a22x-own'
+        ctx = types.SimpleNamespace(mode='device')
+        with mock.patch.object(sys, 'path', list(sys.path)), \
+                mock.patch.dict(sys.modules, {'storage': types.SimpleNamespace(DeviceContext=lambda: block)}), \
+                mock.patch.object(d, 'platform_kernel_release', return_value=platform), \
+                mock.patch.object(d, 'linux_boot_choice', return_value=(self.RELEASE, False)):
+            sys.path.insert(0, str(Path(d.__file__).resolve().parent / 'backend'))
+            from common import stamp
+            for release, modules in ((other, other), (platform, platform), (platform, other), (other, platform)):
+                with self.subTest(release=release, modules=modules):
+                    bundle = ramdisk(extra={'run/a22x/modules/%s/modules.dep' % modules: b''})
+                    with image.open('wb') as f:
+                        f.write(boot(kernel(release, MAINLINE_TREE), bundle, dt_table(MAINLINE_TREE)))
+                        f.truncate(d.BOOT_BYTES)
+                    with image.open('rb') as f:
+                        block.partition.return_value = {'partition_number': 41, 'size_bytes': image.stat().st_size,
+                                                        'stamp': stamp(f.fileno())}
+                    if release != platform and release != modules:
+                        with self.assertRaises(d.fs.FilesystemError) as failed:
+                            d.boot_identity_read(ctx)
+                        self.assertEqual(failed.exception.code, 'BOOT_PROFILE_MISMATCH')
+                        continue
+                    identity = d.boot_identity_read(ctx)
+                    self.assertEqual(identity['carries_modules'], release == modules)
+                    self.assertEqual(identity['boot_sha256'], hashlib.sha256(image.read_bytes()).hexdigest())
+                    self.assertEqual(d.clean_boot_replacement(ctx, identity), None if release == modules else self.RELEASE)
+
+    def test_a_release_name_alone_does_not_keep_an_older_linux_boot(self):
+        self.spec(linux_boot_release=self.RELEASE, boot_sha256=self.OLD['sha256'])
+        current = dict(d.boot_identity(self.f.context), boot_sha256=self.OLD['sha256'],
+                       kernel_release=self.RELEASE['release'], carries_modules=False)
+        with mock.patch.object(d, 'boot_identity', return_value=current):
+            self.assertTrue(d.boot_outdated(self.f.context))
+            fresh = d.boot_for_linux(self.f.context, fresh=True)
+            self.assertEqual((fresh['boot_sha256'], fresh['write']), (self.RELEASE['sha256'], True))
+
     def test_the_boot_is_fetched_first_and_written_last(self):
         self.spec(android_boot=True, linux_boot_release=self.RELEASE)
         steps = []

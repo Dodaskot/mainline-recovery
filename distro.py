@@ -441,19 +441,19 @@ def boot_identity_read(context):
     # 2026-11-10: a BOOT is admitted by what it holds, not by a list of tested hashes: a complete
     # Linux BOOT for this phone whose kernel release is the one the platform modules were built for.
     release = None if h.hexdigest() in ALLOWED_BOOTS else bootimage.linux_release(bytes(image))
+    carries_modules = False
     if h.hexdigest() not in ALLOWED_BOOTS:
         expected = platform_kernel_release(context)
-        # A Linux BOOT for this phone with another kernel build is admitted when it brings that
-        # kernel's modules itself: the new system then needs none of this recovery's (2026-12-18).
-        if release is not None and release != expected and bootimage.ramdisk_carries_modules(bytes(image), release):
-            expected = release
+        # A kernel can bring its own modules even when its release name matches the platform.
+        # Record this from the same complete image that supplied the digest and the release.
+        carries_modules = release is not None and bootimage.ramdisk_carries_modules(bytes(image), release)
         # One sentence that says what to do (2026-11-11: with Android's kernel on BOOT the plan of a new
         # system stopped here at its last step, in English); what was looked for goes to the details.
-        require(release is not None and release == expected, 'BOOT_PROFILE_MISMATCH',
+        require(release is not None and (release == expected or carries_modules), 'BOOT_PROFILE_MISMATCH',
                 'BOOT holds no Linux kernel for this phone. Flash a Linux BOOT image first: Install, Flash a partition, boot',
                 expected=expected, found=release or 'no such kernel')
     return {'profile': PROFILE_ID, 'boot_sha256': h.hexdigest(), 'fixture': False,
-            'device_identity': block.device['identity'], 'kernel_release': release}
+            'device_identity': block.device['identity'], 'kernel_release': release, 'carries_modules': carries_modules}
 
 
 def linux_boot_kept(context, sha256=None):
@@ -520,11 +520,22 @@ def linux_boot_choice(context):
     return None, release is not None
 
 
+def clean_boot_replacement(context, there):
+    """The catalog cannot order independent kernels by their digest. Keep a working Linux
+    BOOT with its own modules. For a platform-dependent kernel prefer the platform release."""
+    if there.get('carries_modules') is True:
+        return None
+    offer, _ = linux_boot_choice(context)
+    if offer and not offer.get('older') and offer['sha256'] != boot_now(context, there):
+        return offer
+    return None
+
+
 def boot_for_linux(context, fresh=False):
-    """The BOOT a new Linux system starts from. The one there when it holds the Linux kernel of this
-    phone; a clean installation (FRESH) still takes the release this recovery was made for when
-    the BOOT there is another one. With Android's kernel on BOOT (2026-11-11, the owner: "I flashed
-    BOOT before installing Mobian myself: make this simpler") the installation takes a Linux BOOT
+    """The BOOT a new Linux system starts from. A clean installation (FRESH) can replace a Linux
+    kernel that relies on the modules shipped by this recovery. With Android's kernel on BOOT
+    (2026-11-11, the owner: "I flashed BOOT before installing Mobian myself: make this simpler")
+    the installation takes a Linux BOOT
     with it. It is fetched before anything is erased and written when the system is in place; the
     plan is bound to that image by its SHA-256."""
     android = context.mode == 'fixture' and context.config().get('android_boot')
@@ -543,8 +554,8 @@ def boot_for_linux(context, fresh=False):
         return {'profile': PROFILE_ID, 'boot_sha256': offer['sha256'], 'fixture': context.mode == 'fixture',
                 'kernel_release': offer['release'], 'write': True}
     if fresh:
-        offer, _ = linux_boot_choice(context)
-        if offer and not offer.get('older') and offer['sha256'] != boot_now(context, there):
+        offer = clean_boot_replacement(context, there)
+        if offer:
             return {'profile': PROFILE_ID, 'boot_sha256': offer['sha256'], 'fixture': context.mode == 'fixture',
                     'kernel_release': offer['release'], 'write': True}
     return there
@@ -556,16 +567,14 @@ def boot_now(context, identity):
 
 
 def boot_outdated(context):
-    """Whether BOOT holds a Linux kernel for this phone that is not the release this recovery was
-    made for, while that release can be had: a clean installation then writes it."""
+    """Whether a clean installation would replace the current Linux BOOT."""
     try:
         if context.mode == 'fixture' and context.config().get('android_boot'):
             return False
         there = boot_identity(context)
     except fs.FilesystemError:
         return False
-    offer, _ = linux_boot_choice(context)
-    return bool(offer and not offer.get('older') and offer['sha256'] != boot_now(context, there))
+    return clean_boot_replacement(context, there) is not None
 
 
 def linux_boot_fetched(context, boot, progress):
@@ -1608,7 +1617,7 @@ def status_read(context):
             'platform_profile_available': profile_path(context).exists(), 'foreign': foreign_userdata(context),
             'boot_linux': boot_is_linux(context)}
     # Where a new system would take its Linux BOOT from, when BOOT holds another kernel: cache, download, or nowhere.
-    # cache or download; boot_outdated: BOOT is Linux, but not the release this recovery was made for.
+    # cache or download; boot_outdated: a clean install would replace the current Linux BOOT.
     base['boot_outdated'] = base['boot_linux'] and boot_outdated(context)
     base['boot_source'] = (linux_boot_choice(context)[0] or {}).get('from', '') if not base['boot_linux'] or base['boot_outdated'] else ''
     if base['foreign'] and volume['mounted']:
@@ -2082,8 +2091,8 @@ def linux_userdata(context):
 
 
 def boot_is_linux(context):
-    """Whether BOOT holds the Linux kernel the platform modules were built for: a system installed
-    now could start. A fixture says so itself (android_boot)."""
+    """Whether BOOT holds a Linux kernel with its own or the platform's modules.
+    A fixture says so itself (android_boot)."""
     if context.mode == 'fixture':
         return not context.config().get('android_boot', False)
     try:
