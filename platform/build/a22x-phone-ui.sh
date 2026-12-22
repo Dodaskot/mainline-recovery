@@ -130,7 +130,10 @@ check)
 install)
     if [ -f "$STATE/repair" ]; then sh "$0" check; exit $?; fi
     if [ "$(cat "$STATE/choice" 2>/dev/null)" = official ]; then log "the distribution's programs were chosen"; exit 0; fi ;;
-update) rm -f "$STATE/choice" ;;
+update)
+    rm -f "$STATE/choice"
+    # After the way back, or before the first set: the one this recovery names comes first.
+    [ -f "$STATE/installed" ] || exec sh "$0" install ;;
 esac
 
 command -v curl >/dev/null || { log "curl is missing"; : > "$STATE/pending"; exit 3; }

@@ -233,6 +233,9 @@ class PhoneUi(unittest.TestCase):
         self.assertNotIn('IgnorePkg', self.read('etc/pacman.conf'))
         self.assertEqual(self.run_ui(), 0)
         self.assertEqual(self.packages()['phosh'], '0.59.0-1')
+        # The other button brings this recovery's set again, also without a key for updates.
+        self.assertEqual(self.run_ui('update'), 0, self.out)
+        self.assertEqual(self.packages()['phosh'], SET['phosh'])
 
     def sign(self, index, key):
         self.write('srv/phone-ui-current/phone-ui-packages.txt', index)
