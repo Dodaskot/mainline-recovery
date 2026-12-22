@@ -1926,6 +1926,12 @@ session() {
     for unit in /usr/lib/systemd/system/bluetooth.service /lib/systemd/system/bluetooth.service; do
         [ -f "$unit" ] && { systemctl enable bluetooth.service 2>/dev/null; break; }
     done
+    # The power key: logind powered the phone off on a short press whenever the shell did not hold
+    # its inhibitor (Arch, 2026-12-20, right after the shell restarted). A short press is the
+    # shell's (blank or wake the screen); only a long press powers off, as on Android.
+    mkdir -p /etc/systemd/logind.conf.d
+    printf '[Login]\nHandlePowerKey=ignore\nHandlePowerKeyLongPress=poweroff\n' \
+        > /etc/systemd/logind.conf.d/50-a22x-power-key.conf
     systemctl set-default graphical.target
 }
 
