@@ -95,7 +95,7 @@ class PhoneUi(unittest.TestCase):
             self.stub(name, APT)
         self.stub('curl', CURL)
         self.stub('uname', '#!/bin/sh\necho aarch64\n')
-        self.stub('ldd', '#!/bin/sh\ncat /srv/ldd 2>/dev/null\n')
+        self.stub('ldd', '#!/bin/sh\n[ "$1" = -r ] || exit 9\ncat "/srv/ldd-${2##*/}" /srv/ldd 2>/dev/null\n')
         self.publish(2, bundle('archlinuxarm', SET))
 
     def system(self, name, version=''):
@@ -129,8 +129,8 @@ class PhoneUi(unittest.TestCase):
              '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib', '/lib64', '--proc', '/proc', '--dev', '/dev',
              '--tmpfs', '/tmp', '--bind', self.root / 'etc', '/etc', '--bind', self.root / 'var', '/var', '--ro-bind', self.root / 'srv', '/srv',
              '--ro-bind', self.root / 'stubs', '/stubs', '--ro-bind', self.root / 'build', '/build', '--clearenv', '--setenv', 'PATH', '/stubs:/usr/bin',
-             '--setenv', 'A22X_PHONE_UI_DOWNLOADS', 'file:///srv', '/bin/sh', '-c',
-             'mkdir -p /usr/libexec; echo x > /usr/libexec/phosh; exec /bin/sh "$0" "$@"', script, *mode], capture_output=True, text=True, timeout=120)
+             '--setenv', 'A22X_PHONE_UI_DOWNLOADS', 'file:///srv', '--setenv', 'A22X_PHONE_UI_PROGRAMS', '/usr/libexec/phosh /usr/libexec/phoc /usr/libexec/*.so', '/bin/sh', '-c',
+             'mkdir -p /usr/libexec; for f in phosh phoc one.so; do echo x > /usr/libexec/$f; done; exec /bin/sh "$0" "$@"', script, *mode], capture_output=True, text=True, timeout=120)
         self.out = r.stdout + r.stderr
         return r.returncode
 
@@ -225,6 +225,31 @@ class PhoneUi(unittest.TestCase):
         self.assertEqual(self.run_ui('check'), 0, self.out)
         self.assertEqual(self.packages()['phosh'], '0.59.0-1')
         self.assertFalse((self.root / 'var/lib/a22x-phone-ui/repair').exists())
+
+    def test_a_library_that_keeps_its_name_but_loses_a_function(self):
+        """A plugin always lacks symbols of the shell that loads it: those are known since the installation.
+        A new gap in the shell or in the distribution's compositor, which shares libgmobile, counts."""
+        plugin = 'undefined symbol: phosh_shell_get_default\t(/usr/libexec/one.so)\n'
+        self.write('srv/ldd-one.so', plugin)
+        self.assertEqual(self.run_ui(), 0, self.out)
+        self.assertEqual(self.run_ui('check'), 0, self.out)
+        self.assertEqual(self.packages()['phosh'], SET['phosh'])
+        for name, text in (('phoc', 'undefined symbol: gm_display_panel_new_thing\t(/usr/bin/phoc)\n'),
+                           ('phosh', "/usr/libexec/phosh: /usr/lib/libgtk-4.so.1: version `GTK_4_99' not found (required by /usr/libexec/phosh)\n"),
+                           ('one.so', plugin + 'undefined symbol: gone\t(/usr/libexec/one.so)\n')):
+            with self.subTest(name):
+                self.write('srv/ldd-one.so', plugin)
+                self.write('srv/ldd-' + name, text)
+                self.assertEqual(self.run_ui('check'), 0, self.out)
+                self.assertEqual(self.packages()['phosh'], '0.59.0-1', self.out)
+                self.write('srv/ldd-' + name, plugin if name == 'one.so' else '')
+                self.assertEqual(self.run_ui('update'), 0, self.out)
+                self.assertEqual(self.packages()['phosh'], SET['phosh'], self.out)
+
+    def test_a_program_that_lacks_a_symbol_from_the_start_is_not_kept(self):
+        self.write('srv/ldd-phosh', 'undefined symbol: gone\t(/usr/libexec/phosh)\n')
+        self.assertEqual(self.run_ui(), 2, self.out)
+        self.assertEqual(self.packages()['phosh'], '0.59.0-1')
 
     def test_the_way_back_stays_chosen(self):
         self.assertEqual(self.run_ui(), 0, self.out)

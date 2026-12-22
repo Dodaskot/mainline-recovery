@@ -734,5 +734,20 @@ class Shells(unittest.TestCase):
             self.assertTrue((self.root / 'etc/systemd/system' / link).is_symlink())
 
 
+    def test_the_distributions_kernel_is_not_the_phones(self):
+        """2026-12-22: an upgrade brought linux-aarch64 7.4 and built a start image nobody starts."""
+        self.write('etc/pacman.conf', '[options]\nHoldPkg = pacman\n[core]\n')
+        for path in ('usr/lib/modules/7.3.6-1-aarch64/modules.order', 'usr/lib/modules/7.2.0-a22x+/modules.order', 'boot/Image'):
+            self.write(path, '')
+        # Only the first and /boot/Image belong to a package; the phone's own modules to none.
+        self.stub('pacman', '#!/bin/sh\ncase "$2" in *a22x*) exit 1 ;; *) echo linux-aarch64 ;; esac\n')
+        self.run_sh('foreign_kernel; foreign_kernel')
+        self.assertEqual(self.read('etc/pacman.conf'), '[options]\nIgnorePkg = linux-aarch64 # a22x-kernel\nHoldPkg = pacman\n[core]\n')
+        self.assertEqual(os.readlink(self.root / 'etc/pacman.d/hooks/90-mkinitcpio-install.hook'), '/dev/null')
+        self.stub('pacman', '#!/bin/sh\nexit 1\n')
+        self.run_sh('foreign_kernel')
+        self.assertNotIn('IgnorePkg', self.read('etc/pacman.conf'))
+
+
 if __name__ == '__main__':
     unittest.main()

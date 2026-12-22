@@ -420,6 +420,7 @@ packages() {
         ;;
     pacman)
         pacman_keys || return 1
+        foreign_kernel
         # Phrog is built here from Phosh's library where the distribution has no package of it.
         [ "$GREETER" != phrog ] || available pacman phrog || list="$list phosh phoc stevia"
         # sudo too: Arch Linux ARM ships without it, and an account in wheel had no way to
@@ -774,6 +775,25 @@ pacman_keys() {
     pacman-key --populate || return 1
     keyrings=$(pacman -Qq 2>/dev/null | grep -- '-keyring$')
     [ -z "$keyrings" ] || pacman -Sy --noconfirm --needed $keyrings
+}
+
+# The phone starts the kernel of its BOOT partition with the modules that BOOT and the recovery bring. The
+# distribution's own kernel is never started here, yet every new version cost some hundred MiB and minutes
+# of building a start image (2026-12-22, the owner's upgrade to linux-aarch64 7.4). It is left out of
+# upgrades, and its start image is not built. Nothing of BOOT or of the phone's modules belongs to it.
+foreign_kernel() {
+    mkdir -p /etc/pacman.d/hooks
+    for hook in 90-mkinitcpio-install.hook 90-dracut-install.hook; do
+        [ -e "/etc/pacman.d/hooks/$hook" ] || [ -L "/etc/pacman.d/hooks/$hook" ] || ln -s /dev/null "/etc/pacman.d/hooks/$hook"
+    done
+    kernels=
+    for image in /usr/lib/modules/*/pkgbase /usr/lib/modules/*/modules.order /boot/Image /boot/Image.gz; do
+        [ -f "$image" ] || continue
+        name=$(pacman -Qqo "$image" 2>/dev/null | head -n 1)
+        case " $kernels " in *" ${name:-none} "*) ;; *) [ -z "$name" ] || kernels="$kernels $name" ;; esac
+    done
+    sed -i '/# a22x-kernel$/d' /etc/pacman.conf
+    [ -z "$kernels" ] || sed -i "/^\[options\]/a IgnorePkg =$kernels # a22x-kernel" /etc/pacman.conf
 }
 
 # Arch does not support new packages on an out-of-date system, so the whole system is

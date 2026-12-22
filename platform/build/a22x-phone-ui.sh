@@ -26,7 +26,8 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 KEY=$HERE/keys/a22x-phone-ui.pem
 STATE=/var/lib/a22x-phone-ui
 CACHE=/var/cache/a22x-build/packages
-PROGRAMS='/usr/bin/gnome-calls /usr/bin/chatty /usr/bin/gnome-control-center /usr/libexec/phosh /usr/lib/phosh/phosh /usr/lib/phosh/plugins/*.so /usr/lib/*/phosh/plugins/*.so /usr/lib64/phosh/plugins/*.so'
+# The set's programs, and those of the distribution that share its libgmobile (the compositor, the keyboard).
+PROGRAMS=${A22X_PHONE_UI_PROGRAMS:-'/usr/bin/gnome-calls /usr/bin/chatty /usr/bin/gnome-control-center /usr/bin/gnome-contacts /usr/bin/phoc /usr/bin/phosh-osk-stevia /usr/libexec/phosh /usr/lib/phosh/phosh /usr/lib/phosh/plugins/*.so /usr/lib/*/phosh/plugins/*.so /usr/lib64/phosh/plugins/*.so'}
 log() { echo "a22x-phone-ui: $*"; }
 note() { mkdir -p "$STATE"; printf '%s\n' "$*" > "$STATE/result.new" && mv -f "$STATE/result.new" "$STATE/result"; chmod 755 "$STATE"; chmod 644 "$STATE/result"; log "$*"; }
 
@@ -73,12 +74,22 @@ unpin() {
     pacman) sed -i '/# a22x-phone-ui$/d' /etc/pacman.conf; rm -f /etc/pacman.d/hooks/a22x-phone-ui.hook ;;
     esac
 }
-# Libraries the installed programs do not find. ldd runs only on this set's own programs.
-broken() {
+# What the programs do not find: libraries, their versions, and symbols (a library may keep its name and
+# lose a function). A plugin takes symbols from the program that loads it: what it lacked when the set was
+# installed is known and does not count. ldd runs only on the programs above.
+gaps() {
     for program in $PROGRAMS; do
         [ -f "$program" ] || continue
-        ldd "$program" 2>/dev/null | awk '/not found/ {print $1}'
-    done | sort -u | head -n 5 | tr '\n' ' '
+        ldd -r "$program" 2>&1 | awk -v p="${program##*/}" '
+            /=> not found/ { print p, $1; next }
+            /version .* not found/ { match($0, /version .* not found/); print p, substr($0, RSTART, RLENGTH - 10); next }
+            /^undefined symbol: / { print p, $3 }'
+    done | sort -u
+}
+broken() {
+    gaps > "$STATE/gaps.new"
+    if [ -f "$STATE/known-gaps" ]; then grep -vxFf "$STATE/known-gaps" "$STATE/gaps.new"
+    else awk '$1 !~ /\.so$/ || $2 ~ /^lib|^version/' "$STATE/gaps.new"; fi | head -n 4 | tr '\n' ';' | sed 's/;$//; s/;/; /g'
 }
 official() {
     list=$(names)
@@ -105,7 +116,7 @@ official() {
         [ "$#" -gt 0 ] || return 3
         pacman -S --noconfirm "$@" || return 2 ;;
     esac
-    rm -rf "$STATE/installed" "$STATE/install.list" "$STATE/repo" "$STATE/revision" "$STATE/pending"
+    rm -rf "$STATE/installed" "$STATE/install.list" "$STATE/repo" "$STATE/revision" "$STATE/pending" "$STATE/known-gaps" "$STATE/gaps.new"
     printf 'official\n' > "$STATE/choice"
     note "the distribution's phone programs are installed; restart the phone"
 }
@@ -301,8 +312,9 @@ pacman)
 esac
 printf '%s\n' "$want" > "$STATE/installed"
 printf '%s\n' "$number" > "$STATE/revision"
-rm -rf "$STATE/before" "$STATE/pending" "$STATE/recheck"
+rm -rf "$STATE/before" "$STATE/pending" "$STATE/recheck" "$STATE/known-gaps"
 lost=$(broken)
+[ -n "$lost" ] || mv -f "$STATE/gaps.new" "$STATE/known-gaps"
 if [ -n "$lost" ]; then
     log "this system lacks libraries of the set: $lost"
     if official; then note "the phone programs do not fit this system yet; the distribution's are installed"
