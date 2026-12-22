@@ -2236,6 +2236,49 @@ class LinuxBootTaken(unittest.TestCase):
                 d.install_image(self.f.context, plan, True)
         self.assertEqual(steps, [])
 
+    def test_a_lost_or_wrong_boot_download_erases_nothing(self):
+        """The network at every step of the BOOT download, then files that are not what the catalog names:
+        a kernel without its modules, another kernel. Nothing is kept, erased or written."""
+        from test_bootimage import MAINLINE_TREE, boot, dt_table, kernel, ramdisk
+        own, tree = '7.2.0-a22x-own', dt_table(MAINLINE_TREE)
+        good = boot(kernel(own, MAINLINE_TREE), ramdisk(extra={'run/a22x/modules/%s/modules.dep' % own: b''}), tree)
+        bare = boot(kernel(own, MAINLINE_TREE), ramdisk(), tree)
+        other = boot(kernel('7.2.0-other', MAINLINE_TREE), ramdisk(extra={'run/a22x/modules/%s/modules.dep' % own: b''}), tree)
+        run = Path(self.tmp.name) / 'run'
+        run.mkdir()
+        ctx, steps = types.SimpleNamespace(mode='device', confirm=lambda ok: None), []
+
+        class Paths(type(run)):
+            """/run/a22x-recovery of this test."""
+            def __new__(cls, *parts):
+                return Path(str(run / 'linux-boot.partial') if str(parts[0]).startswith('/run/a22x-recovery') else parts[0], *parts[1:])
+
+        def download(data):
+            def fetch(context, url, work, size, checksum, progress, **more):
+                if data is None:
+                    raise fs.FilesystemError('DOWNLOAD_FAILED', 'the network is gone')
+                work.write_bytes(data)
+            return fetch
+        for data, code in ((None, 'DOWNLOAD_FAILED'), (bare, 'DOWNLOAD_MISMATCH'), (other, 'DOWNLOAD_MISMATCH'), (good[:-1] + b'x', 'DOWNLOAD_MISMATCH'), (good, None)):
+            named = hashlib.sha256(good if data is None or data is good or data[:-1] == good[:-1] else data).hexdigest()
+            offer = {'version': 'v149', 'release': own, 'own_modules': True, 'sha256': named, 'size': d.BOOT_BYTES, 'url': 'https://x.invalid/boot.img'}
+            plan = {'binding': {'boot': {'boot_sha256': named, 'write': True}}, 'name': 'test'}
+            steps.clear()
+            with self.subTest(code=code), mock.patch.object(d, 'catalog_builtin', return_value={'linux_boot': offer}), \
+                    mock.patch.object(d, 'platform_kernel_release', return_value='7.2.0-a22x+'), mock.patch.object(d, 'verify_plan'), \
+                    mock.patch('saved_boot.saved_boots', return_value=[]), mock.patch.object(d, 'fetch', download(data)), mock.patch.object(d, 'Path', Paths), \
+                    mock.patch('saved_boot.save_on_cache', side_effect=lambda *a, **k: steps.append('keep') or '/kept.img'), \
+                    mock.patch.object(d, 'install_image_system', side_effect=lambda *a: steps.append('erase and install') or {}), \
+                    mock.patch.object(d, 'linux_boot_written', side_effect=lambda *a: steps.append('boot') or {'sha256': named}):
+                if code is None:
+                    d.install_image(ctx, plan, True)
+                    self.assertEqual(steps, ['keep', 'erase and install', 'boot'])
+                else:
+                    with self.assertRaises(fs.FilesystemError) as raised:
+                        d.install_image(ctx, plan, True)
+                    self.assertEqual((raised.exception.code, steps), (code, []))
+                self.assertFalse((run / 'linux-boot.partial').exists())
+
     def test_the_fixture_writes_its_boot(self):
         self.spec(android_boot=True, linux_boot_cache=[self.OLD])
         boot = d.boot_for_linux(self.f.context)
