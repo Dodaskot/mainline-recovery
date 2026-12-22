@@ -15,11 +15,13 @@ Nothing below has been checked on the phone yet.
 - **Your own BOOT stays**: a BOOT that brings its own kernel modules is replaced only when it is an earlier published release. beta75 replaced every one with v148, and the mobile network was gone.
 - **Phosh comes as one set**: where Phosh is chosen, the A22x builds of Phosh, Calls, Chatty and Settings are installed with it, together with the colour emoji font they need. The recovery names the list of these packages by its SHA-256; every file is downloaded and checked before the system changes.
 - **A lost Wi-Fi is tried again**: a package set that could not be downloaded no longer stays away for good. The retry timer installs it once the network is there; until then the distribution's own programs work.
-- **A set that does not fit is taken back**: when a system upgrade replaces a library the set needs, the distribution's programs come back by themselves.
+- **A set that does not fit is taken back**: when a system upgrade removes a library the set needs, or a function in one, the distribution's programs come back by themselves.
+- **Arch: the distribution's kernel stays out of upgrades**: the phone starts the kernel of its BOOT partition, yet `pacman -Syu` brought linux-aarch64 and built a start image nobody starts. Neither BOOT nor the phone's modules were touched by it.
 - **More of what the modem needs is installed**: WirePlumber, iproute2 and libsamplerate where they are missing.
 
 ### Added
 
+- **The phone's own voice settings for calls on the loudspeaker** (switched off: not tried on the phone yet): the recovery can copy them from this phone's vendor partition, read only, to its Linux systems. It does not carry them itself.
 - **The result of the first start as a notification**: the mobile network is ready, no SIM card, a PIN is needed, or what is missing and what to do. English, Ukrainian and German.
 - **Two buttons in Phosh**: *Update the phone programs* (takes only a list signed by this project; until a key is published it says so) and *Back to the system's phone programs*.
 
