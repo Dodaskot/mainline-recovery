@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_decrypt_image as b  # noqa: E402
 
 ROOT = 'opt/a22x-recovery/'
+NEW_HELPERS = ('voice_params.py',)  # beta76
 
 
 def sha(data):
@@ -52,6 +53,9 @@ def main():
         rel = name[len(ROOT):] if name.startswith(ROOT) else None
         if rel and '/' not in rel and byname[name][0][1] & 0o100000 and (project / rel).is_file():
             wanted[name] = ((project / rel).read_bytes(), byname[name][0][1])
+    # Helpers that are new since the base: named here, so that nothing else of the checkout slips in.
+    for rel in NEW_HELPERS:
+        wanted[ROOT + rel] = ((project / rel).read_bytes(), 0o100644)
     for path in [*project.glob('platform/*.sh'), *(p for p in project.glob('platform/build/**/*') if p.is_file())]:
         wanted[ROOT + str(path.relative_to(project))] = (path.read_bytes(), 0o100755 if path.suffix == '.sh' else 0o100644)
     for name, (data, mode) in sorted(wanted.items()):

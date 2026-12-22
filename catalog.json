@@ -1,5 +1,6 @@
 {
  "schema": "a22x.catalog.v1",
+ "linux_voice_params": "off",
  "linux_boot": {
   "version": "v148",
   "release": "7.2.0-a22x+",

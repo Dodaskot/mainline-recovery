@@ -4,11 +4,13 @@
 
     set_release.py boot --version v149 --image boot.img [--url URL]
     set_release.py phone-ui --revision 2 --index phone-ui-packages.txt
+    set_release.py voice --params off|copy|on
     set_release.py check
 
 boot      makes IMAGE the Linux BOOT of catalog.json; the one named there before joins linux_boot_older.
           An image whose kernel is not the platform files' must bring its own modules.
 phone-ui  names the release phone-ui-a22xN and the SHA-256 of its list in platform/build/a22x-phone-ui.sh.
+voice     whether a new system gets this phone's own voice parameters (voice_params.py); off until tried.
 check     nothing is left to fill in. Changes files of this checkout only; downloads and publishes nothing.
 """
 import argparse
@@ -32,6 +34,7 @@ def main():
     sub = p.add_subparsers(dest='what', required=True)
     b = sub.add_parser('boot'); b.add_argument('--version', required=True); b.add_argument('--image', type=Path, required=True); b.add_argument('--url')
     u = sub.add_parser('phone-ui'); u.add_argument('--revision', type=int, required=True); u.add_argument('--index', type=Path, required=True)
+    v = sub.add_parser('voice'); v.add_argument('--params', choices=('off', 'copy', 'on'), required=True)
     sub.add_parser('check')
     a = p.parse_args()
     if a.what == 'boot':
@@ -64,12 +67,17 @@ def main():
         assert one == two == 1
         SCRIPT.write_text(text)
         print('phone-ui-a22x%d' % a.revision, ' '.join(r[0] for r in rows))
+    elif a.what == 'voice':
+        catalog = json.loads(CATALOG.read_text())
+        rest = {k: x for k, x in catalog.items() if k not in ('schema', 'linux_voice_params')}
+        CATALOG.write_text(json.dumps({'schema': catalog['schema'], 'linux_voice_params': a.params, **rest}, indent=1, ensure_ascii=False) + '\n')
+        print('voice parameters:', a.params)
     else:
         index = re.search(r'(?m)^INDEX_SHA256=(.*)$', SCRIPT.read_text())[1]
         boot = json.loads(CATALOG.read_text())['linux_boot']
         if not re.fullmatch('[0-9a-f]{64}', index) or not re.fullmatch('[0-9a-f]{64}', boot['sha256']):
             sys.exit('NOT READY: the phone program list or the BOOT is not named')
-        print('ready:', boot['version'], 'and the list', index[:12])
+        print('ready:', boot['version'], 'and the list', index[:12], 'voice parameters:', json.loads(CATALOG.read_text()).get('linux_voice_params', 'off'))
 
 
 if __name__ == '__main__':

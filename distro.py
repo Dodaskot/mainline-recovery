@@ -4060,7 +4060,8 @@ def install_image(context, plan, confirmed=False):
     on cache before anything is erased and is written once the system is in place."""
     boot = plan['binding'].get('boot') or {}
     if not boot.get('write'):
-        return install_image_system(context, plan, confirmed)
+        result = install_image_system(context, plan, confirmed)
+        return {**result, 'voice_params': voice_params_given(context, result.get('clean_install') is True)}
     context.confirm(confirmed)
     progress = import_progress(plan)
     verify_plan(context, plan, 'import')
@@ -4069,7 +4070,22 @@ def install_image(context, plan, confirmed=False):
     progress('image-boot', 0, 1)
     written = linux_boot_written(context, path, boot, progress)
     progress('image-boot', 1, 1)
-    return {**result, 'boot_written': written['sha256'], 'kept_boot': written.get('kept_boot')}
+    return {**result, 'boot_written': written['sha256'], 'kept_boot': written.get('kept_boot'), 'voice_params': voice_params_given(context, result.get('clean_install') is True)}
+
+
+def voice_params_given(context, clean):
+    """This phone's own voice parameters for its Linux systems (voice_params.py); off unless the catalog
+    says otherwise, and never a reason for an installation to fail."""
+    import voice_params
+    try:
+        catalog = catalog_builtin(context)
+        if voice_params.policy(catalog) == 'off':
+            return 'off'
+        with fs.PinnedVolume(context, 'userdata', writing=True) as pin, Tree(pin) as live:
+            require_userdata(pin)
+            return voice_params.give(context, real_path(live) / MANAGER, catalog, clean)
+    except Exception as error:  # noqa: BLE001
+        return getattr(error, 'code', None) or type(error).__name__
 
 
 def install_image_system(context, plan, confirmed=False):

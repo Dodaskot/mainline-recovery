@@ -19,6 +19,7 @@ encrypted stays so until it is erased.
     nofbe.py ... patch --confirm
 """
 import argparse
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -143,10 +144,12 @@ def vendor_extents(found):
     return [(e['start'], e['sectors']) for e in rows]
 
 
-def read_vendor(context):
-    """The plan, read through a read-only mapping of vendor (the phone) or its image (fixture)."""
+@contextlib.contextmanager
+def vendor_device(context):
+    """Vendor's filesystem for debugfs: a read-only mapping (the phone) or its image (fixture), and its extents."""
     if context.mode == 'fixture':
-        return plan_for(context.root / 'vendor.img'), None
+        yield context.root / 'vendor.img', None
+        return
     import dm_linear
     _, sfd, found = flash.open_super(context)
     try:
@@ -157,10 +160,15 @@ def read_vendor(context):
         os.close(sfd)
     dm_linear.create(MAPPING, dm_linear.linear_table(extents, device), read_only=True)
     try:
-        node = '/dev/' + dm_linear.devices()[MAPPING][1]
-        return plan_for(node), extents
+        yield '/dev/' + dm_linear.devices()[MAPPING][1], extents
     finally:
         dm_linear.remove(MAPPING)
+
+
+def read_vendor(context):
+    """The plan, read from vendor, and vendor's extents."""
+    with vendor_device(context) as (device, extents):
+        return plan_for(device), extents
 
 
 def inspect(context):
