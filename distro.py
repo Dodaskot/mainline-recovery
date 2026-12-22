@@ -470,22 +470,39 @@ def linux_boot_kept(context, sha256=None):
         except (OSError, ValueError, fs.FilesystemError):
             return None
         kept = [{'sha256': item['sha256'], 'release': item['release'], 'from': 'cache', 'path': item['path']} for item in found
-                if item['kind'] == 'linux' and item['release'] == expected and item['bytes'] == BOOT_BYTES
-                and re.fullmatch(r'[0-9a-f]{64}', item['sha256'])]
+                if item['kind'] == 'linux' and item['bytes'] == BOOT_BYTES and re.fullmatch(r'[0-9a-f]{64}', item['sha256'])
+                and (item['release'] == expected or published_boots(context).get(item['sha256'], {}).get('release') == item['release'])]
     for item in kept:
         if sha256 is None or item['sha256'] == sha256:
             return item
     return None
 
 
+def published_boots(context):
+    """The published Linux BOOTs that bring their own kernel modules, by SHA-256: the one the catalog
+    offers and the earlier ones it lists. Their kernel release need not be the platform modules' one."""
+    catalog = catalog_builtin(context)
+    listed = [catalog.get('linux_boot'), *(catalog.get('linux_boot_older') or [])]
+    return {item['sha256']: item for item in listed if isinstance(item, dict) and item.get('own_modules') is True
+            and re.fullmatch(r'[0-9a-f]{64}', str(item.get('sha256', ''))) and isinstance(item.get('release'), str)}
+
+
+def superseded_boots(context):
+    """SHA-256 of every published Linux BOOT that is older than the offered one."""
+    older = {item.get('sha256') for item in catalog_builtin(context).get('linux_boot_older') or [] if isinstance(item, dict)}
+    return older | set(context.config().get('linux_boot_older_sha256', ())) if context.mode == 'fixture' else older
+
+
 def linux_boot_offered(context):
-    """The Linux BOOT the catalog names for this recovery's platform modules: the mainline project's
-    release. None when the catalog names none that fits. A fixture names its own (linux_boot_release)."""
+    """The Linux BOOT the catalog names: the mainline project's release, built for this recovery's
+    platform modules or bringing its own (own_modules, 2026-12-22: v149 with the modem driver).
+    None when the catalog names none that fits. A fixture names its own (linux_boot_release)."""
     if context.mode == 'fixture':
         offer = context.config().get('linux_boot_release')
         return dict(offer, **{'from': 'download'}) if isinstance(offer, dict) else None
     offer = catalog_builtin(context).get('linux_boot')
-    if not isinstance(offer, dict) or offer.get('release') != platform_kernel_release(context) or offer.get('size') != BOOT_BYTES \
+    if not isinstance(offer, dict) or not isinstance(offer.get('release'), str) \
+            or (offer.get('own_modules') is not True and offer['release'] != platform_kernel_release(context)) or offer.get('size') != BOOT_BYTES \
             or not re.fullmatch(r'[0-9a-f]{64}', str(offer.get('sha256', ''))) or not re.fullmatch(r'https://[^\s]+', str(offer.get('url', ''))):
         return None
     return {'sha256': offer['sha256'], 'release': offer['release'], 'from': 'download', 'url': offer['url'], 'size': offer['size'],
@@ -521,9 +538,10 @@ def linux_boot_choice(context):
 
 
 def clean_boot_replacement(context, there):
-    """The catalog cannot order independent kernels by their digest. Keep a working Linux
-    BOOT with its own modules. For a platform-dependent kernel prefer the platform release."""
-    if there.get('carries_modules') is True:
+    """The catalog cannot order independent kernels by their digest. Keep a working Linux BOOT with
+    its own modules, unless the catalog lists it as an earlier published release. For a
+    platform-dependent kernel prefer the offered release."""
+    if there.get('carries_modules') is True and boot_now(context, there) not in superseded_boots(context):
         return None
     offer, _ = linux_boot_choice(context)
     if offer and not offer.get('older') and offer['sha256'] != boot_now(context, there):
@@ -596,7 +614,8 @@ def linux_boot_fetched(context, boot, progress):
     finally:
         with contextlib.suppress(OSError):
             work.unlink()
-    require(hashlib.sha256(image).hexdigest() == offer['sha256'] and bootimage.linux_release(image) == offer['release'],
+    require(hashlib.sha256(image).hexdigest() == offer['sha256'] and bootimage.linux_release(image) == offer['release']
+            and (offer['release'] == platform_kernel_release(context) or bootimage.ramdisk_carries_modules(image, offer['release'])),
             'DOWNLOAD_MISMATCH', 'The downloaded Linux BOOT is not the one the catalog names')
     name = 'linux-' + re.sub(r'[^A-Za-z0-9._+-]', '_', offer['release'])[:40] + '-' + offer['sha256'][:12] + '.img'
     return saved_boot.save_on_cache(types.SimpleNamespace(fs=context), name, image, {'kind': 'linux', 'release': offer['release'],
@@ -3663,7 +3682,8 @@ def import_progress(plan):
 # Up to 150 minutes: on Arch Linux ARM Phrog and phoc's wlroots fix are built on the phone (2026-11-09).
 PROVISION_TIMEOUT = 150 * 60
 PROVISION_SCRIPT = '/opt/a22x-conn/a22x-firstboot.sh'
-PROVISION_STEPS = (('start:', 0), ('installing the desktop', 1), ('installing apps', 2), ('building', 3),
+PROVISION_STEPS = (('start:', 0), ('installing the desktop', 1), ('installing apps', 2),
+                   ('installing what the modem needs', 2), ('installing the phone programs', 3), ('building', 3),
                    ('running the setup script', 4), ('finished', 5))
 PROVISION_ENV = {'PATH': '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': '/root', 'LANG': 'C.UTF-8',
                  'TERM': 'dumb', 'A22X_CHROOT': '1', 'DEBIAN_FRONTEND': 'noninteractive'}

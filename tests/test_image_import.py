@@ -2147,6 +2147,31 @@ class LinuxBootTaken(unittest.TestCase):
                         self.assertEqual((status['boot_linux'], status['boot_outdated'], status['boot_source']),
                                          (True, False, ''))
 
+    def test_a_published_boot_with_its_own_modules_is_offered_and_ordered(self):
+        """2026-12-22: v149 brings the modem driver and its own kernel's modules. It is offered although
+        the platform files are for another kernel, replaces the published ones before it, also those with
+        their own modules, and never a BOOT the catalog does not know."""
+        new = {'version': 'v149', 'release': '7.2.0-a22x-own', 'own_modules': True, 'sha256': 'e' * 64, 'size': d.BOOT_BYTES, 'url': 'https://x.invalid/boot.img'}
+        catalog = {'linux_boot': new, 'linux_boot_older': [{'version': 'v148', 'sha256': 'c' * 64}, {'version': 'v148.5', 'sha256': 'b' * 64, 'release': '7.2.0-a22x-own', 'own_modules': True}]}
+        ctx = types.SimpleNamespace(mode='device')
+        with mock.patch.object(d, 'catalog_builtin', return_value=catalog), mock.patch.object(d, 'platform_kernel_release', return_value='7.2.0-a22x+'), \
+                mock.patch.object(d, 'network_joined', return_value=True), mock.patch('saved_boot.saved_boots', return_value=[]) as saved:
+            self.assertEqual(d.linux_boot_offered(ctx)['version'], 'v149')
+            for now, modules, replaced in (('c', False, True), ('c', True, True), ('b', True, True), ('e', True, False), ('a', True, False), ('a', False, True)):
+                there = {'profile': d.PROFILE_ID, 'boot_sha256': now * 64, 'carries_modules': modules}
+                with self.subTest(now=now, modules=modules), mock.patch.object(d, 'boot_identity', return_value=there):
+                    fresh = d.boot_for_linux(ctx, fresh=True)
+                    self.assertEqual((fresh.get('write'), fresh['boot_sha256'][0]), (True, 'e') if replaced else (None, now))
+                    self.assertEqual(d.boot_for_linux(ctx), there)  # beside other systems: BOOT stays
+            # Kept on cache: the published ones only, whatever release a stranger's copy claims.
+            kept = {'kind': 'linux', 'bytes': d.BOOT_BYTES, 'release': '7.2.0-a22x-own', 'path': '/p'}
+            saved.return_value = [dict(kept, sha256='a' * 64), dict(kept, sha256='e' * 64)]
+            self.assertEqual(d.linux_boot_kept(ctx)['sha256'], 'e' * 64)
+            self.assertEqual(d.linux_boot_choice(ctx)[0]['from'], 'cache')
+            for broken in ({'own_modules': 'yes'}, {'own_modules': False}, {'release': None}, {'size': 1}, {'url': 'http://x.invalid/b'}, {'sha256': 'E' * 64}):
+                with self.subTest(broken=broken), mock.patch.dict(new, broken):
+                    self.assertIsNone(d.linux_boot_offered(ctx))
+
     def test_module_evidence_is_bound_to_the_actual_kernel_in_boot(self):
         from test_bootimage import MAINLINE_TREE, boot, dt_table, kernel, ramdisk
         image = Path(self.tmp.name) / 'boot.img'

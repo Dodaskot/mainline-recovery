@@ -122,9 +122,7 @@ def boot_state(context):
         if error.code == 'BOOT_PROFILE_MISMATCH':
             return {'kind': 'android', 'latest': offer, 'newer': False}
         return {'kind': 'unknown', 'error': error_code(error, 'IO_ERROR'), 'latest': offer, 'newer': False}
-    older = {item.get('sha256') for item in distro.catalog_builtin(context).get('linux_boot_older', []) if isinstance(item, dict)}
-    if context.mode == 'fixture':
-        older |= set(context.config().get('linux_boot_older_sha256', []))
+    older = distro.superseded_boots(context)
     state = 'current' if offer and now == offer['sha256'] else ('older' if now in older else 'own')
     return {'kind': 'linux', 'sha256': now, 'state': state, 'latest': offer, 'newer': bool(offer) and state == 'older'}
 
