@@ -4,6 +4,30 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta76 (not yet released)
+
+The same kernel, modules and interface as beta75; only the recovery's own installer files changed.
+Nothing below has been checked on the phone yet.
+
+### Changed
+
+- **A new system starts with the modem driver**: a clean installation, and one over Android, writes the Linux BOOT @BOOT_VERSION@, which brings the modem driver and its services, instead of v148. It is downloaded and checked before anything is erased. The BOOT there is kept on cache.
+- **Your own BOOT stays**: a BOOT that brings its own kernel modules is replaced only when it is an earlier published release. beta75 replaced every one with v148, and the mobile network was gone.
+- **Phosh comes as one set**: where Phosh is chosen, the A22x builds of Phosh, Calls, Chatty and Settings are installed with it, together with the colour emoji font they need. The recovery names the list of these packages by its SHA-256; every file is downloaded and checked before the system changes.
+- **A lost Wi-Fi is tried again**: a package set that could not be downloaded no longer stays away for good. The retry timer installs it once the network is there; until then the distribution's own programs work.
+- **A set that does not fit is taken back**: when a system upgrade replaces a library the set needs, the distribution's programs come back by themselves.
+- **More of what the modem needs is installed**: WirePlumber, iproute2 and libsamplerate where they are missing.
+
+### Added
+
+- **The result of the first start as a notification**: the mobile network is ready, no SIM card, a PIN is needed, or what is missing and what to do. English, Ukrainian and German.
+- **Two buttons in Phosh**: *Update the phone programs* (takes only a list signed by this project; until a key is published it says so) and *Back to the system's phone programs*.
+
+### Fixed
+
+- **Bluetooth is switched on** wherever BlueZ is installed (Arch Linux ARM leaves it off).
+- **A short press of the power key** no longer powers the phone off while the shell is not running.
+
 ## 1.1.0-beta75 (2026-12-19)
 
 The same kernel, modules and interface as beta74; only the recovery's own installer files changed.
