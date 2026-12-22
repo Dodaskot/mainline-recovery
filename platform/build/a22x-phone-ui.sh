@@ -1,25 +1,41 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-# a22x-phone-ui.sh: Phosh, GNOME Calls, Chatty and GNOME Settings with the multi-SIM patches
-# (mainline-shell, packaging/a22x/ui), built for each distribution on GitHub's arm64 machines,
-# in place of the distribution's own. 2026-12-18, the owner: when Phosh is chosen on any system,
-# or the image brings Phosh, the recovery installs this build, not the official one.
+# a22x-phone-ui.sh: the A22x builds of Phosh, GNOME Calls, Chatty, GNOME Settings and what belongs to
+# them (mainline-shell, packaging/a22x/ui), in place of the distribution's own. Unofficial builds.
 #
-# Reads the release's index (one line per system: target, file, SHA-256), downloads the bundle for
-# this system, checks its SHA-256 and the SHA-256 of every package in it, and installs the
-# packages named in its install.list with the distribution's package manager. The distribution
-# keeps them: APT prefers them (pin 1001), pacman and dnf leave them out of upgrades.
+#   install    (default) the set this recovery names. The first start and its retry timer run it.
+#   update     the newest published set, if its list carries this project's signature
+#   official   back to the distribution's packages; install then leaves them alone
+#   check      after a system upgrade: does every program still find its libraries? If not: official
+#   status     one line for the screen
 #
-# Exit status: 0 installed (or already this revision), 1 no bundle for this system or no Phosh
-# (the distribution's Phosh stays), 2 a bundle was found but could not be installed (the package
-# manager refused before changing anything, or the change failed).
+# Trust: this file names the SHA-256 of the list of its release (INDEX_SHA256), the list names each
+# bundle's, the bundle each package's. An update's list must be signed with the key in keys/.
+# Nothing is changed before everything is downloaded and checked. The distribution's Phosh is there
+# first, so a refused or missing bundle leaves a working system.
+#
+# Exit status: 0 done (or nothing to do), 1 no bundle for this system or no Phosh, 2 refused: a
+# wrong checksum or signature, or the package manager; the distribution's packages stay,
+# 3 the network failed: try again later.
 set -u
-REVISION=a22x1
-RELEASE=${A22X_PHONE_UI_RELEASE:-https://github.com/Dodaskot/mainline-recovery/releases/download/phone-ui-$REVISION}
+REVISION=a22x2
+INDEX_SHA256=@PHONE_UI_INDEX_SHA256@
+DOWNLOADS=${A22X_PHONE_UI_DOWNLOADS:-https://github.com/Dodaskot/mainline-recovery/releases/download}
+CURRENT=phone-ui-current  # the release whose signed list names the newest set
+HERE=$(cd "$(dirname "$0")" && pwd)
+KEY=$HERE/keys/a22x-phone-ui.pem
 STATE=/var/lib/a22x-phone-ui
 CACHE=/var/cache/a22x-build/packages
+PROGRAMS='/usr/bin/gnome-calls /usr/bin/chatty /usr/bin/gnome-control-center /usr/libexec/phosh /usr/lib/phosh/phosh /usr/lib/phosh/plugins/*.so /usr/lib/*/phosh/plugins/*.so /usr/lib64/phosh/plugins/*.so'
 log() { echo "a22x-phone-ui: $*"; }
+note() { mkdir -p "$STATE"; printf '%s\n' "$*" > "$STATE/result.new" && mv -f "$STATE/result.new" "$STATE/result"; chmod 755 "$STATE"; chmod 644 "$STATE/result"; log "$*"; }
 
+mode=${1:-install}
+case "$mode" in install|update|official|check|status) ;; *) log "unknown command $mode"; exit 2 ;; esac
+if [ "$mode" = status ]; then
+    cat "$STATE/result" 2>/dev/null || echo "the distribution's phone programs"
+    exit 0
+fi
 [ "$(id -u)" = 0 ] || { log "run this as root"; exit 2; }
 [ "$(uname -m)" = aarch64 ] || exit 1
 . /etc/os-release
@@ -27,11 +43,12 @@ VERSION_ID=${VERSION_ID:-}
 major=${VERSION_ID%%.*}
 # Mobian is Debian 13 with its own Phosh: the Debian 13 bundle, refused if it would remove anything.
 # Manjaro ARM follows Arch Linux ARM with a delay: the Arch bundle, if pacman accepts it.
+# The SIM marks are colour emoji of the system's font: without one they are empty boxes.
 case "${ID:-}" in
-debian|mobian) target=debian-${major:-13} family=apt ;;
-ubuntu) target=ubuntu-$VERSION_ID family=apt ;;
-fedora) target=fedora-$VERSION_ID family=dnf ;;
-arch|archarm|manjaro|manjaro-arm) target=archlinuxarm family=pacman ;;
+debian|mobian) target=debian-${major:-13} family=apt font=fonts-noto-color-emoji ;;
+ubuntu) target=ubuntu-$VERSION_ID family=apt font=fonts-noto-color-emoji ;;
+fedora) target=fedora-$VERSION_ID family=dnf font=google-noto-color-emoji-fonts ;;
+arch|archarm|manjaro|manjaro-arm) target=archlinuxarm family=pacman font=noto-fonts-emoji ;;
 *) log "no packages for ${ID:-this system}"; exit 1 ;;
 esac
 case "$family" in
@@ -39,58 +56,183 @@ apt) installed() { [ "$(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null)
 dnf) installed() { rpm -q "$1" >/dev/null 2>&1; } ;;
 pacman) installed() { pacman -Q "$1" >/dev/null 2>&1; } ;;
 esac
-installed phosh || { log "Phosh is not installed"; exit 1; }
-want="$target $REVISION"
-if [ "$(cat "$STATE/installed" 2>/dev/null)" = "$want" ]; then
-    log "already there: $want"
+installed phosh || { log "Phosh is not installed"; rm -f "$STATE/pending"; exit 1; }
+mkdir -p "$STATE" "$CACHE" && chmod 755 "$STATE"
+
+# Package names of the set installed now, one per line.
+names() {
+    case "$family" in
+    apt) sed 's#/.*##' "$STATE/install.list" ;;
+    *) awk '{print $1}' "$STATE/install.list" ;;
+    esac 2>/dev/null
+}
+unpin() {
+    case "$family" in
+    apt) rm -f /etc/apt/sources.list.d/a22x-phone-ui.list /etc/apt/preferences.d/a22x-phone-ui ;;
+    dnf) [ ! -f /etc/dnf/dnf.conf ] || sed -i '/^# a22x-phone-ui$/,+1d' /etc/dnf/dnf.conf ;;
+    pacman) sed -i '/# a22x-phone-ui$/d' /etc/pacman.conf; rm -f /etc/pacman.d/hooks/a22x-phone-ui.hook ;;
+    esac
+}
+# Libraries the installed programs do not find. ldd runs only on this set's own programs.
+broken() {
+    for program in $PROGRAMS; do
+        [ -f "$program" ] || continue
+        ldd "$program" 2>/dev/null | awk '/not found/ {print $1}'
+    done | sort -u | head -n 5 | tr '\n' ' '
+}
+official() {
+    list=$(names)
+    unpin
+    [ -n "$list" ] || { printf 'official\n' > "$STATE/choice"; rm -f "$STATE/pending"; return 0; }
+    case "$family" in
+    apt)
+        apt-get update || return 3
+        # Each package at the version the distribution offers; what it does not have is removed last.
+        set --
+        for name in $list; do
+            version=$(apt-cache policy "$name" | awk '$1 == "Candidate:" {print $2}')
+            case "$version" in ''|'(none)') ;; *) installed "$name" && set -- "$@" "$name=$version" ;; esac
+        done
+        [ "$#" -eq 0 ] || DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --allow-downgrades --no-remove "$@" || return 2 ;;
+    dnf)
+        # shellcheck disable=SC2086
+        dnf distro-sync -y $list || return 2 ;;
+    pacman)
+        set --
+        for name in $list; do
+            if pacman -Si "$name" >/dev/null 2>&1; then set -- "$@" "$name"; fi
+        done
+        [ "$#" -gt 0 ] || return 3
+        pacman -S --noconfirm "$@" || return 2 ;;
+    esac
+    rm -rf "$STATE/installed" "$STATE/install.list" "$STATE/repo" "$STATE/revision" "$STATE/pending"
+    printf 'official\n' > "$STATE/choice"
+    note "the distribution's phone programs are installed; restart the phone"
+}
+
+case "$mode" in
+official)
+    official; status=$?
+    [ $status -eq 0 ] || { [ ! -f "$STATE/install.list" ] || log "the way back did not finish"; note "the distribution's phone programs could not be installed; try again with Wi-Fi"; }
+    exit $status ;;
+check)
+    # Started by the package manager's own hook: it ends first.
+    waited=0
+    while [ -e /var/lib/pacman/db.lck ] && [ $waited -lt 120 ]; do sleep 5; waited=$((waited + 1)); done
+    rm -f "$STATE/recheck"
+    [ -f "$STATE/installed" ] || exit 0
+    lost=$(broken)
+    [ -n "$lost" ] || exit 0
+    log "missing libraries after an upgrade: $lost"
+    official || { note "a system upgrade broke the phone programs ($lost); connect Wi-Fi: the distribution's come back"; : > "$STATE/repair"; exit 2; }
+    rm -f "$STATE/repair"
+    exit 0 ;;
+install)
+    if [ -f "$STATE/repair" ]; then sh "$0" check; exit $?; fi
+    if [ "$(cat "$STATE/choice" 2>/dev/null)" = official ]; then log "the distribution's programs were chosen"; exit 0; fi ;;
+update) rm -f "$STATE/choice" ;;
+esac
+
+command -v curl >/dev/null || { log "curl is missing"; : > "$STATE/pending"; exit 3; }
+# Every download resumes a part left by a dropped connection.
+get() {
+    curl -fsSL --retry 4 --retry-delay 3 --connect-timeout 30 --max-time 1800 -C - -o "$2.part" "$1" || {
+        # Refused by the server (also a part that is whole already): the next try starts anew.
+        case $? in 22|33|36) rm -f "$2.part" ;; esac
+        [ "${3:-}" != fresh ] || rm -f "$2.part"
+        return 3
+    }
+    mv -f "$2.part" "$2"
+}
+later() { : > "$STATE/pending"; note "$1; it is installed when the network is there"; exit 3; }
+matches() { echo "$2  $1" | sha256sum -c - >/dev/null 2>&1; }
+hex64() { case "$1" in *[!0-9a-f]*|'') return 1 ;; esac; [ ${#1} -eq 64 ]; }
+
+index=$CACHE/phone-ui-packages.txt
+if [ "$mode" = install ]; then
+    release=phone-ui-$REVISION
+    hex64 "$INDEX_SHA256" || { log "this recovery names no phone program release"; exit 1; }
+    if ! matches "$index" "$INDEX_SHA256"; then
+        rm -f "$index" "$index.part"
+        get "$DOWNLOADS/$release/phone-ui-packages.txt" "$index" fresh || later "the list of the phone programs could not be read"
+        matches "$index" "$INDEX_SHA256" || { rm -f "$index"; note "the list of the phone programs is not the published one; the distribution's stay"; exit 2; }
+    fi
+    number=${REVISION#a22x}
+else
+    [ -f "$KEY" ] && command -v openssl >/dev/null || { note "updates of the phone programs come with the next Mainline Recovery"; exit 1; }
+    new=$CACHE/current; rm -f "$new" "$new.sig" "$new.part" "$new.sig.part"
+    get "$DOWNLOADS/$CURRENT/phone-ui-packages.txt" "$new" fresh && get "$DOWNLOADS/$CURRENT/phone-ui-packages.txt.sig" "$new.sig" fresh ||
+        { note "no connection: the phone programs were not updated"; exit 3; }
+    openssl pkeyutl -verify -pubin -inkey "$KEY" -rawin -in "$new" -sigfile "$new.sig" >/dev/null 2>&1 ||
+        { rm -f "$new" "$new.sig"; note "the update of the phone programs is not signed by this project; nothing was changed"; exit 2; }
+    # First line of a signed list: "# phone-ui NUMBER". An older list is not taken again.
+    number=$(sed -n '1s/^# phone-ui \([0-9][0-9]*\)$/\1/p' "$new")
+    [ -n "$number" ] || { note "the list of the update cannot be read; nothing was changed"; exit 2; }
+    [ "$number" -gt "$(cat "$STATE/revision" 2>/dev/null || echo 0)" ] || { note "the phone programs are up to date"; exit 0; }
+    release=phone-ui-a22x$number index=$new
+fi
+want="$target a22x$number"
+have=$(cat "$STATE/installed" 2>/dev/null)
+# The same set, or a newer one from an update, stays.
+if [ "$have" = "$want" ] || { [ "${have% *}" = "$target" ] && [ "$(cat "$STATE/revision" 2>/dev/null || echo 0)" -ge "$number" ]; }; then
+    rm -f "$STATE/pending"
+    log "already there: $have"
     exit 0
 fi
-
-command -v curl >/dev/null || { log "curl is missing"; exit 1; }
-index=$(curl -fsSL --retry 4 --retry-delay 3 --max-time 120 "$RELEASE/phone-ui-packages.txt") || { log "the index cannot be read"; exit 1; }
-line=$(printf '%s\n' "$index" | awk -v t="$target" '$1 == t { print; exit }')
-[ -n "$line" ] || { log "no bundle for $target"; exit 1; }
+line=$(awk -v t="$target" '$1 == t { print; exit }' "$index")
+[ -n "$line" ] || { rm -f "$STATE/pending"; note "no A22x phone programs for this system yet; the distribution's stay"; exit 1; }
 file=$(printf '%s\n' "$line" | awk '{print $2}')
 sum=$(printf '%s\n' "$line" | awk '{print $3}')
-case "$file" in */*|''|.*) log "bad index line"; exit 2 ;; esac
-case "$sum" in *[!0-9a-f]*|'') log "bad index line"; exit 2 ;; esac
-[ ${#sum} -eq 64 ] || { log "bad index line"; exit 2; }
-mkdir -p "$CACHE"
+case "$file" in */*|''|.*|*[!A-Za-z0-9._-]*) log "bad line in the list"; exit 2 ;; esac
+hex64 "$sum" || { log "bad line in the list"; exit 2; }
 path=$CACHE/$file
-if ! echo "$sum  $path" | sha256sum -c - >/dev/null 2>&1; then
+if ! matches "$path" "$sum"; then
     log "downloading $file"
-    curl -fsSL --retry 4 --retry-delay 3 --max-time 1800 -o "$path.part" "$RELEASE/$file" || { rm -f "$path.part"; log "download failed"; exit 2; }
-    mv -f "$path.part" "$path"
+    rm -f "$path"
+    get "$DOWNLOADS/$release/$file" "$path" || later "the phone programs could not be downloaded"
+    # A part kept from another try may not fit: once more from the start before it counts as wrong.
+    matches "$path" "$sum" || { rm -f "$path"; get "$DOWNLOADS/$release/$file" "$path" fresh || later "the phone programs could not be downloaded"; }
+    matches "$path" "$sum" || { rm -f "$path"; note "the phone programs are not the published ones; the distribution's stay"; exit 2; }
 fi
-echo "$sum  $path" | sha256sum -c - >/dev/null 2>&1 || { rm -f "$path"; log "$file is not the published one"; exit 2; }
 
 # The bundle: a22x-ui-TARGET/repo (packages and their SHA256SUMS) and a22x-ui-TARGET/install.list.
 new=$STATE/new
 rm -rf "$new"
 mkdir -p "$new"
-tar -C "$new" -xf "$path" || { log "$file cannot be unpacked"; exit 2; }
+tar -C "$new" -xf "$path" || { rm -rf "$new"; log "$file cannot be unpacked"; exit 2; }
 top=$new/a22x-ui-$target
-[ -f "$top/install.list" ] && [ -f "$top/repo/SHA256SUMS" ] || { log "$file has no install.list or SHA256SUMS"; exit 2; }
-(cd "$top/repo" && sha256sum -c --quiet SHA256SUMS) || { log "a package in $file does not match its SHA-256"; exit 2; }
-rm -rf "$STATE/repo" "$STATE/install.list"
+[ -s "$top/install.list" ] && [ -f "$top/repo/SHA256SUMS" ] || { log "$file has no install.list or SHA256SUMS"; exit 2; }
+(cd "$top/repo" && sha256sum -c SHA256SUMS >/dev/null 2>&1) || { log "a package in $file does not match its SHA-256"; exit 2; }
+# Kept until the new set is in: a failure puts them back.
+rm -rf "$STATE/before"; mkdir -p "$STATE/before"
+for item in repo install.list; do [ ! -e "$STATE/$item" ] || mv "$STATE/$item" "$STATE/before/"; done
 mv "$top/repo" "$STATE/repo"
 mv "$top/install.list" "$STATE/install.list"
 rm -rf "$new"
 chmod -R a+rX "$STATE"
+refuse() {
+    rm -rf "$STATE/repo" "$STATE/install.list"
+    for item in repo install.list; do [ ! -e "$STATE/before/$item" ] || mv "$STATE/before/$item" "$STATE/$item"; done
+    rm -rf "$STATE/before"
+    [ -f "$STATE/installed" ] || unpin
+    [ "${2:-2}" -ne 3 ] || : > "$STATE/pending"
+    note "$1"
+    exit "${2:-2}"
+}
+refused="the package manager refused the phone programs; the ones there stay"
 
 # install.list: APT names (Debian may add /trixie-backports), RPM "name version arch", pacman "name version".
+set --
 case "$family" in
 apt)
-    set --
     while IFS= read -r pkg; do
         case "$pkg" in
         */trixie-backports) name=${pkg%/*} ;;
         *) name=$pkg ;;
         esac
-        case "$name" in ''|*[!a-z0-9+.-]*) log "bad package name in install.list"; exit 2 ;; esac
+        case "$name" in ''|*[!a-z0-9+.-]*) refuse "bad package name in install.list" ;; esac
         set -- "$@" "$pkg"
     done < "$STATE/install.list"
-    [ "$#" -gt 0 ] || { log "empty install.list"; exit 2; }
     printf 'deb [trusted=yes] file:%s/repo ./\n' "$STATE" > /etc/apt/sources.list.d/a22x-phone-ui.list
     # Only this local repository has no origin; its packages win over the distribution's.
     printf 'Package: *\nPin: origin ""\nPin-Priority: 1001\n' > /etc/apt/preferences.d/a22x-phone-ui
@@ -101,35 +243,29 @@ apt)
         grep -rqs 'trixie-backports' /etc/apt/sources.list /etc/apt/sources.list.d ||
             echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/a22x-backports.list ;;
     esac
-    undo() {
-        rm -f /etc/apt/sources.list.d/a22x-phone-ui.list /etc/apt/preferences.d/a22x-phone-ui /etc/apt/sources.list.d/a22x-backports.list
-        apt-get update >/dev/null 2>&1
-    }
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update || { undo; log "apt-get update failed"; exit 2; }
+    set -- "$@" "$font"
+    apt-get update || refuse "the package servers could not be reached; the phone programs are installed later" 3
     # A populated system (Mobian) must not lose a package for this.
-    plan=$(apt-get -s -y --no-install-recommends install "$@" 2>&1) || { undo; log "APT cannot install the bundle:"; printf '%s\n' "$plan" | tail -n 20; exit 2; }
+    plan=$(apt-get -s -y --no-install-recommends install "$@" 2>&1) || { printf '%s\n' "$plan" | tail -n 20; refuse "$refused"; }
     if printf '%s\n' "$plan" | grep -q '^Remv '; then
-        undo
-        log "the bundle would remove packages; the distribution's Phosh stays:"
         printf '%s\n' "$plan" | grep '^Remv '
-        exit 2
+        refuse "the phone programs would remove packages of this system; the distribution's stay"
     fi
-    apt-get -y --no-install-recommends --no-remove install "$@" || { log "APT failed while installing"; exit 2; }
+    apt-get -y --no-install-recommends --no-remove install "$@" || refuse "$refused"
     ;;
 dnf)
-    set --
     names=
     while read -r name version arch; do
-        case "$name$version$arch" in ''|*[!A-Za-z0-9+._-]*) log "bad line in install.list"; exit 2 ;; esac
+        case "$name$version$arch" in ''|*[!A-Za-z0-9+._-]*) refuse "bad line in install.list" ;; esac
         f=$STATE/repo/$name-$version.$arch.rpm
-        [ -f "$f" ] || { log "missing $name-$version.$arch.rpm"; exit 2; }
+        [ -f "$f" ] || refuse "missing $name-$version.$arch.rpm"
         set -- "$@" "$f"
         names="$names $name"
     done < "$STATE/install.list"
-    [ "$#" -gt 0 ] || { log "empty install.list"; exit 2; }
+    set -- "$@" "$font"
     # Without --allowerasing dnf removes nothing.
-    dnf install -y "$@" || { log "dnf refused the bundle"; exit 2; }
+    dnf install -y "$@" || refuse "$refused"
     # Upgrades leave these packages alone until a new bundle replaces them. dnf.conf has no
     # comments at the end of a line: the marker is the line before.
     conf=/etc/dnf/dnf.conf
@@ -138,21 +274,37 @@ dnf)
     sed -i "/^\[main\]/a # a22x-phone-ui\nexcludepkgs=$(echo $names | tr ' ' ',')" "$conf"
     ;;
 pacman)
-    set --
     names=
     while read -r name version; do
-        case "$name$version" in ''|*[!A-Za-z0-9+._:-]*) log "bad line in install.list"; exit 2 ;; esac
+        case "$name$version" in ''|*[!A-Za-z0-9+._:-]*) refuse "bad line in install.list" ;; esac
         f=$(ls "$STATE/repo/$name-$version-"*.pkg.tar.* 2>/dev/null | head -n 1)
-        [ -n "$f" ] || { log "missing package $name $version"; exit 2; }
+        [ -n "$f" ] || refuse "missing package $name $version"
         set -- "$@" "$f"
         names="$names $name"
     done < "$STATE/install.list"
-    [ "$#" -gt 0 ] || { log "empty install.list"; exit 2; }
-    pacman -U --noconfirm --needed "$@" || { log "pacman refused the bundle"; exit 2; }
+    installed "$font" || pacman -S --noconfirm --needed "$font" || refuse "$font could not be downloaded; the phone programs are installed later" 3
+    # What the set needs from the distribution is downloaded first: a lost network changes nothing.
+    pacman -Uw --noconfirm "$@" || refuse "packages the phone programs need could not be downloaded; they are installed later" 3
+    pacman -U --noconfirm --needed "$@" || refuse "$refused"
     # Upgrades leave these packages alone until a new bundle replaces them.
     sed -i '/# a22x-phone-ui$/d' /etc/pacman.conf
     sed -i "/^\[options\]/a IgnorePkg = $(echo $names) # a22x-phone-ui" /etc/pacman.conf
+    # Arch replaces libraries under a program that stays: look after every upgrade.
+    mkdir -p /etc/pacman.d/hooks
+    printf '%s\n' '[Trigger]' 'Operation = Upgrade' 'Type = Path' 'Target = usr/lib/*.so*' '' '[Action]' \
+        'Description = Checking the A22x phone programs...' 'When = PostTransaction' \
+        "Exec = /bin/sh -c '[ ! -f $STATE/installed ] || : > $STATE/recheck'" > /etc/pacman.d/hooks/a22x-phone-ui.hook
     ;;
 esac
 printf '%s\n' "$want" > "$STATE/installed"
-log "done: $want"
+printf '%s\n' "$number" > "$STATE/revision"
+rm -rf "$STATE/before" "$STATE/pending" "$STATE/recheck"
+lost=$(broken)
+if [ -n "$lost" ]; then
+    log "this system lacks libraries of the set: $lost"
+    if official; then note "the phone programs do not fit this system yet; the distribution's are installed"
+    else : > "$STATE/repair"; note "the phone programs do not start on this system; connect Wi-Fi: the distribution's come back"; fi
+    exit 2
+fi
+rm -f "$path"
+note "the A22x phone programs are installed (a22x$number)"

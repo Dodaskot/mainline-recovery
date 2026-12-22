@@ -691,5 +691,48 @@ class Shells(unittest.TestCase):
         self.assertIn('xorg-xinit', calls)
 
 
+    def test_the_retry_timer_waits_for_the_phone_programs_too(self):
+        # 2026-12-22: a phone UI bundle lost with the Wi-Fi was never tried again.
+        self.write('opt/a22x-conn/a22x-firstboot.sh', '#!/bin/sh\n')
+        self.write('opt/a22x-conn/build/a22x-phone-ui.sh', '#!/bin/sh\n', 0o755)
+        timer = self.root / 'etc/systemd/system/timers.target.wants/a22x-modem-packages.timer'
+        missing = self.root / 'var/lib/a22x/modem-missing'
+        self.run_sh('modem_missing() { :; }\nmodem_retry_later')
+        self.assertFalse(timer.is_symlink() or missing.exists())
+        self.write('var/lib/a22x-phone-ui/pending', '')
+        self.run_sh('modem_missing() { :; }\nmodem_retry_later')
+        self.assertTrue(timer.is_symlink())
+        self.assertFalse(missing.exists())
+        self.run_sh('modem_missing() { printf "pipewire alsa-utils "; }\nmodem_retry_later')
+        self.assertEqual(missing.read_text(), 'pipewire alsa-utils\n')
+        self.assertIn('missing: pipewire alsa-utils - installing them', self.calls())
+
+    def test_what_the_modem_services_need_by_family(self):
+        for family, wanted in (('pacman', 'iptables pipewire alsa-utils wireplumber libsamplerate'),
+                               ('apt', 'iptables pipewire-bin alsa-utils wireplumber libsamplerate0'),
+                               ('dnf', 'iptables-nft pipewire-utils alsa-utils wireplumber libsamplerate')):
+            out = self.run_sh(f'manager() {{ echo {family}; }}\nmodem_missing').split()
+            # "ip" is an applet of the busybox this test runs in, so nothing asks for its package here.
+            self.assertEqual(sorted(out), sorted([*wanted.split(), 'mobile-broadband-provider-info']), family)
+        self.assertEqual(self.run_sh('modem_package ip pacman; modem_package ip dnf').split(), ['iproute2', 'iproute'])
+
+    def test_the_phone_side_needs_no_terminal(self):
+        for name in ('a22x-ready.sh', 'a22x-phone-ui.sh'):
+            self.write('opt/a22x-conn/build/' + name, '#!/bin/sh\n', 0o755)
+        # busybox here has no install applet in the root: the plain copy does the same.
+        copy = 'install() { cp "$3" "$4" && chmod "$2" "$4"; }\n'
+        self.run_sh(copy + 'phosh_installed() { return 1; }\nphone_files')
+        self.assertTrue(os.access(self.root / 'usr/local/libexec/a22x-ready', os.X_OK))
+        self.assertIn('Exec=/usr/local/libexec/a22x-ready', self.read('etc/xdg/autostart/a22x-ready.desktop'))
+        self.assertFalse((self.root / 'etc/systemd/system/a22x-phone-ui@.service').exists())  # Plasma: no Phosh programs
+        self.run_sh(copy + 'phosh_installed() { return 0; }\nphone_files')
+        self.assertIn('ExecStart=/bin/sh /opt/a22x-conn/build/a22x-phone-ui.sh %i', self.read('etc/systemd/system/a22x-phone-ui@.service'))
+        self.assertIn('ConditionPathExists=/var/lib/a22x-phone-ui/repair', self.read('etc/systemd/system/a22x-phone-ui-repair.service'))
+        for name in ('update', 'official'):
+            self.assertIn('Exec=/usr/local/libexec/a22x-phone-ui-button ' + name, self.read(f'usr/local/share/applications/a22x-phone-ui-{name}.desktop'))
+        for link in ('multi-user.target.wants/a22x-phone-ui-check.path', 'timers.target.wants/a22x-phone-ui-repair.timer'):
+            self.assertTrue((self.root / 'etc/systemd/system' / link).is_symlink())
+
+
 if __name__ == '__main__':
     unittest.main()

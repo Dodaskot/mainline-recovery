@@ -573,16 +573,72 @@ phosh_installed() {
         dpkg-query -W -f='${db:Status-Status}' phosh 2>/dev/null | grep -qx installed ||
         rpm -q phosh >/dev/null 2>&1 || pacman -Q phosh >/dev/null 2>&1
 }
+# a22x2 (2026-12-22): the set also brings Calls, Chatty and Settings where they were missing, a lost
+# network is tried again by the retry timer, and a set that does not fit the system is taken back.
+PHONE_UI=/opt/a22x-conn/build/a22x-phone-ui.sh
 phone_ui() {
-    [ -f /opt/a22x-conn/build/a22x-phone-ui.sh ] || return 0
+    [ -f "$PHONE_UI" ] || return 0
     phosh_installed || return 0
-    sh /opt/a22x-conn/build/a22x-phone-ui.sh >> "$LOG" 2>&1
+    say "installing the phone programs: Phosh, Calls, Chatty, Settings"
+    sh "$PHONE_UI" >> "$LOG" 2>&1
     case $? in
     0) say "Phosh with the multi-SIM fixes installed" ;;
     1) say "no multi-SIM Phosh build for this system; the distribution's Phosh stays (see $LOG)" ;;
+    3) say "the multi-SIM Phosh build could not be downloaded; it is installed when the network is there" ;;
     *) say "the multi-SIM Phosh build was not installed; the distribution's Phosh stays (see $LOG)" ;;
     esac
     return 0
+}
+phone_ui_pending() {
+    [ -f "$PHONE_UI" ] && { [ -e /var/lib/a22x-phone-ui/pending ] || [ -e /var/lib/a22x-phone-ui/repair ]; }
+}
+
+# What the phone side needs in a desktop, without a terminal (2026-12-22): the result of the first
+# start as a notification, and for Phosh two buttons: update the phone programs, or go back to the
+# distribution's. The buttons start system services, for which the desktop asks for the password.
+phone_files() {
+    build=/opt/a22x-conn/build
+    [ -f "$build/a22x-ready.sh" ] || return 0
+    mkdir -p /usr/local/libexec /etc/xdg/autostart /usr/local/share/applications /etc/systemd/system
+    install -m 755 "$build/a22x-ready.sh" /usr/local/libexec/a22x-ready
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=A22x mobile network check' 'NoDisplay=true' \
+        'Exec=/usr/local/libexec/a22x-ready' > /etc/xdg/autostart/a22x-ready.desktop
+    phosh_installed && [ -f "$PHONE_UI" ] || return 0
+    printf '%s\n' '[Unit]' 'Description=A22x phone programs: %i' '' '[Service]' 'Type=oneshot' \
+        "ExecStart=/bin/sh $PHONE_UI %i" 'TimeoutStartSec=1h' > /etc/systemd/system/a22x-phone-ui@.service
+    printf '%s\n' '[Unit]' 'Description=Check the A22x phone programs after a system upgrade' '' '[Path]' \
+        'PathExists=/var/lib/a22x-phone-ui/recheck' 'Unit=a22x-phone-ui@check.service' '' '[Install]' 'WantedBy=multi-user.target' \
+        > /etc/systemd/system/a22x-phone-ui-check.path
+    mkdir -p /etc/systemd/system/multi-user.target.wants
+    ln -sfn /etc/systemd/system/a22x-phone-ui-check.path /etc/systemd/system/multi-user.target.wants/a22x-phone-ui-check.path
+    # An upgrade that broke the programs while there was no network: the way back is tried again.
+    printf '%s\n' '[Unit]' 'Description=Bring back working phone programs' 'ConditionPathExists=/var/lib/a22x-phone-ui/repair' '' \
+        '[Service]' 'Type=oneshot' "ExecStart=/bin/sh $PHONE_UI check" 'TimeoutStartSec=1h' > /etc/systemd/system/a22x-phone-ui-repair.service
+    printf '%s\n' '[Unit]' 'Description=Retry to bring back working phone programs' '' '[Timer]' 'OnBootSec=3min' 'OnUnitActiveSec=30min' '' \
+        '[Install]' 'WantedBy=timers.target' > /etc/systemd/system/a22x-phone-ui-repair.timer
+    mkdir -p /etc/systemd/system/timers.target.wants
+    ln -sfn /etc/systemd/system/a22x-phone-ui-repair.timer /etc/systemd/system/timers.target.wants/a22x-phone-ui-repair.timer
+    cat > /usr/local/libexec/a22x-phone-ui-button <<'S'
+#!/bin/sh
+# Started by the two "Phone programs" launchers: runs the service and shows what came of it.
+case "${1:-}" in update|official) ;; *) exit 2 ;; esac
+tell() {
+    gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+        --method org.freedesktop.Notifications.Notify A22x 0 system-software-update-symbolic "Galaxy A22 5G" "$1" '[]' '{}' 15000 >/dev/null 2>&1
+}
+tell "Working on the phone programs; this takes a few minutes."
+systemctl start "a22x-phone-ui@$1.service"
+tell "$(cat /var/lib/a22x-phone-ui/result 2>/dev/null || echo 'Nothing was changed.')"
+S
+    chmod 755 /usr/local/libexec/a22x-phone-ui-button
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Update the phone programs' 'Name[uk]=Оновити програми телефона' \
+        'Name[de]=Telefonprogramme aktualisieren' 'Comment=A22x builds of Phosh, Calls, Chatty and Settings' \
+        'Exec=/usr/local/libexec/a22x-phone-ui-button update' 'Icon=system-software-update' 'Categories=System;' \
+        'X-Purism-FormFactor=Workstation;Mobile;' > /usr/local/share/applications/a22x-phone-ui-update.desktop
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' "Name=Back to the system's phone programs" 'Name[uk]=Повернути програми дистрибутива' \
+        'Name[de]=Zurück zu den Programmen der Distribution' "Comment=Phosh, Calls, Chatty and Settings of the distribution" \
+        'Exec=/usr/local/libexec/a22x-phone-ui-button official' 'Icon=edit-undo' 'Categories=System;' \
+        'X-Purism-FormFactor=Workstation;Mobile;' > /usr/local/share/applications/a22x-phone-ui-official.desktop
 }
 build_for_phone() {
     # Phrog first from the project's package for this distribution and its Phosh (packaging/phrog,
@@ -933,15 +989,23 @@ modem_package() {
     pw-dump:zypper|pw-record:zypper) echo pipewire-tools ;;
     pw-dump:*|pw-record:*) echo pipewire ;;
     amixer:*|aplay:*|arecord:*) echo alsa-utils ;;
+    # 2026-12-22: what the BOOT's services name besides (its runtime.json), for call audio and data.
+    ip:apt|ip:pacman|ip:zypper) echo iproute2 ;;
+    ip:dnf) echo iproute ;;
+    wireplumber:*) echo wireplumber ;;
+    libsamplerate.so.0:apt|libsamplerate.so.0:zypper) echo libsamplerate0 ;;
+    libsamplerate.so.0:*) echo libsamplerate ;;
     esac
 }
 modem_missing() {
     family=$(manager)
     [ -n "$family" ] || return 0
     {
-        for program in xtables-nft-multi pw-dump pw-record amixer aplay arecord; do
+        for program in xtables-nft-multi pw-dump pw-record amixer aplay arecord ip wireplumber; do
             PATH=/usr/sbin:/usr/bin:/sbin:/bin command -v "$program" >/dev/null 2>&1 || modem_package "$program" "$family"
         done
+        ls /usr/lib/libsamplerate.so.0 /usr/lib64/libsamplerate.so.0 /usr/lib/*/libsamplerate.so.0 2>/dev/null | grep -q . ||
+            modem_package libsamplerate.so.0 "$family"
         # The operators' access point catalogue (Fedora Cloud has none, 2026-12-19).
         [ -f /usr/share/mobile-broadband-provider-info/serviceproviders.xml ] || echo mobile-broadband-provider-info
         # NetworkManager's modem plugin: a separate package on Fedora, without which mobile data
@@ -975,7 +1039,11 @@ modem_packages() {
 # setup itself does not wait for them. The timer and its service remove themselves when done.
 MODEM_UNIT=/etc/systemd/system/a22x-modem-packages
 modem_retry_later() {
-    [ -n "$(modem_missing)" ] || return 0
+    missing=$(modem_missing)
+    mkdir -p /var/lib/a22x
+    if [ -n "$missing" ]; then printf '%s\n' "${missing% }" > /var/lib/a22x/modem-missing; chmod 644 /var/lib/a22x/modem-missing
+    else rm -f /var/lib/a22x/modem-missing; fi
+    [ -n "$missing" ] || phone_ui_pending || return 0
     [ -f /opt/a22x-conn/a22x-firstboot.sh ] || return 0
     printf '%s\n' '[Unit]' 'Description=Install the programs the A22x modem needs' \
         'After=network-online.target' 'Wants=network-online.target' '' '[Service]' 'Type=oneshot' \
@@ -986,7 +1054,7 @@ modem_retry_later() {
         > "$MODEM_UNIT.timer"
     mkdir -p /etc/systemd/system/timers.target.wants
     ln -sfn "$MODEM_UNIT.timer" /etc/systemd/system/timers.target.wants/a22x-modem-packages.timer
-    say "some programs the modem needs are missing: $(modem_missing)- installing them when the network is there"
+    [ -z "$missing" ] || say "some programs the modem needs are missing: $missing- installing them when the network is there"
 }
 modem_retry_done() {
     rm -f /etc/systemd/system/timers.target.wants/a22x-modem-packages.timer "$MODEM_UNIT.timer" "$MODEM_UNIT.service"
@@ -1938,7 +2006,13 @@ session() {
 # The resolver link as the system had it before the first run, kept across a retry: DHCP here
 # replaces it with a plain file, and a later run would read nothing (2026-11-13 review).
 if [ -n "${A22X_MODEM_PACKAGES:-}" ]; then
-    if [ -z "$(modem_missing)" ] || { modem_packages >> "$LOG" 2>&1 && [ -z "$(modem_missing)" ]; }; then
+    [ -z "$(modem_missing)" ] || modem_packages >> "$LOG" 2>&1
+    missing=$(modem_missing)
+    if [ -n "$missing" ]; then printf '%s\n' "${missing% }" > /var/lib/a22x/modem-missing; else rm -f /var/lib/a22x/modem-missing; fi
+    if phone_ui_pending; then
+        refresh "$(manager)" >> "$LOG" 2>&1 && phone_ui
+    fi
+    if [ -z "$missing" ] && ! phone_ui_pending; then
         say "the programs the modem needs are installed"
         modem_retry_done
     fi
@@ -2056,6 +2130,7 @@ elif [ -f /etc/a22x/setup-script ]; then
 fi
 system_locale >> "$LOG" 2>&1
 system_timezone >> "$LOG" 2>&1
+[ "$DESKTOP" = console ] || phone_files >> "$LOG" 2>&1
 if [ "$DESKTOP" != console ] && [ "$DESKTOP" != image ]; then
     session >> "$LOG" 2>&1 || { say "session setup failed; see $LOG"; exit 0; }
 elif [ "$DESKTOP" = image ]; then
