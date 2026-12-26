@@ -43,13 +43,12 @@ fi
 VERSION_ID=${VERSION_ID:-}
 major=${VERSION_ID%%.*}
 # Mobian is Debian 13 with its own Phosh: the Debian 13 bundle, refused if it would remove anything.
-# Manjaro ARM follows Arch Linux ARM with a delay: the Arch bundle, if pacman accepts it.
 # The SIM marks are colour emoji of the system's font: without one they are empty boxes.
 case "${ID:-}" in
 debian|mobian) target=debian-${major:-13} family=apt font=fonts-noto-color-emoji ;;
 ubuntu) target=ubuntu-$VERSION_ID family=apt font=fonts-noto-color-emoji ;;
 fedora) target=fedora-$VERSION_ID family=dnf font=google-noto-color-emoji-fonts ;;
-arch|archarm|manjaro|manjaro-arm) target=archlinuxarm family=pacman font=noto-fonts-emoji ;;
+arch|archarm) target=archlinuxarm family=pacman font=noto-fonts-emoji ;;
 *) log "no packages for ${ID:-this system}"; exit 1 ;;
 esac
 case "$family" in
