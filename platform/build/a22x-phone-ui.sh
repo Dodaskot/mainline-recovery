@@ -18,8 +18,8 @@
 # wrong checksum or signature, or the package manager; the distribution's packages stay,
 # 3 the network failed: try again later.
 set -u
-REVISION=a22x2
-INDEX_SHA256=576b701989edfd6ccc10964896bbf3b1eb1ff71f22882d17f75f2ea2e402d381
+REVISION=a22x3
+INDEX_SHA256=a64b469a962eaddeb85b1d87ece21a910b3d1581550dbec1e073bd65058f8b10
 DOWNLOADS=${A22X_PHONE_UI_DOWNLOADS:-https://github.com/Dodaskot/mainline-recovery/releases/download}
 CURRENT=phone-ui-current  # the release whose signed list names the newest set
 HERE=$(cd "$(dirname "$0")" && pwd)
