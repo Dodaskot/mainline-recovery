@@ -19,7 +19,7 @@
 # 3 the network failed: try again later.
 set -u
 REVISION=a22x2
-INDEX_SHA256=@PHONE_UI_INDEX_SHA256@
+INDEX_SHA256=576b701989edfd6ccc10964896bbf3b1eb1ff71f22882d17f75f2ea2e402d381
 DOWNLOADS=${A22X_PHONE_UI_DOWNLOADS:-https://github.com/Dodaskot/mainline-recovery/releases/download}
 CURRENT=phone-ui-current  # the release whose signed list names the newest set
 HERE=$(cd "$(dirname "$0")" && pwd)

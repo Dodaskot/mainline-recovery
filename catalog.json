@@ -2,13 +2,20 @@
  "schema": "a22x.catalog.v1",
  "linux_voice_params": "off",
  "linux_boot": {
-  "version": "v148",
-  "release": "7.2.0-a22x+",
-  "url": "https://github.com/Dodaskot/a22x-mainline/releases/download/v148/boot.img",
-  "sha256": "07e2433c64fe7cc0e641ac0a8d215472d1b89987e39e740a86e43ee3177b8ff3",
-  "size": 33554432
+  "version": "v149",
+  "release": "7.2.0-a22x-camid-r1-e4bt",
+  "url": "https://github.com/Dodaskot/a22x-mainline/releases/download/v149/boot.img",
+  "sha256": "a79940971450c36e45f03fad8003dd84dd9c59097ec6787df0d74d58d1a9fb6a",
+  "size": 33554432,
+  "own_modules": true
  },
  "linux_boot_older": [
+  {
+   "version": "v148",
+   "url": "https://github.com/Dodaskot/a22x-mainline/releases/download/v148/boot.img",
+   "sha256": "07e2433c64fe7cc0e641ac0a8d215472d1b89987e39e740a86e43ee3177b8ff3",
+   "size": 33554432
+  },
   {
    "version": "v147",
    "url": "https://github.com/Dodaskot/a22x-mainline/releases/download/v147/boot.img",

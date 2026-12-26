@@ -11,7 +11,7 @@ Nothing below has been checked on the phone yet.
 
 ### Changed
 
-- **A new system starts with the modem driver**: a clean installation, and one over Android, writes the Linux BOOT @BOOT_VERSION@, which brings the modem driver and its services, instead of v148. It is downloaded and checked before anything is erased. The BOOT there is kept on cache.
+- **A new system starts with the modem driver**: a clean installation, and one over Android, writes the Linux BOOT v149, which brings the modem driver and its services, instead of v148. It is downloaded and checked before anything is erased. The BOOT there is kept on cache.
 - **Your own BOOT stays**: a BOOT that brings its own kernel modules is replaced only when it is an earlier published release. beta75 replaced every one with v148, and the mobile network was gone.
 - **Phosh comes as one set**: where Phosh is chosen, the A22x builds of Phosh, Calls, Chatty, Settings and Contacts are installed with it, together with the sound of calls over Wi-Fi, the call buttons of Bluetooth headsets, the alarm that wakes the phone and the colour emoji font. The recovery names the list of these packages by its SHA-256; every file is downloaded and checked before the system changes.
 - **A lost Wi-Fi is tried again**: a package set that could not be downloaded no longer stays away for good. The retry timer installs it once the network is there; until then the distribution's own programs work.
