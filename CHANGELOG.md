@@ -4,7 +4,7 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
-## 1.1.0-beta77 (not yet released)
+## 1.1.0-beta77 (2026-12-26)
 
 The same kernel, modules and interface as beta76; only installer files changed.
 
