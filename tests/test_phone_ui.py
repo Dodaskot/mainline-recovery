@@ -40,10 +40,14 @@ APT = r'''#!/bin/bash
 echo "$(basename $0) $*" >> /var/calls
 db=/var/pkgs
 case "$(basename $0) $*" in
+"dpkg-query -W -f=\${db:Status-Status} \${"*) cat /srv/dpkg 2>/dev/null ;;
 dpkg-query*) grep -q "^${!#} " $db && echo -n installed ;;
 "apt-get update") [ ! -e /srv/no-mirror ] ;;
-"apt-get -s"*) [ ! -e /srv/removes ] || echo "Remv precious [1]" ;;
-"apt-cache policy"*) echo "  Candidate: 1.0-distribution" ;;
+"apt-get -s"*) cat /srv/removes 2>/dev/null; exit 0 ;;
+"apt-cache -o Dir::State::status=/dev/null policy a22x-"*) echo "  Candidate: (none)" ;;
+"apt-cache -o Dir::State::status=/dev/null policy"*) echo "  Candidate: 1.0-distribution" ;;
+"apt-cache madison own-build") echo "own-build | 1 | http://example.org trixie/main" ;;
+"apt-cache madison"*) echo "$3 | 1.6.9-2~bpo13+1 | http://deb.debian.org/debian trixie-backports/main arm64 Packages" ;;
 esac
 '''
 CURL = r'''#!/bin/bash
@@ -121,7 +125,9 @@ class PhoneUi(unittest.TestCase):
 
     def pin(self, digest):
         import re
-        self.write('build/a22x-phone-ui.sh', re.sub(r'(?m)^INDEX_SHA256=.*$', 'INDEX_SHA256=' + digest, SCRIPT.read_text()), 0o755)
+        # The tests' sets start at a22x2, whichever set this recovery names.
+        text = re.sub(r'(?m)^REVISION=.*$', 'REVISION=a22x2', SCRIPT.read_text())
+        self.write('build/a22x-phone-ui.sh', re.sub(r'(?m)^INDEX_SHA256=.*$', 'INDEX_SHA256=' + digest, text), 0o755)
 
     def run_ui(self, *mode, script='/build/a22x-phone-ui.sh'):
         r = subprocess.run(
@@ -306,22 +312,69 @@ class PhoneUi(unittest.TestCase):
         self.assertEqual(self.run_ui(), 1, self.out)
         self.assertNotIn('pacman -U', self.calls())
 
-    def test_apt_keeps_every_package_of_the_system(self):
+    def debian(self, listed='{0}\n', control=''):
         self.system('debian', '13')
         self.write('etc/apt/sources.list', 'deb http://deb.debian.org/debian trixie main\n')
         for d in ('etc/apt/sources.list.d', 'etc/apt/preferences.d'):
-            (self.root / d).mkdir()
-        self.publish(2, bundle('debian-13', SET, '_arm64.deb', '{0}\n'), 'debian-13')
-        self.write('srv/removes', '')
+            (self.root / d).mkdir(exist_ok=True)
+        data = bundle('debian-13', SET, '_arm64.deb', listed)
+        if control:
+            # The list of the set's packages, as apt-ftparchive makes it.
+            inside = io.BytesIO(data)
+            with tarfile.open(fileobj=inside, mode='a') as t:
+                info = tarfile.TarInfo('a22x-ui-debian-13/repo/Packages')
+                info.size = len(control.encode())
+                t.addfile(info, io.BytesIO(control.encode()))
+            data = inside.getvalue()
+        self.publish(2, data, 'debian-13')
+
+    def test_apt_keeps_every_package_of_the_system(self):
+        self.debian()
+        self.write('srv/removes', 'Remv precious [1]\n')
         self.assertEqual(self.run_ui(), 2, self.out)
+        self.assertIn('would be removed: precious', self.out)
+        self.assertNotIn('apt-get -y', self.calls())
         self.assertFalse((self.root / 'etc/apt/preferences.d/a22x-phone-ui').exists())
         (self.root / 'srv/removes').unlink()
-        self.calls()
         self.assertEqual(self.run_ui(), 0, self.out)
-        self.assertRegex(self.calls(), r'apt-get -y --no-install-recommends --no-remove install phosh gnome-calls chatty fonts-noto-color-emoji')
+        self.assertRegex(self.calls(), r'apt-get -y --no-install-recommends install phosh gnome-calls chatty fonts-noto-color-emoji')
         self.assertIn('1001', self.read('etc/apt/preferences.d/a22x-phone-ui'))
+
+    def test_a_package_may_go_to_its_successor(self):
+        """2026-12-26: every clean Debian 13 refused the set, for its new keyboard replaces the old one."""
+        control = ('Package: phosh-osk-stevia\nReplaces: phosh-osk-stub (<< 0.49~)\n\n'
+                   'Package: libgtk-4-1\nReplaces: other, libgtk-4-media-gstreamer (<< 4.19.2)\n')
+        self.debian(control=control)
+        fine = 'Remv phosh-osk-stub [0.46.0-1] []\nRemv libgtk-4-media-gstreamer [4.18.6+ds-2] []\nRemv gnome-initial-setup [48.1-1]\n'
+        self.write('srv/removes', fine + 'Remv libgtk-4 [4.18]\n')
+        self.assertEqual(self.run_ui(), 2, self.out)
+        self.assertIn('would be removed: libgtk-4\n', self.out)
+        self.write('srv/removes', fine)
+        self.assertEqual(self.run_ui(), 0, self.out)
+
+    def test_packages_of_one_source_come_together_from_the_backports(self):
+        """Mobian has parts of PipeWire that the set does not name: APT would remove them."""
+        self.debian('{0}/trixie-backports\n')
+        self.write('srv/dpkg', 'installed phosh phosh\ninstalled phosh phosh-libcamera\ninstalled phosh own-build\n'
+                               'config-files phosh gone\ninstalled other other\n')
+        self.assertEqual(self.run_ui(), 0, self.out)
+        self.assertRegex(self.calls(), r'(?m)^apt-get -y --no-install-recommends install phosh/trixie-backports gnome-calls/trixie-backports '
+                                       r'chatty/trixie-backports fonts-noto-color-emoji phosh-libcamera/trixie-backports$')
+
+    def test_the_way_back_takes_every_package_of_the_set(self):
+        """2026-12-26: APT named the set's own newer version as the best one, and nothing went back."""
+        self.debian()
+        self.assertEqual(self.run_ui(), 0, self.out)
+        self.write('srv/dpkg', 'installed 0.59.0-1+a22x16~debian13 phosh\ninstalled 4.22.4-1+a22x16~debian13 libgtk-4-1\n'
+                               'installed 0.1.0-1+a22x16~debian13 a22x-alarm\ninstalled 1.0 precious\nconfig-files 1+a22x16~debian13 gone\n')
+        self.write('srv/removes', 'Remv precious [1.0]\n')
+        self.calls()
+        self.assertEqual(self.run_ui('official'), 2, self.out)
+        self.assertNotIn('apt-get install', self.calls())
+        self.write('srv/removes', 'Remv a22x-alarm [0.1.0-1+a22x16~debian13]\n')
         self.assertEqual(self.run_ui('official'), 0, self.out)
-        self.assertIn('--allow-downgrades --no-remove phosh=1.0-distribution', self.calls())
+        self.assertRegex(self.calls(), r'(?m)^apt-get install -y --no-install-recommends --allow-downgrades '
+                                       r'phosh=1.0-distribution libgtk-4-1=1.0-distribution a22x-alarm-$')
         self.assertFalse((self.root / 'etc/apt/preferences.d/a22x-phone-ui').exists())
 
 

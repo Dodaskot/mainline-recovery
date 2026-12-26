@@ -90,6 +90,28 @@ broken() {
     if [ -f "$STATE/known-gaps" ]; then grep -vxFf "$STATE/known-gaps" "$STATE/gaps.new"
     else awk '$1 !~ /\.so$/ || $2 ~ /^lib|^version/' "$STATE/gaps.new"; fi | head -n 4 | tr '\n' ';' | sed 's/;$//; s/;/; /g'
 }
+# Packages of a set carry "+a22x" and the set's number in their version.
+ours() { dpkg-query -W -f='${db:Status-Status} ${Version} ${Package}\n' 2>/dev/null | awk '$1 == "installed" && $2 ~ /[+]a22x[0-9]+~/ {print $3}'; }
+# The version the distribution offers. Asked without the installed packages: APT never prefers an older one to those.
+offered() { apt-cache -o Dir::State::status=/dev/null policy "$1" 2>/dev/null | awk '$1 == "Candidate:" && $2 != "(none)" {print $2}'; }
+# Whether a package that goes has its successor in the set, which says so itself (Replaces: the keyboard
+# for the one before it, GTK for its media part). Besides, GNOME's first-start assistant may go:
+# recovery made the user, and the assistant of Debian 13 does not fit the set's settings daemon.
+replaced() {
+    [ "$1" != gnome-initial-setup ] || return 0
+    awk -v want="$1" '/^Replaces:/ { sub(/^Replaces:/, ""); n = split($0, a, ","); for (i = 1; i <= n; i++) { split(a[i], w, " "); if (w[1] == want) found = 1 } }
+        END { exit !found }' "$STATE/repo/Packages" 2>/dev/null
+}
+# Installed packages built from the same source as one that the set takes from trixie-backports: they need
+# each other in one version, and APT would remove those it is not told about.
+siblings() {
+    dpkg-query -W -f='${db:Status-Status} ${source:Package} ${Package}\n' 2>/dev/null | awk -v want=" $* " '
+        $1 == "installed" { source[$3] = $2; if (index(want, " " $3 "/trixie-backports ")) take[$2] = 1 }
+        END { for (n in source) if ((source[n] in take) && !index(want, " " n "/trixie-backports ")) print n }' | sort |
+    while read -r sibling; do
+        ! apt-cache madison "$sibling" 2>/dev/null | grep -q 'trixie-backports' || echo "$sibling/trixie-backports"
+    done
+}
 official() {
     list=$(names)
     unpin
@@ -97,13 +119,20 @@ official() {
     case "$family" in
     apt)
         apt-get update || return 3
-        # Each package at the version the distribution offers; what it does not have is removed last.
+        # Every package of the set, also the libraries it brought, at the version the distribution offers;
+        # what the distribution does not have goes. Nothing else may.
         set --
-        for name in $list; do
-            version=$(apt-cache policy "$name" | awk '$1 == "Candidate:" {print $2}')
-            case "$version" in ''|'(none)') ;; *) installed "$name" && set -- "$@" "$name=$version" ;; esac
+        for name in $(ours); do
+            version=$(offered "$name")
+            if [ -n "$version" ]; then set -- "$@" "$name=$version"; else set -- "$@" "$name-"; fi
         done
-        [ "$#" -eq 0 ] || DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --allow-downgrades --no-remove "$@" || return 2 ;;
+        if [ "$#" -gt 0 ]; then
+            export DEBIAN_FRONTEND=noninteractive
+            plan=$(apt-get -s -y --no-install-recommends --allow-downgrades install "$@" 2>&1) || { printf '%s\n' "$plan" | tail -n 20; return 2; }
+            foreign=$(printf '%s\n' "$plan" | awk '$1 == "Remv" && $3 !~ /[+]a22x[0-9]+~/ {print $2}')
+            [ -z "$foreign" ] || { log "the way back would remove $foreign"; return 2; }
+            apt-get install -y --no-install-recommends --allow-downgrades "$@" || return 2
+        fi ;;
     dnf)
         # shellcheck disable=SC2086
         dnf distro-sync -y $list || return 2 ;;
@@ -251,21 +280,25 @@ apt)
     printf 'Package: *\nPin: origin ""\nPin-Priority: 1001\n' > /etc/apt/preferences.d/a22x-phone-ui
     case "$target" in
     debian-*)
-        # GTK and phoc of this build need Wayland and xkbcommon from trixie-backports (named in
-        # install.list); everything else keeps the suite's normal priority.
+        # GTK and phoc of this build need Wayland and xkbcommon from trixie-backports, the call buttons of
+        # headsets its PipeWire (all named in install.list); everything else keeps the suite's normal priority.
         grep -rqs 'trixie-backports' /etc/apt/sources.list /etc/apt/sources.list.d ||
             echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/a22x-backports.list ;;
     esac
     export DEBIAN_FRONTEND=noninteractive
     set -- "$@" "$font"
     apt-get update || refuse "the package servers could not be reached; the phone programs are installed later" 3
-    # A populated system (Mobian) must not lose a package for this.
+    # shellcheck disable=SC2046
+    set -- "$@" $(siblings "$@")
+    # A populated system (Mobian) must not lose a package for this, except to its successor.
     plan=$(apt-get -s -y --no-install-recommends install "$@" 2>&1) || { printf '%s\n' "$plan" | tail -n 20; refuse "$refused"; }
-    if printf '%s\n' "$plan" | grep -q '^Remv '; then
-        printf '%s\n' "$plan" | grep '^Remv '
+    foreign=
+    for name in $(printf '%s\n' "$plan" | awk '$1 == "Remv" {print $2}'); do replaced "${name%%:*}" || foreign="$foreign $name"; done
+    if [ -n "$foreign" ]; then
+        log "would be removed:$foreign"
         refuse "the phone programs would remove packages of this system; the distribution's stay"
     fi
-    apt-get -y --no-install-recommends --no-remove install "$@" || refuse "$refused"
+    apt-get -y --no-install-recommends install "$@" || refuse "$refused"
     ;;
 dnf)
     names=
