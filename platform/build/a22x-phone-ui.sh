@@ -126,6 +126,10 @@ official() {
             version=$(offered "$name")
             if [ -n "$version" ]; then set -- "$@" "$name=$version"; else set -- "$@" "$name-"; fi
         done
+        # What the set took the place of comes back: without it Debian has no keyboard on the screen.
+        for name in $(cat "$STATE/replaced" 2>/dev/null); do
+            [ -z "$(offered "$name")" ] || set -- "$@" "$name"
+        done
         if [ "$#" -gt 0 ]; then
             export DEBIAN_FRONTEND=noninteractive
             plan=$(apt-get -s -y --no-install-recommends --allow-downgrades install "$@" 2>&1) || { printf '%s\n' "$plan" | tail -n 20; return 2; }
@@ -134,8 +138,15 @@ official() {
             apt-get install -y --no-install-recommends --allow-downgrades "$@" || return 2
         fi ;;
     dnf)
+        theirs= own=
+        for name in $(rpm -qa --qf '%{RELEASE} %{NAME}\n' | awk '$1 ~ /[.]a22x[0-9]+$/ {print $2}'); do
+            if [ -n "$(dnf -q repoquery --available "$name" 2>/dev/null)" ]; then theirs="$theirs $name"; else own="$own $name"; fi
+        done
         # shellcheck disable=SC2086
-        dnf distro-sync -y $list || return 2 ;;
+        [ -z "$theirs" ] || dnf distro-sync -y $theirs || return 2
+        # What the distribution does not have goes; rpm refuses when something needs it.
+        # shellcheck disable=SC2086
+        [ -z "$own" ] || rpm -e $own || log "still installed:$own" ;;
     pacman)
         set --
         for name in $list; do
@@ -144,7 +155,7 @@ official() {
         [ "$#" -gt 0 ] || return 3
         pacman -S --noconfirm "$@" || return 2 ;;
     esac
-    rm -rf "$STATE/installed" "$STATE/install.list" "$STATE/repo" "$STATE/revision" "$STATE/pending" "$STATE/known-gaps" "$STATE/gaps.new"
+    rm -rf "$STATE/installed" "$STATE/install.list" "$STATE/repo" "$STATE/revision" "$STATE/pending" "$STATE/known-gaps" "$STATE/gaps.new" "$STATE/replaced"
     printf 'official\n' > "$STATE/choice"
     note "the distribution's phone programs are installed; restart the phone"
 }
@@ -299,6 +310,7 @@ apt)
         refuse "the phone programs would remove packages of this system; the distribution's stay"
     fi
     apt-get -y --no-install-recommends install "$@" || refuse "$refused"
+    for name in $(printf '%s\n' "$plan" | awk '$1 == "Remv" {print $2}'); do echo "${name%%:*}" >> "$STATE/replaced"; done
     ;;
 dnf)
     names=

@@ -351,6 +351,13 @@ class PhoneUi(unittest.TestCase):
         self.assertIn('would be removed: libgtk-4\n', self.out)
         self.write('srv/removes', fine)
         self.assertEqual(self.run_ui(), 0, self.out)
+        # The way back brings the one before it again: a phone without a keyboard on the screen is no phone.
+        self.write('srv/dpkg', 'installed 0.59.0-1+a22x16~debian13 phosh-osk-stevia\n')
+        self.write('srv/removes', '')
+        self.calls()
+        self.assertEqual(self.run_ui('official'), 0, self.out)
+        self.assertRegex(self.calls(), r'(?m)^apt-get install .* phosh-osk-stevia=1.0-distribution phosh-osk-stub libgtk-4-media-gstreamer gnome-initial-setup$')
+        self.assertEqual(self.read('var/lib/a22x-phone-ui/replaced'), '')
 
     def test_packages_of_one_source_come_together_from_the_backports(self):
         """Mobian has parts of PipeWire that the set does not name: APT would remove them."""
