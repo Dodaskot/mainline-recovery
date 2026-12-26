@@ -4,6 +4,20 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta78 (2026-12-26)
+
+The same kernel, modules and interface as beta77; only installer files changed. Checked with the real
+installer in arm64 containers over each system's own Phosh, and back; not tried on a phone yet.
+
+### Fixed
+
+- **A clean Debian 13 or Mobian 13 takes the phone programs.** Until now it refused every set and stayed with Phosh 0.46: the new keyboard and GTK replace two older packages, which counted as a loss. A package may now go to its successor in the set, and nothing else may.
+- **The way back to the distribution's programs works on Debian, Ubuntu and Fedora.** Before, it left all or some of the set in place. What the set had replaced comes back too, such as the keyboard on the screen.
+
+### Changed
+
+- **Phone programs a22x4**: Debian 13 and Mobian 13 get PipeWire 1.6.9 from Debian's own backports, and with it the call buttons of Bluetooth headsets.
+
 ## 1.1.0-beta77 (2026-12-26)
 
 The same kernel, modules and interface as beta76; only installer files changed.
