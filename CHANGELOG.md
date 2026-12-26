@@ -4,6 +4,15 @@ What changed in each version of A22x Mainline Recovery, newest first. Every item
 was checked on the phone unless it says otherwise. Before 0.6.124: [docs/CHANGELOG.md](docs/CHANGELOG.md);
 day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## 1.1.0-beta77 (not yet released)
+
+The same kernel, modules and interface as beta76; only installer files changed.
+
+### Changed
+
+- **Debian 13, Mobian 13, Ubuntu 26.04 and Fedora 45 get the current phone programs** (a22x3): Phosh 0.59 with Calls, Chatty and all of the Settings for two SIM cards, the sound of calls over Wi-Fi and the alarm that wakes the phone, as Arch Linux ARM has them.
+- **Manjaro ARM is no longer offered**: it has had no support since 2023, and its Phosh 0.37 is too old for the phone programs. Systems that are installed stay as they are.
+
 ## 1.1.0-beta76 (2026-12-26)
 
 The same kernel and modules as beta75; the recovery's own installer files and a few texts of the interface changed.
