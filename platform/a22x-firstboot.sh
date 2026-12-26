@@ -1015,15 +1015,35 @@ modem_package() {
     wireplumber:*) echo wireplumber ;;
     libsamplerate.so.0:apt|libsamplerate.so.0:zypper) echo libsamplerate0 ;;
     libsamplerate.so.0:*) echo libsamplerate ;;
+    # 2026-12-26, from the packages on the owner's phone: Bluetooth headsets, and sharing the mobile
+    # connection as a hotspot (NetworkManager starts dnsmasq and nft itself).
+    bluetoothd:*) echo bluez ;;
+    dnsmasq:apt) echo dnsmasq-base ;;
+    dnsmasq:*) echo dnsmasq ;;
+    nft:*) echo nftables ;;
+    # The sound of calls over Wi-Fi and of the desktop goes through PipeWire's PulseAudio server.
+    pipewire-pulse:dnf|pipewire-pulse:zypper) echo pipewire-pulseaudio ;;
+    pipewire-pulse:*) echo pipewire-pulse ;;
     esac
+}
+# Whether the system has the program. BlueZ keeps its daemon outside the search path.
+modem_has() {
+    PATH=/usr/sbin:/usr/bin:/sbin:/bin command -v "$1" >/dev/null 2>&1 && return 0
+    [ "$1" = bluetoothd ] && { [ -x /usr/lib/bluetooth/bluetoothd ] || [ -x /usr/libexec/bluetooth/bluetoothd ]; }
 }
 modem_missing() {
     family=$(manager)
     [ -n "$family" ] || return 0
     {
-        for program in xtables-nft-multi pw-dump pw-record amixer aplay arecord ip wireplumber; do
-            PATH=/usr/sbin:/usr/bin:/sbin:/bin command -v "$program" >/dev/null 2>&1 || modem_package "$program" "$family"
+        for program in xtables-nft-multi pw-dump pw-record amixer aplay arecord ip wireplumber bluetoothd dnsmasq nft; do
+            modem_has "$program" || modem_package "$program" "$family"
         done
+        # A system with PulseAudio itself keeps it: the two exclude each other.
+        modem_has pipewire-pulse || modem_has pulseaudio || modem_package pipewire-pulse "$family"
+        # Debian and Ubuntu keep PipeWire's Bluetooth part in a package of its own.
+        if [ "$family" = apt ] && ! ls /usr/lib/*/spa-0.2/bluez5/libspa-bluez5.so >/dev/null 2>&1; then
+            echo libspa-0.2-bluetooth
+        fi
         ls /usr/lib/libsamplerate.so.0 /usr/lib64/libsamplerate.so.0 /usr/lib/*/libsamplerate.so.0 2>/dev/null | grep -q . ||
             modem_package libsamplerate.so.0 "$family"
         # The operators' access point catalogue (Fedora Cloud has none, 2026-12-19).

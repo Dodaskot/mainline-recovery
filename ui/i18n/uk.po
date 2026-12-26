@@ -3,7 +3,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: uk\n"
 
-msgid "  --light AZIMUTH[,HEIGHT[,POWER]] (with --preview: where the glass's light stands, degrees; as the phone's turn would put it)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n"
+msgid "  --light AZIMUTH[,HEIGHT[,POWER]] (with --preview: where the glass's light stands, degrees; as the phone's turn would put it)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-check|files-repair-review|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n"
 msgstr ""
 
 msgid "  /  skip-identical"
@@ -1464,12 +1464,6 @@ msgstr "Екран зарядки"
 msgid "Check (read-only)"
 msgstr "Перевірити без змін"
 
-msgid "Check and repair"
-msgstr "Перевірка й виправлення"
-
-msgid "Check and repair: not for this filesystem"
-msgstr "Перевірка й виправлення: не для цієї ФС"
-
 msgid "Check backup integrity"
 msgstr "Перевірка цілісності копії"
 
@@ -1796,6 +1790,9 @@ msgstr "Інтенсивність кольору:"
 
 msgid "Colors removed"
 msgstr "Кольори вилучено"
+
+msgid "Comes over Wi-Fi. Calls, SMS and two SIM cards work best in Phosh."
+msgstr "Завантажується через Wi-Fi. Дзвінки, SMS і дві SIM найкраще працюють у Phosh."
 
 msgid "Comes with this recovery: nothing is downloaded"
 msgstr "Входить до складу рекавері: нічого не завантажується"
@@ -3129,9 +3126,6 @@ msgstr "Утримуйте кнопку, щоб зберегти саме цей
 msgid "Hold to unmount and review"
 msgstr "Утримуйте, щоб розмонтувати й переглянути"
 
-msgid "Hold: check and repair"
-msgstr "Утримуйте: перевірити й виправити"
-
 msgid "Hold: erase, ext4"
 msgstr "Утримуйте: стерти, ext4"
 
@@ -3392,9 +3386,6 @@ msgstr "Результат встановлення"
 
 msgid "INSTALLED"
 msgstr "ВСТАНОВЛЕНО"
-
-msgid "Installed over Wi-Fi: during the installation when recovery is connected, otherwise at the first start."
-msgstr "Встановлюється через Wi-Fi: під час встановлення, якщо recovery підключений, інакше під час першого запуску."
 
 msgid "INSTALLED SYSTEMS"
 msgstr "ВСТАНОВЛЕНІ СИСТЕМИ"
@@ -4443,8 +4434,8 @@ msgstr "Ще нічого не запускалося."
 msgid "Nothing in this boot image names the Galaxy A22 5G (SM-A226B)"
 msgstr "У цьому образі завантаження ніщо не вказує на Galaxy A22 5G (SM-A226B)"
 
-msgid "Nothing is downloaded for the desktop."
-msgstr "Для робочого столу нічого не завантажується."
+msgid "Nothing is downloaded for the desktop. Calls and SMS work best in Phosh."
+msgstr "Для робочого столу нічого не завантажується. Дзвінки й SMS найкраще працюють у Phosh."
 
 msgid "Nothing is downloaded."
 msgstr "Нічого не завантажується."
@@ -5211,6 +5202,9 @@ msgstr "Перезапустити систему"
 msgid "Reboot to recovery?"
 msgstr "Перезапустити в recovery?"
 
+msgid "Recommended: made for calls, SMS and two SIM cards on this phone. Comes over Wi-Fi."
+msgstr "Рекомендовано: створено для дзвінків, SMS і двох SIM на цьому телефоні. Завантажується через Wi-Fi."
+
 msgid "Recover module state before starting Android"
 msgstr "Відновлення стану модулів перед запуском Android"
 
@@ -5969,9 +5963,6 @@ msgstr "Зробити фоном"
 
 msgid "Set password"
 msgstr "Задати пароль"
-
-msgid "Set up during the installation, or at the first start."
-msgstr "Налаштовується під час встановлення або під час першого запуску."
 
 msgid "Set, but the screen is not locked"
 msgstr "Задано, але екран не блокується"
@@ -8861,6 +8852,9 @@ msgstr "Що встановлено і що можна встановити чи
 
 msgid "What its kernel wrote before the phone restarted."
 msgstr "Що записало його ядро перед перезапуском телефона."
+
+msgid "What the mobile network needs is installed by itself."
+msgstr "Потрібне для мобільної мережі встановиться саме."
 
 msgid "What this system lacks for the phone is added on it (Arch: Phosh's compositor fix, built in 5-10 minutes; Phrog from its package, or built when none matches). Keep the phone powered."
 msgstr "Те, чого цій системі бракує для телефона, додається в ній самій (Arch: виправлення композитора Phosh збирається 5–10 хвилин; Phrog — з готового пакета або збирається, якщо пакета немає). Не вимикайте телефон."

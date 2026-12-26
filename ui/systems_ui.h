@@ -181,6 +181,12 @@ static void render_systems(App*a){
     wrapped(a,40,1384-rise,640,0,a->systems_reason[0]?RED:MUTED,a->systems_reason[0]?a->systems_reason:(a->systems_note[0]?a->systems_note:(a->systems_incomplete?"An incomplete import remains in /.a22x-systems/staging for inspection. No automatic cleanup is performed.":"Each system keeps its own /etc and /var. Shared /home requires matching account IDs. A full Linux backup includes all slots.")),3);}
     if(a->systems_mount_sheet)render_systems_mount(a);
 }
+/* 2026-12-26, the owner: say that Phosh is the desktop this phone's calls, SMS and two SIM cards are made for. */
+static const char*systems_desktop_note(unsigned int desktop){
+    if(desktop==2u)return "Recommended: made for calls, SMS and two SIM cards on this phone. Comes over Wi-Fi.";
+    if(desktop>2u)return "Comes over Wi-Fi. Calls, SMS and two SIM cards work best in Phosh.";
+    return "Nothing is downloaded for the desktop. Calls and SMS work best in Phosh.";
+}
 static void render_systems_setup(App*a){
     heading(a,"Install options","Choose what to set up in the new system.",true);
     rounded(a,(Rect){28,226,664,104},18,PANEL);text(a,52,244,0,ORANGE,"IMAGE");ellipsis(a,52,280,610,0,TEXT,a->systems_manifest);
@@ -188,7 +194,7 @@ static void render_systems_setup(App*a){
     bool debian=systems_image_debian(a);
     for(unsigned int n=0;n<SYSTEMS_DESKTOPS;n++)button(a,(Rect){52+(int)(n%3)*212,404+(int)(n/3)*88,192,76},systems_desktop_labels[n],A_SYS_DESKTOP+(int)n,ui_free(a)&&(debian||!systems_desktop_debian(n)),a->systems_desktop==n,0);
     wrapped(a,52,670,610,0,MUTED,systems_desktop_debian(a->systems_desktop)?"Sxmo and Lomiri come from Debian and Ubuntu; other systems get Phosh.":
-            (a->systems_desktop>1?"Installed over Wi-Fi: during the installation when recovery is connected, otherwise at the first start.":"Nothing is downloaded for the desktop."),2);
+            systems_desktop_note(a->systems_desktop),2);
     rounded(a,(Rect){28,760,664,300},18,PANEL);text(a,52,782,0,ORANGE,"ACCOUNT");
     button(a,(Rect){52,822,296,84},"Keep mine",A_SYS_ACCOUNT_KEEP,ui_free(a)&&!systems_clean(a),!a->systems_new_account,0);
     button(a,(Rect){372,822,296,84},"New user",A_SYS_ACCOUNT_NEW,ui_free(a),a->systems_new_account,0);
@@ -201,7 +207,7 @@ static void render_systems_setup(App*a){
     button(a,(Rect){28,1330,664,108},"Next",A_SYS_SETUP_NEXT,ui_free(a)&&(!a->systems_new_account||(a->systems_username[0]&&(a->systems_password[0]||a->systems_password_hash[0]))),true,0);
 }
 static void render_systems_extras(App*a){
-    heading(a,"Network and apps","Set up during the installation, or at the first start.",true);
+    heading(a,"Network and apps","What the mobile network needs is installed by itself.",true);
     bool network=a->systems_wifi_ssid[0]!=0,script=a->systems_script_path[0]!=0;
     rounded(a,(Rect){28,226,664,188},18,PANEL);text(a,52,246,0,ORANGE,"WI-FI");
     ellipsis(a,52,282,610,1,network?TEXT:MUTED,network?a->systems_wifi_ssid:tr("No network"));

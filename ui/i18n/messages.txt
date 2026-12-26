@@ -1,4 +1,4 @@
-  --light AZIMUTH[,HEIGHT[,POWER]] (with --preview: where the glass's light stands, degrees; as the phone's turn would put it)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n
+  --light AZIMUTH[,HEIGHT[,POWER]] (with --preview: where the glass's light stands, degrees; as the phone's turn would put it)\n  --gpu HELPER [--gpu-libs DIR] (with --preview: the maximum's glass by the GPU helper, gpu/glass_gpu)\n     --render OUTPUT.ppm (720x1600) | --render-native OUTPUT.ppm (1080x2408)\n  --workflow inventory|backup-linux|backup-android|verify-first|restore-first|files-scroll|files-check|files-repair-review|files-roundtrip|files-stale-write|files-large-read|files-metadata|files-stale-metadata|files-link|files-link-escape|files-copy-tree|files-stale-tree|tools-status|tools-export|tools-stale-export|tools-no-volume|display-roundtrip|display-unsupported|display-no-service|display-not-applied|display-set-error|volumes-motion|files-fling-60|files-fling-90|files-editor-motion|linux-backup|linux-wipe|linux-restore|linux-prep-stale|usb-roundtrip|usb-stale-start|usb-stale-stop\n     (regular-file fixtures only; uses the real backend and confirmation flow)\n  --self-test\n
   /  skip-identical
  (drive)
  / preview truncated
@@ -485,8 +485,6 @@ Changes only this entry. The kernel may clear setuid, setgid or file capabilitie
 Charging
 Charging screen
 Check (read-only)
-Check and repair
-Check and repair: not for this filesystem
 Check backup integrity
 Check data preservation
 Check did not complete
@@ -596,6 +594,7 @@ Code name
 Collapse
 Color intensity:
 Colors removed
+Comes over Wi-Fi. Calls, SMS and two SIM cards work best in Phosh.
 Comes with this recovery: nothing is downloaded
 Command running / it continues after you exit
 Compact Linux backup tools are unavailable in this recovery. Refresh system status to check availability.
@@ -1040,7 +1039,6 @@ Hold a filesystem to erase this volume as it.
 Hold a filesystem to erase this volume as it. Everything on it is lost, backups too.
 Hold the button to save this exact snapshot. Moving outside cancels confirmation.
 Hold to unmount and review
-Hold: check and repair
 Hold: erase, ext4
 Hold: erase, F2FS
 Hold: grow to fill the partition
@@ -1128,7 +1126,6 @@ Installation completed. The new system is active: restart into it from Power. It
 INSTALLATION RECEIPT
 Installation result
 INSTALLED
-Installed over Wi-Fi: during the installation when recovery is connected, otherwise at the first start.
 INSTALLED SYSTEMS
 Installed: %s
 Installing a GSI must be confirmed
@@ -1478,7 +1475,7 @@ Nothing has been erased yet.
 Nothing has been written yet.
 Nothing has run yet.
 Nothing in this boot image names the Galaxy A22 5G (SM-A226B)
-Nothing is downloaded for the desktop.
+Nothing is downloaded for the desktop. Calls and SMS work best in Phosh.
 Nothing is downloaded.
 NOTHING IS ERASED
 Nothing is mounted
@@ -1734,6 +1731,7 @@ Reason: %s
 Reboot recovery
 Reboot system
 Reboot to recovery?
+Recommended: made for calls, SMS and two SIM cards on this phone. Comes over Wi-Fi.
 Recover module state before starting Android
 Recovery
 Recovery and cache are in no copy and stay. The copy is checked first; only what differs is written, and each partition is read back.
@@ -1987,7 +1985,6 @@ Serial number
 SERVER HOST KEY FINGERPRINT
 Set as background
 Set password
-Set up during the installation, or at the first start.
 Set, but the screen is not locked
 Setting the background...
 Setting up the new system
@@ -2951,6 +2948,7 @@ Wednesday
 WHAT HAPPENS NEXT
 What is installed, and what to install or change.
 What its kernel wrote before the phone restarted.
+What the mobile network needs is installed by itself.
 What this system lacks for the phone is added on it (Arch: Phosh's compositor fix, built in 5-10 minutes; Phrog from its package, or built when none matches). Keep the phone powered.
 When recovery starts
 When the installation starts, every Linux system and /home on userdata are erased. Make a backup first if you need them.

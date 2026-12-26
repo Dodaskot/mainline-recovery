@@ -708,13 +708,20 @@ class Shells(unittest.TestCase):
         self.assertIn('missing: pipewire alsa-utils - installing them', self.calls())
 
     def test_what_the_modem_services_need_by_family(self):
-        for family, wanted in (('pacman', 'iptables pipewire alsa-utils wireplumber libsamplerate'),
-                               ('apt', 'iptables pipewire-bin alsa-utils wireplumber libsamplerate0'),
-                               ('dnf', 'iptables-nft pipewire-utils alsa-utils wireplumber libsamplerate')):
+        for family, wanted in (('pacman', 'iptables pipewire alsa-utils wireplumber libsamplerate bluez dnsmasq nftables pipewire-pulse'),
+                               ('apt', 'iptables pipewire-bin alsa-utils wireplumber libsamplerate0 bluez dnsmasq-base nftables pipewire-pulse libspa-0.2-bluetooth'),
+                               ('dnf', 'iptables-nft pipewire-utils alsa-utils wireplumber libsamplerate bluez dnsmasq nftables pipewire-pulseaudio')):
             out = self.run_sh(f'manager() {{ echo {family}; }}\nmodem_missing').split()
             # "ip" is an applet of the busybox this test runs in, so nothing asks for its package here.
             self.assertEqual(sorted(out), sorted([*wanted.split(), 'mobile-broadband-provider-info']), family)
         self.assertEqual(self.run_sh('modem_package ip pacman; modem_package ip dnf').split(), ['iproute2', 'iproute'])
+
+    def test_what_is_there_is_not_asked_for_again(self):
+        """2026-12-26: BlueZ's daemon is outside the search path; a system with PulseAudio keeps it."""
+        for path in ('usr/lib/bluetooth/bluetoothd', 'usr/bin/pulseaudio', 'usr/bin/dnsmasq', 'usr/bin/nft', 'usr/bin/wireplumber'):
+            self.write(path, '#!/bin/sh\n', 0o755)
+        out = self.run_sh('manager() { echo pacman; }\nmodem_missing').split()
+        self.assertEqual(sorted(out), sorted('iptables pipewire alsa-utils libsamplerate mobile-broadband-provider-info'.split()))
 
     def test_the_phone_side_needs_no_terminal(self):
         for name in ('a22x-ready.sh', 'a22x-phone-ui.sh'):

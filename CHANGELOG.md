@@ -6,18 +6,19 @@ day-by-day notes with every on-phone check: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## 1.1.0-beta76 (not yet released)
 
-The same kernel, modules and interface as beta75; only the recovery's own installer files changed.
+The same kernel and modules as beta75; the recovery's own installer files and a few texts of the interface changed.
 Nothing below has been checked on the phone yet.
 
 ### Changed
 
 - **A new system starts with the modem driver**: a clean installation, and one over Android, writes the Linux BOOT @BOOT_VERSION@, which brings the modem driver and its services, instead of v148. It is downloaded and checked before anything is erased. The BOOT there is kept on cache.
 - **Your own BOOT stays**: a BOOT that brings its own kernel modules is replaced only when it is an earlier published release. beta75 replaced every one with v148, and the mobile network was gone.
-- **Phosh comes as one set**: where Phosh is chosen, the A22x builds of Phosh, Calls, Chatty and Settings are installed with it, together with the colour emoji font they need. The recovery names the list of these packages by its SHA-256; every file is downloaded and checked before the system changes.
+- **Phosh comes as one set**: where Phosh is chosen, the A22x builds of Phosh, Calls, Chatty, Settings and Contacts are installed with it, together with the sound of calls over Wi-Fi, the call buttons of Bluetooth headsets, the alarm that wakes the phone and the colour emoji font. The recovery names the list of these packages by its SHA-256; every file is downloaded and checked before the system changes.
 - **A lost Wi-Fi is tried again**: a package set that could not be downloaded no longer stays away for good. The retry timer installs it once the network is there; until then the distribution's own programs work.
 - **A set that does not fit is taken back**: when a system upgrade removes a library the set needs, or a function in one, the distribution's programs come back by themselves.
 - **Arch: the distribution's kernel stays out of upgrades**: the phone starts the kernel of its BOOT partition, yet `pacman -Syu` brought linux-aarch64 and built a start image nobody starts. Neither BOOT nor the phone's modules were touched by it.
-- **More of what the modem needs is installed**: WirePlumber, iproute2 and libsamplerate where they are missing.
+- **More of what the modem needs is installed**, with any desktop and where it is missing: WirePlumber, PipeWire's PulseAudio server, BlueZ, iproute2, libsamplerate, and dnsmasq and nftables for the hotspot.
+- **Phosh is marked as recommended**: the installer says which desktop calls, SMS and two SIM cards are made for on this phone. The other desktops stay available.
 
 ### Added
 

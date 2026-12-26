@@ -4,7 +4,7 @@ own files (the Python helpers under opt/a22x-recovery and platform/) taken from 
 
 For a release whose changes are only in those files (beta75: installing beside any A22x BOOT, the
 first start's modem packages). Every replaced or added file is listed in RESULT.json; anything else
-in the ramdisk stays byte for byte. The base's public-image rules (no SSH key, unqualified stock
+in the ramdisk stays byte for byte. --ui takes the interface program too (beta76: texts). The base's public-image rules (no SSH key, unqualified stock
 profile, zero Bluetooth address, no builder paths) are checked again on the result.
 """
 import argparse
@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_decrypt_image as b  # noqa: E402
+from build_public_beta import overlay_ui, ui_overlay_input  # noqa: E402
 
 ROOT = 'opt/a22x-recovery/'
 NEW_HELPERS = ('voice_params.py',)  # beta76
@@ -34,6 +35,8 @@ def main():
     ap.add_argument('--base-sha256', required=True)
     ap.add_argument('--version', required=True)
     ap.add_argument('--output', type=Path, required=True)
+    ap.add_argument('--ui', type=Path, help='bin/recovery-ui built from ui/ of this checkout; absent: the one of the base')
+    ap.add_argument('--ui-sha256')
     args = ap.parse_args()
     project = Path(__file__).resolve().parents[1]
     base = args.base.read_bytes()
@@ -46,6 +49,9 @@ def main():
     b.require(build.get('public_beta') and not build.get('decryption'), 'Base is not a public beta')
 
     changed = {}
+    ui = overlay_ui(entries, ui_overlay_input(args.ui, args.ui_sha256))
+    if ui:
+        changed['bin/recovery-ui'] = ui
     inode = max(e[0][0] for e in entries) + 1
     # The checkout's copy of every top-level helper the base carries, and every platform file.
     wanted = {}
